@@ -584,7 +584,7 @@ describe('the annual summary on a screen too narrow for the table', () => {
     // And the three columns that followed it keep their names where an eye can see them:
     // two signed euro amounts under one another say nothing about which is which.
     expect(text).toContain('Début 40 000,00 €');
-    expect(text).toContain('Gain marché');
+    expect(text).toContain('Gain de marché');
     expect(text).toContain('Épargne / apports');
     // And the sum of the last two survives the fold: the figure the table is read for
     // cannot be the one column a phone drops.

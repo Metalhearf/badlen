@@ -14,31 +14,31 @@
       "title": "Dérive d'allocation"
     },
     "benchmark": {
-      "title": "Performance vs indice",
+      "title": "Performance face à l'indice",
       "pick": "Indice de référence",
       "you": "Vous",
       "yourPortfolio": "Votre portefeuille",
       "index": "Indice",
       "note": "Base 100 en {{month}}.",
-      "info": "Portefeuille investi en base TWR, hors apports, comparé au cours du fonds {{proxy}} ({{ticker}}) coté en euros : ce cours porte les frais de gestion du fonds, l'indice {{label}} non."
+      "info": "Portefeuille investi en base TWR, hors apports, comparé au cours du fonds {{proxy}} ({{ticker}}) coté en euros : ce cours intègre les frais de gestion du fonds, contrairement à l'indice {{label}}."
     },
     "drawdown": {
       "title": "Baisse depuis le sommet",
       "current": "Aujourd'hui",
-      "max": "Pire baisse",
+      "max": "Baisse maximale",
       "label": "Baisse depuis le sommet",
-      "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau.",
-      "info": "\"Aujourd'hui\" : l'écart actuel avec le sommet, 0 % au plus haut. \"Pire baisse\" : la plus forte chute traversée. Mesuré sur la performance, hors versements."
+      "note": "Le recul de vos investissements par rapport à leur plus haut niveau.",
+      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Baisse maximale » : la plus forte chute subie jusqu'ici. Mesuré sur la performance, hors versements."
     },
     "contrib": {
-      "title": "Apports vs gains par année",
+      "title": "Apports et gains par année",
       "netContributions": "Apports nets",
       "gains": "Gains",
       "deposit": "Apport net",
       "withdrawal": "Retrait net",
-      "gain": "Gain marché",
-      "loss": "Perte marché",
-      "info": "Gain marché : ce que la valeur du portefeuille investi a gagné ou perdu sur l'année, hors apports. Apport net : tout le reste de la variation du patrimoine, versements moins retraits. Ce qui retire de la valeur est hachuré, retrait comme perte ; un retrait reste gris et jamais rouge, car sortir de l'argent n'est pas une perte."
+      "gain": "Gain de marché",
+      "loss": "Perte de marché",
+      "info": "Gain de marché : ce que la valeur du portefeuille investi a gagné ou perdu sur l'année, hors apports. Apport net : tout le reste de la variation du patrimoine, versements moins retraits. Tout ce qui fait baisser la valeur est hachuré, retrait comme perte ; un retrait reste gris, jamais rouge, car retirer de l'argent n'est pas une perte."
     },
     "monthly": {
       "title": "Performances mensuelles",
@@ -63,7 +63,7 @@
       "scalePos": "Gain",
       "modeLabel": "Périmètre du calendrier",
       "modeInvested": "Portefeuille investi (%)",
-      "modeNet": "Tout le patrimoine (€)",
+      "modeNet": "Patrimoine total (€)",
       "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus).",
       "info": "En pourcentage : rendement chaîné du portefeuille investi, hors apports. En euros : variation du patrimoine net, apports compris. La grille commence au premier mois investi."
     },
@@ -73,39 +73,39 @@
         "year": "Année",
         "start": "Début",
         "end": "Fin",
-        "gain": "Gain marché",
+        "gain": "Gain de marché",
         "netContributions": "Épargne / apports",
         "total": "Variation du patrimoine",
-        "gainInfo": "Performance de marché sur l'année : montant, et % de la valeur de début.",
-        "netContributionsInfo": "Ce que revenus et épargne ont ajouté, hors marché : montant, et % de la valeur de début.",
-        "totalInfo": "Gain marché et Épargne / apports réunis : ce que le patrimoine a gagné ou perdu sur l'année. Ce n'est pas la performance des placements, que seule la colonne Gain marché mesure."
+        "gainInfo": "Performance de marché sur l'année, en montant et en % de la valeur de début d'année.",
+        "netContributionsInfo": "Ce que vos revenus et votre épargne ont ajouté, hors effet de marché, en montant et en % de la valeur de début d'année.",
+        "totalInfo": "Gain de marché et Épargne / apports réunis : ce que le patrimoine a gagné ou perdu sur l'année. Ce n'est pas la performance des placements, que seule la colonne Gain de marché mesure."
       },
-      "note": "Pour chaque année : Fin = Début + Gain marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Les % sont tous une part de la valeur de début.",
-      "info": "Les frais sont dans la carte Coût de détention.",
+      "note": "Pour chaque année : Fin = Début + Gain de marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Tous les % sont exprimés par rapport à la valeur de début d'année.",
+      "info": "Les frais figurent dans la carte Coût de détention.",
       "showOlder": "Voir de {{from}} à {{to}}",
       "noteCurrent": "* année en cours, encore incomplète."
     },
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation depuis le début",
     "summaryChangeInfo": "Mesurée depuis le premier point enregistré de votre patrimoine, et non depuis l'ouverture de votre plus ancien compte. Vos versements et retraits sont neutralisés.",
-    "summaryDrawdown": "Pire baisse",
+    "summaryDrawdown": "Baisse maximale",
     "summaryDrawdownAt": "atteinte le {{date}}",
-    "summaryDrawdownInfo": "La pire baisse depuis un sommet sur tout l'historique. Elle porte sur l'ensemble du patrimoine et non sur un compte en particulier : aucun compte ne porte ce chiffre.",
+    "summaryDrawdownInfo": "La plus forte baisse depuis un sommet sur tout l'historique. Elle porte sur l'ensemble du patrimoine et non sur un compte en particulier : aucun compte n'affiche ce chiffre.",
     "blank": {
       "title": "Pas encore d'historique",
-      "help": "Votre patrimoine dans le temps : sa valeur, sa pire baisse, sa répartition.",
+      "help": "Votre patrimoine dans le temps : sa valeur, sa baisse maximale, sa répartition.",
       "cta": "Ajouter un compte",
-      "footnote": "Le premier point apparaît dès demain ; la courbe se lit après quelques mois.",
-      "waiting": "Votre premier point est enregistré ; le deuxième arrive demain, et la courbe se lit après quelques mois."
+      "footnote": "Le premier point apparaît dès demain ; la courbe devient parlante après quelques mois.",
+      "waiting": "Votre premier point est enregistré ; le deuxième arrive demain, et la courbe devient parlante après quelques mois."
     }
   },
   "projections": {
     "title": "Projections",
-    "subtitle": "Vos jalons de patrimoine, atteints et projetés à un rythme de croissance annuel.",
+    "subtitle": "Vos jalons de patrimoine, atteints ou projetés selon un taux de croissance annuel.",
     "milestones": "Jalons",
     "growth": "Croissance",
     "perYear": "%/an",
-    "growthScope": "Pour toute la page : la courbe, la date de vos jalons non atteints et l'indépendance financière.",
+    "growthScope": "S'applique à toute la page : la courbe, la date des jalons non atteints et l'indépendance financière.",
     "milestone": "Jalon",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
@@ -113,7 +113,7 @@
     "leg": {
       "toNext": "Vous êtes à {{pct}} % du chemin vers {{amount}}.",
       "allPassed": "Tous les jalons de l'échelle sont derrière vous.",
-      "method": "La portion colorée est la part du temps déjà passé entre les deux montants, à croissance constante."
+      "method": "La partie colorée représente la part du temps déjà écoulé entre les deux montants, à croissance constante."
     },
     "scale": {
       "share": "devant {{share}} % des ménages",
@@ -123,26 +123,26 @@
       "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
       "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, début 2024, France hors Mayotte.",
-      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, une place plus basse sur cette échelle tient à la composition de votre patrimoine et ne veut pas dire que vous êtes en retard.",
+      "caveat": "Un ménage compte une ou plusieurs personnes, et son patrimoine net repose surtout sur la résidence principale. Si vous êtes locataire, ou si votre logement n'est pas suivi ici, une place plus basse sur cette échelle reflète la composition de votre patrimoine, pas un retard.",
       "beyond": "au-delà de {{years}} ans"
     },
     "own": {
       "title": "Votre jalon",
       "add": "Ajouter votre jalon",
       "edit": "Votre jalon : {{amount}}",
-      "help": "Un objectif que vous vous fixez, ajouté à l'échelle. Il suit votre compte.",
+      "help": "Un objectif que vous vous fixez, ajouté à l'échelle. Il est enregistré dans votre compte.",
       "label": "Montant en euros",
       "placeholder": "Ex. 25 000",
       "save": "Enregistrer",
       "clear": "Retirer",
-      "invalid": "Un jalon se saisit en euros, au-dessus de zéro et sous les mille milliards.",
+      "invalid": "Saisissez un montant en euros, supérieur à zéro et inférieur à mille milliards.",
       "passed": "Vous avez déjà dépassé ce jalon. Fixez-en un plus haut pour qu'il vous serve de cap.",
       "progress": "Vous êtes à {{pct}} % de votre jalon."
     },
     "byAge": {
       "title": "Patrimoine brut des ménages par âge",
-      "warning": "Ce sont des patrimoines bruts, résidence principale comprise et dettes non déduites, quand l'échelle ci-dessus et votre patrimoine sont nets : les deux ne se comparent pas terme à terme.",
-      "under30": "Avant 30 ans",
+      "warning": "Il s'agit de patrimoines bruts, résidence principale comprise et dettes non déduites, alors que l'échelle ci-dessus et votre patrimoine sont nets : les deux ne sont pas directement comparables.",
+      "under30": "Moins de 30 ans",
       "from30": "30 à 39 ans",
       "from40": "40 à 49 ans",
       "from50": "50 à 59 ans",
@@ -152,7 +152,7 @@
     },
     "curveTitle": "Projection du patrimoine",
     "curveNote": "Projection à taux constant, sans nouveaux apports ; les pointillés marquent vos jalons.",
-    "curveInfo": "Chaque point est l'anniversaire de votre dernier relevé, pas le 1er janvier de l'année affichée.",
+    "curveInfo": "Chaque point correspond à la date anniversaire de votre dernier relevé, et non au 1er janvier de l'année affichée.",
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
     "scenarioHigh": "Optimiste",
@@ -165,21 +165,21 @@
       "openTool": "Ouvrir le simulateur : {{title}}",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Appliqué au patrimoine net entier, résidence principale comprise : la part mobilisable est plus petite.",
+      "passiveInfo": "Ce que votre patrimoine peut verser chaque année sans s'éroder (retrait de {{rate}} %/an). Calculé sur l'ensemble du patrimoine net, résidence principale comprise : la part réellement mobilisable est moindre.",
       "number": "Capital cible",
       "numberInfo": "Vos dépenses annuelles divisées par le taux de retrait sûr de {{rate}} %, soit {{multiple}}× une année de dépenses.",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
       "reached": "Atteint",
-      "note": "Estimé sur votre patrimoine et vos douze derniers mois de comptes courants.",
-      "info": "Dépenses et épargne réellement enregistrées sur vos comptes courants : un historique plus court se lit comme une année moins chère. Années calculées au taux choisi, apports constants."
+      "note": "Estimation fondée sur votre patrimoine et les douze derniers mois de vos comptes courants.",
+      "info": "Dépenses et épargne réellement enregistrées sur vos comptes courants : un historique plus court fait paraître l'année moins coûteuse. Années calculées au taux choisi, à apports constants."
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",
       "help": "Votre patrimoine projeté au rythme que vous choisissez : {{first}}, le patrimoine médian, le million.",
       "cta": "Ajouter un compte",
-      "footnote": "Le capital à atteindre se calcule aussi sur vos dépenses, lues sur vos comptes courants."
+      "footnote": "Le capital à atteindre dépend aussi de vos dépenses, tirées de vos comptes courants."
     }
   },
   "insights": {
@@ -197,10 +197,10 @@
     "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi.",
     "empty": {
       "title": "Pas encore de performance à mesurer",
-      "help": "Votre portefeuille investi face à un indice : TRI, volatilité, pire baisse, mois par mois.",
+      "help": "Votre portefeuille investi face à un indice : TRI, volatilité, baisse maximale, mois par mois.",
       "cta": "Ajouter un compte",
       "ctaInvest": "Ajouter un investissement",
-      "footnote": "TRI, volatilité et comparaison demandent en plus des lots datés, saisis ligne par ligne."
+      "footnote": "Le TRI, la volatilité et la comparaison nécessitent en plus des lots datés, saisis ligne par ligne."
     }
   },
   "bridge": {

@@ -226,7 +226,7 @@ export const GALLERY: Group[] = [
         },
         says: {
           en: 'The whole net worth over its whole history: how it was split, how that split drifted month by month, and the worst drop from a peak along the way.',
-          fr: 'Tout le patrimoine net sur toute son histoire : comment il était réparti, comment cette répartition a dérivé mois après mois, et la pire baisse depuis un sommet en chemin.',
+          fr: 'Tout le patrimoine net sur toute son histoire : comment il était réparti, comment cette répartition a dérivé mois après mois, et la plus forte baisse depuis un sommet en chemin.',
         },
       },
       {

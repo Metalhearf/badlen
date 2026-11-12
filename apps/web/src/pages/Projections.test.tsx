@@ -215,7 +215,7 @@ describe('Projections: the milestones say what they are worth', () => {
     await act(async () => {
       fireEvent.focus(mark);
     });
-    expect(screen.getByRole('tooltip').textContent).toContain('part du temps déjà passé');
+    expect(screen.getByRole('tooltip').textContent).toContain('part du temps déjà écoulé');
 
     // Beside the heading and not inside it. Inside, the mark's name joins the heading's
     // own, and a screen reader announcing the section reads four paragraphs of method as
@@ -231,7 +231,7 @@ describe('Projections: the milestones say what they are worth', () => {
     renderPage();
     await settle();
 
-    expect(screen.getByText('Avant 30 ans')).toBeTruthy();
+    expect(screen.getByText('Moins de 30 ans')).toBeTruthy();
     expect(screen.getByText('70 ans et plus')).toBeTruthy();
     // Read off Insee's figure 3a, not rounded into a figure nobody can look up.
     expect(screen.getByText(/^26\s?100\s?€$/)).toBeTruthy();
@@ -250,13 +250,13 @@ describe('Projections: the milestones say what they are worth', () => {
     // line of its own. A reader who never opens anything still cannot make the mistake.
     expect(screen.getByText('Patrimoine brut des ménages par âge')).toBeTruthy();
 
-    const warning = screen.getByLabelText(/ne se comparent pas terme à terme/);
+    const warning = screen.getByLabelText(/ne sont pas directement comparables/);
     const said = warning.getAttribute('aria-label')!;
     expect(said).toContain('patrimoines bruts');
     expect(said).toContain('résidence principale comprise');
     expect(said).toContain('dettes non déduites');
     expect(said).toContain('sont nets');
-    expect(said).toContain('ne se comparent pas terme à terme');
+    expect(said).toContain('ne sont pas directement comparables');
     // The source of the figures went behind the same mark rather than into a second one.
     expect(said).toContain('Patrimoine brut médian selon l');
   });
@@ -614,7 +614,7 @@ describe('Projections: the growth rate is a page setting', () => {
     expect(cardOf(field)).toBe('');
     const header = screen.getByRole('heading', { level: 1 }).closest('div')!.parentElement!;
     expect(header.contains(field)).toBe(true);
-    expect(header.contains(screen.getByText(/^Pour toute la page/))).toBe(true);
+    expect(header.contains(screen.getByText(/^S'applique à toute la page/))).toBe(true);
   });
 
   it('leaves the reader their own rung in the ladder, alone in its header', async () => {

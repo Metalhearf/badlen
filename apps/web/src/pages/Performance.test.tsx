@@ -370,7 +370,7 @@ describe('Performance', () => {
     await screen.findByText('Performances mensuelles');
 
     const scope = screen.getByRole('group', { name: 'Périmètre du calendrier' });
-    expect(within(scope).getByRole('button', { name: 'Tout le patrimoine (€)' })).toBeTruthy();
+    expect(within(scope).getByRole('button', { name: 'Patrimoine total (€)' })).toBeTruthy();
     expect(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' })).toBeTruthy();
     // Neither chip is a bare noun, so neither can read as a unit switch over the same
     // data.
@@ -397,7 +397,7 @@ describe('Performance', () => {
 
   /**
    * The waterfall's split, the year's variation divided into contributions and market gain,
-   * is already the last bar of « Apports vs gains par année » and the last row of the annual
+   * is already the last bar of « Apports et gains par année » and the last row of the annual
    * table, so it has no card of its own: its figures sit in the first frame, where a reader
    * looks for a headline. The variation, the only one of them written nowhere else, is what
    * this pins.
@@ -482,7 +482,7 @@ describe('Performance', () => {
       await screen.findByText('Performance des investissements');
 
       // Drawn, not behind a mark: this is how the table is read.
-      const rule = screen.getByText(/Fin = Début \+ Gain marché \+ Épargne \/ apports/);
+      const rule = screen.getByText(/Fin = Début \+ Gain de marché \+ Épargne \/ apports/);
       expect(rule.tagName).toBe('P');
       // And it carries nothing about the year under way, which the asterisk alone marks.
       expect(rule.textContent).not.toContain('*');
@@ -503,9 +503,9 @@ describe('Performance', () => {
 
     expect(blockOrder()).toEqual([
       'Performance des investissements',
-      'Performance vs indice',
+      "Performance face à l'indice",
       'Baisse depuis le sommet',
-      'Apports vs gains par année',
+      'Apports et gains par année',
       'Performances mensuelles',
       'Bilan annuel',
     ]);
@@ -519,9 +519,9 @@ describe('Performance', () => {
   it('puts the two charts on one row, stacked when narrow', async () => {
     get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
     renderPage();
-    await screen.findByText('Performance vs indice');
+    await screen.findByText("Performance face à l'indice");
 
-    const row = screen.getByText('Performance vs indice').closest('div.grid')!;
+    const row = screen.getByText("Performance face à l'indice").closest('div.grid')!;
     expect(row.className).toContain('grid-cols-2');
     expect(row.className).toContain('max-lg:grid-cols-1');
     // Both cards in it, and nothing else.
@@ -543,7 +543,7 @@ describe('Performance', () => {
       prefs.setPreference('benchmark', 'sp500');
       get.mockResolvedValue({ ...COVERED, benchmark: { ...BENCHMARK, key: 'sp500' } });
       renderPage();
-      await screen.findByText('Performance vs indice');
+      await screen.findByText("Performance face à l'indice");
 
       expect(get).toHaveBeenCalledWith('/analytics/performance?lang=fr&benchmark=sp500');
     });
@@ -551,7 +551,7 @@ describe('Performance', () => {
     it('asks for the curve again and stores the choice on the server', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
-      await screen.findByText('Performance vs indice');
+      await screen.findByText("Performance face à l'indice");
 
       fireEvent.click(screen.getByRole('button', { name: /, Indice de référence$/ }));
       const list = screen.getByRole('listbox');
@@ -569,7 +569,7 @@ describe('Performance', () => {
     it('names the fund actually read, and not only the index', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
-      const card = (await screen.findByText('Performance vs indice')).closest(
+      const card = (await screen.findByText("Performance face à l'indice")).closest(
         '.rounded-card',
       ) as HTMLElement;
 
