@@ -16,6 +16,7 @@ import { msgWith } from '../common/errors';
 import { VALUATION_CURRENCY, storablePrice } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
 import { recordQuote } from '../positions/quote-refresh.service';
+import { latestPriceMap } from './counted-cost';
 
 const DAY_MS = 86_400_000;
 
@@ -284,7 +285,7 @@ export class SnapshotsService {
 
   /**
    * Value holdings and manual balances at every priced date, leaving recorded dates alone;
-   * from `rewriteFrom` on, stored points are dropped and recomputed instead.
+   * with `rewriteFrom`, only the points from that day on are dropped and recomputed.
    */
   private reconstruct(userId: string, rewriteFrom?: Date) {
     // One walk per reader at a time: a second would drop the rows the first is writing.
@@ -324,11 +325,24 @@ export class SnapshotsService {
       orderBy: { date: 'asc' },
       select: { accountId: true, date: true, balance: true, account: { select: { type: true } } },
     });
-    const prices = await db.priceHistory.findMany({
-      where: { asset: { userId }, currency: VALUATION_CURRENCY },
-      orderBy: { date: 'asc' },
-      select: { assetId: true, date: true, price: true },
-    });
+    // A rewrite reads the history from its day on, plus the one quote each line stands on then.
+    const since = rewriteFrom
+      ? [...(await latestPriceMap(db, userId, rewriteFrom))].map(([assetId, p]) => ({
+          assetId,
+          ...p,
+        }))
+      : [];
+    const prices = since.concat(
+      await db.priceHistory.findMany({
+        where: {
+          asset: { userId },
+          currency: VALUATION_CURRENCY,
+          ...(rewriteFrom && { date: { gte: rewriteFrom } }),
+        },
+        orderBy: { date: 'asc' },
+        select: { assetId: true, date: true, price: true },
+      }),
+    );
 
     // Dated lots give a line its real quantity over time. Keyed by account and security, never
     // security alone, or a fund held on two accounts draws each line at the sum of both.
@@ -338,7 +352,10 @@ export class SnapshotsService {
       select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
     });
 
-    const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
+    const floor = rewriteFrom?.getTime() ?? -Infinity;
+    const dates = [...new Set(prices.map((p) => p.date.getTime()))]
+      .filter((t) => t >= floor)
+      .sort((a, b) => a - b);
 
     // `historyValuer` is the one rule for a past day, shared with one account's own curve.
     // Its parts are filed under their own account's category, right for a fund held twice.
@@ -357,21 +374,17 @@ export class SnapshotsService {
     }
 
     // Every row dropped is walked again, priced day or not: a rewritten point may sit on a weekend.
-    const dropped: Prisma.NetWorthSnapshotWhereInput = {
-      userId,
-      OR: [
-        { breakdown: { path: ['reconstructed'], equals: true } },
-        ...(rewriteFrom ? [{ date: { gte: rewriteFrom } }] : []),
-      ],
-    };
+    // A rewrite drops only from its day: nothing before it rests on what changed.
+    const dropped: Prisma.NetWorthSnapshotWhereInput = rewriteFrom
+      ? { userId, date: { gte: rewriteFrom } }
+      : { userId, breakdown: { path: ['reconstructed'], equals: true } };
     const dropTimes = (
       await db.netWorthSnapshot.findMany({ where: dropped, select: { date: true } })
     ).map((s) => s.date.getTime());
     await db.netWorthSnapshot.deleteMany({ where: dropped });
-    const existing = await db.netWorthSnapshot.findMany({
-      where: { userId },
-      select: { date: true },
-    });
+    const existing = rewriteFrom
+      ? []
+      : await db.netWorthSnapshot.findMany({ where: { userId }, select: { date: true } });
     const existingTimes = new Set(existing.map((s) => s.date.getTime()));
 
     // At night, also every day missing between the first live point and the last, so a history

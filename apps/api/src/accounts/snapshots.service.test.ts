@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { SnapshotsService } from './snapshots.service';
+import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * The three stored columns of a daily point (gross / liabilities / net) are what
@@ -57,8 +58,13 @@ function makeService(opts: {
     asset: { findMany: vi.fn().mockResolvedValue(opts.assets ?? []) },
     holding: { findMany: vi.fn().mockResolvedValue(opts.holdings ?? []) },
     manualBalance: { findMany: vi.fn().mockResolvedValue(opts.balances ?? []) },
+    $queryRaw: vi.fn().mockImplementation(fakePriceReads(opts.prices ?? [])),
     priceHistory: {
-      findMany: vi.fn().mockResolvedValue(opts.prices ?? []),
+      findMany: vi.fn().mockImplementation((args: unknown) => {
+        const gte = where(args)?.date?.gte;
+        const rows = (opts.prices ?? []) as Array<{ date: Date }>;
+        return Promise.resolve(gte ? rows.filter((r) => r.date >= gte) : rows);
+      }),
       createMany: vi.fn().mockResolvedValue({}),
     },
     trade: { findMany: vi.fn().mockResolvedValue(opts.trades ?? []) },
@@ -582,7 +588,7 @@ describe('SnapshotsService: rebuilt history', () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'u1', OR: [{ breakdown: { path: ['reconstructed'], equals: true } }] },
+      where: { userId: 'u1', breakdown: { path: ['reconstructed'], equals: true } },
     });
     expect(rowsOf(prisma)[0].breakdown.reconstructed).toBe(true);
   });
@@ -894,13 +900,7 @@ describe('SnapshotsService.rewriteFrom', () => {
       [day('2026-01-25'), '2000.00'],
     ]);
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'u1',
-        OR: [
-          { breakdown: { path: ['reconstructed'], equals: true } },
-          { date: { gte: day('2026-01-15') } },
-        ],
-      },
+      where: { userId: 'u1', date: { gte: day('2026-01-15') } },
     });
   });
 
@@ -934,14 +934,46 @@ describe('SnapshotsService.rewriteFrom', () => {
     expect(res.rewritten).toBe(1);
     expect(rowsOf(prisma)).toEqual([]);
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'u1',
-        OR: [
-          { breakdown: { path: ['reconstructed'], equals: true } },
-          { date: { gte: day('2026-01-01') } },
-        ],
-      },
+      where: { userId: 'u1', date: { gte: day('2026-01-01') } },
     });
+  });
+
+  it('walks only from the corrected day, on the quote each line stood on then', async () => {
+    // A write dated today must not rebuild years of points nothing about it changed.
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [
+        {
+          accountId: 'acc-pea',
+          assetId: 'a-etf',
+          quantity: new Decimal('10'),
+          createdAt: day('2026-01-01'),
+          account: { type: 'pea' },
+        },
+      ],
+      balances: [],
+      prices: [
+        { assetId: 'a-etf', date: day('2026-01-05'), price: new Decimal('100') },
+        { assetId: 'a-etf', date: day('2026-01-20'), price: new Decimal('110') },
+      ],
+      existing: [taken('2026-01-05', '1000.00', true), taken('2026-01-16', '0.00')],
+    });
+    await svc.rewriteFrom('u1', day('2026-01-15'));
+    expect(
+      rowsOf(prisma).map((r: { date: Date; net: string; breakdown: { pricing: unknown } }) => [
+        r.date,
+        r.net,
+        r.breakdown.pricing,
+      ]),
+    ).toEqual([
+      [day('2026-01-16'), '1000.00', { unpricedHoldings: 0, asOf: '2026-01-05' }],
+      [day('2026-01-20'), '1100.00', { unpricedHoldings: 0, asOf: '2026-01-20' }],
+    ]);
+    expect(prisma.priceHistory.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ date: { gte: day('2026-01-15') } }),
+      }),
+    );
   });
 
   it('touches nothing when the correction precedes no point', async () => {

@@ -41,8 +41,8 @@ const STATEMENTS = {
   positions: 4,
   // the valuation's three reads, then the point written.
   snapshot: 4,
-  // the reader's lock, holdings, balances, prices, lots, the days to drop, the delete, the
-  // days still recorded, then the rebuilt rows in one write.
+  // the reader's lock, holdings, balances, the quote each line stands on at the corrected
+  // day, the prices since, lots, the days to drop, the delete, then the rebuilt rows.
   rewrite: 9,
 };
 

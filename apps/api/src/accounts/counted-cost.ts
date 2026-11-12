@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import type { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '../generated/prisma/client';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 /** The newest usable quote of one security: the price, and the day it is from. */
@@ -10,7 +10,8 @@ export interface KnownPrice {
 
 /**
  * The newest price of each of the reader's securities, in the valuation currency, and the
- * one place the API asks whether a line has a price at all.
+ * one place the API asks whether a line has a price at all; with `before`, the newest older
+ * than that day.
  *
  * One backward probe of `PriceHistory_assetId_date_currency_key` per security, so the
  * series never leaves the database. Nothing converts (`valuation-currency.ts`), so a line
@@ -18,15 +19,17 @@ export interface KnownPrice {
  * lines without naming them (`snapshot-pricing.ts`).
  */
 export async function latestPriceMap(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string,
+  before?: Date,
 ): Promise<Map<string, KnownPrice>> {
+  const bound = before ? Prisma.sql`AND date < ${before}` : Prisma.empty;
   const rows = await prisma.$queryRaw<{ assetId: string; price: unknown; date: Date }[]>`
     SELECT a.id AS "assetId", p.price, p.date
     FROM "Asset" a
     CROSS JOIN LATERAL (
       SELECT price, date FROM "PriceHistory"
-      WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY}
+      WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY} ${bound}
       ORDER BY date DESC LIMIT 1
     ) p
     WHERE a."userId" = ${userId}`;

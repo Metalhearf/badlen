@@ -1,9 +1,11 @@
 /**
  * Test-only `prisma.$queryRaw` for the two price statements (`latestPriceMap`, newest row per
- * asset; `pricesByLine`, every row per line, newest first), told apart by their text. The bound
- * currency and, with `ownerOf`, the owner join are applied for real; what the SQL picks is
+ * asset, older than its bound when it has one; `pricesByLine`, every row per line, newest
+ * first), told apart by their text. The bound currency and, with `ownerOf`, the owner join are applied for real; what the SQL picks is
  * proven in positions/price-reads.live.test.ts.
  */
+
+import { Prisma } from '../generated/prisma/client';
 
 interface Row {
   assetId: string;
@@ -13,12 +15,17 @@ interface Row {
 }
 
 export function fakePriceReads(rows: unknown[], ownerOf?: (assetId: string) => unknown) {
-  return async (strings: TemplateStringsArray, ...values: unknown[]): Promise<unknown[]> => {
-    const sql = strings.join('?');
+  return async (strings: TemplateStringsArray, ...parts: unknown[]): Promise<unknown[]> => {
+    // Flattened as Prisma does, so a nested fragment's values take their place in the list.
+    const { sql, values } = Prisma.sql(strings, ...parts);
     const byLine = sql.includes('unnest(');
-    const [userId, currency] = byLine ? [values[3], values[4]] : [values[1], values[0]];
+    const before = sql.includes('date <') ? (values[1] as Date) : null;
+    const [userId, currency] = byLine
+      ? [values[3], values[4]]
+      : [values[before ? 2 : 1], values[0]];
     const kept = (rows as Row[])
       .filter((r) => (r.currency ?? currency) === currency)
+      .filter((r) => !before || r.date < before)
       .filter((r) => !ownerOf || ownerOf(r.assetId) === userId)
       .sort((a, b) => b.date.getTime() - a.date.getTime());
     if (byLine) {
