@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { fetchJson, quotedCurrency, quotedDay, quotedPrice } from './http';
+import { absentOn404, fetchJson, quotedCurrency, quotedDay, quotedPrice } from './http';
 
 interface YahooChart {
   chart?: {
@@ -47,7 +47,7 @@ export class EtfPriceService {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`,
       { headers: this.headers, source: YAHOO },
-    );
+    ).catch(absentOn404);
     const meta = data?.chart?.result?.[0]?.meta;
     const price = quotedPrice(meta?.regularMarketPrice);
     const currency = quotedCurrency(meta?.currency);
@@ -65,7 +65,7 @@ export class EtfPriceService {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=${range}`,
       { headers: this.headers, source: YAHOO, retryBudgetMs },
-    );
+    ).catch(absentOn404);
     const res = data?.chart?.result?.[0];
     const currency = quotedCurrency(res?.meta?.currency);
     const stamps = res?.timestamp;

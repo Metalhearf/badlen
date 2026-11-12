@@ -22,6 +22,7 @@ export class SourceUnavailableError extends Error {
     detail: string,
     /** The delay the source itself stated, never an invented one. */
     readonly retryAfterMs: number | null = null,
+    readonly status: number | null = null,
   ) {
     super(`${source} unavailable (${reason}): ${detail}`);
     this.name = 'SourceUnavailableError';
@@ -134,6 +135,7 @@ async function attemptJson<T>(
           'status',
           `HTTP ${res.status} for ${url}`,
           retryAfterMs,
+          res.status,
         ),
       };
     }
@@ -155,6 +157,12 @@ async function attemptJson<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** For a source that answers a name it does not know with a 404: that is an answer, not an outage. */
+export function absentOn404(err: unknown): null {
+  if (err instanceof SourceUnavailableError && err.status === 404) return null;
+  throw err;
 }
 
 /** The first attempt that resolves; when all fail, the error carries every mirror's reason. */

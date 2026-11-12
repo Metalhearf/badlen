@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  absentOn404,
   fetchJson,
   quotedDay,
   quotedPrice,
@@ -131,11 +132,12 @@ export class PriceService {
       headers: this.headers(),
       source: COINGECKO,
       retryBudgetMs,
-    });
-    if (!Array.isArray(data.prices)) return [];
+    }).catch(absentOn404);
+    const prices: unknown = data?.prices;
+    if (!Array.isArray(prices)) return [];
     // One point per day, latest wins.
     const byDay = new Map<string, number>();
-    for (const row of data.prices as unknown[]) {
+    for (const row of prices as unknown[]) {
       if (!Array.isArray(row)) continue;
       const [ts, raw] = row as [unknown, unknown];
       const price = quotedPrice(raw);

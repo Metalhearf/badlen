@@ -198,6 +198,9 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
     await outageOf(coinGecko().getMarketChartEur('bitcoin'));
     vi.stubGlobal('fetch', answers({ prices: [] }));
     expect(await coinGecko().getMarketChartEur('bitcoin')).toEqual([]);
+    // Its answer for an id it does not list.
+    vi.stubGlobal('fetch', answers({ error: 'coin not found' }, { ok: false, status: 404 }));
+    expect(await coinGecko().getMarketChartEur('no-such-coin')).toEqual([]);
   });
 });
 
@@ -300,6 +303,14 @@ function answered(body: unknown) {
   return { ok: true, status: 200, json: async () => body };
 }
 
+/** What Yahoo's chart endpoint answers, with a 404, for a symbol it does not list. */
+const yahooUnknown = {
+  chart: {
+    result: null,
+    error: { code: 'Not Found', description: 'No data found, symbol may be delisted' },
+  },
+};
+
 describe('Yahoo unreachable, slow, or answering anything at all', () => {
   const chart = (meta: unknown) => ({ chart: { result: [{ meta }] } });
 
@@ -311,6 +322,11 @@ describe('Yahoo unreachable, slow, or answering anything at all', () => {
     // Yahoo answered, and has nothing: that is not an outage, it is an answer.
     vi.stubGlobal('fetch', answers({ chart: { result: [] } }));
     expect(await yahoo().getQuote('ZZZZ.PA')).toBeNull();
+
+    // Which it says with a 404 in practice.
+    vi.stubGlobal('fetch', answers(yahooUnknown, { ok: false, status: 404 }));
+    expect(await yahoo().getQuote('ZZZZ.PA')).toBeNull();
+    expect(await yahoo().getHistory('ZZZZ.PA')).toEqual({ currency: null, points: [] });
   });
 
   it('gives up at the timeout and not later', async () => {
@@ -465,11 +481,16 @@ describe('What the reader reads when a source is down', () => {
   });
 
   it('still says "unknown ticker" when Yahoo answers and does not know it', async () => {
-    const { service } = reader();
-    vi.stubGlobal('fetch', answers({ chart: { result: [] } }));
-    await expect(
-      service.addCryptoHolding('u1', 'acc', { symbol: 'ZZZ', quantity: 2 } as never),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    for (const unknown of [
+      answers({ chart: { result: [] } }),
+      answers(yahooUnknown, { ok: false, status: 404 }),
+    ]) {
+      const { service } = reader();
+      vi.stubGlobal('fetch', unknown);
+      await expect(
+        service.addCryptoHolding('u1', 'acc', { symbol: 'ZZZ', quantity: 2 } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
   });
 
   it('writes no quote when the source is down, and leaves the last known one in place', async () => {
