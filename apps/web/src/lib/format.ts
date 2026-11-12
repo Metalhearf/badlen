@@ -67,6 +67,12 @@ export function formatPercent(value: number, decimals = 1): string {
   return formatPctShared(value, { decimals, locale: activeLocale() });
 }
 
+/** A share of a target in whole percent, which reads 100 only once the target is reached. */
+export function progressPercent(share: number): number {
+  const pct = Math.round(share * 100);
+  return share < 1 ? Math.min(pct, 99) : pct;
+}
+
 /** The sign after a figure formatted some other way, in the reader's language. */
 export const pctSign = (): string => percentSign(activeLocale());
 

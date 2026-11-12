@@ -2,7 +2,14 @@
 // Nothing here renders, so nothing here needs a browser. Building one costs about a
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect, afterEach } from 'vitest';
-import { formatEur, formatNumber, formatPct, formatPercent, signClass } from './format';
+import {
+  formatEur,
+  formatNumber,
+  formatPct,
+  formatPercent,
+  progressPercent,
+  signClass,
+} from './format';
 import { PREF_LANG_KEY } from './preferences';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -78,5 +85,14 @@ describe('signClass', () => {
     expect(signClass(5)).toBe('text-positive');
     expect(signClass(-5)).toBe('text-negative');
     expect(signClass(0)).toBe('text-ink-soft');
+  });
+});
+
+describe('progressPercent', () => {
+  it('reads 100 only once the target is reached', () => {
+    expect(progressPercent(0.996)).toBe(99);
+    expect(progressPercent(1)).toBe(100);
+    expect(progressPercent(0.294)).toBe(29);
+    expect(progressPercent(0)).toBe(0);
   });
 });

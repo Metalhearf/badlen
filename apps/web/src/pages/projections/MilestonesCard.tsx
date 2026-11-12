@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
-import { formatNumber } from '../../lib/format';
+import { formatNumber, progressPercent } from '../../lib/format';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { MoneyText } from '../../lib/privacy';
 import { formatThreshold, useMilestoneCaption, type Milestone } from './milestone';
@@ -195,7 +195,7 @@ export function MilestonesCard({
                   : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
               {nextRung && legDone !== null
                 ? t('projections.leg.toNext', {
-                    pct: formatNumber(legDone * 100),
+                    pct: formatNumber(progressPercent(legDone)),
                     amount: formatThreshold(nextRung.threshold),
                   })
                 : allPassed

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui';
-import { activeLocale, formatNumber } from '../../lib/format';
+import { activeLocale, formatNumber, progressPercent } from '../../lib/format';
 import { decimalNumber } from '../../lib/decimal';
 
 // A milestone above this is not a goal, it is a typo: a thousand billion euros. The cap
@@ -141,7 +141,7 @@ export function OwnMilestone({
       {stored !== '' && !refused && !passed && (
         <div className="mt-3">
           <p className="text-xs text-ink-soft">
-            {t('projections.own.progress', { pct: formatNumber(progress * 100) })}
+            {t('projections.own.progress', { pct: formatNumber(progressPercent(progress)) })}
           </p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
             <div

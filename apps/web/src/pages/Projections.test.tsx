@@ -561,6 +561,22 @@ describe('Projections: the milestone the reader sets themselves', () => {
     expect(screen.getByText('Vous êtes à 50 % de votre jalon.')).toBeTruthy();
   });
 
+  it('never says 100 % of a milestone still ahead', async () => {
+    adoptServerPreferences({ customMilestone: '8230' });
+    answer(
+      payload([
+        ...LADDER,
+        { threshold: 8230, share: null, reached: null, projected: '2027-01', custom: true },
+      ]),
+    );
+    renderPage();
+    await settle();
+    await openOwn();
+
+    // 8 200 of 8 230 is 99.6 %: rounded to the whole, it would claim the milestone.
+    expect(screen.getByText('Vous êtes à 99 % de votre jalon.')).toBeTruthy();
+  });
+
   it('says calmly that a milestone already passed is behind, rather than filling past 100 %', async () => {
     adoptServerPreferences({ customMilestone: '5000' });
     answer(
