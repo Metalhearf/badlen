@@ -225,6 +225,8 @@ const FR = {
   'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
   'restore.orphanParent':
     'Catégorie parente absente du fichier comme de la base\u202f: restaurées à la racine.',
+  'restore.coinIdUnreadable':
+    "Identifiant de cours d'une cryptomonnaie qui n'a pas la forme attendue\u202f: l'actif est restauré sans lui.",
   'restore.detailsTooLarge':
     "Fiche d'un bien plus longue que ce que l'application accepte\u202f: la fiche déjà enregistrée est conservée.",
   'restore.unknownLinkedAccount':
@@ -783,6 +785,8 @@ const EN: Record<keyof typeof FR, string> = {
     'An account with no name or no type: there is nothing to restore it as.',
   'restore.orphanParent':
     'Their parent category is in neither the file nor the database: restored at the root.',
+  'restore.coinIdUnreadable':
+    'A cryptocurrency price id not in the expected shape: the asset is restored without it.',
   'restore.detailsTooLarge':
     'A property sheet longer than the app accepts: the sheet already saved is kept.',
   'restore.unknownLinkedAccount':

@@ -69,6 +69,9 @@ export {
 /** `ter` is optional here and nowhere else: a version 1 or 2 file has no such key. */
 type AssetResolver = (a: Omit<ExportedAsset, 'ter'> & { ter?: string | null }) => Promise<Asset>;
 
+/** CoinGecko's shape for a coin id: every reader's ids share one price call, which a crafted one fails. */
+const COIN_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
 /** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
 function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
@@ -696,7 +699,8 @@ export class DataIoService {
 
     await this.restoreSecrets(userId, file, encryption, report, note);
     await this.restoreUser(userId, file, report, note);
-    const asset = await this.assetResolver(userId);
+    const unreadableCoins = new Set<unknown>();
+    const asset = await this.assetResolver(userId, unreadableCoins);
     // Before the accounts, so an asset exists whether or not anything reaches it.
     for (const a of file.assets ?? []) {
       if (!a?.kind || !a.name) continue;
@@ -730,6 +734,7 @@ export class DataIoService {
     if (unreachable) note('balances', unreachable, outOfReach());
 
     await this.restoreDerived(userId, asset, file, report, note);
+    if (unreadableCoins.size) note('assets', unreadableCoins.size, msg('restore.coinIdUnreadable'));
     return report;
   }
 
@@ -1544,7 +1549,10 @@ export class DataIoService {
    * kind and ticker it carries. The reader's assets are read once: a query per line scanned
    * them all on every line, and a large file paid that thousands of times.
    */
-  private async assetResolver(userId: string): Promise<AssetResolver> {
+  private async assetResolver(
+    userId: string,
+    unreadableCoins: Set<unknown>,
+  ): Promise<AssetResolver> {
     const byKey = new Map<string, Asset>();
     const index = (a: Asset) => {
       for (const k of [
@@ -1564,10 +1572,13 @@ export class DataIoService {
 
     return async (a) => {
       const contract = typeof a.contract === 'string' ? a.contract : null;
+      const coingeckoId =
+        typeof a.coingeckoId === 'string' && COIN_ID.test(a.coingeckoId) ? a.coingeckoId : null;
+      if (a.coingeckoId != null && !coingeckoId) unreadableCoins.add(a.coingeckoId);
       const key = a.isin
         ? `isin:${a.isin}`
-        : a.coingeckoId
-          ? `coin:${a.coingeckoId}`
+        : coingeckoId
+          ? `coin:${coingeckoId}`
           : contract
             ? `contract:${contract}`
             : JSON.stringify([a.kind, a.ticker ?? null]);
@@ -1589,7 +1600,7 @@ export class DataIoService {
           kind: a.kind,
           isin: a.isin,
           ticker: a.ticker,
-          coingeckoId: a.coingeckoId,
+          coingeckoId,
           contract,
           name: a.name,
           currency: a.currency,

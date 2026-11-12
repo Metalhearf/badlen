@@ -2286,6 +2286,21 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
   });
 
+  it('restores a coin without an id that is not shaped like one, and says so once', async () => {
+    const { service, rows } = fakeDb();
+    const crafted = 'bitcoin&vs_currencies=usd&x=' + 'y'.repeat(5000);
+    const file = JSON.parse(
+      JSON.stringify(await exportedFile('full')).replaceAll('"bitcoin"', JSON.stringify(crafted)),
+    ) as DataExport;
+
+    const report = await restore(service, file);
+
+    expect(rows.asset.find((a) => a.name === 'Bitcoin')).toMatchObject({ coingeckoId: null });
+    expect(report.skipped.filter((s) => s.what === 'assets')).toEqual([
+      expect.objectContaining({ count: 1 }),
+    ]);
+  });
+
   it('carries the fingerprint of an operation rather than recomputing it', async () => {
     const { service, rows } = fakeDb();
     const file = await exportedFile('personal');
