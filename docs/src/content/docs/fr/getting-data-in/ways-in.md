@@ -33,11 +33,11 @@ les relevés, ou confiez-les à l'assistant, pour l'historique des comptes qui b
 
 ## Les six voies en bref
 
-**À la main.** L'écran d'ajout, `/ajouter`, propose un formulaire par sorte de compte : un
-solde daté, une poche d'espèces, une ligne par ISIN, une fiche de bien, une adresse de
-portefeuille. Les opérations se saisissent une à une sur un compte, et les achats ou ventes
-datés sur une ligne. Il n'y a rien à installer : c'est la seule voie qui ne demande rien
-d'autre que le navigateur. [À la main](/fr/getting-data-in/by-hand/) précise quel
+**À la main.** L'écran d'ajout, `/ajouter`, propose un formulaire par sorte de compte : un solde
+daté, une poche d'espèces, une ligne par ISIN, une fiche de bien, une adresse de portefeuille. Les
+opérations se saisissent une à une dans **Vos opérations**, et les achats ou ventes datés dans
+l'onglet **Mouvements** d'un compte. Il n'y a rien à installer : c'est la seule voie qui ne
+demande rien d'autre que le navigateur. [À la main](/fr/getting-data-in/by-hand/) précise quel
 formulaire sert à quoi.
 
 **Depuis un relevé.** La tuile **Relevé de compte**, `/ajouter/releve`, et l'onglet

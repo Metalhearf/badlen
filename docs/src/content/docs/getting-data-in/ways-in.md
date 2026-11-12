@@ -33,11 +33,11 @@ statements, or the assistant, for the history of the accounts that move.
 
 ## The six ways in short
 
-**By hand.** The add screen, `/ajouter`, opens a form per kind of account: a dated
-balance, a cash pocket, a line per ISIN, a property sheet, a wallet address. Operations
-are typed one at a time on an account, and a dated buy or sell on a line. There is nothing
-to set up: it is the only way that needs nothing outside the browser.
-[By hand](/getting-data-in/by-hand/) says which form takes what.
+**By hand.** The add screen, `/ajouter`, opens a form per kind of account: a dated balance, a cash
+pocket, a line per ISIN, a property sheet, a wallet address. Operations are typed one at a time on
+**Your operations**, and a dated buy or sell on an account's **Movements** tab. There is nothing
+to set up: it is the only way that needs nothing outside the browser. [By
+hand](/getting-data-in/by-hand/) says which form takes what.
 
 **From a statement.** The **Account statement** tile, `/ajouter/releve`, and every
 account's **Movements** tab read the OFX, QIF or CSV file your bank hands out. A CSV's
