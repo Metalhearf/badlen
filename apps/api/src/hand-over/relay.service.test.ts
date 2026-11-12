@@ -531,7 +531,7 @@ describe('the trial', () => {
   it('says so when the instance cannot send mail', async () => {
     const w = await armed();
     w.refuse(true);
-    await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/serveur d'envoi/);
+    await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/serveur de messagerie/);
     expect(w.events()).not.toContain('trial_sent');
   });
 });

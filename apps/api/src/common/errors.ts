@@ -33,7 +33,8 @@ const FR = {
     "La configuration 2FA a changé pendant la confirmation, par exemple dans un autre onglet : recommencez l'activation.",
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
-  'auth.codeSpent': 'Ce code vient de servir\u202f: attendez le suivant dans votre application.',
+  'auth.codeSpent':
+    "Ce code vient d'être utilisé\u202f: attendez le suivant dans votre application.",
   'auth.codeRequired': 'Code requis',
   // The stored secret no longer decrypts, so the code may be right; the server accepts the password instead.
   'auth.totpSecretUnreadable':
@@ -105,7 +106,7 @@ const FR = {
   'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
   'account.addressTakenUnnamed':
-    "Un autre portefeuille lit déjà cette adresse. Déliez-la d'abord de ce portefeuille.",
+    "Un autre portefeuille suit déjà cette adresse. Déliez-la d'abord de ce portefeuille.",
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.platformFeeTwoUnits':
@@ -253,18 +254,18 @@ const FR = {
     'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Synchronisations.',
   'bankSync.bankNotText': 'Le nom de la banque doit être du texte.',
   'bankSync.countryFormat': "Le pays de la banque s'écrit en deux lettres majuscules, comme FR.",
-  'bankSync.disabled': 'La lecture des comptes bancaires est désactivée sur cette instance.',
-  'bankSync.noKey': 'Aucune clé de lecture bancaire enregistrée.',
+  'bankSync.disabled': 'La synchronisation bancaire est désactivée sur cette instance.',
+  'bankSync.noKey': 'Aucune clé de synchronisation bancaire enregistrée.',
   'bankSync.keyRefused':
-    "Le service de lecture bancaire refuse la clé enregistrée\u202f: vérifiez l'identifiant d'application et la clé privée.",
+    "Le service de synchronisation bancaire refuse la clé enregistrée\u202f: vérifiez l'identifiant d'application et la clé privée.",
   'bankSync.unknownBank':
-    'Le service de lecture bancaire ne connaît pas cette banque dans ce pays.',
+    'Le service de synchronisation bancaire ne connaît pas cette banque dans ce pays.',
   'bankSync.notLinked': "Ce compte n'est relié à aucune banque.",
   'bankSync.reconnect':
     "L'autorisation donnée à la banque a expiré ou a été retirée\u202f: reconnectez le compte.",
   'bankSync.rateLimited':
-    'La banque refuse de nouvelles lectures pour le moment. Réessayez plus tard.',
-  'bankSync.unavailable': "Le service de lecture bancaire n'a pas répondu correctement.",
+    'La banque refuse de nouvelles synchronisations pour le moment. Réessayez plus tard.',
+  'bankSync.unavailable': "Le service de synchronisation bancaire n'a pas répondu correctement.",
   'bankSync.notCurrent': 'Seul un compte courant se relie à sa banque.',
   'bankSync.choiceExpired':
     "Ce choix n'est plus possible\u202f: reconnectez le compte à sa banque.",
@@ -526,11 +527,11 @@ const FR = {
     "Trois invitations envoyées aujourd'hui\u202f: la suivante pourra partir dans vingt-quatre heures.",
   'relay.inviteSubject': 'Un rôle de proche vous est confié dans Badlen',
   'relay.dossierExport':
-    'Le message joint aussi l\'export complet de Badlen, scellé sous le même code. Il ne se lit pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, "Importer un fichier", avec ce code pour phrase de passe.',
+    'Le message joint aussi l\'export complet de Badlen, chiffré avec le même code. Il ne s\'ouvre pas tel quel\u202f: il se restaure dans un Badlen, sous Réglages, Données, "Importer un fichier", avec ce code pour phrase de passe.',
   'relay.exportTooLarge':
     "L'export complet était trop lourd pour partir par e-mail\u202f: seule la lettre est jointe.",
   'relay.noMail':
-    "Le relais a besoin d'un serveur d'envoi\u202f: l'administration le règle dans Réglages, Administration.",
+    "Le relais a besoin d'un serveur de messagerie\u202f: l'administrateur de l'instance le configure dans Réglages, onglet Administration.",
   'relay.localOnly':
     "L'adresse de cette instance ne s'ouvre que sur cette machine\u202f: un lien envoyé à votre proche ne mènerait nulle part.",
   'relay.notFound': 'Aucun relais en place.',
@@ -1172,7 +1173,7 @@ const PARAMETERIZED = {
   },
   'account.addressTaken': {
     fr: (name: string) =>
-      `Le portefeuille «\u00a0${name}\u00a0» lit déjà cette adresse. Déliez-la d'abord de ce portefeuille.`,
+      `Le portefeuille «\u00a0${name}\u00a0» suit déjà cette adresse. Déliez-la d'abord de ce portefeuille.`,
     en: (name: string) =>
       `The wallet "${name}" already reads this address. Unlink it from that wallet first.`,
   },
@@ -2022,7 +2023,7 @@ const PARAMETERIZED = {
   },
   'bankSync.redirectNotAllowed': {
     fr: (url: string) =>
-      `L'application de lecture bancaire n'accepte pas l'adresse de retour\u202f: ajoutez ${url} à ses Redirect URLs, puis réessayez.`,
+      `L'application de synchronisation bancaire n'accepte pas l'adresse de retour\u202f: ajoutez ${url} à ses Redirect URLs, puis réessayez.`,
     en: (url: string) =>
       `The bank reading application does not accept the return address: add ${url} to its Redirect URLs, then try again.`,
   },

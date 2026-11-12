@@ -155,7 +155,7 @@
   "syncs.lastRead": "Dernière synchronisation",
   "syncs.neverRead": "Jamais synchronisé",
   "syncs.nextRead": "Prochaine synchronisation",
-  "syncs.failure.key": "la clé de lecture bancaire manque, est illisible ou a été refusée. Vérifiez-la dans Réglages > Synchronisations.",
+  "syncs.failure.key": "la clé de synchronisation bancaire est absente, illisible ou a été refusée. Vérifiez-la dans Réglages > Synchronisations.",
   "syncs.failure.busy": "la banque refuse de nouvelles synchronisations pour l'instant. Nouvelle tentative à la prochaine synchronisation programmée.",
   "syncs.failure.unavailable": "le service de synchronisation bancaire n'a pas répondu correctement. Nouvelle tentative à la prochaine synchronisation programmée.",
   "syncs.state.ok": "À jour",

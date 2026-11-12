@@ -112,7 +112,7 @@ describe('a wallet given an address', () => {
   });
 
   it('names the wallet that already reads the address', async () => {
-    put.mockRejectedValue(new ApiError(409, 'Le portefeuille « Lu » lit déjà cette adresse.'));
+    put.mockRejectedValue(new ApiError(409, 'Le portefeuille « Lu » suit déjà cette adresse.'));
     renderCard();
 
     await linkWith(ADDRESS);
