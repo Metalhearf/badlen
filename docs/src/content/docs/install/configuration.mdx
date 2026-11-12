@@ -157,14 +157,19 @@ letter to a reader's relative, and only if you give it a server. Leave `SMTP_HOS
 links go to the application log instead, as [First start](/install/first-start/) describes;
 the relay is then not offered at all.
 
-| Variable        | Default | What it decides                                                            |
-| --------------- | ------- | -------------------------------------------------------------------------- |
-| `SMTP_HOST`     | empty   | the server to send through; empty means this instance sends nothing        |
-| `SMTP_PORT`     | `587`   | the port to reach it on                                                    |
-| `SMTP_SECURE`   | `false` | TLS from the first byte, which is port 465; `false` upgrades with STARTTLS |
-| `SMTP_USER`     | empty   | the account to authenticate as; empty sends without authenticating         |
-| `SMTP_PASSWORD` | empty   | that account's password                                                    |
-| `SMTP_FROM`     | empty   | the address messages leave from; falls back to `SMTP_USER`                 |
+| Variable           | Default | What it decides                                                                                   |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `SMTP_HOST`        | empty   | the server to send through; empty means this instance sends nothing                               |
+| `SMTP_PORT`        | `587`   | the port to reach it on                                                                           |
+| `SMTP_SECURE`      | `false` | TLS from the first byte, which is port 465; `false` upgrades with STARTTLS                        |
+| `SMTP_REQUIRE_TLS` | `true`  | refuses a server that does not offer STARTTLS; `false` only for a local relay that cannot encrypt |
+| `SMTP_USER`        | empty   | the account to authenticate as; empty sends without authenticating                                |
+| `SMTP_PASSWORD`    | empty   | that account's password                                                                           |
+| `SMTP_FROM`        | empty   | the address messages leave from; falls back to `SMTP_USER`                                        |
+
+`SMTP_REQUIRE_TLS` is read from the environment only, and holds for a server saved in
+**Settings → Administration** as well: a relay on your own network that cannot encrypt needs it
+set to `false` here before it can send anything.
 
 If you set `SMTP_HOST` with neither `SMTP_FROM` nor `SMTP_USER`, the application refuses to start
 and names the missing variable. Otherwise the server would reject every message for having no

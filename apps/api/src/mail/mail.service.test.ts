@@ -108,6 +108,8 @@ function makeService(env: Record<string, unknown> = {}) {
     SMTP_HOST: undefined,
     SMTP_PORT: 587,
     SMTP_SECURE: false,
+    // The server here offers no STARTTLS, which is the local relay this switch exists for.
+    SMTP_REQUIRE_TLS: false,
     SMTP_USER: undefined,
     SMTP_PASSWORD: undefined,
     SMTP_FROM: undefined,
@@ -161,6 +163,14 @@ describe('MailService over a real SMTP server', () => {
     expect(message.text).toContain(url);
     expect(message.text).toContain('valid for one hour');
     expect(inbox[0]!.body).toContain(url);
+  });
+
+  it('sends nothing to a server without STARTTLS unless the operator allows cleartext', async () => {
+    const { mail } = makeService({ SMTP_REQUIRE_TLS: true });
+    await mail.save(working());
+
+    await expect(mail.send({ to: 'a@b.test', subject: 's', text: 't' })).rejects.toThrow();
+    expect(inbox).toEqual([]);
   });
 
   it('answers false, and sends nothing, when no server is configured', async () => {

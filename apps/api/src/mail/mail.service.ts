@@ -160,6 +160,7 @@ export class MailService {
       host: active.host,
       port: active.port,
       secure: active.secure,
+      requireTLS: this.config.get('SMTP_REQUIRE_TLS', { infer: true }),
       auth: active.user ? { user: active.user, pass: active.password ?? '' } : undefined,
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,

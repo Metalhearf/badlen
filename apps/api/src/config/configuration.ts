@@ -119,6 +119,8 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   // Implicit TLS (port 465); false upgrades with STARTTLS (587).
   SMTP_SECURE: envBool(false),
+  // Refuse a server that offers no STARTTLS; false only for a local relay that cannot.
+  SMTP_REQUIRE_TLS: envBool(true),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   // The From: address. Falls back to SMTP_USER, which on most providers is the mailbox.

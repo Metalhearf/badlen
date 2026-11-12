@@ -165,14 +165,19 @@ qui transmet une lettre au proche d'un utilisateur, et seulement si vous lui ind
 Si `SMTP_HOST` reste vide, les liens sont écrits dans le journal de l'application, comme
 l'explique [Premier démarrage](/fr/install/first-start/), et le relais n'est pas proposé.
 
-| Variable        | Défaut  | Rôle                                                                                |
-| --------------- | ------- | ----------------------------------------------------------------------------------- |
-| `SMTP_HOST`     | vide    | le serveur d'envoi ; vide, l'instance n'envoie rien                                 |
-| `SMTP_PORT`     | `587`   | le port de ce serveur                                                               |
-| `SMTP_SECURE`   | `false` | TLS dès le premier octet, soit le port 465 ; `false` passe par STARTTLS             |
-| `SMTP_USER`     | vide    | le compte utilisé pour s'authentifier ; vide, l'envoi se fait sans authentification |
-| `SMTP_PASSWORD` | vide    | le mot de passe de ce compte                                                        |
-| `SMTP_FROM`     | vide    | l'adresse d'expédition ; à défaut, `SMTP_USER`                                      |
+| Variable           | Défaut  | Rôle                                                                                                         |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `SMTP_HOST`        | vide    | le serveur d'envoi ; vide, l'instance n'envoie rien                                                          |
+| `SMTP_PORT`        | `587`   | le port de ce serveur                                                                                        |
+| `SMTP_SECURE`      | `false` | TLS dès le premier octet, soit le port 465 ; `false` passe par STARTTLS                                      |
+| `SMTP_REQUIRE_TLS` | `true`  | refuse un serveur qui ne propose pas STARTTLS ; `false` seulement pour un relais local incapable de chiffrer |
+| `SMTP_USER`        | vide    | le compte utilisé pour s'authentifier ; vide, l'envoi se fait sans authentification                          |
+| `SMTP_PASSWORD`    | vide    | le mot de passe de ce compte                                                                                 |
+| `SMTP_FROM`        | vide    | l'adresse d'expédition ; à défaut, `SMTP_USER`                                                               |
+
+`SMTP_REQUIRE_TLS` ne se règle que dans l'environnement et vaut aussi pour un serveur enregistré
+dans **Réglages → Administration** : un relais de votre réseau incapable de chiffrer n'enverra rien
+tant qu'elle ne vaut pas `false` ici.
 
 Si vous renseignez `SMTP_HOST` sans `SMTP_FROM` ni `SMTP_USER`, l'application refuse de démarrer et
 nomme la variable manquante. Sans ce garde-fou, le serveur rejetterait les messages sans expéditeur,
