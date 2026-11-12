@@ -9,11 +9,7 @@ on:
   pull_request_target:
     types: [opened, closed, synchronize]
 
-permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
+permissions: {}
 
 jobs:
   cla:
@@ -22,10 +18,13 @@ jobs:
     # Dependabot is on the allowlist, so its pull requests would only spend a minute each
     # saying nothing. `closed` stays: the action uses it to lock a merged pull request, so
     # that a signature comment cannot be edited away afterwards.
-    if: >-
-      (github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]') ||
-      github.event.comment.body == 'recheck' ||
-      github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'
+    if: github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]'
+    permissions:
+      # Read only: the run it would re-run is this one, still in progress.
+      actions: read
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
         env:
@@ -34,4 +33,27 @@ jobs:
           path-to-document: https://github.com/Metalhearf/badlen/blob/main/.github/CLA.md
           path-to-signatures: signatures/cla.json
           branch: cla-signatures
-          allowlist: Metalhearf,dependabot[bot],*[bot]
+          allowlist: Metalhearf,dependabot[bot]
+
+  sign:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    if: >-
+      github.event_name == 'issue_comment' && (
+        github.event.comment.body == 'recheck' ||
+        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA')
+    permissions:
+      # Re-runs the failed `cla` job once the signature is in.
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-document: https://github.com/Metalhearf/badlen/blob/main/.github/CLA.md
+          path-to-signatures: signatures/cla.json
+          branch: cla-signatures
+          allowlist: Metalhearf,dependabot[bot]
