@@ -45,9 +45,9 @@ export function ConfigUnreachableNotice({
       <p className="mt-1 text-sm text-ink-soft">{t('configFailed.message')}</p>
       <button
         type="button"
-        onClick={onRetry}
-        disabled={retrying}
-        className="mt-2 text-sm text-brand hover:underline disabled:opacity-60"
+        onClick={retrying ? undefined : onRetry}
+        aria-disabled={retrying || undefined}
+        className="mt-2 text-sm text-brand hover:underline aria-disabled:opacity-60"
       >
         {t('configFailed.retry')}
       </button>

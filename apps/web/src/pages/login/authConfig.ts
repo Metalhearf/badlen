@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
+import { failureOf } from '../../components/LoadError';
 
 interface AuthConfig {
   /** Whether public sign-up is open (self-host toggle); hides the register link if not. */
@@ -22,10 +23,11 @@ export function useAuthConfig() {
     queryKey: qk.authConfig(),
     queryFn: () => api.get<AuthConfig>('/auth/config'),
   });
-  const config = query.isError ? UNREACHABLE : (query.data ?? UNANSWERED);
+  const failure = failureOf(query);
+  const config = failure ? UNREACHABLE : (query.data ?? UNANSWERED);
   return {
     ...config,
-    failed: query.isError,
+    failed: failure !== null,
     retrying: query.isFetching,
     retry: () => void query.refetch(),
   };

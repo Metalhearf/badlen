@@ -54,9 +54,13 @@ export const failureOf = (q: {
   isError: boolean;
   data: unknown;
   isFetching: boolean;
+  errorUpdateCount: number;
   refetch: () => unknown;
 }): LoadFailure | null =>
-  q.isError && !q.data ? { onRetry: () => void q.refetch(), retrying: q.isFetching } : null;
+  // Asked again, a query that never answered is pending, not failed: the card stays.
+  (q.isError || (q.isFetching && q.errorUpdateCount > 0)) && !q.data
+    ? { onRetry: () => void q.refetch(), retrying: q.isFetching }
+    : null;
 
 export function LoadError({
   onRetry,

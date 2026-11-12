@@ -93,8 +93,8 @@ export function BankNotices() {
         <p className="min-w-0 flex-1 text-sm text-ink">{t('bankSync.outcomeUnread')}</p>
         <button
           type="button"
-          onClick={failure.onRetry}
-          disabled={failure.retrying}
+          onClick={failure.retrying ? undefined : failure.onRetry}
+          aria-disabled={failure.retrying || undefined}
           className={noticeButton}
         >
           {t(failure.retrying ? 'loadError.retrying' : 'loadError.retry')}

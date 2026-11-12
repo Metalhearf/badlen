@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
-import { LoadError } from './LoadError';
+import { failureOf, LoadError } from './LoadError';
 
 installLocalStorage();
 
@@ -81,4 +82,32 @@ describe('a failed load', () => {
     expect(alertText()).toContain('This data could not be loaded');
     expect(screen.getByRole('button').textContent).toBe('Try again');
   });
+});
+
+// A query that never answered goes back to pending when asked again, and the card with it.
+it('stays on screen, its retry focused, while a failed load is asked again', async () => {
+  setOnline(true);
+  let answer = () => Promise.reject(new Error('down'));
+  function Page() {
+    const query = useQuery({ queryKey: ['page'], queryFn: () => answer(), retry: false });
+    const failure = failureOf(query);
+    return failure ? <LoadError {...failure} /> : <p>skeleton</p>;
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Page />
+    </QueryClientProvider>,
+  );
+  const tick = () =>
+    act(async () => {
+      for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+    });
+  await tick();
+  const retry = screen.getByRole('button', { name: 'Réessayer' });
+  retry.focus();
+  answer = () => new Promise(() => {});
+  await act(async () => retry.click());
+  await tick();
+  expect(alertText()).toContain('Nouvelle tentative…');
+  expect(document.activeElement).toBe(retry);
 });

@@ -216,6 +216,20 @@ describe('the configuration query failing', () => {
     expect(screen.getByLabelText(i18n.t('auth:field.identifier'))).toBeTruthy();
   });
 
+  it('keeps the notice and the focus on its retry while it asks again', async () => {
+    get.mockRejectedValueOnce(new Error('down'));
+    get.mockReturnValue(new Promise(() => {}));
+    mount();
+    const retry = await screen.findByText(i18n.t('auth:configFailed.retry'));
+    retry.focus();
+    await act(async () => retry.click());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByRole('status').contains(retry)).toBe(true);
+    expect(document.activeElement).toBe(retry);
+  });
+
   it('offers a retry that asks again, and takes the notice back down', async () => {
     get.mockRejectedValueOnce(new Error('net::ERR_NETWORK_CHANGED'));
     get.mockResolvedValue({ registrationEnabled: true });
