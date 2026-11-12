@@ -1,14 +1,14 @@
 {
-  "anchor": "2026-10-13",
+  "anchor": "2026-11-12",
   "generator": "tools/demo-series.mjs",
   "bcp47": { "en": "en-GB", "fr": "fr-FR" },
   "wealth": {
     "net": {
       "label": { "en": "Net worth", "fr": "Patrimoine net" },
-      "amount": { "en": "€242,896.26", "fr": "242 896,26 €" },
+      "amount": { "en": "€243,132.80", "fr": "243 132,80 €" },
       "assets": {
         "label": { "en": "Assets", "fr": "Actifs" },
-        "amount": { "en": "€397,595.92", "fr": "397 595,92 €" }
+        "amount": { "en": "€397,832.46", "fr": "397 832,46 €" }
       },
       "debts": {
         "label": { "en": "Debts", "fr": "Dettes" },
@@ -26,12 +26,12 @@
     },
     "total": {
       "label": { "en": "Total assets", "fr": "Total des actifs" },
-      "amount": { "en": "€397,595.92", "fr": "397 595,92 €" },
+      "amount": { "en": "€397,832.46", "fr": "397 832,46 €" },
       "pct": { "en": "100%", "fr": "100 %" }
     },
     "ring": {
       "label": { "en": "Assets", "fr": "Actifs" },
-      "amount": { "en": "€397.6k", "fr": "397,6 k€" }
+      "amount": { "en": "€397.8k", "fr": "397,8 k€" }
     },
     "pockets": [
       {
@@ -47,7 +47,7 @@
           {
             "key": "livret",
             "color": "var(--c-livret)",
-            "share": 4.53,
+            "share": 4.52,
             "label": { "en": "Savings accounts", "fr": "Livrets" },
             "amount": { "en": "€18,000.00", "fr": "18 000,00 €" },
             "compact": { "en": "€18k", "fr": "18 k€" },
@@ -74,19 +74,19 @@
         "key": "invested",
         "shade": "color-mix(in srgb, var(--ink) 55%, var(--surface))",
         "label": { "en": "Invested", "fr": "Investi" },
-        "hint": { "en": "on a market, sellable", "fr": "placé sur un marché, vendable" },
-        "amount": { "en": "€87,795.92", "fr": "87 795,92 €" },
-        "compact": { "en": "€87.8k", "fr": "87,8 k€" },
+        "hint": { "en": "on a market, sellable", "fr": "placé sur les marchés, revendable" },
+        "amount": { "en": "€88,032.46", "fr": "88 032,46 €" },
+        "compact": { "en": "€88k", "fr": "88 k€" },
         "familyCount": { "en": "2 families", "fr": "2 familles" },
         "pct": { "en": "22%", "fr": "22 %" },
         "families": [
           {
             "key": "investissement",
             "color": "var(--c-equities)",
-            "share": 21.83,
+            "share": 21.88,
             "label": { "en": "Stocks & funds", "fr": "Actions & fonds" },
-            "amount": { "en": "€86,795.92", "fr": "86 795,92 €" },
-            "compact": { "en": "€86.8k", "fr": "86,8 k€" },
+            "amount": { "en": "€87,032.46", "fr": "87 032,46 €" },
+            "compact": { "en": "€87k", "fr": "87 k€" },
             "count": 3,
             "accounts": { "en": "3 accounts", "fr": "3 comptes" },
             "pct": { "en": "22%", "fr": "22 %" },
@@ -102,7 +102,7 @@
             "count": 1,
             "accounts": { "en": "1 account", "fr": "1 compte" },
             "pct": { "en": "0.3%", "fr": "0,3 %" },
-            "cumulative": { "en": "27.2%", "fr": "27,2 %" }
+            "cumulative": { "en": "27.3%", "fr": "27,3 %" }
           }
         ]
       },
@@ -110,7 +110,10 @@
         "key": "locked",
         "shade": "color-mix(in srgb, var(--ink) 80%, var(--surface))",
         "label": { "en": "Tied up", "fr": "Immobilisé" },
-        "hint": { "en": "not sold in a single move", "fr": "ne se vend pas d'un geste" },
+        "hint": {
+          "en": "not sold in a single move",
+          "fr": "ne se revend pas du jour au lendemain"
+        },
         "amount": { "en": "€289,300.00", "fr": "289 300,00 €" },
         "compact": { "en": "€289.3k", "fr": "289,3 k€" },
         "familyCount": { "en": "2 families", "fr": "2 familles" },
@@ -119,7 +122,7 @@
           {
             "key": "immobilier",
             "color": "var(--c-real-estate)",
-            "share": 71.43,
+            "share": 71.39,
             "label": { "en": "Real estate", "fr": "Immobilier" },
             "amount": { "en": "€284,000.00", "fr": "284 000,00 €" },
             "compact": { "en": "€284k", "fr": "284 k€" },
@@ -155,7 +158,7 @@
             "title": { "en": "Wealth simulator", "fr": "Simulateur de patrimoine" },
             "desc": {
               "en": "See the monthly passive income your wealth can generate.",
-              "fr": "Voyez le revenu passif mensuel que votre patrimoine peut générer."
+              "fr": "Découvrez le revenu passif mensuel que votre patrimoine peut générer."
             },
             "fields": [
               {
@@ -450,7 +453,7 @@
             "fields": [
               {
                 "label": { "en": "Starting capital", "fr": "Capital de départ" },
-                "value": { "en": "242,896", "fr": "242 896" },
+                "value": { "en": "243,133", "fr": "243 133" },
                 "unit": "€"
               },
               {
@@ -472,8 +475,8 @@
             "heading": { "en": "Scenarios that hold", "fr": "Scénarios qui tiennent" },
             "value": { "en": "85%", "fr": "85 %" },
             "after": {
-              "en": "In half of the scenarios, more than €347,613 is left after 30 years.",
-              "fr": "Dans la moitié des scénarios, il reste plus de 347 613 € au bout de 30 ans."
+              "en": "In half of the scenarios, more than €347,952 is left after 30 years.",
+              "fr": "Dans la moitié des scénarios, il reste plus de 347 952 € au bout de 30 ans."
             },
             "chart": {
               "axis": {
@@ -493,35 +496,35 @@
               "areas": [
                 {
                   "top": [
-                    242896, 297629.53, 324943.72, 350116.61, 381305.88, 409917.12, 428308.81,
-                    451296.95, 477111.66, 506415.01, 538010.79, 562011.08, 588377.6, 620397.62,
-                    667058.09, 706306.3, 758815.92, 791185.41, 841111.2, 877062.02, 933926.53,
-                    983156.18, 1039739.12, 1078224.66, 1128092.78, 1205290.28, 1269853.34,
-                    1350700.94, 1403654.42, 1554610.83, 1620545.56
+                    243133, 297919.93, 325260.78, 350458.23, 381677.93, 410317.09, 428726.72,
+                    451737.29, 477577.19, 506909.13, 538535.74, 562559.45, 588951.7, 621002.96,
+                    667708.96, 706995.46, 759556.31, 791957.39, 841931.89, 877917.79, 934837.79,
+                    984115.47, 1040753.62, 1079276.72, 1129193.49, 1206466.32, 1271092.37,
+                    1352018.86, 1405024, 1556127.71, 1622126.77
                   ],
                   "base": [
-                    242896, 202872.53, 187776.65, 176771.38, 167592.01, 158877.91, 150267.94,
-                    145097.96, 138759.04, 129965.22, 124446.98, 114613.08, 112326, 103725.86,
-                    93937.94, 88178.25, 81264.38, 73766.28, 66505.19, 58899.9, 49472.29, 41595.98,
-                    33244.08, 23921.05, 14779.87, 4699.52, 0, 0, 0, 0, 0
+                    243133, 203070.48, 187959.87, 176943.86, 167755.53, 159032.93, 150414.56,
+                    145239.54, 138894.43, 130092.03, 124568.41, 114724.91, 112435.6, 103827.06,
+                    94029.6, 88264.28, 81343.67, 73838.26, 66570.08, 58957.37, 49520.56, 41636.57,
+                    33276.52, 23944.39, 14794.29, 4704.11, 0, 0, 0, 0, 0
                   ],
                   "color": "var(--brand)",
                   "opacity": 0.14
                 },
                 {
                   "top": [
-                    242896, 270676.4, 285166.18, 298569.45, 312205.14, 325693.49, 341501.59,
-                    349424.95, 360488.31, 372654.16, 385318.77, 398074.61, 417826.57, 426759.42,
-                    438741.43, 454358.12, 459797.76, 479258.02, 507225.91, 527612.73, 539229.33,
-                    562083.49, 584391.13, 608749.73, 634727.47, 655441.76, 690676.67, 721286.33,
-                    768352.42, 787719.65, 815317.98
+                    243133, 270940.5, 285444.43, 298860.78, 312509.77, 326011.28, 341834.81,
+                    349765.89, 360840.05, 373017.77, 385694.73, 398463.02, 418234.26, 427175.82,
+                    439169.53, 454801.45, 460246.39, 479725.65, 507720.82, 528127.53, 539755.47,
+                    562631.93, 584961.33, 609343.7, 635346.79, 656081.29, 691350.58, 721990.11,
+                    769102.12, 788488.25, 816113.51
                   ],
                   "base": [
-                    242896, 222538.57, 215616.78, 209208.7, 205596.06, 199433.22, 196133.03,
-                    191496.2, 189791.47, 185744.78, 178740.21, 175140.69, 174002.89, 168579.51,
-                    165238.73, 163837.56, 160250.77, 153962.23, 151749.46, 145502.68, 142607.58,
-                    138327.38, 132535.63, 128044.52, 122427.89, 120223.38, 114551.74, 108287.96,
-                    98191.22, 93130.98, 89061.39
+                    243133, 222755.71, 215827.16, 209412.83, 205796.67, 199627.81, 196324.4,
+                    191683.05, 189976.65, 185926.02, 178914.61, 175311.58, 174172.67, 168744,
+                    165399.95, 163997.42, 160407.13, 154112.46, 151897.52, 145644.65, 142746.73,
+                    138462.35, 132664.95, 128169.45, 122547.34, 120340.68, 114663.51, 108393.62,
+                    98287.03, 93221.86, 89148.29
                   ],
                   "color": "var(--brand)",
                   "opacity": 0.3
@@ -530,11 +533,11 @@
               "lines": [
                 {
                   "ys": [
-                    242896, 246590.58, 247049.59, 249386.19, 253164.89, 254789.65, 256117.71,
-                    260985.16, 263870.03, 265470.71, 264095.97, 267999.19, 269316.67, 271405.83,
-                    275129.6, 275535.43, 276445.28, 284702.4, 290755.54, 290221.7, 296343.89,
-                    302259.03, 305943.99, 307422.52, 309698.19, 310728.01, 321734.76, 326920.97,
-                    331325.58, 337530.91, 347612.92
+                    243133, 246831.19, 247290.64, 249629.53, 253411.91, 255038.25, 256367.61,
+                    261239.81, 264127.5, 265729.74, 264353.66, 268260.69, 269579.45, 271670.65,
+                    275398.05, 275804.28, 276715.01, 284980.2, 291039.24, 290504.87, 296633.04,
+                    302553.95, 306242.51, 307722.48, 310000.37, 311031.2, 322048.69, 327239.95,
+                    331648.86, 337860.25, 347952.09
                   ],
                   "color": "var(--brand)"
                 }
@@ -608,7 +611,7 @@
             "title": { "en": "Monthly budget calculator", "fr": "Calculateur de budget mensuel" },
             "desc": {
               "en": "Visualize your budget and savings rate from your income and expenses.",
-              "fr": "Visualisez votre budget et votre taux d'épargne depuis vos revenus et dépenses."
+              "fr": "Visualisez votre budget et votre taux d'épargne à partir de vos revenus et de vos dépenses."
             },
             "fields": [
               {
@@ -631,7 +634,7 @@
             "value": { "en": "€1,010.00", "fr": "1 010,00 €" },
             "after": {
               "en": "Your savings rate is <b>16%</b> (possible savings rate: <b>56%</b>). You have a total income of <b>€2,500.00</b>, expenses of <b>€1,090.00</b> and you invest <b>€400.00</b> every month, leaving you <b>€1,010.00</b> available.",
-              "fr": "Votre taux d'épargne est de <b>16 %</b> (taux d'épargne possible : <b>56 %</b>). Vous avez un revenu total de <b>2 500,00 €</b>, des dépenses de <b>1 090,00 €</b> et investissez <b>400,00 €</b> tous les mois, il vous reste <b>1 010,00 €</b> disponible."
+              "fr": "Votre taux d'épargne est de <b>16 %</b> (taux d'épargne possible : <b>56 %</b>). Vos revenus s'élèvent à <b>2 500,00 €</b>, vos dépenses à <b>1 090,00 €</b> et vous investissez <b>400,00 €</b> chaque mois : votre reste disponible est de <b>1 010,00 €</b>."
             },
             "pills": [
               {
@@ -676,7 +679,7 @@
             "title": { "en": "Gross to net salary", "fr": "Salaire brut en net" },
             "desc": {
               "en": "See what is left of a French private-sector salary once contributions are taken.",
-              "fr": "Voyez ce qui reste d'un salaire du privé une fois les cotisations retirées."
+              "fr": "Calculez ce qu'il reste d'un salaire du privé une fois les cotisations déduites."
             },
             "fields": [
               {
@@ -708,7 +711,7 @@
               },
               {
                 "color": "var(--brand)",
-                "label": { "en": "Of the gross", "fr": "Du brut" },
+                "label": { "en": "Of the gross", "fr": "Part du brut" },
                 "value": { "en": "79.2%", "fr": "79,2 %" }
               }
             ],
@@ -864,7 +867,7 @@
             "title": { "en": "Monetary erosion", "fr": "Érosion monétaire" },
             "desc": {
               "en": "See what inflation takes away from your purchasing power over the years.",
-              "fr": "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années."
+              "fr": "Mesurez ce que l'inflation fait perdre à votre pouvoir d'achat au fil des années."
             },
             "fields": [
               {
@@ -887,7 +890,7 @@
             "value": { "en": "€6,729.71", "fr": "6 729,71 €" },
             "after": {
               "en": "€10,000.00 over 20 years at 2% inflation: €6,729.71 in today's money.",
-              "fr": "10 000,00 € sur 20 ans à 2 % d'inflation : 6 729,71 € d'aujourd'hui."
+              "fr": "10 000,00 € sur 20 ans avec 2 % d'inflation : l'équivalent de 6 729,71 € d'aujourd'hui."
             },
             "pills": [
               {
@@ -979,7 +982,7 @@
                 "unit": "%"
               }
             ],
-            "heading": { "en": "Monthly payment", "fr": "Mensualités" },
+            "heading": { "en": "Monthly payment", "fr": "Mensualité" },
             "value": { "en": "€592.46", "fr": "592,46 €" },
             "after": {
               "en": "Of which insurance €12.50/month",
@@ -1114,7 +1117,7 @@
             "title": { "en": "Borrowing capacity", "fr": "Capacité d'emprunt" },
             "desc": {
               "en": "Estimate how much you can borrow, from your income and your debts.",
-              "fr": "Estimez ce que vous pouvez emprunter, depuis vos revenus et vos charges."
+              "fr": "Estimez ce que vous pouvez emprunter à partir de vos revenus et de vos charges."
             },
             "fields": [
               {
@@ -1236,20 +1239,20 @@
       "fr": "Projection à taux constant, sans nouveaux apports ; les pointillés marquent vos jalons."
     },
     "axis": {
-      "domain": [0, 2400000],
+      "domain": [0, 2000000],
       "ticks": [
         { "v": 0, "label": { "en": "€0", "fr": "0 €" } },
-        { "v": 600000, "label": { "en": "€600k", "fr": "600 k€" } },
-        { "v": 1200000, "label": { "en": "€1.2m", "fr": "1,2 M€" } },
-        { "v": 1800000, "label": { "en": "€1.8m", "fr": "1,8 M€" } },
-        { "v": 2400000, "label": { "en": "€2.4m", "fr": "2,4 M€" } }
+        { "v": 500000, "label": { "en": "€500k", "fr": "500 k€" } },
+        { "v": 1000000, "label": { "en": "€1m", "fr": "1 M€" } },
+        { "v": 1500000, "label": { "en": "€1.5m", "fr": "1,5 M€" } },
+        { "v": 2000000, "label": { "en": "€2m", "fr": "2 M€" } }
       ]
     },
     "x": [
       { "at": 0, "label": "2026" },
-      { "at": 34.4, "label": "2037" },
-      { "at": 65.6, "label": "2047" },
-      { "at": 100, "label": "2058" }
+      { "at": 32.3, "label": "2036" },
+      { "at": 67.7, "label": "2047" },
+      { "at": 100, "label": "2057" }
     ],
     "milestones": [
       { "v": 317400, "label": { "en": "€317,400", "fr": "317 400 €" } },
@@ -1258,39 +1261,38 @@
       { "v": 1000000, "label": { "en": "€1m", "fr": "1 M€" } }
     ],
     "points": [
-      [242896, 242896, 242896],
-      [250183, 255041, 259899],
-      [257689, 267793, 278092],
-      [265419, 281183, 297558],
-      [273382, 295242, 318387],
-      [281583, 310004, 340675],
-      [290031, 325504, 364522],
-      [298732, 341779, 390038],
-      [307694, 358868, 417341],
-      [316925, 376812, 446555],
-      [326432, 395652, 477814],
-      [336225, 415435, 511261],
-      [346312, 436207, 547049],
-      [356701, 458017, 585342],
-      [367402, 480918, 626316],
-      [378424, 504964, 670158],
-      [389777, 530212, 717070],
-      [401471, 556723, 767264],
-      [413515, 584559, 820973],
-      [425920, 613787, 878441],
-      [438698, 644476, 939932],
-      [451859, 676700, 1005727],
-      [465414, 710535, 1076128],
-      [479377, 746062, 1151457],
-      [493758, 783365, 1232059],
-      [508571, 822533, 1318303],
-      [523828, 863660, 1410584],
-      [539543, 906843, 1509325],
-      [555729, 952185, 1614978],
-      [572401, 999794, 1728026],
-      [589573, 1049784, 1848988],
-      [607260, 1102273, 1978417],
-      [625478, 1157386, 2116907]
+      [243133, 243133, 243133],
+      [250427, 255289, 260152],
+      [257940, 268054, 278363],
+      [265678, 281457, 297848],
+      [273648, 295529, 318698],
+      [281858, 310306, 341006],
+      [290313, 325821, 364877],
+      [299023, 342112, 390418],
+      [307993, 359218, 417747],
+      [317233, 377179, 446990],
+      [326750, 396038, 478279],
+      [336553, 415840, 511759],
+      [346649, 436632, 547582],
+      [357049, 458463, 585912],
+      [367760, 481386, 626926],
+      [378793, 505456, 670811],
+      [390157, 530728, 717768],
+      [401861, 557265, 768012],
+      [413917, 585128, 821772],
+      [426335, 614384, 879296],
+      [439125, 645104, 940847],
+      [452299, 677359, 1006707],
+      [465868, 711227, 1077176],
+      [479844, 746788, 1152578],
+      [494239, 784128, 1233259],
+      [509066, 823334, 1319587],
+      [524338, 864501, 1411958],
+      [540068, 907726, 1510795],
+      [556270, 953112, 1616551],
+      [572958, 1000768, 1729709],
+      [590147, 1050806, 1850789],
+      [607852, 1103346, 1980344]
     ]
   },
   "performance": {
@@ -1305,12 +1307,12 @@
         "label": { "en": "Invested", "fr": "Investi" }
       },
       {
-        "value": { "en": "€86,795.92", "fr": "86 795,92 €" },
+        "value": { "en": "€87,032.46", "fr": "87 032,46 €" },
         "label": { "en": "Invested value", "fr": "Valeur investie" }
       },
       {
-        "value": { "en": "€20,795.92", "fr": "20 795,92 €" },
-        "sub": { "en": "31.5%", "fr": "31,5 %" },
+        "value": { "en": "€21,032.46", "fr": "21 032,46 €" },
+        "sub": { "en": "31.9%", "fr": "31,9 %" },
         "sign": true,
         "label": {
           "en": "Unrealized gain on your envelopes",
@@ -1328,7 +1330,7 @@
         "label": { "en": "TWR", "fr": "TWR" }
       },
       {
-        "value": { "en": "14.1%", "fr": "14,1 %" },
+        "value": { "en": "14.5%", "fr": "14,5 %" },
         "label": { "en": "Volatility", "fr": "Volatilité" }
       },
       { "value": { "en": "0.17", "fr": "0,17" }, "label": { "en": "Sharpe", "fr": "Sharpe" } }
@@ -1339,19 +1341,19 @@
         {
           "label": { "en": "Change", "fr": "Variation" },
           "color": null,
-          "value": { "en": "+€18,793.33", "fr": "+18 793,33 €" },
+          "value": { "en": "+€22,772.16", "fr": "+22 772,16 €" },
           "sign": true
         },
         {
           "label": { "en": "Net contributions", "fr": "Apports nets" },
           "color": "var(--c-other)",
-          "value": { "en": "+€16,323.60", "fr": "+16 323,60 €" },
+          "value": { "en": "+€18,114.78", "fr": "+18 114,78 €" },
           "sign": true
         },
         {
           "label": { "en": "Gains", "fr": "Gains" },
           "color": "var(--positive)",
-          "value": { "en": "+€2,469.73", "fr": "+2 469,73 €" },
+          "value": { "en": "+€4,657.38", "fr": "+4 657,38 €" },
           "sign": true
         }
       ]
@@ -1395,10 +1397,10 @@
       {
         "kind": "expense",
         "color": "var(--c-equities)",
-        "value": 1234.88,
+        "value": 1248.83,
         "label": { "en": "Housing", "fr": "Logement" },
         "amount": { "en": "€1.2k", "fr": "1,2 k€" },
-        "exact": { "en": "€1,234.88", "fr": "1 234,88 €" }
+        "exact": { "en": "€1,248.83", "fr": "1 248,83 €" }
       },
       {
         "kind": "expense",
@@ -1467,10 +1469,10 @@
       {
         "kind": "available",
         "color": "var(--c-livret)",
-        "value": 1771.63,
+        "value": 1757.68,
         "label": { "en": "Available", "fr": "Disponible" },
         "amount": { "en": "€1.8k", "fr": "1,8 k€" },
-        "exact": { "en": "€1,771.63", "fr": "1 771,63 €" }
+        "exact": { "en": "€1,757.68", "fr": "1 757,68 €" }
       }
     ],
     "links": [
@@ -1485,8 +1487,8 @@
       {
         "source": 3,
         "target": 4,
-        "value": 1234.88,
-        "exact": { "en": "€1,234.88", "fr": "1 234,88 €" }
+        "value": 1248.83,
+        "exact": { "en": "€1,248.83", "fr": "1 248,83 €" }
       },
       { "source": 3, "target": 5, "value": 466.03, "exact": { "en": "€466.03", "fr": "466,03 €" } },
       { "source": 3, "target": 6, "value": 158.09, "exact": { "en": "€158.09", "fr": "158,09 €" } },
@@ -1499,8 +1501,8 @@
       {
         "source": 3,
         "target": 13,
-        "value": 1771.63,
-        "exact": { "en": "€1,771.63", "fr": "1 771,63 €" }
+        "value": 1757.68,
+        "exact": { "en": "€1,757.68", "fr": "1 757,68 €" }
       }
     ]
   },
