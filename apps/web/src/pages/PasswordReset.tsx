@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api';
-import { Button, TextField, Spinner } from '../components/ui';
+import { Button, TextField } from '../components/ui';
 import { PasswordRule } from '../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 
@@ -51,7 +51,9 @@ export function ForgotPassword() {
       <h1 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h1>
       {done ? (
         <>
-          <p className="mb-8 mt-2 text-sm text-ink-soft">{t('forgot.done')}</p>
+          <p role="status" className="mb-8 mt-2 text-sm text-ink-soft">
+            {t('forgot.done')}
+          </p>
           <Link to="/connexion" className="text-sm text-brand hover:underline">
             {t('forgot.back')}
           </Link>
@@ -73,8 +75,7 @@ export function ForgotPassword() {
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={busy} className="mt-2 w-full">
-              {busy && <Spinner />}
+            <Button type="submit" busy={busy} className="mt-2 w-full">
               {t('forgot.submit')}
             </Button>
           </form>
@@ -141,7 +142,9 @@ export function ResetPassword() {
         </>
       ) : done ? (
         <>
-          <p className="mb-8 mt-2 text-sm text-ink-soft">{t('reset.done')}</p>
+          <p role="status" className="mb-8 mt-2 text-sm text-ink-soft">
+            {t('reset.done')}
+          </p>
           <Button onClick={() => navigate('/connexion')} className="w-full">
             {t('reset.toLogin')}
           </Button>
@@ -179,8 +182,7 @@ export function ResetPassword() {
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={busy} className="mt-2 w-full">
-              {busy && <Spinner />}
+            <Button type="submit" busy={busy} className="mt-2 w-full">
               {t('reset.submit')}
             </Button>
           </form>
@@ -250,8 +252,7 @@ export function ConfirmEmail() {
               {error}
             </p>
           )}
-          <Button onClick={onConfirm} disabled={busy} className="w-full">
-            {busy && <Spinner />}
+          <Button onClick={onConfirm} busy={busy} className="w-full">
             {t('confirmEmail.submit')}
           </Button>
         </>
