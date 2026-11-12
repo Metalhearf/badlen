@@ -17,7 +17,7 @@ import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/s
 import type { AppConfig } from '../config/configuration';
 import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
 import { msg, msgWith } from '../common/errors';
 import { writableAccount } from '../common/writable-account';
@@ -675,7 +675,7 @@ export class BankSyncService {
     if (!cred?.label) throw new KeyProblem(msg('bankSync.noKey'));
     let pem: string;
     try {
-      pem = this.secrets.decrypt(cred);
+      pem = this.secrets.decrypt(cred, secretContext.credential(userId, PROVIDER));
     } catch {
       throw new KeyProblem(msg('credential.unreadable'));
     }

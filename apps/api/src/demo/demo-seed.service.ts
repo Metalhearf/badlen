@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
 import { LOCALES, transactionSearchText, type Locale } from '@badlen/shared';
@@ -233,7 +233,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
         userId,
         provider: 'enablebanking',
         label: '00000000-0000-4000-8000-00000000d3e2',
-        ...this.secrets.encrypt('demonstration key, signs nothing'),
+        ...this.secrets.encrypt(
+          'demonstration key, signs nothing',
+          secretContext.credential(userId, 'enablebanking'),
+        ),
       },
     });
   }

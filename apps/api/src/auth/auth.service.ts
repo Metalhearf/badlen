@@ -15,7 +15,11 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { assertPasswordStrength } from './password-strength';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
+import {
+  SecretCryptoService,
+  secretContext,
+  type EncryptedSecret,
+} from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
@@ -372,7 +376,7 @@ export class AuthService implements OnApplicationBootstrap {
     // Or a session alone could re-point a live factor without the code `disableTotp` asks for.
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const secret = generateTotpSecret();
-    const enc = this.secrets.encrypt(secret);
+    const enc = this.secrets.encrypt(secret, secretContext.totp(userId));
     const { count } = await this.prisma.user.updateMany({
       where: { id: userId, totpEnabled: false },
       data: { totpSecret: JSON.stringify(enc) },
@@ -532,7 +536,7 @@ export class AuthService implements OnApplicationBootstrap {
     user: { id: string; totpSecret: string | null; totpLastStep: number | null },
     code: string,
   ): Promise<'ok' | 'spent' | 'wrong'> {
-    const secret = this.readTotpSecret(user.totpSecret);
+    const secret = this.readTotpSecret(user);
     if (secret === null) return 'wrong';
     const { valid, timeStep } = checkTotpCode(secret, code, user.totpLastStep);
     if (!valid) return checkTotpCode(secret, code).valid ? 'spent' : 'wrong';
@@ -545,10 +549,13 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /** The stored secret in clear, or null: nothing stored, or stored under another key. */
-  private readTotpSecret(storedSecret: string | null): string | null {
-    if (!storedSecret) return null;
+  private readTotpSecret(user: { id: string; totpSecret: string | null }): string | null {
+    if (!user.totpSecret) return null;
     try {
-      return this.secrets.decrypt(JSON.parse(storedSecret) as EncryptedSecret);
+      return this.secrets.decrypt(
+        JSON.parse(user.totpSecret) as EncryptedSecret,
+        secretContext.totp(user.id),
+      );
     } catch {
       return null;
     }
@@ -559,9 +566,13 @@ export class AuthService implements OnApplicationBootstrap {
    * does not decrypt. Read from the row only, so no request can ask for it. A missing
    * secret is a broken invariant, not a way around 2FA.
    */
-  private totpSecretIsLost(user: { totpEnabled: boolean; totpSecret: string | null }): boolean {
+  private totpSecretIsLost(user: {
+    id: string;
+    totpEnabled: boolean;
+    totpSecret: string | null;
+  }): boolean {
     if (!user.totpEnabled || user.totpSecret === null) return false;
-    return this.readTotpSecret(user.totpSecret) === null;
+    return this.readTotpSecret(user) === null;
   }
 
   /**

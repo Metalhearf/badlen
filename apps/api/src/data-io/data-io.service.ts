@@ -22,7 +22,7 @@ import { bankKeyRefusal, isAnotherBankKey } from '../credentials/credentials.ser
 import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
@@ -573,11 +573,7 @@ export class DataIoService {
         credentials.push({
           provider: row.provider,
           label: row.label,
-          secret: this.secrets.decrypt({
-            ciphertext: row.ciphertext,
-            iv: row.iv,
-            authTag: row.authTag,
-          }),
+          secret: this.secrets.decrypt(row, secretContext.credential(userId, row.provider)),
           meta: row.meta,
         });
       } catch {
@@ -762,11 +758,8 @@ export class DataIoService {
         note('credentials', 1, msg(refusal));
         continue;
       }
-      const enc = this.secrets.encrypt(c.secret);
       const columns = {
-        ciphertext: enc.ciphertext,
-        iv: enc.iv,
-        authTag: enc.authTag,
+        ...this.secrets.encrypt(c.secret, secretContext.credential(userId, c.provider)),
         label: c.label ?? null,
         meta: jsonColumn(c.meta) ?? Prisma.DbNull,
       };

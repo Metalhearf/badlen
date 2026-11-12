@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { FakePrisma } from '../common/fake-prisma';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { EthService } from '../integrations/eth.service';
 import { clearSourceRefusals } from '../integrations/http';
 import { yahooSymbol } from '../positions/quote-refresh.service';
@@ -100,7 +100,12 @@ function world() {
       },
     ]);
     db.seed('credential', [
-      { id: `cred-${user}`, userId: user, provider: 'moralis', ...secrets.encrypt(moralisKey) },
+      {
+        id: `cred-${user}`,
+        userId: user,
+        provider: 'moralis',
+        ...secrets.encrypt(moralisKey, secretContext.credential(user, 'moralis')),
+      },
     ]);
   };
   const svc = new AccountsService(

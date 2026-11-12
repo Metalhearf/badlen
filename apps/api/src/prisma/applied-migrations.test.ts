@@ -16,6 +16,8 @@ const SHIPPED: Record<string, string> = {
     'f1488bcb4700d89213f11b54664a5cb147a191b3406ec990c9c82ea9edde4b14',
   'migrations/20261112120000_lowercase_emails/migration.sql':
     '7dca46d44c6802364188e7a8aa6d31c29464ca1f64b8d33f61d3b6a7d94680d1',
+  'migrations/20261112130000_credential_key_id/migration.sql':
+    'f66f20b5027d870e596dc605f1e3a98ca8d2827ba1aca411e7c1ca4060778a5e',
 };
 
 const onDisk = readdirSync(join(PRISMA, 'migrations'), { withFileTypes: true })

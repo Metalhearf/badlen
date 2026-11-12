@@ -12,7 +12,7 @@ import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { readLots } from '../common/lot-quantity';
 import { compositeKey } from '../common/composite-key';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
 import { EthService, KNOWN_TOKEN_CONTRACTS } from '../integrations/eth.service';
 import { PriceService } from '../integrations/price.service';
@@ -1072,11 +1072,7 @@ export class AccountsService {
     const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
     if (!cred) return undefined;
     try {
-      return this.secrets.decrypt({
-        ciphertext: cred.ciphertext,
-        iv: cred.iv,
-        authTag: cred.authTag,
-      });
+      return this.secrets.decrypt(cred, secretContext.credential(userId, provider));
     } catch {
       throw new BadRequestException(msg('credential.unreadable'));
     }

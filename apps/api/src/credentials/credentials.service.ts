@@ -1,7 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createPrivateKey } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import {
+  SecretCryptoService,
+  secretContext,
+  type EncryptedSecret,
+} from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { msg, msgWith, type MessageKey } from '../common/errors';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
@@ -22,6 +26,7 @@ import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 // restore carried in, is still shown and can still be deleted.
 export const CREDENTIAL_PROVIDERS = ['moralis', 'enablebanking'] as const;
 type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
+type StoredCredential = EncryptedSecret & { userId: string; provider: string };
 
 export interface CredentialInfo {
   provider: string;
@@ -69,9 +74,9 @@ export class CredentialsService {
     }));
   }
 
-  private opens(cred: { ciphertext: string; iv: string; authTag: string }): boolean {
+  private opens(cred: StoredCredential): boolean {
     try {
-      this.secrets.decrypt(cred);
+      this.secrets.decrypt(cred, secretContext.credential(cred.userId, cred.provider));
       return true;
     } catch {
       return false;
@@ -87,7 +92,7 @@ export class CredentialsService {
     const refusal = provider === 'enablebanking' ? bankKeyRefusal(label, trimmed) : null;
     if (refusal) throw new BadRequestException(msg(refusal));
 
-    const enc = this.secrets.encrypt(trimmed);
+    const enc = this.secrets.encrypt(trimmed, secretContext.credential(userId, provider));
     const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
     // A session belongs to the key that opened it: closed with it, before it is gone.
@@ -103,7 +108,7 @@ export class CredentialsService {
     if (existing) {
       await this.prisma.credential.update({
         where: { id: existing.id },
-        data: { ciphertext: enc.ciphertext, iv: enc.iv, authTag: enc.authTag, label, meta },
+        data: { ...enc, label, meta },
       });
     } else {
       await this.prisma.credential.create({
@@ -111,9 +116,7 @@ export class CredentialsService {
           userId,
           provider,
           label,
-          ciphertext: enc.ciphertext,
-          iv: enc.iv,
-          authTag: enc.authTag,
+          ...enc,
           meta,
         },
       });
@@ -137,24 +140,21 @@ export class CredentialsService {
   async get(userId: string, provider: string): Promise<string | null> {
     const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
     if (!cred) return null;
-    return this.secrets.decrypt({
-      ciphertext: cred.ciphertext,
-      iv: cred.iv,
-      authTag: cred.authTag,
-    });
+    return this.secrets.decrypt(cred, secretContext.credential(userId, provider));
   }
 }
 
 /** Whether a bank key replaces the stored one by another, which ends every consent it opened. */
 export function isAnotherBankKey(
   secrets: SecretCryptoService,
-  stored: { label: string | null; ciphertext: string; iv: string; authTag: string },
+  stored: StoredCredential & { label: string | null },
   label: string | null | undefined,
   pem: string,
 ): boolean {
   if (stored.label !== (label ?? null)) return true;
   try {
-    return secrets.decrypt(stored).trim() !== pem.trim();
+    const context = secretContext.credential(stored.userId, stored.provider);
+    return secrets.decrypt(stored, context).trim() !== pem.trim();
   } catch {
     return true;
   }

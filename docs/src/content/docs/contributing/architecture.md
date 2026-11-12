@@ -191,7 +191,9 @@ Four things are encrypted at rest with AES-256-GCM, keyed by `SECRET_ENCRYPTION_
 secret of an account with 2FA on, the provider keys a reader gives in the settings screen, the
 opening code of a hand-over relay, and the mail server's password when the administration screen
 saved one. A crypto wallet address is not one of them; it is public by construction and is stored in
-the clear.
+the clear. Each value is sealed with its place as additional data (`secretContext` in
+`secret-crypto.service.ts`) and carries the id of the key that sealed it; the start reseals any value
+stored before that, in one transaction, and only then stops reading the old format.
 
 ### Administration and the demonstration account
 
@@ -264,7 +266,7 @@ entity through cascading relations.
   rather than a figure of its own. An account funds at most one goal: linking it elsewhere
   detaches it, which is what keeps a euro from being counted under two targets. `GoalsService`
   enforces that on every write.
-- **Credential**: a per-user provider key stored as `ciphertext`, `iv` and `authTag`. The settings
+- **Credential**: a per-user provider key stored as `ciphertext`, `iv`, `authTag` and `keyId`. The settings
   screen offers two: Moralis, read back on a wallet sync, and the Enable Banking application key
   that signs each bank read. It offered CoinGecko and OpenFIGI too,
   and neither row was ever opened: the keys those two APIs actually receive come from

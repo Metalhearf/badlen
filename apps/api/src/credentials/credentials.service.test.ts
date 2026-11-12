@@ -5,7 +5,7 @@ import { CREDENTIAL_PROVIDERS, CredentialsService } from './credentials.service'
 import { AccountsService } from '../accounts/accounts.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 
 function makeSecrets(): SecretCryptoService {
@@ -42,7 +42,7 @@ function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): v
       provider,
       label: null,
       meta: null,
-      ...secrets.encrypt(`secret-for-${provider}`),
+      ...secrets.encrypt(`secret-for-${provider}`, secretContext.credential('u1', provider)),
     })),
   );
 }
@@ -146,7 +146,7 @@ describe('the provider keys this service stores, against the ones something read
         label: null,
         meta: { hint: '3456' },
         updatedAt: new Date('2026-08-14T00:00:00Z'),
-        ...written.encrypt('moralis-key-ending-3456'),
+        ...written.encrypt('moralis-key-ending-3456', secretContext.credential('u1', 'moralis')),
       },
     ]);
 

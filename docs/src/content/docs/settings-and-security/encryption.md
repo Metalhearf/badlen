@@ -29,6 +29,10 @@ It seals exactly four things:
 
 It seals nothing else, so those four are all a leaked key would expose.
 
+Each value is sealed to its place, the account and the kind of secret it belongs to: copied onto
+another row of the database, it no longer opens. Each also carries an identifier of the key that
+sealed it, derived from the key without revealing it.
+
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your
 **wallet addresses**, stored with the account they belong to: an address is public by

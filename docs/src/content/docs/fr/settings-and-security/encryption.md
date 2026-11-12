@@ -32,6 +32,10 @@ Elle chiffre exactement quatre choses :
 Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces quatre informations
 seraient exposées.
 
+Chaque valeur est scellée à sa place, c'est-à-dire au compte et au type de secret auxquels
+elle appartient : recopiée sur une autre ligne de la base, elle ne s'ouvre plus. Chacune
+porte aussi un identifiant de la clé qui l'a scellée, tiré de la clé sans rien en dévoiler.
+
 Tout le reste est stocké en clair : vos comptes, vos soldes, vos opérations, vos lignes,
 vos lots, les cours, les points quotidiens de patrimoine net, les catégories, les règles,
 les préférences et les succès. Vos **adresses de portefeuille** aussi, enregistrées avec

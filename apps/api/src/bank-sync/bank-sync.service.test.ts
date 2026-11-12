@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createHmac, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/shared';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { ImportService } from '../import/import.service';
 import { utcToday, ymd } from '../common/date-utc';
@@ -102,7 +102,13 @@ function setup({
   db.seed('manualBalance', []);
   db.seed('appSetting', []);
   db.seed('credential', [
-    { id: 'c1', userId: 'u1', provider: 'enablebanking', label: 'app-id', ...secrets.encrypt(PEM) },
+    {
+      id: 'c1',
+      userId: 'u1',
+      provider: 'enablebanking',
+      label: 'app-id',
+      ...secrets.encrypt(PEM, secretContext.credential('u1', 'enablebanking')),
+    },
   ]);
   // Writes each line it has not seen, as the statement import's dedup does.
   const imports = {
@@ -139,7 +145,7 @@ function setup({
     new SettingsService(db.client() as never),
     snapshots as never,
   );
-  return { service, imports, db, snapshots };
+  return { service, imports, db, snapshots, secrets };
 }
 
 /** Starts an authorisation: the state the bank carries back, and the browser's cookie. */
@@ -817,7 +823,7 @@ describe('the security audit of 2026-11-04', () => {
 
   it('M2: a 429 skips only the refused reader, not the accounts of the next one', async () => {
     const theirs = randomUUID();
-    const { service, db } = setup({
+    const { service, db, secrets } = setup({
       connectorMeta: linked(),
       accounts: [
         {
@@ -841,7 +847,13 @@ describe('the security audit of 2026-11-04', () => {
       { id: 'u2', isDemo: false },
     ]);
     db.client().credential.create({
-      data: { ...db.rows('credential')[0], id: 'c2', userId: 'u2', label: 'app-id-2' },
+      data: {
+        ...db.rows('credential')[0],
+        ...secrets.encrypt(PEM, secretContext.credential('u2', 'enablebanking')),
+        id: 'c2',
+        userId: 'u2',
+        label: 'app-id-2',
+      },
     });
     const { calls } = bank({ [READ]: () => reply(429, { error: 'ASPSP_RATE_LIMIT_EXCEEDED' }) });
     await service.readAll();
@@ -852,7 +864,7 @@ describe('the security audit of 2026-11-04', () => {
 
   it('a refused or missing key skips the rest of its reader for the slot, not the next reader', async () => {
     const theirs = randomUUID();
-    const { service, db } = setup({
+    const { service, db, secrets } = setup({
       connectorMeta: linked(),
       accounts: [
         ...[1, 2, 3].map((i) => ({
@@ -876,7 +888,13 @@ describe('the security audit of 2026-11-04', () => {
       { id: 'u2', isDemo: false },
     ]);
     db.client().credential.create({
-      data: { ...db.rows('credential')[0], id: 'c2', userId: 'u2', label: 'app-id-2' },
+      data: {
+        ...db.rows('credential')[0],
+        ...secrets.encrypt(PEM, secretContext.credential('u2', 'enablebanking')),
+        id: 'c2',
+        userId: 'u2',
+        label: 'app-id-2',
+      },
     });
     const kid = (c: { headers: Record<string, string> }) =>
       JSON.parse(

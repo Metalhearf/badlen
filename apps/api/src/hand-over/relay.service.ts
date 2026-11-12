@@ -17,7 +17,11 @@ import { BCP47, type Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService, type MailMessage } from '../mail/mail.service';
 import { DataIoService } from '../data-io/data-io.service';
-import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
+import {
+  SecretCryptoService,
+  secretContext,
+  type EncryptedSecret,
+} from '../crypto/secret-crypto.service';
 import {
   AuthService,
   hashToken,
@@ -130,7 +134,7 @@ export class RelayService implements OnModuleInit {
         withCode: relay.code !== null,
         withExport: relay.withExport,
         silenceDays: relay.silenceDays,
-        codeReadable: relay.code === null || this.opens(relay.code),
+        codeReadable: relay.code === null || this.opens(relay.code, userId),
         stage: relay.stage,
         phase,
         lastAliveAt: relay.lastAliveAt,
@@ -174,7 +178,7 @@ export class RelayService implements OnModuleInit {
     const prior = await this.prisma.relay.findUnique({ where: { userId } });
     const same = prior?.relativeEmail === email;
     const invite = same ? null : token();
-    const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
+    const kept = same && prior?.code && this.opens(prior.code, userId) ? prior.code : null;
     const code = dto.useCode && !kept ? newOpeningCode() : null;
     const now = new Date();
     // Proved like a sign of life, so the count starts again from now: a shorter silence chosen
@@ -182,7 +186,7 @@ export class RelayService implements OnModuleInit {
     const fields = {
       relativeName: dto.relativeName.trim(),
       relativeEmail: email,
-      code: dto.useCode ? (kept ?? JSON.stringify(this.secrets.encrypt(code!))) : null,
+      code: dto.useCode ? (kept ?? this.seal(code!, userId)) : null,
       withExport: dto.withExport,
       silenceDays: dto.silenceDays,
       stage: 0,
@@ -247,15 +251,16 @@ export class RelayService implements OnModuleInit {
     const relay = await this.prisma.relay.findUnique({ where: { userId } });
     if (!relay?.code) throw new NotFoundException(msg('relay.noCode'));
     if (!dto.renew) {
-      if (!this.opens(relay.code)) throw new BadRequestException(msg('relay.codeUnreadable'));
+      if (!this.opens(relay.code, userId))
+        throw new BadRequestException(msg('relay.codeUnreadable'));
       await journal(this.prisma, userId, 'code_printed');
-      return { code: this.open(relay.code) };
+      return { code: this.open(relay.code, userId) };
     }
     if (relay.stage >= SENT) throw new BadRequestException(msg('relay.codeAlreadySent'));
     const code = newOpeningCode();
     await this.prisma.relay.update({
       where: { id: relay.id },
-      data: { code: JSON.stringify(this.secrets.encrypt(code)) },
+      data: { code: this.seal(code, userId) },
     });
     await journal(this.prisma, userId, 'code_renewed');
     await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
@@ -352,7 +357,7 @@ export class RelayService implements OnModuleInit {
         });
         if (before >= TRIES_PER_DAY)
           throw new HttpException(msg('relay.locked'), HttpStatus.TOO_MANY_REQUESTS);
-        if (sameCode(this.open(stored), typed ?? '')) return null;
+        if (sameCode(this.open(stored, relay.userId), typed ?? '')) return null;
         await journal(tx, relay.userId, 'code_failed');
         return before + 1;
       });
@@ -495,7 +500,7 @@ export class RelayService implements OnModuleInit {
   ): Promise<MailMessage> {
     const locale = storedLocale(user);
     const holder = holderName(user);
-    const code = relay.code === null ? undefined : this.open(relay.code);
+    const code = relay.code === null ? undefined : this.open(relay.code, relay.userId);
     const until = spell(after(trial ? new Date() : relay.stageAt, ONLINE_DAYS), locale);
     const attachments: NonNullable<MailMessage['attachments']> = [
       {
@@ -591,13 +596,20 @@ export class RelayService implements OnModuleInit {
       );
   }
 
-  private open(stored: string): string {
-    return this.secrets.decrypt(JSON.parse(stored) as EncryptedSecret);
+  private seal(code: string, userId: string): string {
+    return JSON.stringify(this.secrets.encrypt(code, secretContext.relayCode(userId)));
   }
 
-  private opens(stored: string): boolean {
+  private open(stored: string, userId: string): string {
+    return this.secrets.decrypt(
+      JSON.parse(stored) as EncryptedSecret,
+      secretContext.relayCode(userId),
+    );
+  }
+
+  private opens(stored: string, userId: string): boolean {
     try {
-      this.open(stored);
+      this.open(stored, userId);
       return true;
     } catch {
       return false;

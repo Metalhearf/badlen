@@ -8,7 +8,11 @@ import { ConfigService } from '@nestjs/config';
 import { createTransport } from 'nodemailer';
 import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
+import {
+  SecretCryptoService,
+  secretContext,
+  type EncryptedSecret,
+} from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import { msg, msgWith } from '../common/errors';
 import { emailHtml } from './layout';
@@ -126,7 +130,7 @@ export class MailService {
     const password = !user
       ? null
       : typed
-        ? this.secrets.encrypt(typed)
+        ? this.secrets.encrypt(typed, secretContext.smtpPassword)
         : await this.carriedPassword(to);
     const value = JSON.stringify({
       ...to,
@@ -286,7 +290,9 @@ export class MailService {
     if (!sameDestination(from, to)) {
       throw new BadRequestException(msg('mail.passwordNotCarried'));
     }
-    return typeof from.password === 'string' ? this.secrets.encrypt(from.password) : from.password;
+    return typeof from.password === 'string'
+      ? this.secrets.encrypt(from.password, secretContext.smtpPassword)
+      : from.password;
   }
 
   private async stored(): Promise<StoredSmtp | null> {
@@ -313,7 +319,7 @@ export class MailService {
 
   private opens(secret: EncryptedSecret): boolean {
     try {
-      this.secrets.decrypt(secret);
+      this.secrets.decrypt(secret, secretContext.smtpPassword);
       return true;
     } catch {
       return false;
@@ -322,7 +328,7 @@ export class MailService {
 
   private open(secret: EncryptedSecret): string {
     try {
-      return this.secrets.decrypt(secret);
+      return this.secrets.decrypt(secret, secretContext.smtpPassword);
     } catch {
       this.logger.error('Stored SMTP password does not open under this SECRET_ENCRYPTION_KEY');
       throw new ServiceUnavailableException(msg('mail.passwordUnreadable'));

@@ -205,7 +205,11 @@ Quatre informations sont chiffrées au repos en AES-256-GCM, avec la clé
 fournisseur qu'un lecteur donne dans l'écran des réglages, le code d'ouverture d'un relais de
 transmission, et le mot de passe du serveur de messagerie quand l'écran d'administration en a
 enregistré un. L'adresse d'un portefeuille
-crypto n'en fait pas partie : publique par nature, elle est stockée en clair.
+crypto n'en fait pas partie : publique par nature, elle est stockée en clair. Chaque valeur
+est scellée avec sa place en données associées (`secretContext` dans
+`secret-crypto.service.ts`) et porte l'identifiant de la clé qui l'a scellée ; le démarrage
+rescelle, en une seule transaction, toute valeur enregistrée avant cela, et ce n'est qu'ensuite
+qu'il cesse de lire l'ancien format.
 
 ### Administration et compte de démonstration
 
@@ -294,7 +298,7 @@ appartiennent toutes les autres entités, par des relations en cascade.
   le lier ailleurs le retire du précédent, ce qui empêche de compter un même euro pour deux
   cibles. `GoalsService` impose cette règle à chaque écriture.
 - **Credential** : une clé de fournisseur par lecteur, stockée sous forme de `ciphertext`,
-  `iv` et `authTag`. L'écran des réglages en propose deux : Moralis, utilisée à la
+  `iv`, `authTag` et `keyId`. L'écran des réglages en propose deux : Moralis, utilisée à la
   synchronisation d'un portefeuille, et la clé de l'application Enable Banking, qui signe chaque
   lecture bancaire. Il proposait aussi CoinGecko et OpenFIGI, mais ces
   deux lignes n'ont jamais été lues : les clés réellement envoyées à ces deux API viennent

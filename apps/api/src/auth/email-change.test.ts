@@ -7,7 +7,7 @@ import { createGuardrails, generateSync } from 'otplib';
 import { AuthService, hashToken } from './auth.service';
 import { generateTotpSecret } from './totp';
 import { FakePrisma } from '../common/fake-prisma';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import type { MailMessage, MailService } from '../mail/mail.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
@@ -62,7 +62,9 @@ function makeAuth(totpSecret?: string) {
       firstName: null,
       lastName: null,
       totpEnabled: Boolean(totpSecret),
-      totpSecret: totpSecret ? JSON.stringify(secrets.encrypt(totpSecret)) : null,
+      totpSecret: totpSecret
+        ? JSON.stringify(secrets.encrypt(totpSecret, secretContext.totp('u1')))
+        : null,
       totpLastStep: null,
       recoveryCodes: [],
       pendingEmail: null,
@@ -246,7 +248,10 @@ describe('a pending address change', () => {
         const secret = generateTotpSecret();
         await (db.client() as PrismaService).user.update({
           where: { id: 'u1' },
-          data: { totpEnabled: true, totpSecret: JSON.stringify(secrets.encrypt(secret)) },
+          data: {
+            totpEnabled: true,
+            totpSecret: JSON.stringify(secrets.encrypt(secret, secretContext.totp('u1'))),
+          },
         });
         return auth.regenerateRecoveryCodes('u1', { code: generateSync({ secret, guardrails }) });
       },

@@ -6,7 +6,7 @@ import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
 import { INVENTORY } from './backup-inventory';
 import { DataIoService } from './data-io.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { BackupCryptoService } from '../crypto/backup-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -328,7 +328,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         // three columns it is stored in are one value in the file, and a restore writes
         // them again under its own key, so the ciphertext is the one thing that
         // legitimately differs between the two databases.
-        secret: secretCrypto.decrypt(c),
+        secret: secretCrypto.decrypt(c, secretContext.credential(c.userId, c.provider)),
         meta: c.meta,
       })),
       (c) => c.provider,
@@ -385,6 +385,7 @@ const RENAMED: Record<string, string> = {
   'Credential.ciphertext': 'secret',
   'Credential.iv': 'secret',
   'Credential.authTag': 'secret',
+  'Credential.keyId': 'secret',
 };
 
 /**
@@ -802,7 +803,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       userId,
       provider: 'btc_address',
       label: 'Grimoire',
-      ...secrets.encrypt(WALLET_ADDRESS),
+      ...secrets.encrypt(WALLET_ADDRESS, secretContext.credential(userId, 'btc_address')),
       meta: { chain: 'btc' },
     },
   });
@@ -973,7 +974,9 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         const row = await prisma.credential.findFirstOrThrow({
           where: { userId, provider: 'btc_address' },
         });
-        expect(secretCrypto.decrypt(row)).toBe(WALLET_ADDRESS);
+        expect(secretCrypto.decrypt(row, secretContext.credential(userId, 'btc_address'))).toBe(
+          WALLET_ADDRESS,
+        );
       } finally {
         await prisma.$disconnect();
       }

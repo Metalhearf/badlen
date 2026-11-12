@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { cheapHash } from '../common/cheap-hash';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from '../accounts/accounts.service';
 import { CredentialsService } from '../credentials/credentials.service';
@@ -63,7 +63,7 @@ function world(sealedWith = secrets) {
       userId: 'u1',
       provider: 'enablebanking',
       label: 'app-old-0001',
-      ...sealedWith.encrypt(PEM),
+      ...sealedWith.encrypt(PEM, secretContext.credential('u1', 'enablebanking')),
     },
   ]);
   return db;
@@ -371,7 +371,12 @@ describe('the security pass of 2026-11-10: removing the key holds no one up', ()
       };
     });
     const prisma = {
-      credential: { findFirst: async () => ({ label: 'app-old-0001', ...secrets.encrypt(PEM) }) },
+      credential: {
+        findFirst: async () => ({
+          label: 'app-old-0001',
+          ...secrets.encrypt(PEM, secretContext.credential('u1', 'enablebanking')),
+        }),
+      },
       account: { findMany: async () => rows, updateMany: async () => ({ count: 1 }) },
     };
     await (

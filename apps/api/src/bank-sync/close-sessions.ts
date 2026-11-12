@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
-import type { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { secretContext, type SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { EnableBankingClient, EnableBankingError } from './enable-banking.client';
 
@@ -74,7 +74,8 @@ async function deleter(
       where: { userId, provider: 'enablebanking' },
     });
     if (!cred?.label) return null;
-    const client = new EnableBankingClient(cred.label, secrets.decrypt(cred));
+    const pem = secrets.decrypt(cred, secretContext.credential(userId, 'enablebanking'));
+    const client = new EnableBankingClient(cred.label, pem);
     return async () => {
       for (const id of ids) await client.deleteSession(id).catch(warn);
     };

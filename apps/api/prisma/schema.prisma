@@ -570,6 +570,8 @@ model Credential {
   ciphertext String
   iv         String
   authTag    String
+  // The key the secret was sealed under; null only before the start that reseals it.
+  keyId      String?
   meta       Json?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

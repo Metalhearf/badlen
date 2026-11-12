@@ -4,7 +4,7 @@ import { createGuardrails, generateSync } from 'otplib';
 import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { AuthService, generateRecoveryCodes, hashRecoveryCode } from './auth.service';
 import { generateTotpSecret } from './totp';
 import { cheapHash } from '../common/cheap-hash';
@@ -50,13 +50,15 @@ afterAll(async () => {
 
 async function armed(codes: string[] = [], secret: string | null = null) {
   const n = users.length;
+  const id = `race2fa-${process.pid}-${n}`;
   const user = await prisma.user.create({
     data: {
+      id,
       email: `race2fa-${process.pid}-${n}@example.test`,
       username: `race2fa${process.pid}n${n}`,
       passwordHash: 'x',
       totpEnabled: true,
-      totpSecret: secret ? JSON.stringify(secrets.encrypt(secret)) : null,
+      totpSecret: secret ? JSON.stringify(secrets.encrypt(secret, secretContext.totp(id))) : null,
       recoveryCodes: await Promise.all(codes.map((c) => hashRecoveryCode(c))),
     },
   });
@@ -127,7 +129,7 @@ describe.skipIf(!LIVE_DB_URL)('2FA activation under a second setup', () => {
       auth.setupTotp(user.id),
     ]);
     const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    const stored = secrets.decrypt(JSON.parse(row.totpSecret!));
+    const stored = secrets.decrypt(JSON.parse(row.totpSecret!), secretContext.totp(user.id));
     expect(second.status).toBe('fulfilled');
     expect(enabled).toMatchObject({ status: 'rejected', reason: { status: 409 } });
     expect(row.totpEnabled).toBe(false);

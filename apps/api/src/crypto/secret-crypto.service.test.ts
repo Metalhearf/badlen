@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
-import { SecretCryptoService, type EncryptedSecret } from './secret-crypto.service';
+import { SecretCryptoService, secretContext, type EncryptedSecret } from './secret-crypto.service';
 import { AuthService } from '../auth/auth.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { FakePrisma } from '../common/fake-prisma';
@@ -19,34 +19,59 @@ function makeService(): SecretCryptoService {
 describe('SecretCryptoService', () => {
   it('round-trips a secret', () => {
     const svc = makeService();
-    const enc = svc.encrypt('my-btc-xpub-secret');
+    const enc = svc.encrypt('my-btc-xpub-secret', 'ctx');
     expect(enc.ciphertext).not.toContain('my-btc');
-    expect(svc.decrypt(enc)).toBe('my-btc-xpub-secret');
+    expect(enc.keyId).toBe(svc.keyId);
+    expect(svc.decrypt(enc, 'ctx')).toBe('my-btc-xpub-secret');
   });
 
   it('produces a fresh IV each time', () => {
     const svc = makeService();
-    const a = svc.encrypt('same');
-    const b = svc.encrypt('same');
+    const a = svc.encrypt('same', 'ctx');
+    const b = svc.encrypt('same', 'ctx');
     expect(a.iv).not.toBe(b.iv);
     expect(a.ciphertext).not.toBe(b.ciphertext);
   });
 
   it('rejects a tampered ciphertext', () => {
     const svc = makeService();
-    const enc = svc.encrypt('sensitive');
+    const enc = svc.encrypt('sensitive', 'ctx');
     const tampered = { ...enc, authTag: Buffer.from('0'.repeat(16)).toString('base64') };
-    expect(() => svc.decrypt(tampered)).toThrow();
+    expect(() => svc.decrypt(tampered, 'ctx')).toThrow();
   });
 
   it('refuses a shortened tag, which would check fewer bits', () => {
     const svc = makeService();
-    const enc = svc.encrypt('sensitive');
+    const enc = svc.encrypt('sensitive', 'ctx');
     const short = {
       ...enc,
       authTag: Buffer.from(enc.authTag, 'base64').subarray(0, 4).toString('base64'),
     };
-    expect(() => svc.decrypt(short)).toThrow();
+    expect(() => svc.decrypt(short, 'ctx')).toThrow();
+  });
+
+  it('opens a secret only in the context it was sealed for', () => {
+    const svc = makeService();
+    const enc = svc.encrypt('sensitive', secretContext.totp('u1'));
+    expect(() => svc.decrypt(enc, secretContext.totp('u2'))).toThrow();
+    expect(() => svc.decrypt(enc, secretContext.relayCode('u1'))).toThrow();
+  });
+
+  it('names the key a secret was sealed under, and refuses another one', () => {
+    const svc = makeService();
+    const other = makeService();
+    expect(other.keyId).not.toBe(svc.keyId);
+    expect(() => svc.decrypt(other.encrypt('sensitive', 'ctx'), 'ctx')).toThrow(/another key/);
+  });
+
+  it('reads the format without key id until it is retired', () => {
+    const svc = makeService();
+    // An empty context authenticates nothing more, which is the old format exactly.
+    const old = { ...svc.encrypt('sensitive', ''), keyId: undefined };
+    expect(svc.decrypt(old, 'any')).toBe('sensitive');
+    svc.retireLegacy();
+    expect(() => svc.decrypt(old, 'any')).toThrow(/another key/);
+    expect(svc.decrypt(svc.encrypt('fresh', 'ctx'), 'ctx')).toBe('fresh');
   });
 });
 
@@ -92,8 +117,8 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(stored).not.toBeNull();
     expect(stored!).not.toContain(setup.secret);
     const envelope = JSON.parse(stored!) as EncryptedSecret;
-    expect(Object.keys(envelope).sort()).toEqual(['authTag', 'ciphertext', 'iv']);
-    expect(secrets.decrypt(envelope)).toBe(setup.secret);
+    expect(Object.keys(envelope).sort()).toEqual(['authTag', 'ciphertext', 'iv', 'keyId']);
+    expect(secrets.decrypt(envelope, secretContext.totp('u-1'))).toBe(setup.secret);
   });
 
   it('writes a wallet address in the clear, and stores no credential for it', async () => {
@@ -142,8 +167,8 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
   // The two bank-sync additions open the reader's bank key to close a consent: on an
   // account deleted, a key replaced, or everything erased. The demonstration seal a key that
   // signs nothing, so its syncs screen shows the configured state. An administrator deleting
-  // a reader closes that reader's consents the same way.
-  it('is reached by eleven files and no twelfth', () => {
+  // a reader closes that reader's consents the same way. The start reseals every kind once.
+  it('is reached by twelve files and no thirteenth', () => {
     const users = sources(
       (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
     )
@@ -158,6 +183,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       'bank-sync/bank-sync.service.ts',
       'bank-sync/close-sessions.ts',
       'credentials/credentials.service.ts',
+      'crypto/secret-reseal.service.ts',
       'data-io/data-io.service.ts',
       'data-io/wipe.service.ts',
       'demo/demo-seed.service.ts',

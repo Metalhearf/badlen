@@ -375,6 +375,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       ciphertext: 'secrets.credentials[].secret (decrypted)',
       iv: 'secrets.credentials[].secret (decrypted)',
       authTag: 'secrets.credentials[].secret (decrypted)',
+      keyId: 'secrets.credentials[].secret (decrypted)',
       meta: 'secrets.credentials[].meta',
     },
     leftOut: {
