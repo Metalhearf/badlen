@@ -44,14 +44,14 @@ describe('a new goal', () => {
     expect(save().hasAttribute('disabled')).toBe(false);
     await act(async () => box("Nom de l'objectif").form!.requestSubmit());
     expect(post).not.toHaveBeenCalled();
-    expect(box('Objectif cible').validity.valueMissing).toBe(true);
+    expect(box('Montant cible').validity.valueMissing).toBe(true);
   });
 
   it('is sent by Enter in the amount', async () => {
     open();
     fireEvent.change(box("Nom de l'objectif"), { target: { value: 'Apport' } });
-    fireEvent.change(box('Objectif cible'), { target: { value: '40 000' } });
-    await act(async () => box('Objectif cible').form!.requestSubmit());
+    fireEvent.change(box('Montant cible'), { target: { value: '40 000' } });
+    await act(async () => box('Montant cible').form!.requestSubmit());
     expect(post).toHaveBeenCalledWith(
       '/goals',
       expect.objectContaining({ name: 'Apport', targetAmount: '40000' }),
@@ -62,7 +62,7 @@ describe('a new goal', () => {
     post.mockRejectedValueOnce(new ApiError(400, 'Le nom est trop long.'));
     open();
     fireEvent.change(box("Nom de l'objectif"), { target: { value: 'Apport' } });
-    fireEvent.change(box('Objectif cible'), { target: { value: '40 000' } });
+    fireEvent.change(box('Montant cible'), { target: { value: '40 000' } });
     save().focus();
     await act(async () => save().click());
     expect(document.activeElement?.textContent).toBe('Le nom est trop long.');

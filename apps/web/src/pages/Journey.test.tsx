@@ -235,7 +235,7 @@ describe('Journey', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Voir celles de plus de 500\s€$/ }));
     await settle(8);
     expect(card().textContent).toContain('Vélo');
-    expect(card().textContent).toContain("Plus d'autre suggestion");
+    expect(card().textContent).toContain('Aucune autre suggestion');
     expect(screen.queryByRole('button', { name: /Voir/ })).toBeNull();
   });
 

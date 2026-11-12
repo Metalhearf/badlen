@@ -179,7 +179,7 @@ describe('Goals: the safety cushion', () => {
     expect(
       screen.getByText('Cible selon votre situation : CDI, propriétaire, 2 à charge'),
     ).toBeTruthy();
-    expect(screen.getByText(/^Indicatif :/)).toBeTruthy();
+    expect(screen.getByText(/^À titre indicatif :/)).toBeTruthy();
 
     // Both fields open on what the questionnaire already says, rather than on figures
     // written into the form.
@@ -207,7 +207,7 @@ describe('Goals: the safety cushion', () => {
     // situation" to somebody who declared none would be an invented quotation.
     expect(screen.queryByText(/Estimation :/)).toBeNull();
     expect(screen.getByText(/Renseignez votre situation/)).toBeTruthy();
-    expect(screen.getByText(/^Indicatif :/)).toBeTruthy();
+    expect(screen.getByText(/^À titre indicatif :/)).toBeTruthy();
   });
 
   /**
@@ -528,7 +528,7 @@ describe('Goals: the projects', () => {
     fireEvent.change(screen.getByLabelText("Nom de l'objectif"), {
       target: { value: 'Sécuriser un apport' },
     });
-    fireEvent.change(screen.getByLabelText('Objectif cible'), { target: { value: '40000' } });
+    fireEvent.change(screen.getByLabelText('Montant cible'), { target: { value: '40000' } });
     fireEvent.click(screen.getByLabelText('Icône : aucune'));
     fireEvent.click(screen.getByLabelText('Maison'), { detail: 1 });
     // Position 35 is the annual half of the scale: fourteen years out.
@@ -582,7 +582,7 @@ describe('Goals: the projects', () => {
     fireEvent.click(screen.getByText('Nouvel objectif'));
 
     fireEvent.change(screen.getByLabelText("Nom de l'objectif"), { target: { value: 'Vélo' } });
-    fireEvent.change(screen.getByLabelText('Objectif cible'), { target: { value: '900' } });
+    fireEvent.change(screen.getByLabelText('Montant cible'), { target: { value: '900' } });
     fireEvent.click(screen.getByText('Enregistrer'));
     await settled();
 
@@ -747,7 +747,7 @@ describe('Goals: the projects', () => {
 
     fireEvent.click(screen.getByLabelText('Supprimer'));
     expect(
-      screen.getByText("L'objectif est effacé. Vos comptes et leurs soldes ne bougent pas."),
+      screen.getByText("L'objectif sera effacé. Vos comptes et leurs soldes restent inchangés."),
     ).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByText('Supprimer'));
     await settled();
@@ -853,7 +853,7 @@ describe('Goals: one screen', () => {
  * and it says the same thing whether or not a cushion exists.
  */
 describe('Goals: what the total over the projects counts', () => {
-  const total = () => screen.getByText(/Réuni sur/).textContent?.replace(/\s/g, ' ') ?? '';
+  const total = () => screen.getByText(/Mis de côté pour/).textContent?.replace(/\s/g, ' ') ?? '';
 
   it('leaves the cushion out, card of its own that it is', async () => {
     mount({
@@ -863,14 +863,14 @@ describe('Goals: what the total over the projects counts', () => {
     await settled();
 
     // 2 300 on the project's current account, and not the cushion's 20 000 passbook.
-    expect(total()).toBe('Réuni sur vos projets : 2 300,00 €');
+    expect(total()).toBe('Mis de côté pour vos projets : 2 300,00 €');
   });
 
   it('says the same thing when there is no cushion at all', async () => {
     mount({ cushion: null, goals: [project({ accountIds: ['acc-courant'] })] });
     await settled();
 
-    expect(total()).toBe('Réuni sur vos projets : 2 300,00 €');
+    expect(total()).toBe('Mis de côté pour vos projets : 2 300,00 €');
   });
 });
 

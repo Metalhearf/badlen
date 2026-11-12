@@ -3,7 +3,7 @@
   "subtitle": "Ce que vous mettez de côté, et pour quoi.",
   "rule": {
     "short": "Un compte ne finance qu'un objectif à la fois.",
-    "long": "Un compte ne finance qu'un objectif : le lier ici le retire de celui qui le portait.",
+    "long": "Un compte ne finance qu'un objectif : le lier ici le détache de l'objectif auquel il était rattaché.",
     "takenBy": "Déjà lié à \"{{name}}\"",
     "takenByCushion": "Déjà lié à votre matelas de sécurité",
     "moveHere": "Le déplacer ici",
@@ -30,13 +30,13 @@
       "estimate_one": "Estimation : {{count}} mois",
       "estimate_other": "Estimation : {{count}} mois",
       "estimateUnknown": "Renseignez votre situation dans vos réglages pour voir une estimation.",
-      "estimateAdvisory": "Indicatif : le nombre de mois que vous choisissez ci-dessous est celui qui compte.",
+      "estimateAdvisory": "À titre indicatif : c'est le nombre de mois choisi ci-dessous qui compte.",
       "monthsValue_one": "{{count}} mois",
       "monthsValue_other": "{{count}} mois",
       "monthsZero": "Aucun mois couvert",
       "targetPreview": "Cible : {{amount}}",
       "accounts": "Compte qui le finance",
-      "accountsHint": "Un seul compte, sans risque sur le capital et disponible tout de suite.",
+      "accountsHint": "Un seul compte, sans risque de perte en capital et disponible immédiatement.",
       "accountsNone": "Vous n'avez aucun compte courant ni livret pour l'instant.",
       "save": "Enregistrer",
       "cancel": "Annuler"
@@ -48,11 +48,11 @@
       },
       "serene": {
         "label": "Vous êtes couvert",
-        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat se traversent sans toucher à vos placements."
+        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat s'absorbent sans toucher à vos placements."
       },
       "ample": {
         "label": "C'est beaucoup",
-        "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : sous l'inflation, il recule chaque année sans que la ligne bouge."
+        "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : avec l'inflation, il s'érode chaque année sans que le solde bouge."
       }
     },
     "filled": {
@@ -60,8 +60,8 @@
       "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
       "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
       "expenses": "Dépenses mensuelles : {{amount}}",
-      "heldLabel": "Déjà réuni",
-      "aimLabel": "Ce que vous visez",
+      "heldLabel": "Déjà mis de côté",
+      "aimLabel": "Votre cible",
       "state": {
         "over": "Surfinancé",
         "met": "Financé",
@@ -70,11 +70,11 @@
       "overText": "vous dépassez votre cible de {{amount}}",
       "metText": "votre cible est atteinte, au centime près",
       "underText": "il vous manque {{amount}}",
-      "underMotivation": "Ce matelas décide si un imprévu vous coûte de l'argent ou seulement du temps.",
+      "underMotivation": "C'est ce matelas qui détermine si un imprévu vous coûtera de l'argent ou seulement du temps.",
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteTitle": "Supprimer le matelas de sécurité",
-      "deleteBody": "Vos deux chiffres et le compte lié seront effacés. Vos comptes ne bougent pas.",
+      "deleteBody": "Vos deux chiffres et le compte lié seront effacés. Vos comptes restent inchangés.",
       "deleteConfirm": "Supprimer",
       "accounts": "Financé par"
     }
@@ -101,22 +101,22 @@
       "icon": "Icône",
       "iconTrigger": "Icône : {{name}}",
       "iconNone": "aucune",
-      "target": "Objectif cible",
+      "target": "Montant cible",
       "targetPlaceholder": "Ex. 40 000",
       "horizon": "Horizon",
       "horizonMonths_one": "dans {{count}} mois ({{when}})",
       "horizonMonths_other": "dans {{count}} mois ({{when}})",
       "horizonYears_one": "dans {{count}} an ({{when}})",
       "horizonYears_other": "dans {{count}} ans ({{when}})",
-      "horizonOffScale_one": "Objectif enregistré à {{count}} mois, hors de ce curseur. Enregistrer le remplacera.",
-      "horizonOffScale_other": "Objectif enregistré à {{count}} mois, hors de ce curseur. Enregistrer le remplacera.",
+      "horizonOffScale_one": "Horizon enregistré à {{count}} mois, hors de la plage du curseur. Il sera remplacé à l'enregistrement.",
+      "horizonOffScale_other": "Horizon enregistré à {{count}} mois, hors de la plage du curseur. Il sera remplacé à l'enregistrement.",
       "contribution": "Versement régulier (optionnel)",
       "contributionAmount": "Montant",
       "contributionPlaceholder": "Ex. 200",
       "frequency": "Fréquence",
       "frequencyNone": "Aucune",
       "accounts": "Comptes liés",
-      "accountsHint": "Un objectif accepte tous vos comptes, sauf un crédit.",
+      "accountsHint": "Tous vos comptes peuvent financer un objectif, sauf les prêts.",
       "accountsNone": "Vous n'avez encore aucun compte à lier.",
       "save": "Enregistrer",
       "cancel": "Annuler"
@@ -134,7 +134,7 @@
     },
     "card": {
       "target": "Cible {{amount}}",
-      "held": "{{amount}} réunis",
+      "held": "{{amount}} mis de côté",
       "over": "Vous dépassez votre cible de {{amount}}",
       "under": "Il vous manque {{amount}}",
       "state": {
@@ -153,7 +153,7 @@
         "close": "Marge faible",
         "behind": "En retard sur la cible"
       },
-      "behindLevers": "Un versement plus élevé ou une échéance plus lointaine refermerait l'écart.",
+      "behindLevers": "Un versement plus élevé ou une échéance plus lointaine permettrait de combler l'écart.",
       "due": "Échéance {{when}}",
       "overdueText": "L'échéance est passée. Repoussez-la ou ajustez la cible.",
       "projection": "À ce rythme, la cible serait atteinte en {{when}}.",
@@ -166,11 +166,11 @@
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteTitle": "Supprimer \"{{name}}\"",
-      "deleteBody": "L'objectif est effacé. Vos comptes et leurs soldes ne bougent pas.",
+      "deleteBody": "L'objectif sera effacé. Vos comptes et leurs soldes restent inchangés.",
       "deleteConfirm": "Supprimer"
     },
     "total": {
-      "projects": "Réuni sur vos projets"
+      "projects": "Mis de côté pour vos projets"
     }
   },
   "picker": {

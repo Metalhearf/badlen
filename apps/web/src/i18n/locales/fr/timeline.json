@@ -102,7 +102,7 @@
     "title": "Prochains repères",
     "count_one": "{{count}} à venir",
     "count_other": "{{count}} à venir",
-    "none": "Rien de daté devant vous pour l'instant.",
+    "none": "Aucune échéance à venir pour l'instant.",
     "goal": "Objectif",
     "tax": "Échéance fiscale",
     "credit": "Fin de crédit",
@@ -182,7 +182,7 @@
   "form": {
     "createTitle": "Nouvel événement",
     "editTitle": "Modifier l'événement",
-    "lead": "Une date qui compte pour votre patrimoine. Seuls le type et la date sont demandés.",
+    "lead": "Une date qui compte pour votre patrimoine. Seuls le type et la date sont obligatoires.",
     "category": "Catégorie",
     "type": "Type",
     "note": "Note courte",
@@ -200,8 +200,8 @@
       "year": "Année"
     },
     "read": {
-      "month": "Lue \"{{date}}\" ; posée au 1er du mois sur les graphiques.",
-      "year": "Lue \"{{date}}\" ; posée au 1er janvier sur les graphiques."
+      "month": "Comprise comme « {{date}} » ; placée au 1er du mois sur les graphiques.",
+      "year": "Comprise comme « {{date}} » ; placée au 1er janvier sur les graphiques."
     },
     "approximate": "Date approximative (\"vers\")",
     "ongoing": "En cours",
@@ -214,16 +214,16 @@
   "markers": {
     "button": "Repères",
     "label": "Repères de vie sur la courbe",
-    "shared": "Le même choix vaut pour tous les graphiques et pour la frise.",
+    "shared": "Ce choix s'applique à tous les graphiques et à la frise.",
     "end": "Fin · {{label}}",
     "jump": "Ce mois-là : brut {{gross}}, dettes {{debt}}, net {{net}}.",
-    "net": "À ce point : net {{net}}.",
+    "net": "À cette date : net {{net}}.",
     "projected": "Patrimoine projeté à cette date : ≈ {{value}} (scénario central, {{rate}} %/an).",
     "addHere": "Ajouter un repère en {{date}}"
   },
   "suggestions": {
     "title": "Suggestions",
-    "help": "Les plus grosses dépenses ponctuelles de vos comptes : un achat qui mérite sa date ?",
+    "help": "Les plus grosses dépenses ponctuelles de vos comptes : un achat à inscrire dans votre parcours ?",
     "add": "Ajouter à mon parcours",
     "dismiss": "Pas notable",
     "dismissTitle": "Pas une dépense notable : ne plus la proposer",
@@ -240,7 +240,7 @@
     "noneAboveAtAll": "Aucune dépense au-dessus de {{amount}}.",
     "noneAbove": "Plus aucune dépense au-dessus de {{amount}}.",
     "lower": "Voir celles de plus de {{amount}}",
-    "noMore": "Plus d'autre suggestion : vous avez vu toutes vos grosses dépenses ponctuelles.",
+    "noMore": "Aucune autre suggestion : vous avez vu toutes vos grosses dépenses ponctuelles.",
     "moreSay_one": "{{count}} autre suggestion.",
     "moreSay_other": "{{count}} autres suggestions."
   }
