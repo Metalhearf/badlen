@@ -35,8 +35,8 @@ base que [Téléphone perdu](/fr/settings-and-security/security/) donne à qui g
 
 ## Nommer un administrateur
 
-Sous le rôle de chacun des autres comptes, une seule action : **Nommer admin** pour un
-utilisateur ordinaire, **Retirer admin** pour un administrateur. Chacune demande une
+Sous le rôle de chacun des autres comptes, une seule action : **Nommer administrateur** pour
+un utilisateur ordinaire, **Retirer le rôle** pour un administrateur. Chacune demande une
 confirmation qui rappelle le nom d'utilisateur. Un administrateur peut faire tout ce que vous
 faites dans cet onglet, y compris vous retirer le rôle.
 

@@ -93,7 +93,7 @@ afterEach(() => {
 describe('the banner of the Categories tab', () => {
   async function rename(to: string) {
     await renderTab();
-    await click(/^renommer "Loisirs"$/i);
+    await click(/^renommer\s«\sLoisirs\s»$/i);
     fireEvent.change(screen.getByLabelText(/nouveau nom/i), { target: { value: to } });
     await click(/^renommer$/i);
   }
@@ -249,7 +249,7 @@ describe('adding a sub-category', () => {
   it('opens the field under the parent the button names', async () => {
     await renderTab();
 
-    await click(/^ajouter une sous-catégorie à "Loisirs"$/i);
+    await click(/^ajouter une sous-catégorie à\s«\sLoisirs\s»$/i);
 
     const field = screen.getByLabelText(/nom de la sous-catégorie/i) as HTMLInputElement;
     expect(field).toBeTruthy();

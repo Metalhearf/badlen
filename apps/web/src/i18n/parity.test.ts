@@ -151,7 +151,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'analytics:projections.title',
     'analytics:projections.scenarioMid',
     'analytics:performance.title',
-    'auth:field.email',
     // The six regulated savings products, named by the French law that creates them.
     // A reader of either language picks the name printed on their own statement, and
     // translating "Livret A" would be inventing a product nobody holds.
@@ -221,9 +220,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // common:app.tagline, which is translated, so the frame is the same on both sides.
     'settings:about.applicationValue',
     'settings:about.version',
-    'settings:profile.email',
     'settings:tabs.administration',
-    'settings:admin.admin',
     'settings:admin.sessions_one',
     'settings:admin.sessions_other',
     // The heading over the list of texts a dated schedule comes from, which is the same

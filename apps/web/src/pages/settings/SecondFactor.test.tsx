@@ -72,7 +72,8 @@ async function mount(which: 'financial' | 'account', twoFactor: boolean) {
 
 /** Fill a labelled field the way a person would. */
 function type(label: string, value: string) {
-  const field = screen.getByLabelText(label) as HTMLInputElement;
+  // Testing Library reads a label with its non-breaking spaces collapsed into plain ones.
+  const field = screen.getByLabelText(label.replace(/\s/g, ' ')) as HTMLInputElement;
   fireEvent.change(field, { target: { value } });
 }
 

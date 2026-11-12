@@ -134,7 +134,8 @@ const open = async (id: Id) => {
 
 /** Fill a labelled field the way a person would. */
 function type(label: string, value: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  // Testing Library reads a label with its non-breaking spaces collapsed into plain ones.
+  fireEvent.change(screen.getByLabelText(label.replace(/\s/g, ' ')), { target: { value } });
 }
 
 /**
@@ -249,7 +250,9 @@ describe('the merge relaxed nothing', () => {
     await open('financial');
     // No typed name here, which is the whole difference in weight: this one leaves the
     // reader able to sign in and restore the file they just took.
-    expect(screen.queryByLabelText(t('danger.confirmLabel', { username: 'ada' }))).toBeNull();
+    expect(
+      screen.queryByLabelText(t('danger.confirmLabel', { username: 'ada' }).replace(/\s/g, ' ')),
+    ).toBeNull();
     expect(screen.getByLabelText(t('danger.passwordLabel'))).toBeTruthy();
   });
 

@@ -49,7 +49,7 @@ un proche se tromperait :
 Au-delà de 50 comptes dans un même établissement, la lettre nomme les 50 premiers et dit combien
 d'autres s'y ajoutent ; le total les compte tous.
 
-**Montrer les montants** imprime la dernière valeur de chaque compte et un total des avoirs et
+**Afficher les montants** imprime la dernière valeur de chaque compte et un total des avoirs et
 des dettes, avec une phrase qui dit que ce sont vos chiffres, au jour de l'impression, et que
 les relevés des établissements font foi. Si vous le désactivez, la lettre ne porte aucun chiffre.
 
@@ -112,7 +112,7 @@ lettre seule et le dit.
 
 ### Le papier du code
 
-**Papier du code** affiche le code de nouveau, après votre mot de passe et votre code de double
+**Code sur papier** affiche le code de nouveau, après votre mot de passe et votre code de double
 authentification, avec un bouton qui l'imprime sur une page A4 : un papillon à découper selon le
 pointillé et à plier le code vers l'intérieur. Il dit à qui il est destiné, qu'il vient de vous, à quoi
 sert le code et comment s'en servir (le PDF, la page en ligne, l'export s'il est joint), et rien

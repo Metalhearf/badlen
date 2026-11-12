@@ -27,12 +27,12 @@ dernier cours porte une ligne de plus, `Échec le <date> : <raison>` :
 | ----------------------------- | ------------------------------------------------------------------------ |
 | _symbole refusé ou inconnu_   | le symbole est faux : [corrigez-le](#corriger-un-mauvais-rapprochement)  |
 | _aucun cours pour ce symbole_ | la source connaît le symbole mais ne cote rien dessous : corrigez-le     |
-| _pas de réponse à temps_      | la source était lente ou en panne : **Relancer** plus tard               |
+| _délai de réponse dépassé_    | la source était lente ou en panne : **Relancer** plus tard               |
 | _source injoignable_          | cette machine n'a pas pu la joindre : vérifiez son réseau, puis relancez |
 | _réponse illisible_           | la source a renvoyé autre chose qu'un cours : relancez plus tard         |
 
-Les lignes sans cours s'affichent en premier, puis les plus anciennes. **En retard
-seulement** ne garde que celles dont le dernier cours dépasse le délai prévu pour leur
+Les lignes sans cours s'affichent en premier, puis les plus anciennes. **Retards
+uniquement** ne garde que celles dont le dernier cours dépasse le délai prévu pour leur
 type, le même que pour l'indicateur d'ancienneté de l'écran du patrimoine : 2 jours
 pour une cryptomonnaie, cotée tous les jours, 5 jours pour une action ou un ETF et 8 pour
 un fonds, de quoi laisser passer un week-end et un jour férié sans fausse alerte.
