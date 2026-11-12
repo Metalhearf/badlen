@@ -530,6 +530,31 @@ describe('what the screens read', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
+  it('answers an unavailable bank, not an error, when the list or the link is not one', async () => {
+    const { service } = setup();
+    const start = () => service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
+    for (const answers of <Record<string, () => Response>[]>[
+      { 'GET /aspsps': () => reply(200, {}) },
+      { 'GET /aspsps': () => new Response('<html>busy</html>', { status: 200 }) },
+      { 'POST /auth': () => reply(200, {}) },
+      { 'POST /auth': () => reply(200, { url: 'javascript:alert(1)' }) },
+    ]) {
+      bank(answers);
+      await expect(start()).rejects.toMatchObject({ status: 502 });
+      vi.restoreAllMocks();
+    }
+    bank({ 'GET /aspsps': () => reply(200, { aspsps: [{ name: 'Banque Fictive' }, { id: 3 }] }) });
+    expect(await service.banks('u1', 'FR', {})).toEqual(['Banque Fictive']);
+    vi.restoreAllMocks();
+
+    // A consent length that is not one falls back to the default rather than failing the start.
+    bank({
+      'GET /aspsps': () =>
+        reply(200, { aspsps: [{ name: 'Banque Fictive', maximum_consent_validity: 'long' }] }),
+    });
+    expect((await start()).url).toBe('https://bank.test/authorize');
+  });
+
   it('answers disabled, and refuses every call, once an administrator turns the option off', async () => {
     const { service, db } = setup({ connectorMeta: { provider: 'enablebanking' } });
     db.seed('appSetting', [{ key: 'bank_sync_enabled', value: 'false' }]);

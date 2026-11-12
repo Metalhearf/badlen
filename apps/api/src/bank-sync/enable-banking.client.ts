@@ -48,6 +48,9 @@ export class EnableBankingError extends Error {
   }
 }
 
+const consentSeconds = (v: unknown) =>
+  typeof v === 'number' && v > 3_600 && v < 1e9 ? v : undefined;
+
 /** The calls an authorisation and a read need, signed with the reader's own application key. */
 export class EnableBankingClient {
   constructor(
@@ -109,21 +112,35 @@ export class EnableBankingClient {
     return data;
   }
 
-  aspsps(country: string) {
-    return this.call<{ aspsps: { name: string; maximum_consent_validity?: number }[] }>(
+  async aspsps(country: string) {
+    const { aspsps } = await this.call<{ aspsps?: unknown }>(
       `/aspsps?country=${encodeURIComponent(country)}&psu_type=personal`,
     );
+    if (!Array.isArray(aspsps)) throw new EnableBankingError(502, 'MALFORMED');
+    const banks = aspsps as { name?: unknown; maximum_consent_validity?: unknown }[];
+    return {
+      aspsps: banks.flatMap((a) =>
+        typeof a?.name === 'string'
+          ? [{ name: a.name, maximum_consent_validity: consentSeconds(a.maximum_consent_validity) }]
+          : [],
+      ),
+    };
   }
 
   /** Where the reader's browser goes to authorise the bank. */
-  auth(body: {
+  async auth(body: {
     access: { valid_until: string };
     aspsp: { name: string; country: string };
     state: string;
     redirect_url: string;
     psu_type: 'personal';
   }) {
-    return this.call<{ url: string }>('/auth', body);
+    const { url } = await this.call<{ url?: unknown }>('/auth', body);
+    // The browser is sent there as is.
+    if (typeof url !== 'string' || !url.startsWith('https://')) {
+      throw new EnableBankingError(502, 'MALFORMED');
+    }
+    return { url };
   }
 
   /** Trades the code the bank sent back for a session and the accounts it opens. */
