@@ -123,7 +123,7 @@
       "years": "Durée",
       "once": "Impôt à la sortie",
       "yearly": "Impôt chaque année",
-      "note": "Capital multiplié par, au taux de {{fig.flatTax}}."
+      "note": "Capital multiplié par, avec une imposition à {{fig.flatTax}}."
     },
     "realGrowth": {
       "equities": "Actions, au-delà de l'inflation",
@@ -265,9 +265,9 @@
       "weight": "Poids final"
     },
     "provision": {
-      "gain": "Gain réalisé",
+      "gain": "Plus-value réalisée",
       "tax": "Impôt à provisionner",
-      "kept": "Gain net",
+      "kept": "Plus-value nette",
       "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
     "target": {
@@ -477,7 +477,7 @@
     "ctoTax": {
       "sale": "Prix de vente",
       "basis": "Prix de revient",
-      "gain": "Gain réalisé",
+      "gain": "Plus-value réalisée",
       "tax": "Impôt",
       "note": "Au prélèvement forfaitaire de {{fig.flatTax}}."
     },
@@ -807,8 +807,8 @@
       "usual": "Revenu habituel",
       "bonus": "Revenu exceptionnel",
       "divisor": "Coefficient",
-      "plain": "Impôt sur l'exceptionnel, sans système",
-      "quotient": "Impôt sur l'exceptionnel, avec système",
+      "plain": "Impôt sur l'exceptionnel, sans le quotient",
+      "quotient": "Impôt sur l'exceptionnel, avec le quotient",
       "saved": "Impôt évité",
       "note": "Une part, barème des revenus de 2024."
     },
@@ -1078,7 +1078,7 @@
       "months": "Mois d'étalement",
       "atOnce": "Investie d'un coup",
       "spread": "Investie par mensualités",
-      "gap": "Gain espéré cédé"
+      "gap": "Gain espéré abandonné"
     },
     "missedDays": {
       "years": "Durée",
@@ -1122,7 +1122,7 @@
     "cited": "Les chiffres de {{fig.year}} cités ici",
     "count_one": "{{count}} chiffre",
     "count_other": "{{count}} chiffres",
-    "note": "Fixés par la loi ou par décret, ils changent d'une année à l'autre ; le cours les lit tous dans cette table.",
+    "note": "Fixés par la loi ou par décret, ils changent d'une année à l'autre ; le cours les tire tous de ce tableau.",
     "list": {
       "flatTax": "Prélèvement forfaitaire unique",
       "flatTaxIncome": "Dont impôt sur le revenu",
@@ -1684,7 +1684,7 @@
       "slug": "risque-horizon-allocation",
       "title": "Risque, horizon et répartition du capital",
       "subtitle": "Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable.",
-      "takeaway": "Le risque se décompose en deux questions séparées : ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat.",
+      "takeaway": "Le risque se décompose en deux questions séparées : ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage ; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat.",
       "lessons": [
         {
           "id": "volatilite",
@@ -2804,7 +2804,7 @@
       "slug": "supports-et-enveloppes",
       "title": "Choisir un support, puis un contenant",
       "subtitle": "Deux décisions distinctes : quel support acheter, et dans quel contenant le loger. Les frais tranchent la première, cinq axes la seconde.",
-      "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels.",
+      "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie ; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels.",
       "lessons": [
         {
           "id": "gestion-active",
@@ -4375,7 +4375,7 @@
                 "Regrouper plusieurs achats avant de transférer"
               ],
               "answer": 2,
-              "why": "Un frais fixe pèse moins sur un montant plus gros : grouper quatre achats divise par quatre son poids."
+              "why": "Des frais fixes pèsent moins sur un montant plus gros : grouper quatre achats divise leur poids par quatre."
             }
           ]
         },
@@ -4707,7 +4707,7 @@
             },
             {
               "lead": "L'achat programmé protège du comportement :",
-              "body": "un montant fixe à date fixe supprime la décision. Avec un frais fixe par ordre, une cadence mensuelle vaut mieux qu'hebdomadaire."
+              "body": "un montant fixe à date fixe supprime la décision. Avec des frais fixes par ordre, une cadence mensuelle vaut mieux qu'une cadence hebdomadaire."
             }
           ],
           "figure": {
@@ -4719,12 +4719,12 @@
             {
               "question": "Pourquoi préférer des achats mensuels à des achats hebdomadaires ?",
               "options": [
-                "Un frais fixe pèse sur les petits ordres",
+                "Des frais fixes pèsent sur les petits ordres",
                 "Acheter moins souvent améliore le prix moyen",
                 "Espacer les ordres réduit la volatilité"
               ],
               "answer": 0,
-              "why": "Quatre ordres paient quatre fois le frais fixe pour le même montant total : la cadence mensuelle le divise d'autant."
+              "why": "Quatre ordres paient quatre fois les frais fixes pour le même montant total : la cadence mensuelle les divise d'autant."
             }
           ]
         },
@@ -6052,7 +6052,7 @@
           ],
           "figure": {
             "value": "390 €",
-            "label": "de gain espéré cédés en étalant 12 000 € sur douze mois, à 7 % par an"
+            "label": "de gain espéré abandonnés en étalant 12 000 € sur douze mois, à 7 % par an"
           },
           "example": "lumpSum",
           "quiz": [
