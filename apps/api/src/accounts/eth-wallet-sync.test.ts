@@ -477,6 +477,57 @@ describe('a lookalike of a token the reader typed by hand', () => {
   );
 });
 
+describe('an empty token list for a wallet that holds lines', () => {
+  const DAY = 86_400_000;
+  const meta = (db: FakePrisma) =>
+    db.rows('account').find((a) => a.id === 'acc-e')!.connectorMeta as Record<string, unknown>;
+
+  afterEach(() => vi.useRealTimers());
+
+  it('deletes nothing until a second empty answer comes a day after the first', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { db, svc, reader, lines } = world();
+    reader('u-e', 'acc-e', ADDR_A, 'key-e');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-e', 'acc-e');
+    const before = structuredClone(db.rows('holding'));
+
+    moralis = () => ({ status: 200, body: { result: [] } });
+    await svc.sync('u-e', 'acc-e');
+    const first = meta(db).emptySince;
+    expect(first).toEqual(expect.any(String));
+    vi.setSystemTime(Date.now() + DAY - 60_000);
+    await svc.sync('u-e', 'acc-e');
+    expect(db.rows('holding')).toEqual(before);
+    expect(meta(db).emptySince).toBe(first);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await svc.sync('u-e', 'acc-e');
+    expect(lines('acc-e')).toEqual([]);
+    expect(meta(db)).not.toHaveProperty('emptySince');
+    expect(meta(db)).toMatchObject({ chain: 'ETH', address: ADDR_A });
+  });
+
+  it('forgets the first empty answer once the source lists the wallet again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { db, svc, reader, lines } = world();
+    reader('u-e', 'acc-e', ADDR_A, 'key-e');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-e', 'acc-e');
+
+    moralis = () => ({ status: 200, body: { result: [] } });
+    await svc.sync('u-e', 'acc-e');
+    moralis = () => ({ status: 200, body: { result: [NATIVE, USDC] } });
+    await svc.sync('u-e', 'acc-e');
+    expect(meta(db)).not.toHaveProperty('emptySince');
+
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    moralis = () => ({ status: 200, body: { result: [] } });
+    await svc.sync('u-e', 'acc-e');
+    expect(lines('acc-e')).toHaveLength(2);
+  });
+});
+
 describe('a Moralis answer over several pages', () => {
   const AIRDROP = token('AIRDROP1', '5', '0xa1a1' + '0'.repeat(36));
 

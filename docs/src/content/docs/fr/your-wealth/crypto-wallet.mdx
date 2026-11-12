@@ -48,7 +48,9 @@ synchronisation suivante indique quelle source manquait.
 bouton enregistre les quantités reçues, retire les lignes que l'adresse ne détient plus et valorise
 ce qu'il peut ; les lignes qu'il n'a pas pu valoriser gardent leur cours précédent. Si la chaîne est
 en panne, le message nomme l'explorateur concerné et rien n'est enregistré : mieux vaut des
-quantités vieilles d'un jour que des quantités douteuses.
+quantités vieilles d'un jour que des quantités douteuses. Une réponse qui ne liste plus rien pour un
+portefeuille qui a encore des lignes n'est pas prise au mot : les lignes restent, et ne partent que
+si une synchronisation faite au moins un jour plus tard ne trouve toujours rien.
 
 Aucune synchronisation n'est programmée : une adresse n'est mise à jour que quand vous le demandez.
 **Réglages → Synchronisations** (`/reglages/synchronisations`) liste toutes les adresses suivies,

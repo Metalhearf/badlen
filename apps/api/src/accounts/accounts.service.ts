@@ -394,6 +394,21 @@ export class AccountsService {
       throw this.asOutage(err);
     }
 
+    // A source can list nothing for a wallet that still holds plenty: only a second empty
+    // answer, a day after the first, empties the account.
+    const { emptySince, ...rest } = account.connectorMeta as { emptySince?: string };
+    const writeMeta = (data: object) =>
+      this.prisma.account.updateMany({ where: { id }, data: { connectorMeta: toJson(data) } });
+    if (
+      result.balances.length === 0 &&
+      (await this.prisma.holding.count({ where: { accountId: id } })) > 0 &&
+      !(Date.now() - Date.parse(emptySince ?? '') >= 86_400_000)
+    ) {
+      if (!emptySince) await writeMeta({ ...rest, emptySince: new Date().toISOString() });
+      return { synced: 0, unpriced: 0 };
+    }
+    if (emptySince) await writeMeta(rest);
+
     const priceIds = result.balances.map((b) => b.coingeckoId).filter((x): x is string => !!x);
     let prices: Record<string, number> = {};
     try {

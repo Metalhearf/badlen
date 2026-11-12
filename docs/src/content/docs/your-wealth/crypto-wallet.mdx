@@ -46,6 +46,8 @@ creation: the wallet is there, empty, and the next sync says which source was mi
 receives, drops the lines the address no longer holds, and prices what it can; the lines it could
 not price keep whatever price they had. A chain that is down answers with the explorer's name, and
 nothing is written: quantities you can no longer trust are worse than quantities that are a day old.
+An answer that lists nothing at all for a wallet that still has lines is not taken at its word: the
+lines stay, and go only if a sync a day or more later still finds nothing.
 
 No read is scheduled: an address is read only when you ask. **Settings → Syncs**
 (`/reglages/synchronisations`) lists every tracked address, with its chain, its lines, the date of
