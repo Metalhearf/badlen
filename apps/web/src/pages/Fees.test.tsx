@@ -100,7 +100,7 @@ describe('Fees: what the page claims', () => {
 
     expect(screen.getByText('—')).toBeTruthy();
     expect(screen.queryByText('0,00 %')).toBeNull();
-    expect(screen.getByText(/il n'y a pas de base à rapporter/)).toBeTruthy();
+    expect(screen.getByText(/rien à quoi rapporter ces frais/)).toBeTruthy();
   });
 
   it('says what the percentage is made of when it shows one', async () => {
@@ -111,7 +111,7 @@ describe('Fees: what the page claims', () => {
     await settle();
 
     expect(screen.getByText('0,60 %')).toBeTruthy();
-    expect(screen.getByText(/Depuis l'origine, sur votre valeur investie/)).toBeTruthy();
+    expect(screen.getByText(/Depuis l'origine, rapportés à votre valeur investie/)).toBeTruthy();
   });
 
   it('explains why the annual bars do not add up to the total', async () => {
@@ -121,7 +121,7 @@ describe('Fees: what the page claims', () => {
     renderPage();
     await settle();
 
-    expect(screen.getByText(/ils ne forment aucune barre/)).toBeTruthy();
+    expect(screen.getByText(/ils n'apparaissent pas dans ce graphique/)).toBeTruthy();
   });
 
   it('says nothing of the sort when every euro paid carries a date', async () => {
@@ -138,7 +138,7 @@ describe('Fees: what the page claims', () => {
     renderPage();
     await settle();
 
-    expect(screen.queryByText(/dans aucune barre/)).toBeNull();
+    expect(screen.queryByText(/n'apparaissent pas dans ce graphique/)).toBeNull();
   });
 
   /**
@@ -225,7 +225,7 @@ describe('platform fees: the three states', () => {
     ).toBeTruthy();
     expect(screen.getByText(/Total déclaré : 24,00 € par an/)).toBeTruthy();
     // Everything is answered for, so the projection is not called a floor.
-    expect(screen.queryByText(/est un plancher/)).toBeNull();
+    expect(screen.queryByText(/est un minimum/)).toBeNull();
     expect(screen.queryByText('Non renseigné')).toBeNull();
   });
 
@@ -249,8 +249,10 @@ describe('platform fees: the three states', () => {
 
     // Said twice, in the two places it changes what the reader should conclude: under the
     // projection it makes the tile a floor, and in the card it names what is missing.
-    expect(screen.getByLabelText(/sans frais de plateforme : c'est un plancher/)).toBeTruthy();
-    expect(screen.getByText(/sans frais renseignés : ces totaux sont un plancher/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/frais de plateforme renseignés : ce montant est un minimum/),
+    ).toBeTruthy();
+    expect(screen.getByText(/pas de frais renseignés : ces totaux sont des minimums/)).toBeTruthy();
   });
 
   it("shows a declared rate and what it comes to on the account's value", async () => {
