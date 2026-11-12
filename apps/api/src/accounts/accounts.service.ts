@@ -23,7 +23,7 @@ import { BtcService } from '../integrations/btc.service';
 import { EthService, KNOWN_TOKEN_CONTRACTS } from '../integrations/eth.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
-import { EtfPriceService } from '../integrations/etf-price.service';
+import { EtfPriceService, YAHOO } from '../integrations/etf-price.service';
 import { EtfCompositionService } from '../integrations/etf-composition.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { refuseMalformedAddress, type ChainBalanceResult } from '../integrations/chain.types';
@@ -801,6 +801,11 @@ export class AccountsService {
           ? `${h.asset.ticker}-EUR`
           : null;
       if (!yahooSymbol) continue;
+      // Down for one line is down for the next: asking again only makes the reader wait again.
+      if (outage?.source === YAHOO) {
+        unpriced++;
+        continue;
+      }
       try {
         const currency = await this.priceEtf(h.asset.id, yahooSymbol);
         if (currency === null) unpriced++;
@@ -816,6 +821,7 @@ export class AccountsService {
         outage = err;
         unpriced++;
         this.logger.warn(`Account ${accountId}: ${yahooSymbol} kept its price: ${err.message}`);
+        continue;
       }
       // Backfill a missing TER, best-effort.
       if (

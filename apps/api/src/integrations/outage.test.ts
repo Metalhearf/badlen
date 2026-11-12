@@ -447,7 +447,7 @@ function reader() {
   const db = new FakePrisma();
   db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
   db.seed('account', [{ id: 'acc', userId: 'u1', name: 'PEA', type: 'pea', currency: 'EUR' }]);
-  const composition = { fetchExpenseRatio: async () => null, fetch: async () => null };
+  const composition = { fetchExpenseRatio: vi.fn(async () => null), fetch: async () => null };
   const service = new AccountsService(
     db.client(),
     { decrypt: (v: string) => v } as never,
@@ -458,7 +458,7 @@ function reader() {
     yahoo(),
     composition as never,
   );
-  return { db, service };
+  return { db, service, composition };
 }
 
 describe('What the reader reads when a source is down', () => {
@@ -508,6 +508,23 @@ describe('What the reader reads when a source is down', () => {
     // The last known price is untouched: no zero, no row added, nothing invented.
     expect(db.rows('priceHistory')).toHaveLength(1);
     expect(db.rows('priceHistory')[0]!.price).toBe('500');
+  });
+
+  it('waits out a silent Yahoo once per refresh, not once per line', async () => {
+    const { db, service, composition } = reader();
+    const ids = ['a1', 'a2', 'a3'];
+    db.seed(
+      'asset',
+      ids.map((id) => ({ id, userId: 'u1', kind: 'etf', ticker: `${id}.PA`, name: id })),
+    );
+    db.seed(
+      'holding',
+      ids.map((id) => ({ id: `h-${id}`, accountId: 'acc', assetId: id, quantity: '1' })),
+    );
+    const waited = await waitedFor(() => service.refresh('u1', 'acc'));
+    expect(waited).toBe(SOURCE_TIMEOUT_MS);
+    // Nor asked for the fund's charge, which waits on the same Yahoo.
+    expect(composition.fetchExpenseRatio).not.toHaveBeenCalled();
   });
 
   it('counts the lines left on their old quote when Yahoo answers without one', async () => {
