@@ -485,6 +485,7 @@ export class RecommendationsService {
 
       const paid = new Decimal(a.contributionsEur);
       const share = paid.div(cap).toNumber();
+      const shown = filledPct(paid, cap);
       if (share < CAP_NEAR_RATIO) continue;
 
       const capLabel = f.eur0(cap);
@@ -496,7 +497,7 @@ export class RecommendationsService {
           category: 'caps',
           severity: 'info',
           title: c.caps.reachedTitle,
-          metric: f.pct0(share * 100),
+          metric: f.pct0(shown),
           subject: accountSubject(a),
           detail: c.caps.reached(a.name, paidLabel, capLabel),
         });
@@ -506,7 +507,7 @@ export class RecommendationsService {
           category: 'caps',
           severity: 'info',
           title: c.caps.nearTitle,
-          metric: f.pct0(share * 100),
+          metric: f.pct0(shown),
           subject: accountSubject(a),
           detail: c.caps.near(
             a.name,
@@ -535,6 +536,7 @@ export class RecommendationsService {
     const balance = new Decimal(account.valueEur);
     const share = balance.div(cap).toNumber();
     if (share < CAP_NEAR_RATIO) return;
+    const shown = filledPct(balance, cap);
 
     const capLabel = f.eur0(cap);
     const balanceLabel = f.eur(balance.toFixed(2));
@@ -542,7 +544,7 @@ export class RecommendationsService {
       id: `cap-${account.id}`,
       category: 'caps' as const,
       severity: 'info' as const,
-      metric: f.pct0(share * 100),
+      metric: f.pct0(shown),
       subject: accountSubject(account),
     };
     if (share >= 1) {
@@ -637,4 +639,9 @@ export class RecommendationsService {
     if (monthly.lte(0)) return null;
     return { months: cash.div(monthly).toNumber(), targetMonths: null };
   }
+}
+
+/** How full a ceiling is, in whole percent rounded down: 99.6 % has room left and must not read 100 %. */
+function filledPct(amount: Decimal, cap: number): number {
+  return amount.div(cap).mul(100).floor().toNumber();
 }

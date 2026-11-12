@@ -937,6 +937,12 @@ describe('RecommendationsService: the ceiling on payments', () => {
     expect(card?.metric?.replace(/\u202f|\u00a0/g, ' ')).toBe('92 %');
   });
 
+  it('never prints a full ceiling while there is room left', async () => {
+    const card = await cap({ contributionsEur: '149400.00' });
+    expect(card?.title).toBe('Plafond de versements en vue');
+    expect(card?.metric?.replace(/\u202f|\u00a0/g, ' ')).toBe('99 %');
+  });
+
   it('says a full plan keeps earning', async () => {
     const card = await cap({ contributionsEur: '150000.00' });
     expect(card?.severity).toBe('info');
