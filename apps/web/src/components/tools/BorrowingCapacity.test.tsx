@@ -49,3 +49,12 @@ describe('BorrowingCapacity: the insurance is inside the ratio', () => {
     expect(screen.getByText(/^147\s?689,37\s?€$/)).toBeTruthy();
   });
 });
+
+describe('BorrowingCapacity: the duration typed is the one priced', () => {
+  it('prices 22 years at 22 years, not at the nearest bar', () => {
+    render(<BorrowingCapacity />);
+    fireEvent.change(screen.getByLabelText(/Durée/), { target: { value: '22' } });
+    expect(screen.getAllByText(/Capacité d'emprunt sur 22 ans/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^157\s?323,\d\d\s?€$/)).toBeTruthy();
+  });
+});

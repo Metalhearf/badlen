@@ -8,7 +8,7 @@ import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
-// Durations offered on the chart (years). The selected one drives the headline.
+// Durations offered on the chart (years), beside the one typed, which drives the headline.
 const DURATIONS = [10, 15, 20, 25, 30];
 
 // Present value of a fixed monthly payment: how much you can borrow for a given
@@ -33,8 +33,11 @@ export function BorrowingCapacity() {
   const income = income1 + income2;
   // HCSF debt-service ratio: total monthly debt capped at `ratio` % of net income.
   const maxMonthly = Math.max(0, (income * ratio) / 100 - debt);
-  const selected = DURATIONS.reduce((a, b) => (Math.abs(b - years) < Math.abs(a - years) ? b : a));
-  const data = DURATIONS.map((d) => ({
+  const selected = years;
+  const durations = DURATIONS.includes(years)
+    ? DURATIONS
+    : [...DURATIONS, years].sort((a, b) => a - b);
+  const data = durations.map((d) => ({
     years: d,
     amount: Math.round(maxLoan(maxMonthly, d, rate, insurance)),
     active: d === selected,
