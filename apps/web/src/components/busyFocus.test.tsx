@@ -5,6 +5,7 @@ import { LoadError } from './LoadError';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { ConfirmDialog } from './goals/ConfirmDialog';
 import { LoadMore } from './ui';
+import { RowIconButton } from './RowIconButton';
 
 // A focused button that turns disabled drops the focus to the page; waiting, it stays put.
 
@@ -57,4 +58,13 @@ it('keeps a deletion in reach while it is carried out', () => {
     />,
   );
   waiting('Deleting');
+});
+
+it('keeps a row action in reach while it is carried out', () => {
+  render(
+    <RowIconButton label="Sync the row" onClick={() => {}} busy>
+      <span />
+    </RowIconButton>,
+  );
+  waiting('Sync the row');
 });

@@ -16,7 +16,7 @@ export function RowIconButton({
   label,
   title,
   onClick,
-  disabled,
+  busy,
   danger,
   hoverFill = 'surface-2',
   children,
@@ -26,7 +26,8 @@ export function RowIconButton({
   /** The short word, for the pointer. Defaults to `label` when the two are the same. */
   title?: string;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
-  disabled?: boolean;
+  /** Waiting on its own request: refused without `disabled`, which drops the focus. */
+  busy?: boolean;
   /** Turns the glyph red under the pointer: this one destroys something. */
   danger?: boolean;
   /** The surface the button lifts onto, which must not be the row's own. */
@@ -38,9 +39,9 @@ export function RowIconButton({
       type="button"
       aria-label={label}
       title={title ?? label}
-      onClick={onClick}
-      disabled={disabled}
-      className={`inline-flex items-center justify-center rounded p-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 text-ink-soft transition-colors disabled:opacity-40 ${
+      onClick={busy ? undefined : onClick}
+      aria-disabled={busy || undefined}
+      className={`inline-flex items-center justify-center rounded p-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 text-ink-soft transition-colors aria-disabled:cursor-progress aria-disabled:opacity-40 ${
         hoverFill === 'surface' ? 'hover:bg-surface' : 'hover:bg-surface-2'
       } ${danger ? 'hover:text-negative' : 'hover:text-ink'}`}
     >

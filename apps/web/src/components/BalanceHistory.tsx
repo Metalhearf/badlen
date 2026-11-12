@@ -157,8 +157,8 @@ export function BalanceHistory({
                   <span className="-my-1 ml-auto inline-flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => remove.mutate(row.id)}
-                      disabled={remove.isPending}
+                      onClick={() => !remove.isPending && remove.mutate(row.id)}
+                      aria-disabled={remove.isPending || undefined}
                       className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
                     >
                       {t('balances.delete')}
@@ -190,7 +190,7 @@ export function BalanceHistory({
                       title={t('balances.delete')}
                       hoverFill="surface"
                       danger
-                      disabled={remove.isPending}
+                      busy={remove.isPending}
                       onClick={() => setConfirming(row.id)}
                     >
                       <IconTrash width={16} height={16} />

@@ -249,7 +249,7 @@ function ConnectionCard({
               label={t('syncs.renewAt', { bank: bankName })}
               title={t('syncs.renew')}
               onClick={renew}
-              disabled={auth.isPending}
+              busy={auth.isPending}
             >
               <IconCalendarSync width={16} height={16} className={clsx(soon && 'text-gold')} />
             </RowIconButton>
@@ -357,7 +357,7 @@ function BankRow({
                   label={t('syncs.syncNamed', { name: account.name })}
                   title={t('bankSync.sync')}
                   onClick={() => sync.mutate()}
-                  disabled={sync.isPending}
+                  busy={sync.isPending}
                 >
                   <IconRefresh
                     width={16}
@@ -523,7 +523,7 @@ function WalletRow({ wallet }: { wallet: AccountRow }) {
               label={t('syncs.syncNamed', { name: wallet.name })}
               title={t('bankSync.sync')}
               onClick={() => sync.mutate()}
-              disabled={sync.isPending}
+              busy={sync.isPending}
             >
               <IconRefresh
                 width={16}

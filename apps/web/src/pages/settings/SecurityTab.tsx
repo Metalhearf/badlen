@@ -117,8 +117,8 @@ export function SecurityTab() {
   const revokeOthersButton =
     others > 0 ? (
       <button
-        onClick={() => revokeOthers.mutate()}
-        disabled={revokeOthers.isPending}
+        onClick={() => !revokeOthers.isPending && revokeOthers.mutate()}
+        aria-disabled={revokeOthers.isPending || undefined}
         className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
       >
         {t('sessions.revokeOthers', { count: others })}
@@ -196,8 +196,8 @@ export function SecurityTab() {
                       </div>
                       {!s.current && (
                         <button
-                          onClick={() => revoke.mutate(s.id)}
-                          disabled={revoke.isPending}
+                          onClick={() => !revoke.isPending && revoke.mutate(s.id)}
+                          aria-disabled={revoke.isPending || undefined}
                           aria-label={t('sessions.revoke')}
                           className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-9 pointer-coarse:min-w-9"
                         >

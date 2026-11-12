@@ -165,9 +165,9 @@ export function NoteEditor({
       />
       <div className="flex gap-1">
         <button
-          onClick={() => save.mutate()}
-          disabled={save.isPending}
-          className="rounded-[var(--radius-sm)] bg-ink px-2 py-1 text-xs text-paper disabled:opacity-50"
+          onClick={() => !save.isPending && save.mutate()}
+          aria-disabled={save.isPending || undefined}
+          className="rounded-[var(--radius-sm)] bg-ink px-2 py-1 text-xs text-paper aria-disabled:opacity-50"
         >
           {save.isPending ? t('transactions.form.saving') : t('transactions.form.save')}
         </button>

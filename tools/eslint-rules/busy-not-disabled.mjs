@@ -15,6 +15,9 @@ export const busyNotDisabled = {
       disabled:
         'this button is disabled by the request it starts, which drops the focus to the ' +
         'page; `busy={{{flag}}}` refuses the second press and keeps the focus.',
+      raw:
+        'this button is disabled by the request it starts, which drops the focus to the ' +
+        'page; `aria-disabled` and a click that does nothing keep it.',
     },
   },
   create(context) {
@@ -26,7 +29,8 @@ export const busyNotDisabled = {
 
     return {
       JSXOpeningElement(opening) {
-        if (opening.name.type !== 'JSXIdentifier' || opening.name.name !== 'Button') return;
+        const name = opening.name.type === 'JSXIdentifier' ? opening.name.name : null;
+        if (name !== 'Button' && name !== 'button') return;
         const disabled = expression(attribute(opening, 'disabled'));
         if (
           disabled?.type !== 'MemberExpression' ||
@@ -46,7 +50,7 @@ export const busyNotDisabled = {
         if (submits || starts)
           context.report({
             node: disabled,
-            messageId: 'disabled',
+            messageId: name === 'Button' ? 'disabled' : 'raw',
             data: { flag: source.getText(disabled) },
           });
       },

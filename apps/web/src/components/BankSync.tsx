@@ -167,8 +167,10 @@ export function BankNotices() {
             <button
               type="button"
               className={noticeButton}
-              disabled={auth.isPending}
-              onClick={() => auth.mutate({ accountId: ending.id, bank: ending.bank! })}
+              aria-disabled={auth.isPending || undefined}
+              onClick={() =>
+                !auth.isPending && auth.mutate({ accountId: ending.id, bank: ending.bank! })
+              }
             >
               {t(ended ? 'bankSync.reconnect' : 'bankSync.renew')}
             </button>
@@ -357,8 +359,10 @@ export function BankPicker({ accountId, onCancel }: { accountId: string; onCance
             <li key={name}>
               <button
                 type="button"
-                disabled={auth.isPending}
-                onClick={() => auth.mutate({ accountId, bank: { name, country } })}
+                aria-disabled={auth.isPending || undefined}
+                onClick={() =>
+                  !auth.isPending && auth.mutate({ accountId, bank: { name, country } })
+                }
                 className="w-full rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm hover:bg-surface-2 focus-visible:outline-offset-[-2px] pointer-coarse:min-h-11"
               >
                 {name}
