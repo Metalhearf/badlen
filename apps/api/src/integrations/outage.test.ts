@@ -270,6 +270,15 @@ describe('Binance, the deep source, never lingers', () => {
     expect(down.outage?.reason).toBe('network');
   });
 
+  it('names a page that is not a list of klines as the cut, so the history falls back', async () => {
+    for (const body of [{ code: -1003, msg: 'Too much request weight used' }, [null, 'x']]) {
+      vi.stubGlobal('fetch', answers(body));
+      const got = await coinGecko().getBinanceDailyEur('BTCEUR');
+      expect(got.points).toEqual([]);
+      if (!Array.isArray(body)) expect(got.outage?.reason).toBe('malformed');
+    }
+  });
+
   it('serves the pages it got before the cut, and names the cut', async () => {
     const first = page(1000);
     let call = 0;

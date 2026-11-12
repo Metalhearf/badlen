@@ -185,10 +185,15 @@ export class PriceService {
         if (err instanceof SourceUnavailableError) return { points: out, outage: err };
         throw err;
       }
+      if (!Array.isArray(data)) {
+        const outage = new SourceUnavailableError(BINANCE, 'malformed', `no klines for ${symbol}`);
+        return { points: out, outage };
+      }
       if (data.length === 0) break;
       for (const k of data) {
-        const price = quotedPrice(parseFloat(k[4]));
-        const date = quotedDay(k[0]);
+        const [open, , , , close] = Array.isArray(k) ? k : [];
+        const price = quotedPrice(parseFloat(close as string));
+        const date = quotedDay(open);
         if (price === null || date === null) continue;
         out.push({ date, price });
       }
