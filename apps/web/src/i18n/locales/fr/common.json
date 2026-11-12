@@ -40,6 +40,7 @@
   "menu.logout": "Se déconnecter",
   "menu.openMenu": "Ouvrir le menu",
   "menu.closeMenu": "Fermer le menu",
+  "menu.drawer": "Menu",
   "menu.collapse": "Replier le menu",
   "menu.expand": "Déplier le menu",
   "loading": "Chargement…",

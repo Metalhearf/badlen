@@ -10,6 +10,7 @@ import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
@@ -475,6 +476,7 @@ export function AppLayout() {
   const { hidden: amountsHidden, label: privacyLabel, toggle: togglePrivacy } = usePrivacyToggle();
   const themeLabel = theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useDialogFocus<HTMLElement>(() => setDrawerOpen(false));
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -598,8 +600,12 @@ export function AppLayout() {
               drawerOpen ? 'opacity-100' : 'opacity-0',
             )}
           />
-          {/* Panel */}
+          {/* Panel, mounted for its slide-out, so the hook's ref is handed over only while open. */}
           <aside
+            ref={drawerOpen ? drawer : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('menu.drawer')}
             className={clsx(
               'fixed inset-y-0 left-0 z-50 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200',
               drawerOpen ? 'translate-x-0' : '-translate-x-full',

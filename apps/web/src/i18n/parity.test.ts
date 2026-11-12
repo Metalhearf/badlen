@@ -167,6 +167,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'common:nav.concepts',
     'common:nav.docs',
     'common:menu.admin',
+    'common:menu.drawer',
     // The month's letter in the pattern a date box spells out. `MM` in French and `MM`
     // in English, where the day's and the year's letters beside it are not.
     'common:date.month',

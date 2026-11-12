@@ -39,7 +39,9 @@ export const dialogKeyboard = {
       attributes.some((a) => {
         if (a.type !== 'JSXAttribute' || a.name?.name !== 'ref') return false;
         const value = a.value?.type === 'JSXExpressionContainer' ? a.value.expression : null;
-        return value?.type === 'Identifier' && panelRefs.has(value.name);
+        // A panel kept mounted while closed hands the ref over only when open.
+        const ref = value?.type === 'ConditionalExpression' ? value.consequent : value;
+        return ref?.type === 'Identifier' && panelRefs.has(ref.name);
       });
 
     const dialogs = [];
