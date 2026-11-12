@@ -5,7 +5,7 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const { TabsRail } = await import('./ui');
+const { TabsBar, TabsRail } = await import('./ui');
 
 const ITEMS = [
   { key: 'you', label: 'Vous', to: '/reglages', end: true },
@@ -32,11 +32,7 @@ function press(key: string) {
 
 const focused = () => document.activeElement?.textContent;
 
-/**
- * The arrow keys are the part of the ARIA tab pattern this project never had: the
- * horizontal bar declares role="tab" and moves no focus. The rail implements it, so
- * these are the cases that would silently go back to nothing.
- */
+/** The arrow keys of the ARIA tab pattern, the cases that would silently go back to nothing. */
 describe('the settings rail under the keyboard', () => {
   afterEach(cleanup);
 
@@ -131,5 +127,25 @@ describe('the borders that carry a meaning', () => {
     const chosen = screen.getByRole('tab', { name: 'Actifs' });
     expect(chosen.className).toContain('tab-seam');
     expect(screen.getByRole('tab', { name: 'Opérations' }).className).not.toContain('tab-seam');
+  });
+});
+
+describe('the folder tabs under the keyboard', () => {
+  afterEach(cleanup);
+
+  it('hold one tab stop and move with the arrows', () => {
+    render(
+      <MemoryRouter initialEntries={['/reglages/apparence']}>
+        <TabsBar items={ITEMS} />
+      </MemoryRouter>,
+    );
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((el) => (el as HTMLAnchorElement).tabIndex)).toEqual([-1, 0, -1]);
+    tabs[1]!.focus();
+    press('ArrowRight');
+    expect(focused()).toBe('Sécurité');
+    press('ArrowLeft');
+    press('ArrowLeft');
+    expect(focused()).toBe('Vous');
   });
 });

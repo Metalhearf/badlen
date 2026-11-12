@@ -152,6 +152,29 @@ const barTab = (isActive: boolean) =>
     // `tab-seam`: the unlayered border rule in index.css beats `sm:border-b-transparent`.
     isActive ? 'tab-seam sm:bg-surface sm:text-ink' : 'sm:bg-surface-2 sm:hover:text-ink',
   );
+/** The arrow keys of the ARIA tab pattern, wrapping at both ends. */
+function moveAmongTabs(e: KeyboardEvent<HTMLDivElement>, tabs: (HTMLElement | null)[]) {
+  const at = tabs.findIndex((el) => el === document.activeElement);
+  if (at < 0) return;
+  const step =
+    e.key === 'ArrowDown' || e.key === 'ArrowRight'
+      ? 1
+      : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+        ? -1
+        : 0;
+  const to =
+    step !== 0
+      ? (at + step + tabs.length) % tabs.length
+      : e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? tabs.length - 1
+          : -1;
+  if (to < 0) return;
+  e.preventDefault();
+  tabs[to]?.focus();
+}
+
 /** Folder tabs on a base line: URL-driven (`to`) or state-driven (`active`/`onSelect`). */
 export function TabsBar<T extends string>({
   items,
@@ -164,12 +187,14 @@ export function TabsBar<T extends string>({
   onSelect?: (key: T) => void;
   className?: string;
 }) {
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
   return (
     // The base line sits on this wrapper: on the scrolling row, `-mb-px` would leave a
     // pixel that makes `overflow-x: auto` draw a vertical scrollbar.
     <div className={clsx('sm:border-b sm:border-line', className)}>
       <div
         role="tablist"
+        onKeyDown={(e) => moveAmongTabs(e, links.current)}
         className={clsx(
           'grid sm:-mb-px sm:flex sm:gap-1 sm:overflow-x-auto',
           items.length <= 3
@@ -177,9 +202,16 @@ export function TabsBar<T extends string>({
             : 'grid-cols-2 gap-1',
         )}
       >
-        {items.map((it) =>
+        {items.map((it, i) =>
           it.to != null ? (
-            <TabLink key={it.key} item={it} styleFor={barTab} />
+            <TabLink
+              key={it.key}
+              item={it}
+              styleFor={barTab}
+              ref={(el) => {
+                links.current[i] = el;
+              }}
+            />
           ) : (
             <button
               key={it.key}
@@ -227,35 +259,12 @@ export function TabsRail<T extends string>({
 }) {
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
 
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const at = links.current.findIndex((el) => el === document.activeElement);
-    if (at < 0) return;
-    const last = items.length - 1;
-    const step =
-      e.key === 'ArrowDown' || e.key === 'ArrowRight'
-        ? 1
-        : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
-          ? -1
-          : 0;
-    const to =
-      step !== 0
-        ? (at + step + items.length) % items.length
-        : e.key === 'Home'
-          ? 0
-          : e.key === 'End'
-            ? last
-            : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    links.current[to]?.focus();
-  }
-
   return (
     <div
       role="tablist"
       aria-label={label}
       aria-orientation="vertical"
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => moveAmongTabs(e, links.current)}
       className={clsx(RAIL_LAYOUTS[layout], className)}
     >
       {items.map((it, i) => (
@@ -303,7 +312,7 @@ function TabLink<T extends string>({
   item: TabItem<T>;
   styleFor: (isActive: boolean) => string;
   id?: string;
-  /** Set by the rail only, which turns on the roving tabindex. */
+  /** Turns on the roving tabindex. */
   ref?: Ref<HTMLAnchorElement>;
 }) {
   const selected = useMatch({ path: item.to!, end: item.end ?? false }) != null;
