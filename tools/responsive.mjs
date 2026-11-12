@@ -76,6 +76,7 @@ const OUT_DIR = process.env.OUT_DIR ?? join(HERE, 'responsive-out');
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 
 const ALL_WIDTHS = [
+  { w: 360, h: 780, name: 'small phone' },
   { w: 390, h: 844, name: 'phone' },
   { w: 430, h: 932, name: 'large phone' },
   { w: 768, h: 1024, name: 'tablet portrait' },

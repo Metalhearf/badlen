@@ -152,7 +152,7 @@ BASE=http://localhost:5173 WIDTHS=390,768 pnpm responsive
 | Variable                         | Default                  | What it is                                                                                 |
 | -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
 | `BASE`                           | `http://localhost:5173`  | The instance to measure. Any address; there is none in the file.                           |
-| `WIDTHS`                         | `390,430,768,1024`       | Which of the four viewports to visit, by width.                                            |
+| `WIDTHS`                         | `360,390,430,768,1024`   | Which of the five viewports to visit, by width.                                            |
 | `ROUTES`                         | the routes of `App.tsx`  | Comma-separated paths without the leading slash. Setting it also turns link discovery off. |
 | `OUT_DIR`                        | `tools/responsive-out`   | Where the screenshots go. Git ignores the default.                                         |
 | `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                            |
