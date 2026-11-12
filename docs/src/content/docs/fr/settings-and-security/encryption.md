@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Badlen utilise deux clés, qui servent à des choses sans rapport entre elles. L'une
-chiffre trois colonnes de la base de données ; l'autre chiffre un fichier que vous avez
+chiffre quatre secrets dans la base de données ; l'autre chiffre un fichier que vous avez
 téléchargé. Aucune ne peut remplacer l'autre.
 
 ## La clé de l'instance
@@ -71,9 +71,9 @@ Enregistrez la phrase dans votre gestionnaire de mots de passe dès que vous la 
 
 ## Restaurer sous une autre clé
 
-Un `pg_dump` contient la version chiffrée de ces trois colonnes, mais pas la clé : si vous
+Un `pg_dump` contient la version chiffrée de ces quatre secrets, mais pas la clé : si vous
 le restaurez dans une instance qui utilise une autre clé, vous récupérez tous vos chiffres,
-mais aucune des trois informations chiffrées. [Restaurer sous une autre
+mais aucun des quatre secrets. [Restaurer sous une autre
 clé](/fr/administration/reload-dump/#sous-une-autre-clé) traite ce cas en détail et explique comment
 s'en sortir. C'est pour cela qu'il faut conserver `SECRET_ENCRYPTION_KEY` avec le dump,
 mais à un autre endroit, et c'est pour cela qu'un export JSON chiffré par une phrase de

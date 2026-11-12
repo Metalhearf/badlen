@@ -130,9 +130,9 @@ lettre pour eux, imprimée en PDF, et peut la leur envoyer par e-mail si vous ne
 pendant longtemps. Elle n'ouvre aucun compte et ne remplace ni un testament ni un notaire.
 [Transmettre à un proche](/fr/settings-and-security/hand-over/) explique l'un et l'autre.
 
-**Mes données sont-elles chiffrées ?** Trois colonnes le sont : votre secret de double
-authentification, vos clés API de fournisseurs et le code d'ouverture d'un relais. Le reste
-est en clair. [Ce qui est chiffré](/fr/settings-and-security/encryption/) donne le détail.
+**Mes données sont-elles chiffrées ?** Quatre secrets le sont : votre secret de double
+authentification, vos clés API de fournisseurs, le code d'ouverture d'un relais et le mot de passe
+du serveur de messagerie. Le reste est en clair. [Ce qui est chiffré](/fr/settings-and-security/encryption/) donne le détail.
 
 **Mes chiffres de simulateur ont disparu sur un autre appareil.** Tous les simulateurs, sauf
 Monte-Carlo, conservent vos saisies dans ce navigateur seulement, et aucun export ne les
