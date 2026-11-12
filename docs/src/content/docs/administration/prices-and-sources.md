@@ -7,7 +7,7 @@ description: The screen that shows, security by security, where each price comes
 whoever holds it: two people holding the same ISIN share a row, and a correction made there applies
 to both. [Where the data comes from](/how-it-works/data-sources/) describes each source.
 
-- **Security**: the name, the kind, and how many readers hold it.
+- **Security**: the name the most recent copy carries, the kind, and how many readers hold it.
 - **Source**: Yahoo Finance for a listed share, ETF or fund, CoinGecko for a cryptocurrency (with
   Binance for the older history of BTC, ETH, LTC and SOL), and _Typed by hand_ when no service is
   asked, for instance an unlisted fund known by its ISIN alone. Under it, the symbol the source is
@@ -62,3 +62,7 @@ For a security with no source, **Correct** offers a date and a price in euros, f
 last net asset value the fund manager published. The price is recorded at that date on every copy,
 and each holder's history is computed again from that day. A security refuses a typed price as
 soon as one of its copies has a source, since the next fetch would replace it.
+
+One reader holding their copy under a symbol is enough, whether typed with the line or brought
+back from a backup. Leave the symbol empty under **Correct** first: it is taken off every copy, the
+choice holds for readers who add the ISIN later too, and the price can then be typed.

@@ -330,6 +330,27 @@ describe('Prices and sources', () => {
     expect(db.rows('priceHistory').filter((p) => p.assetId === 'fund-a')).toHaveLength(1);
   });
 
+  it("names a line after the latest copy, not after the first reader's", async () => {
+    const db = world();
+    planted(db, 'ZZAIRSOLIDE9', 'stock');
+    const set = (id: string, data: object) => db.client().asset.update({ where: { id }, data });
+    await set('planted', { name: 'Named by the first' });
+    await set('share-a', { createdAt: day('2026-01-01') });
+    await set('share-b', { createdAt: day('2026-02-01'), name: 'Air Solide SA' });
+    const { svc } = stack(db, () => Promise.resolve(null));
+    expect((await svc.list()).find((l) => l.key === SHARE)!.name).toBe('Air Solide SA');
+  });
+
+  it('takes a typed price once the symbol a copy carries is taken away', async () => {
+    const db = world();
+    planted(db, 'ZZPRUDENT012', 'stock');
+    const { svc } = stack(db, () => Promise.resolve(null));
+    await en(() => svc.forceSymbol(FUND, null));
+    expect(await en(() => svc.setPrice(FUND, '2026-07-31', '5'))).toEqual(
+      expect.arrayContaining([ALICE, 'user-eve']),
+    );
+  });
+
   it('is told by the nightly backfill which lines came back empty', async () => {
     const db = world();
     const etfPrice = {

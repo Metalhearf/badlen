@@ -8,7 +8,8 @@ l'instance, quel que soit son détenteur : deux personnes qui ont le même ISIN
 la même ligne, et une correction faite ici vaut pour les deux. [D'où viennent les
 données](/fr/how-it-works/data-sources/) décrit chaque source.
 
-- **Titre** : le nom, le type, et le nombre de lecteurs qui le détiennent.
+- **Titre** : le nom que porte la copie la plus récente, le type, et le nombre de lecteurs
+  qui le détiennent.
 - **Provenance** : Yahoo Finance pour une action, un ETF ou un fonds coté, CoinGecko pour
   une cryptomonnaie (avec Binance pour l'historique ancien de BTC, ETH, LTC et SOL), et
   _Saisi à la main_ quand aucun service n'est interrogé, par exemple pour un fonds non coté
@@ -68,3 +69,8 @@ la dernière valeur liquidative publiée par la société de gestion. Le cours e
 à cette date sur toutes les copies, et l'historique de chaque détenteur est recalculé à
 partir de ce jour. Un titre refuse un cours saisi dès qu'une de ses copies a une source,
 puisque la récupération suivante l'écraserait.
+
+Il suffit pour cela qu'un seul lecteur détienne sa copie sous un symbole, saisi avec la ligne ou
+revenu d'une sauvegarde. Laissez d'abord le symbole vide dans **Corriger** : il est retiré de
+toutes les copies, ce choix vaut aussi pour les lecteurs qui ajouteront l'ISIN plus tard, et le
+cours se saisit ensuite.

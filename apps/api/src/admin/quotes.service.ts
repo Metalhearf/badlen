@@ -108,7 +108,8 @@ export class QuotesService {
       const first = copies[0]!;
       lines.push({
         key,
-        name: first.name,
+        // The latest copy's: the first reader to add an ISIN would otherwise name it for good.
+        name: copies.at(-1)!.name,
         kind: first.kind,
         isin: first.isin,
         symbol:
@@ -157,6 +158,7 @@ export class QuotesService {
    * Quote this ISIN by another symbol, or by none, then fetch again. The choice outlives
    * the rows: a reader adding the ISIN later gets it rather than the resolver's answer.
    * The prices already stored stay; a source that is down leaves its failure written.
+   * None is also the way to a typed price when one reader's copy carries a ticker.
    */
   async forceSymbol(key: string, symbol: string | null): Promise<string[]> {
     const copies = await this.copiesOf(key);
