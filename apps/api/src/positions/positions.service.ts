@@ -389,7 +389,13 @@ export class PositionsService {
 
     // This line's own account only: the reader deletes from this list, and must not
     // delete a lot off a line they are not looking at.
-    const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
+    // The declaration comes first, as on the row: a delisted share's last quote is not its value.
+    const deadOn = holding.worthlessAt ?? null;
+    const latest = deadOn
+      ? new Decimal(0)
+      : prices.length
+        ? new Decimal(prices[prices.length - 1]!.price.toString())
+        : null;
     const trades = await readLots(this.prisma, {
       where: { accountId: holding.accountId, assetId: holding.assetId },
       order: 'walk',
@@ -416,6 +422,7 @@ export class PositionsService {
     const from = points[0]?.[0];
     const byMonth = new Map<string, { date: string; value: number }>();
     for (const r of prices) {
+      if (deadOn && r.date >= deadOn) break;
       if (from !== undefined && r.date.getTime() < from) continue;
       const iso = ymd(r.date);
       const qty = heldAt ? heldAt(r.date.getTime()) : stated;
@@ -424,6 +431,7 @@ export class PositionsService {
         value: round2(qty.mul(new Decimal(r.price.toString()))),
       });
     }
+    if (deadOn) byMonth.set(ymd(deadOn).slice(0, 7), { date: ymd(deadOn), value: 0 });
     const history = [...byMonth.values()];
     const lots: PositionLot[] = trades.map((t) => {
       const unit = new Decimal(t.unitPrice.toString());

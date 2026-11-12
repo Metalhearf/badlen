@@ -256,6 +256,42 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     expect(spark[spark.length - 1]).toBe('0.00');
     expect(spark).toContain('1000.00');
   });
+
+  it('ends the detail curve at zero and reads every lot as a total loss', async () => {
+    const dead = line('h-dead', 'a-dead', { worthlessAt: DECLARED });
+    const prisma = {
+      holding: { findFirst: vi.fn().mockResolvedValue(dead) },
+      priceHistory: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            priceRow('a-dead', '50', '2026-06-02'),
+            priceRow('a-dead', '40', '2026-07-02'),
+          ]),
+      },
+      trade: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'lot',
+            date: new Date('2026-01-05T00:00:00.000Z'),
+            side: 'buy',
+            quantity: new Decimal('20'),
+            unitPrice: new Decimal('150'),
+            amount: new Decimal('3000'),
+            fee: null,
+          },
+        ]),
+      },
+    };
+    const detail = await new PositionsService(prisma as never, {} as never).getPosition(
+      'u1',
+      'h-dead',
+    );
+    // Month ends: July's last word is the declaration, not the quote of the 2nd.
+    expect(detail.history.map((p) => p.value)).toEqual([1000, 0]);
+    expect(detail.history.at(-1)!.date).toBe('2026-07-28');
+    expect(detail.lots[0]!.perfSince).toBe(-100);
+  });
 });
 
 describe('The route that declares, and the one that takes it back', () => {
