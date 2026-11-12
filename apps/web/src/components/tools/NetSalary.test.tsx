@@ -166,7 +166,7 @@ describe('NetSalary: what is unknown', () => {
     expect(field.placeholder).toBe('non renseigné');
     // And the sentence under the result says the net is a net without it.
     expect(flat(document.body.textContent)).toContain(
-      'Mutuelle et prévoyance ne sont pas comptées',
+      'La mutuelle et la prévoyance ne sont pas prises en compte',
     );
   });
 
@@ -186,7 +186,7 @@ describe('NetSalary: what is unknown', () => {
     });
 
     const body = flat(document.body.textContent);
-    expect(body).not.toContain('Mutuelle et prévoyance ne sont pas comptées');
+    expect(body).not.toContain('La mutuelle et la prévoyance ne sont pas prises en compte');
     expect(body).toContain('1,94 €');
     expect(body).toContain('2 352,85 €');
   });
@@ -220,9 +220,9 @@ describe('NetSalary: the sentence that remains', () => {
     render();
     expect(said()).toContain(
       'Sur 3 000,00 € brut par mois, 625,21 € partent en cotisations salariales et il ' +
-        'vous reste 2 374,79 € net avant impôt, soit 79,2 % du brut. Mutuelle et ' +
-        'prévoyance ne sont pas comptées : elles ne sont dans aucun barème, seulement ' +
-        'sur votre bulletin.',
+        'vous reste 2 374,79 € net avant impôt, soit 79,2 % du brut. La mutuelle et la ' +
+        'prévoyance ne sont pas prises en compte : elles ne figurent dans aucun barème ' +
+        'publié, seulement sur votre bulletin de paie.',
     );
   });
 

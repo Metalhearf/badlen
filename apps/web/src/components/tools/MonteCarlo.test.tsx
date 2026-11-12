@@ -172,7 +172,7 @@ describe('MonteCarlo', () => {
    */
   it('offers a sentence and not an empty chart when there is nothing', async () => {
     renderPage('0.00');
-    await drawn("Rien à faire tourner pour l'instant");
+    await drawn("Rien à simuler pour l'instant");
     expect(screen.queryByText('Le faisceau des trajectoires')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ajouter un compte' })).toBeTruthy();
   });
@@ -192,8 +192,8 @@ describe('MonteCarlo', () => {
     expect(text).toContain("prélevé en début d'année");
     expect(text).toContain("euros d'aujourd'hui");
     expect(text).toContain('graine fixe');
-    expect(text).toContain('Comptés nulle part : la fiscalité, les frais');
-    expect(text).toContain('Il ne prédit pas votre vie');
+    expect(text).toContain('Non pris en compte : la fiscalité, les frais');
+    expect(text).toContain('Il ne prédit pas votre avenir');
     expect(text).toContain('Badlen ne donne aucun conseil en investissement');
   });
 

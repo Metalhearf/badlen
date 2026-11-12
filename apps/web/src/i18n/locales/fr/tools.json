@@ -22,7 +22,7 @@
     "sim": {
       "label": "Patrimoine futur",
       "title": "Simulateur de patrimoine",
-      "desc": "Voyez le revenu passif mensuel que votre patrimoine peut générer."
+      "desc": "Découvrez le revenu passif mensuel que votre patrimoine peut générer."
     },
     "mortgage": {
       "label": "Mensualité de prêt",
@@ -32,12 +32,12 @@
     "borrowing": {
       "label": "Capacité d'emprunt",
       "title": "Capacité d'emprunt",
-      "desc": "Estimez ce que vous pouvez emprunter, depuis vos revenus et vos charges."
+      "desc": "Estimez ce que vous pouvez emprunter à partir de vos revenus et de vos charges."
     },
     "budget": {
       "label": "Budget mensuel",
       "title": "Calculateur de budget mensuel",
-      "desc": "Visualisez votre budget et votre taux d'épargne depuis vos revenus et dépenses."
+      "desc": "Visualisez votre budget et votre taux d'épargne à partir de vos revenus et de vos dépenses."
     },
     "rule72": {
       "label": "Règle des 72",
@@ -47,7 +47,7 @@
     "inflation": {
       "label": "Érosion monétaire",
       "title": "Érosion monétaire",
-      "desc": "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années."
+      "desc": "Mesurez ce que l'inflation fait perdre à votre pouvoir d'achat au fil des années."
     },
     "savings": {
       "label": "Objectif d'épargne",
@@ -62,7 +62,7 @@
     "netSalary": {
       "label": "Salaire brut en net",
       "title": "Salaire brut en net",
-      "desc": "Voyez ce qui reste d'un salaire du privé une fois les cotisations retirées."
+      "desc": "Calculez ce qu'il reste d'un salaire du privé une fois les cotisations déduites."
     },
     "salaryInflation": {
       "label": "Salaire et inflation",
@@ -89,16 +89,16 @@
       "coverEmployee": "Mutuelle, part salariale",
       "coverEmployer": "Mutuelle, part employeur",
       "withholding": "Taux de prélèvement à la source",
-      "withholdingHelp": "Ce taux est imprimé sur votre bulletin et sur votre avis d'imposition. Badlen ne l'estime pas : le barème par défaut est voté chaque année, et vous prendriez un taux estimé pour le vôtre.",
+      "withholdingHelp": "Ce taux figure sur votre bulletin de paie et sur votre avis d'imposition. Badlen ne l'estime pas : le barème par défaut est voté chaque année, et un taux estimé risquerait d'être pris pour le vôtre.",
       "unstated": "non renseigné"
     },
-    "hoursBasis": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine, soit {{hours}} h par mois.",
-    "hoursBasisPartTime": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine ramenée à votre quotité de {{share}}, soit {{hours}} h par mois : un temps partiel laisse le taux horaire tel quel et réduit ce qu'il fait par mois.",
+    "hoursBasis": "Les trois montants sont liés. Le taux horaire est calculé sur la durée légale de {{weekly}} h par semaine, soit {{hours}} h par mois.",
+    "hoursBasisPartTime": "Les trois montants sont liés. Le taux horaire est calculé sur la durée légale de {{weekly}} h par semaine ramenée à votre quotité de {{share}}, soit {{hours}} h par mois : un temps partiel ne change pas le taux horaire, il réduit ce qu'il rapporte par mois.",
     "status": {
       "nonExecutive": "Non-cadre",
       "executive": "Cadre"
     },
-    "statusNote": "Depuis 2019 les deux statuts cotisent à la même retraite complémentaire. Ne les séparent plus que l'APEC ({{apec}}) et la prévoyance de {{cover}} sur la tranche A, payée par l'employeur et qui vous coûte quand même {{cost}} de CSG-CRDS par mois.",
+    "statusNote": "Depuis 2019, les deux statuts cotisent à la même retraite complémentaire. Seules les distinguent encore la cotisation APEC ({{apec}}) et la prévoyance de {{cover}} sur la tranche A, payée par l'employeur mais qui vous coûte tout de même {{cost}} de CSG-CRDS par mois.",
     "extras": {
       "toggle": "Cas particuliers",
       "summary": "Alsace-Moselle, temps partiel, mutuelle, prélèvement à la source."
@@ -111,15 +111,15 @@
     "pill": {
       "gross": "Brut",
       "contributions": "Cotisations",
-      "share": "Du brut",
+      "share": "Part du brut",
       "net": "Net"
     },
     "chartName": "Le net en fonction du brut",
     "chartAt": "Brut {{amount}}",
-    "chartNote": "La part prélevée est presque plate : il n'existe aucun palier où gagner plus laisserait moins.",
-    "chartStops": "La courbe s'arrête à {{ceiling}} par mois. Au-delà, les tranches de ce barème s'arrêtent et d'autres règles prennent le relais.",
+    "chartNote": "La part prélevée est quasi constante : il n'existe aucun palier où gagner plus ferait toucher moins.",
+    "chartStops": "La courbe s'arrête à {{ceiling}} par mois. Au-delà, ce barème n'a plus de tranches et d'autres règles s'appliquent.",
     "summary": "Sur <b>{{gross}}</b> brut par mois, <b>{{contributions}}</b> partent en cotisations salariales et il vous reste <b>{{net}}</b> net avant impôt, soit <b>{{share}}</b> du brut.",
-    "summaryNoCover": "Mutuelle et prévoyance ne sont pas comptées : elles ne sont dans aucun barème, seulement sur votre bulletin.",
+    "summaryNoCover": "La mutuelle et la prévoyance ne sont pas prises en compte : elles ne figurent dans aucun barème publié, seulement sur votre bulletin de paie.",
     "summaryCover": "Mutuelle comprise : <b>{{employee}}</b> de part salariale, et <b>{{csg}}</b> de CSG-CRDS sur la part de votre employeur.",
     "sourceLine": "Taux au {{date}} · plafond mensuel {{ceiling}}",
     "sources": [
@@ -130,7 +130,7 @@
       "Prévoyance cadre de 1,5 % sur la tranche A : convention collective du 14 mars 1947, reprise par l'accord national interprofessionnel du 17 novembre 2017.",
       "CSG : code de la sécurité sociale, art. L136-1 et suivants. CRDS : ordonnance n° 96-50 du 24 janvier 1996.",
       "Régime local d'Alsace-Moselle : art. D242-10 et D325-8 du même code.",
-      "Chiffres recoupés contre le modèle de paie que l'Urssaf publie en logiciel libre."
+      "Chiffres recoupés avec le modèle de paie que l'Urssaf publie en logiciel libre."
     ],
     "toBudget": "Construire un budget mensuel"
   },
@@ -186,7 +186,7 @@
       "rate": "Taux d'intérêt",
       "insurance": "Taux d'assurance"
     },
-    "monthlyPayment": "Mensualités",
+    "monthlyPayment": "Mensualité",
     "ofWhichInsurance": "Dont assurance {{amount}}/mois",
     "totalCost": "Coût total du crédit",
     "ofWhichInsuranceLabel": "Dont assurance",
@@ -205,7 +205,7 @@
     "doublingIn": "Votre capital double en",
     "col": {
       "rate": "Taux",
-      "doubling": "Doublement (règle 72)"
+      "doubling": "Doublement (règle des 72)"
     },
     "resultTitle": "Temps de doublement selon le taux",
     "resultSubtitle": "Approximation : 72 / taux, en années.",
@@ -219,7 +219,7 @@
     },
     "residualPower": "Pouvoir d'achat résiduel",
     "resultTitle": "Érosion du pouvoir d'achat",
-    "resultSubtitle": "{{capital}} sur {{years}} ans à {{rate}} % d'inflation : {{residual}} d'aujourd'hui.",
+    "resultSubtitle": "{{capital}} sur {{years}} ans avec {{rate}} % d'inflation : l'équivalent de {{residual}} d'aujourd'hui.",
     "pill": {
       "nominal": "Valeur nominale",
       "power": "Pouvoir d'achat",
@@ -262,7 +262,7 @@
       "remainder": "Reste disponible",
       "invest": "Investissements mensuels"
     },
-    "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vous avez un revenu total de <b>{{income}}</b>, des dépenses de <b>{{expenses}}</b> et investissez <b>{{invest}}</b> tous les mois, il vous reste <b>{{left}}</b> disponible.",
+    "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vos revenus s'élèvent à <b>{{income}}</b>, vos dépenses à <b>{{expenses}}</b> et vous investissez <b>{{invest}}</b> chaque mois : votre reste disponible est de <b>{{left}}</b>.",
     "export": "Exporter le graphique",
     "empty": "Ajoutez des montants pour visualiser votre budget.",
     "aria": {
@@ -276,7 +276,7 @@
     "seed": {
       "salary": "Salaire",
       "stocks": "Actions",
-      "assuranceVie": "Assurance vie",
+      "assuranceVie": "Assurance-vie",
       "housing": "Logement",
       "rent": "Loyer",
       "charges": "Charges",
@@ -308,25 +308,25 @@
       "income": "Revenu total",
       "ratio": "Endettement"
     },
-    "note": "Règle HCSF : mensualités au plus {{ratio}} % des revenus nets. Hors reste à vivre et apport."
+    "note": "Règle du HCSF : mensualités limitées à {{ratio}} % des revenus nets. Le reste à vivre et l'apport ne sont pas pris en compte."
   },
   "hub": {
     "title": "Simulateurs"
   },
   "monteCarlo": {
     "intro": "Votre patrimoine rejoué sur {{scenarios}} marchés tirés au sort.",
-    "introWhy": "La règle des {{rate}} % repose sur un rendement moyen, or la moyenne n'arrive presque jamais : deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin.",
-    "loading": "Lecture de votre patrimoine…",
+    "introWhy": "La règle des {{rate}} % repose sur un rendement moyen, or la moyenne ne se réalise presque jamais : deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin.",
+    "loading": "Chargement de votre patrimoine…",
     "yearLabel": "Année {{years}}",
     "range": "{{low}} à {{high}}",
     "empty": {
-      "title": "Rien à faire tourner pour l'instant",
-      "body": "Le faisceau part de votre patrimoine, et vos comptes n'en affichent aucun.",
+      "title": "Rien à simuler pour l'instant",
+      "body": "Le faisceau part de votre patrimoine, or vos comptes n'affichent encore rien.",
       "cta": "Ajouter un compte"
     },
     "fan": {
       "title": "Le faisceau des trajectoires",
-      "hint": "Chaque scénario part de votre patrimoine, retire la même somme chaque année et traverse un marché différent. Les zones disent où atterrit la masse des scénarios, pas ce qui vous attend.",
+      "hint": "Chaque scénario part de votre patrimoine, retire la même somme chaque année et traverse un marché différent. Les zones ombrées montrent où se concentre la majorité des scénarios, pas ce qui vous attend.",
       "outer": "Huit cas sur dix",
       "inner": "Un cas sur deux",
       "median": "La médiane",
@@ -337,14 +337,14 @@
       "sub": "sur {{scenarios}} tirages, un scénario tient si le capital n'a jamais atteint zéro",
       "verdict": {
         "high": "Presque tous les scénarios tiennent, sous ces hypothèses.",
-        "good": "Solide sous ces hypothèses, mais l'échec reste assez fréquent pour compter.",
-        "weak": "Les échecs sont trop nombreux pour appeler cela une marge de sécurité.",
+        "good": "Solide sous ces hypothèses, mais l'échec reste trop fréquent pour être négligé.",
+        "weak": "Les échecs sont trop nombreux pour parler de marge de sécurité.",
         "poor": "Ce taux épuise le capital dans une part importante des scénarios."
       },
       "median": "Dans la moitié des scénarios, il reste plus de {{amount}} au bout de {{years}} ans.",
       "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",
       "lowestDry": "Le dixième le plus défavorable est à sec : {{depleted}} scénarios sur 100 tombent à zéro.",
-      "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre vie.",
+      "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre avenir.",
       "sizeless": "Il ne dépend pas de la taille du capital : dix millions échouent comme dix mille."
     },
     "controls": {
@@ -353,23 +353,23 @@
       "horizon": "Horizon",
       "volatility": "Volatilité",
       "capital": "Capital de départ",
-      "capitalFrom": "Repris de votre patrimoine net. Vous pouvez le changer pour voir un autre montant."
+      "capitalFrom": "Repris de votre patrimoine net. Modifiez-le pour tester un autre montant."
     },
     "ruin": {
-      "title": "Quand le risque arrive",
-      "hint": "Un taux de réussite est un chiffre de fin de parcours ; cette courbe dit quand les échecs se produisent. Elle partage son axe des années avec le faisceau, à côté.",
+      "title": "Quand les échecs surviennent",
+      "hint": "Un taux de réussite est un chiffre de fin de parcours ; cette courbe montre quand les échecs se produisent. Elle partage son axe des années avec le faisceau voisin.",
       "series": "Scénarios épuisés",
       "when": "Aucun scénario à sec avant l'année {{first}} ; la moitié des échecs avant l'année {{half}}.",
       "never": "Aucun scénario n'épuise le capital sur cet horizon."
     },
     "ordering": {
       "title": "Le même marché, dans deux ordres",
-      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons : les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les {{rate}} % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
+      "hint": "Voici l'un des marchés tirés au sort, avec ses {{years}} rendements annuels rangés de deux façons : les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, un peu différent des {{rate}} % supposés, car un marché tiré au sort ne tombe presque jamais pile sur la moyenne.",
       "worstFirst": "Les mauvaises années d'abord",
       "bestFirst": "Les bonnes années d'abord",
       "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",
       "proof": "Sans retrait : {{amount}} des deux côtés. C'est le retrait qui rend l'ordre décisif.",
-      "proofWhy": "Une multiplication ne dépend pas de l'ordre de ses facteurs. Une mauvaise année précoce, elle, ampute un capital dont il reste ensuite moins pour capter le rebond."
+      "proofWhy": "Une multiplication ne dépend pas de l'ordre de ses facteurs. En revanche, une mauvaise année en début de parcours ampute le capital, qui a ensuite moins de quoi profiter du rebond."
     },
     "table": {
       "title": "Calibrer votre taux de retrait",
@@ -388,12 +388,12 @@
       "volatilityTerm": "Volatilité",
       "volatilityDef": "{{value}} par an. Le cours situe un portefeuille d'actions mondiales entre 15 et 20 %.",
       "inflationTerm": "Inflation",
-      "inflationDef": "Neutralisée : tout est en euros d'aujourd'hui et le retrait la suit.",
+      "inflationDef": "Neutralisée : tout est en euros d'aujourd'hui et le retrait est indexé sur l'inflation.",
       "withdrawalTerm": "Retrait",
-      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement : le calendrier défavorable.",
+      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement : l'hypothèse la plus défavorable.",
       "drawTerm": "Tirage",
-      "drawDef": "{{scenarios}} scénarios, graine fixe : seule votre saisie change le dessin.",
-      "ignored": "Comptés nulle part : la fiscalité, les frais, et tout changement de vos dépenses."
+      "drawDef": "{{scenarios}} scénarios, graine fixe : seules vos saisies modifient le tirage.",
+      "ignored": "Non pris en compte : la fiscalité, les frais et toute évolution de vos dépenses."
     },
     "limits": {
       "title": "Quand ne pas s'y fier",
@@ -405,7 +405,7 @@
         },
         {
           "title": "La moyenne et la volatilité ne bougent jamais",
-          "body": "Le modèle leur donne une valeur unique pour tout l'horizon. Aucun marché n'a jamais eu ni l'une ni l'autre constante, et une décennie entière peut passer loin de la moyenne d'un siècle."
+          "body": "Le modèle leur donne une valeur unique pour tout l'horizon. Aucun marché n'a jamais connu une moyenne ou une volatilité constante, et une décennie entière peut s'écarter fortement de la moyenne d'un siècle."
         },
         {
           "title": "L'ordre des années est purement aléatoire",
@@ -417,14 +417,14 @@
         },
         {
           "title": "Ce n'est pas votre vie",
-          "body": "Un taux de réussite décrit une population de scénarios, pas la trajectoire unique que vous vivrez. Badlen ne donne aucun conseil en investissement, et cette page moins que tout le reste."
+          "body": "Un taux de réussite décrit une population de scénarios, pas la trajectoire unique que vous vivrez. Badlen ne donne aucun conseil en investissement, et cette page encore moins qu'une autre."
         }
       ]
     },
     "sources": {
-      "label": "D'où cela vient",
-      "openSection": "Ouvrir le passage du cours \"{{title}}\"",
-      "openTerm": "Voir la définition de \"{{title}}\" dans le glossaire"
+      "label": "Sources",
+      "openSection": "Ouvrir le passage du cours « {{title}} »",
+      "openTerm": "Voir la définition de « {{title}} » dans le glossaire"
     }
   },
   "salaryInflation": {
@@ -463,17 +463,17 @@
       "toNetSalary": "Convertir un brut en net"
     },
     "history": {
-      "title": "Vos salaires, et depuis quand",
+      "title": "Historique de vos salaires",
       "month": "Mois du salaire {{rank}}",
       "amount": "Montant du salaire {{rank}}, {{unit}}",
       "add": "Ajouter un salaire",
-      "remove": "Supprimer le salaire commencé en {{month}}",
+      "remove": "Supprimer le salaire perçu à partir de {{month}}",
       "clear": "Effacer l'historique",
-      "bounds": "Les prix connus s'arrêtent en {{month}}.",
+      "bounds": "Les données de prix s'arrêtent en {{month}}.",
       "gap": "{{duration}} plus tard, {{amount}} ({{pct}})",
       "gapSameMonth": "Le même mois, {{amount}} ({{pct}})"
     },
-    "empty": "Donnez un mois et un montant à une ligne au moins pour voir le résultat. Les prix connus s'arrêtent en {{month}}.",
+    "empty": "Renseignez un mois et un montant sur au moins une ligne pour voir le résultat. Les données de prix s'arrêtent en {{month}}.",
     "changed": {
       "lost": "Votre salaire a perdu",
       "gained": "Votre salaire a gagné"
@@ -497,7 +497,7 @@
       "indexed": "Indexé sur les prix"
     },
     "source": {
-      "text": "Indice des prix à la consommation publié par l'Insee pour la France, ensemble des ménages, base 2025. Ce n'est pas l'indice européen harmonisé, et les deux diffèrent.",
+      "text": "Cet outil compare un salaire français aux prix à la consommation en France. La série est celle que l'Insee publie pour la France, ensemble des ménages, base 2025, et non l'indice européen harmonisé. Les deux ne sont pas interchangeables : sur sept ans, l'inflation cumulée qu'ils mesurent a déjà différé de 3,4 points. Si votre salaire est versé hors de France, les chiffres de cette page disent ce qu'il permettrait d'acheter en France, pas là où vous vivez.",
       "stops": "Calculs arrêtés en {{month}}.",
       "detail": "Série Insee {{series}}, mise à jour le {{updated}}. Elle est embarquée dans l'application : cette page n'appelle aucun service extérieur."
     }

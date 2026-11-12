@@ -23,7 +23,7 @@ afterEach(() => {
  * field right above it whatever they typed.
  */
 describe('BorrowingCapacity: the note and the field say the same rate', () => {
-  const note = () => (screen.getByText(/Règle HCSF/).textContent ?? '').replace(/\s/g, ' ');
+  const note = () => (screen.getByText(/Règle du HCSF/).textContent ?? '').replace(/\s/g, ' ');
   const ratioField = () => screen.getByLabelText(/Taux d'endettement max/) as HTMLInputElement;
 
   it('opens on the shared regulatory ceiling, and not on a literal', () => {

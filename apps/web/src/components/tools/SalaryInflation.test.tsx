@@ -66,7 +66,7 @@ describe('SalaryInflation: the four registers of the result', () => {
   it('says where the published prices stop, in the panel and under the result', () => {
     renderTool();
     const said = flat(document.body.textContent);
-    expect(said).toContain("Les prix connus s'arrêtent en");
+    expect(said).toContain("Les données de prix s'arrêtent en");
     expect(said).toContain('Calculs arrêtés en');
     expect(said).toContain('Insee');
   });
