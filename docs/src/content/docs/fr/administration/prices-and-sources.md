@@ -23,13 +23,13 @@ données](/fr/how-it-works/data-sources/) décrit chaque source.
 Quand la dernière récupération n'a rien rapporté et qu'aucun cours n'est arrivé depuis, le
 dernier cours porte une ligne de plus, `Échec le <date> : <raison>` :
 
-| Raison                        | Que faire                                                                |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| _symbole refusé ou inconnu_   | le symbole est faux : [corrigez-le](#corriger-un-mauvais-rapprochement)  |
-| _aucun cours pour ce symbole_ | la source connaît le symbole mais ne cote rien dessous : corrigez-le     |
-| _délai de réponse dépassé_    | la source était lente ou en panne : **Relancer** plus tard               |
-| _source injoignable_          | cette machine n'a pas pu la joindre : vérifiez son réseau, puis relancez |
-| _réponse illisible_           | la source a renvoyé autre chose qu'un cours : relancez plus tard         |
+| Raison                          | Que faire                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| _symbole inconnu ou sans cours_ | la source ne connaît pas le symbole, ou ne cote rien dessous : [corrigez-le](#corriger-un-mauvais-rapprochement)   |
+| _demande refusée_               | la source a refusé la demande, parce qu'elle en reçoit trop ou qu'elle a un souci de son côté : relancez plus tard |
+| _délai de réponse dépassé_      | la source était lente ou en panne : **Relancer** plus tard                                                         |
+| _source injoignable_            | cette machine n'a pas pu la joindre : vérifiez son réseau, puis relancez                                           |
+| _réponse illisible_             | la source a renvoyé autre chose qu'un cours : relancez plus tard                                                   |
 
 Les lignes sans cours s'affichent en premier, puis les plus anciennes. **Retards
 uniquement** ne garde que celles dont le dernier cours dépasse le délai prévu pour leur

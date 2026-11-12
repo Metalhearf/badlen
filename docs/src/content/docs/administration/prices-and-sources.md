@@ -19,13 +19,13 @@ to both. [Where the data comes from](/how-it-works/data-sources/) describes each
 When the last fetch came back empty and no price has arrived since, the last price carries one
 more line, `Failed on <date>: <reason>`:
 
-| Reason                      | What to do                                                           |
-| --------------------------- | -------------------------------------------------------------------- |
-| _symbol refused or unknown_ | the symbol is wrong: [correct it](#correcting-a-wrong-match)         |
-| _no price for this symbol_  | the source knows the symbol but quotes nothing under it: correct it  |
-| _no answer in time_         | the source was slow or down: **Fetch again** later                   |
-| _source unreachable_        | this machine could not reach it: check its network, then fetch again |
-| _unreadable answer_         | the source answered something else than a price: fetch again later   |
+| Reason                       | What to do                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| _unknown symbol or no price_ | the source does not know the symbol, or quotes nothing under it: [correct it](#correcting-a-wrong-match) |
+| _request refused_            | the source turned the request away, for too many requests or a fault of its own: fetch again later       |
+| _no answer in time_          | the source was slow or down: **Fetch again** later                                                       |
+| _source unreachable_         | this machine could not reach it: check its network, then fetch again                                     |
+| _unreadable answer_          | the source answered something else than a price: fetch again later                                       |
 
 Lines with no price come first, then the oldest. **Late only** keeps the ones whose last price is
 past the delay of their kind, the same one as the age mark on the wealth screen: 2 days for a

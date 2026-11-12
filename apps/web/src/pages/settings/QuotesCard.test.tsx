@@ -68,7 +68,7 @@ describe('Prices and sources', () => {
   it('says which line is late, in words, with why its last fetch failed', () => {
     const [share, fund] = rows();
     expect(share).toContain('En retard');
-    expect(share).toContain('symbole refusé ou inconnu');
+    expect(share).toContain('demande refusée');
     expect(share).toContain('2 détenteurs');
     expect(fund).toContain('À jour');
     expect(fund).toContain('Saisi à la main');
