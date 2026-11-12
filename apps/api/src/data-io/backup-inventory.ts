@@ -3,10 +3,9 @@
  *
  * A module and not a constant inside a test, on the model of `wipe-inventory.ts`, because
  * two files read it: `backup-coverage.test.ts` holds it against schema.prisma so a column
- * added tomorrow cannot stay unfiled, and `roundtrip.live.test.ts` holds it against the
- * projection it compares a restore with, so a column filed here as carried cannot stay
- * uncompared. A column that is on this list and in neither reading is a column an export
- * can quietly stop writing, which is how ten of them stood until this morning.
+ * added tomorrow cannot stay unfiled, and `roundtrip.live.test.ts` compares every column
+ * filed here as carried across a real export and restore, after asking its fixture to fill
+ * each one with a value a loss would change.
  *
  * `carried` means the value travels in an export and comes back on a restore, under the
  * name given. Everything else is in `leftOut` with the reason it is not a defect.

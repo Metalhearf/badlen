@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
+import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { INVENTORY } from './backup-inventory';
 import { DataIoService } from './data-io.service';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
@@ -72,334 +72,125 @@ const secretCrypto = new SecretCryptoService({
 } as never);
 const backupCrypto = new BackupCryptoService();
 
-/**
- * The one table no export carries, in any shape. Named here so the diff below can
- * expect it.
- *
- * Credentials are not one of them: they travel inside a sealed file, so their absence is
- * a property of the plain file rather than of the format, and each shape below states its
- * own expectation.
- */
-const NEVER_CARRIED = ['apiKeys'] as const;
-
-/** Tables the plain file leaves behind, on top of the one above. */
-const PLAIN_LEAVES_BEHIND = [...NEVER_CARRIED, 'credentials'] as const;
-
 type Row = Record<string, unknown>;
-const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
-const by = <T>(rows: T[], key: (r: T) => string): T[] =>
-  [...rows].sort((a, b) => key(a).localeCompare(key(b)));
+type Owned = Record<string, Row[]>;
 
-/**
- * Everything a user owns, with the two things that legitimately differ between the two
- * databases taken out: the surrogate ids, which are new after a restore, and the clock
- * columns the database writes on the way in. A foreign key is replaced by the name it
- * points at, so a link is compared as a link and not as a pair of cuids.
- */
-async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
-  const cats = await prisma.category.findMany({ where: { userId } });
-  const catName = new Map(cats.map((c) => [c.id, c.name]));
-  const assets = await prisma.asset.findMany({ where: { userId } });
-  const assetName = new Map(assets.map((a) => [a.id, a.name]));
-  const accounts = await prisma.account.findMany({
-    where: { userId },
-    include: {
-      holdings: true,
-      manualBalances: true,
-      transactions: true,
-      deletedTransactions: true,
-      trades: true,
-    },
-  });
-  const accName = new Map(accounts.map((a) => [a.id, a.name]));
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  const course = await prisma.courseProgress.findUnique({ where: { userId } });
-  const letter = await prisma.handOver.findUnique({ where: { userId } });
+const SCHEMA = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
 
-  return {
-    user: {
-      investorProfile: user?.investorProfile ?? null,
-      preferences: user?.preferences ?? null,
-      avatarIcon: user?.avatarIcon ?? null,
-      avatarColor: user?.avatarColor ?? null,
-    },
-    courseProgress: course
-      ? { read: course.read, quiz: course.quiz, lessons: course.lessons }
-      : null,
-    handOver: letter
-      ? {
-          note: letter.note,
-          contacts: letter.contacts,
-          papers: letter.papers,
-          untracked: letter.untracked,
-          showAmounts: letter.showAmounts,
-        }
-      : null,
-    categories: by(
-      // The seed key is compared like any other column now that it travels in the file:
-      // a category the reader renamed comes back knowing which one of the tree it is, and
-      // that is what keeps the non-expense exclusion answering after a restore.
-      cats.map((c) => ({
-        name: c.name,
-        parent: c.parentId ? catName.get(c.parentId) : null,
-        seedKey: c.seedKey,
-      })),
-      (c) => `${c.parent}/${c.name}`,
+/** `Model.column` -> its literal `@default`: what a restore that dropped the column would write. */
+const DEFAULTS = new Map(
+  [...SCHEMA.matchAll(/^model (\w+) \{(.*?)^\}/gms)].flatMap((m) =>
+    [...m[2]!.matchAll(/^\s*(\w+)\s.*@default\(([^()]*)\)/gm)].map(
+      (d) => [`${m[1]}.${d[1]}`, d[2]!] as const,
     ),
-    categoryRules: by(
-      (await prisma.categoryRule.findMany({ where: { userId } })).map((r) => ({
-        pattern: r.pattern,
-        category: catName.get(r.categoryId),
-        priority: r.priority,
-      })),
-      (r) => r.pattern,
-    ),
-    goals: by(
-      (await prisma.goal.findMany({ where: { userId } })).map((g) => ({
-        kind: g.kind,
-        name: g.name,
-        icon: g.icon,
-        targetAmount: str(g.targetAmount),
-        monthlyExpenses: str(g.monthlyExpenses),
-        monthsCovered: g.monthsCovered,
-        horizonMonths: g.horizonMonths,
-        contributionAmount: str(g.contributionAmount),
-        contributionFrequency: g.contributionFrequency,
-        accounts: g.accountIds.map((id) => accName.get(id)).sort(),
-      })),
-      (g) => `${g.kind}/${g.name}`,
-    ),
-    lifeEvents: by(
-      (await prisma.lifeEvent.findMany({ where: { userId } })).map((e) => ({
-        type: e.type,
-        note: e.note,
-        startsOn: e.startsOn.toISOString(),
-        precision: e.precision,
-        approximate: e.approximate,
-        endsOn: e.endsOn?.toISOString() ?? null,
-        endPrecision: e.endPrecision,
-        account: e.accountId ? accName.get(e.accountId) : null,
-        onCharts: e.onCharts,
-      })),
-      (e) => `${e.type}/${e.startsOn}`,
-    ),
-    assets: by(
-      assets.map((a) => ({
-        kind: a.kind,
-        isin: a.isin,
-        ticker: a.ticker,
-        coingeckoId: a.coingeckoId,
-        contract: a.contract,
-        name: a.name,
-        currency: a.currency,
-        ter: str(a.ter),
-      })),
-      (a) => a.name,
-    ),
-    accounts: by(
-      accounts.map((a) => ({
-        name: a.name,
-        type: a.type,
-        institution: a.institution,
-        currency: a.currency,
-        iban: a.iban,
-        bic: a.bic,
-        syncMode: a.syncMode,
-        connectorMeta: a.connectorMeta,
-        archivedAt: str(a.archivedAt?.toISOString()),
-        openedAt: str(a.openedAt?.toISOString()),
-        costBasis: str(a.costBasis),
-        contributionsEur: str(a.contributionsEur),
-        contributionsStatedAt: str(a.contributionsStatedAt?.toISOString()),
-        platformFeeAnnual: str(a.platformFeeAnnual),
-        platformFeeAnnualPct: str(a.platformFeeAnnualPct),
-        taxSocialPct: str(a.taxSocialPct),
-        taxIncomePct: str(a.taxIncomePct),
-        taxMaturedIncomePct: str(a.taxMaturedIncomePct),
-        loanOriginalPrincipal: str(a.loanOriginalPrincipal),
-        loanRatePct: str(a.loanRatePct),
-        loanTermMonths: a.loanTermMonths,
-        linkedAccount: a.linkedAccountId ? accName.get(a.linkedAccountId) : null,
-        realEstateKind: a.realEstateKind,
-        savingsProduct: a.savingsProduct,
-        inLetter: a.inLetter,
-        areaSqm: a.areaSqm,
-        address: a.address,
-        builtYear: a.builtYear,
-        details: a.details,
-        holdings: by(
-          a.holdings.map((h) => ({
-            asset: assetName.get(h.assetId),
-            quantity: str(h.quantity),
-            costBasis: str(h.costBasis),
-            feesTotal: str(h.feesTotal),
-            // The whole instant, not the day: a backup that came back rounded to
-            // midnight would still pass a day-level comparison.
-            worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
-            entryDate: h.entryDate ? h.entryDate.toISOString() : null,
-          })),
-          (h) => `${h.asset}|${h.entryDate}|${h.quantity}`,
-        ),
-        manualBalances: by(
-          a.manualBalances.map((b) => ({
-            date: b.date.toISOString().slice(0, 10),
-            balance: str(b.balance),
-            currency: b.currency,
-            changeKind: b.changeKind,
-          })),
-          (b) => b.date,
-        ),
-        transactions: by(
-          a.transactions.map((t) => ({
-            date: t.date.toISOString().slice(0, 10),
-            amount: str(t.amount),
-            currency: t.currency,
-            label: t.label,
-            type: t.type,
-            fee: str(t.fee),
-            tax: str(t.tax),
-            category: t.categoryId ? catName.get(t.categoryId) : null,
-            note: t.note,
-            source: t.source,
-            dedupHash: t.dedupHash,
-          })),
-          (t) => t.dedupHash,
-        ),
-        deletedTransactions: by(
-          a.deletedTransactions.map((d) => ({
-            dedupHash: d.dedupHash,
-            deletedAt: d.deletedAt.toISOString(),
-          })),
-          (d) => d.dedupHash,
-        ),
-        trades: by(
-          a.trades.map((t) => ({
-            asset: t.assetId ? assetName.get(t.assetId) : null,
-            isin: t.isin,
-            securityName: t.securityName,
-            date: t.date.toISOString().slice(0, 10),
-            side: t.side,
-            quantity: str(t.quantity),
-            unitPrice: str(t.unitPrice),
-            amount: str(t.amount),
-            fee: str(t.fee),
-            currency: t.currency,
-            source: t.source,
-          })),
-          (t) => `${t.date}|${t.securityName}|${t.amount}`,
-        ),
-      })),
-      (a) => a.name,
-    ),
-    snapshots: by(
-      (await prisma.netWorthSnapshot.findMany({ where: { userId } })).map((n) => ({
-        date: n.date.toISOString().slice(0, 10),
-        gross: str(n.gross),
-        liabilities: str(n.liabilities),
-        net: str(n.net),
-        breakdown: n.breakdown,
-      })),
-      (n) => n.date,
-    ),
-    prices: by(
-      (
-        await prisma.priceHistory.findMany({ where: { assetId: { in: assets.map((a) => a.id) } } })
-      ).map((p) => ({
-        asset: assetName.get(p.assetId),
-        date: p.date.toISOString().slice(0, 10),
-        price: str(p.price),
-        currency: p.currency,
-      })),
-      (p) => `${p.asset}|${p.date}`,
-    ),
-    achievements: by(
-      (await prisma.userAchievement.findMany({ where: { userId } })).map((a) => ({
-        key: a.key,
-        unlockedAt: a.unlockedAt.toISOString(),
-        seenAt: str(a.seenAt?.toISOString()),
-      })),
-      (a) => a.key,
-    ),
-    credentials: by(
-      (await prisma.credential.findMany({ where: { userId } })).map((c) => ({
-        provider: c.provider,
-        label: c.label,
-        // The secret itself, read through the key of whichever instance holds it: the
-        // three columns it is stored in are one value in the file, and a restore writes
-        // them again under its own key, so the ciphertext is the one thing that
-        // legitimately differs between the two databases.
-        secret: secretCrypto.decrypt(c, secretContext.credential(c.userId, c.provider)),
-        meta: c.meta,
-      })),
-      (c) => c.provider,
-    ),
-    apiKeys: by(
-      (await prisma.apiKey.findMany({ where: { userId } })).map((k) => ({
-        name: k.name,
-        prefix: k.prefix,
-        scopes: k.scopes,
-      })),
-      (k) => k.name,
-    ),
-  };
+  ),
+);
+
+/** Dates the product only ever writes as a day, and the file carries as a day. */
+const DAYS = ['LifeEvent.startsOn', 'LifeEvent.endsOn', 'PriceHistory.date'];
+
+/** One secret stored in four columns, and one value in the file and in the comparison. */
+const SECRET_COLUMNS = ['ciphertext', 'iv', 'authTag', 'keyId'];
+
+/** Models whose rows no file carries, in any shape: every one of their columns is left out. */
+const NEVER_CARRIED = Object.keys(INVENTORY).filter(
+  (m) => !Object.keys(INVENTORY[m]!.carried).length && ownedWhere(m, ''),
+);
+
+/** What the plain file leaves behind on top: the credentials only a sealed file carries. */
+const PLAIN_LEAVES_BEHIND = [...NEVER_CARRIED, 'Credential'];
+
+/** Where a model's rows of one reader are, or null for the instance's own table. */
+function ownedWhere(model: string, userId: string): object | null {
+  const { carried, leftOut } = INVENTORY[model]!;
+  const has = (column: string) => column in carried || column in leftOut;
+  if (model === 'User') return { id: userId };
+  if (has('userId')) return { userId };
+  if (has('accountId')) return { account: { userId } };
+  if (has('assetId')) return { asset: { userId } };
+  return null;
 }
 
 /**
- * Where each model of `backup-inventory.ts` sits in the projection above, and under which
- * name where `ownedBy` renames a column: a foreign key is compared by what it points at
- * rather than by a cuid, and the secret of a credential is three columns in the database
- * and one value in the file. A model carrying nothing needs no place here.
+ * Every row a reader owns in every model of the schema, projected onto the columns
+ * `backup-inventory.ts` says a backup carries: the column list is the schema's, held there
+ * by `backup-coverage.test.ts`, so a column filed as carried is compared without anyone
+ * typing it here. Ids are new after a restore, so a foreign key is compared by what it
+ * points at, and a row inside an account keeps the account it sits in.
  */
-const PROJECTED: Record<string, string> = {
-  User: 'user',
-  CourseProgress: 'courseProgress',
-  HandOver: 'handOver',
-  Goal: 'goals[]',
-  LifeEvent: 'lifeEvents[]',
-  UserAchievement: 'achievements[]',
-  Account: 'accounts[]',
-  Asset: 'assets[]',
-  Trade: 'accounts[].trades[]',
-  Holding: 'accounts[].holdings[]',
-  ManualBalance: 'accounts[].manualBalances[]',
-  DeletedTransaction: 'accounts[].deletedTransactions[]',
-  Transaction: 'accounts[].transactions[]',
-  Category: 'categories[]',
-  CategoryRule: 'categoryRules[]',
-  PriceHistory: 'prices[]',
-  NetWorthSnapshot: 'snapshots[]',
-  Credential: 'credentials[]',
-};
+async function ownedBy(prisma: PrismaClient, userId: string): Promise<Owned> {
+  const table = prisma as unknown as Record<string, { findMany(q: object): Promise<Row[]> }>;
+  const read = (model: string) =>
+    table[model[0]!.toLowerCase() + model.slice(1)]!.findMany({
+      where: ownedWhere(model, userId),
+    });
+  const categories = await read('Category');
+  const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const named = new Map<unknown, string>([
+    ...(await read('Account')).map((a) => [a.id, `account ${a.name}`] as const),
+    ...(await read('Asset')).map((a) => [a.id, `asset ${a.name}`] as const),
+    ...categories.map(
+      (c) =>
+        [c.id, `category ${c.parentId ? `${catName.get(c.parentId)}/` : ''}${c.name}`] as const,
+    ),
+  ]);
+  const plain = (v: unknown): unknown =>
+    v instanceof Date
+      ? v.toISOString()
+      : Prisma.Decimal.isDecimal(v)
+        ? v.toString()
+        : Array.isArray(v)
+          ? v.map(plain)
+          : (named.get(v) ?? v);
 
-/** `Model.column` -> the key `ownedBy` compares it under, where the two differ. */
-const RENAMED: Record<string, string> = {
-  'Goal.accountIds': 'accounts',
-  'LifeEvent.accountId': 'account',
-  'Account.linkedAccountId': 'linkedAccount',
-  'Holding.assetId': 'asset',
-  'Trade.assetId': 'asset',
-  'Transaction.categoryId': 'category',
-  'Category.parentId': 'parent',
-  'CategoryRule.categoryId': 'category',
-  'PriceHistory.assetId': 'asset',
-  'Credential.ciphertext': 'secret',
-  'Credential.iv': 'secret',
-  'Credential.authTag': 'secret',
-  'Credential.keyId': 'secret',
-};
+  const owned: Owned = {};
+  for (const [model, { carried, leftOut }] of Object.entries(INVENTORY)) {
+    if (!ownedWhere(model, userId)) continue;
+    const columns = [...Object.keys(carried), ...('accountId' in leftOut ? ['accountId'] : [])];
+    owned[model] = (await read(model))
+      .map((row) => {
+        const out: Row = {};
+        for (const c of columns) {
+          if (!SECRET_COLUMNS.includes(c)) out[c] = plain(row[c]);
+        }
+        // The secret read through the key of whichever instance holds it: the ciphertext
+        // is the one thing a restore legitimately writes anew.
+        if (model === 'Credential') {
+          out.secret = secretCrypto.decrypt(
+            row as never,
+            secretContext.credential(userId, row.provider as string),
+          );
+        }
+        return out;
+      })
+      .sort(byContent);
+  }
+  return owned;
+}
+
+const byContent = (a: Row, b: Row) => JSON.stringify(a).localeCompare(JSON.stringify(b));
+
+/** An account as the plain file brings it back: a bank link rides only in the sealed one. */
+const unlinked = (row: Row): Row =>
+  (row.connectorMeta as { provider?: string } | null)?.provider === 'enablebanking'
+    ? { ...row, syncMode: 'manual', connectorMeta: null }
+    : row;
 
 /**
- * The keys `ownedBy` produced at a model's place, over every row it found there. A model
- * the fixture left empty yields none, and the case below then asks for a row: a column
- * compared across two empty lists is a column nobody compared.
+ * Whether a value can tell a carried column from a lost one: a restore that dropped it
+ * writes null, an empty value or the schema default, and a date it cut to the day reads
+ * midnight.
  */
-function keysAt(owned: Row, path: string): Set<string> {
-  let nodes: unknown[] = [owned];
-  for (const step of path.split('.')) {
-    nodes = nodes.map((n) => (n as Row)[step.replace('[]', '')]);
-    if (step.endsWith('[]')) nodes = nodes.flat();
-  }
-  return new Set(nodes.filter(Boolean).flatMap((n) => Object.keys(n as Row)));
+function proves(model: string, column: string, v: unknown): boolean {
+  const json = JSON.stringify(v);
+  const fallback = DEFAULTS.get(`${model}.${column}`);
+  if (v === null || v === '' || json === '[]' || json === '{}') return false;
+  if (json === fallback || JSON.stringify(json) === fallback) return false;
+  return !(
+    typeof v === 'string' &&
+    v.endsWith('T00:00:00.000Z') &&
+    !DAYS.includes(`${model}.${column}`)
+  );
 }
 
 /**
@@ -459,7 +250,14 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
     },
   });
   await prisma.handOver.create({
-    data: { userId, note: 'Rien ne presse.', papers: 'Classeur bleu.', showAmounts: false },
+    data: {
+      userId,
+      note: 'Rien ne presse.',
+      contacts: 'Le notaire du village.',
+      papers: 'Classeur bleu.',
+      untracked: 'Une montre de famille.',
+      showAmounts: false,
+    },
   });
 
   const etf = await prisma.asset.create({
@@ -483,6 +281,17 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       currency: 'EUR',
     },
   });
+  // A token named by its contract and priced in dollars, which no other asset here is.
+  const token = await prisma.asset.create({
+    data: {
+      userId,
+      kind: 'crypto',
+      contract: '0x00000000000000000000000000000000000000aa',
+      ticker: 'TKN',
+      name: 'Jeton Exemple',
+      currency: 'USD',
+    },
+  });
 
   const courant = await prisma.account.create({
     data: {
@@ -503,6 +312,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       name: 'CTO Parquet Direct',
       type: 'cto',
       institution: 'Parquet Direct',
+      currency: 'USD',
       costBasis: '18000.00',
       // What the reader declared this platform takes a year: a figure no operation and no
       // order in the file carries, so a restore that dropped it would come back with the
@@ -542,7 +352,8 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       loanRatePct: '1.4500',
       loanTermMonths: 240,
       linkedAccountId: maison.id,
-      openedAt: new Date('2020-09-01'),
+      // Not midnight: the export writes the day only when that loses nothing.
+      openedAt: new Date('2020-09-01T09:30:00.000Z'),
     },
   });
   await prisma.account.create({
@@ -561,6 +372,22 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       archivedAt: new Date('2024-01-15T10:00:00.000Z'),
       syncMode: 'connector',
       connectorMeta: { address: 'bc1qexample', chain: 'btc' },
+    },
+  });
+
+  await prisma.account.create({
+    data: {
+      userId,
+      name: 'Compte joint',
+      type: 'checking',
+      institution: 'Banque Colibri',
+      syncMode: 'connector',
+      connectorMeta: {
+        provider: 'enablebanking',
+        sessionId: '00000000-0000-4000-8000-0000000000b1',
+        accountUid: '00000000-0000-4000-8000-0000000000b2',
+        bank: { name: 'Banque Colibri', country: 'FR' },
+      },
     },
   });
 
@@ -628,6 +455,12 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         balance: '3980.10',
         changeKind: 'transfer',
       },
+      {
+        accountId: cto.id,
+        date: new Date('2026-03-15T16:45:00.000Z'),
+        balance: '20310.75',
+        currency: 'USD',
+      },
     ],
   });
   await prisma.holding.createMany({
@@ -645,7 +478,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         assetId: etf.id,
         quantity: '5',
         costBasis: '500.00',
-        entryDate: new Date('2025-06-01T00:00:00.000Z'),
+        entryDate: new Date('2025-06-01T14:05:00.000Z'),
       },
       // A line the reader declared worth nothing. Deleting it would have been the
       // cheaper answer and would have thrown its loss away, so the loss has to
@@ -707,6 +540,17 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         source: 'manual',
         dedupHash: 'manual:22222222-2222-2222-2222-222222222222',
       },
+      {
+        accountId: cto.id,
+        date: new Date('2026-02-03T12:00:00.000Z'),
+        amount: '-12.40',
+        currency: 'USD',
+        label: 'Frais de garde',
+        searchText: transactionSearchText('Frais de garde'),
+        type: 'fee',
+        source: 'import',
+        dedupHash: '2026-02-03|-12.40|frais de garde',
+      },
     ],
   });
   await prisma.deletedTransaction.create({
@@ -745,6 +589,20 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         amount: '306.00',
         source: 'pp',
       },
+      // A lot an old importer filed at noon, in the currency of the asset it bought.
+      {
+        userId,
+        accountId: cto.id,
+        assetId: token.id,
+        securityName: 'Jeton Exemple',
+        date: new Date('2025-12-01T12:00:00.000Z'),
+        side: 'buy',
+        quantity: '0.000000000000000001',
+        unitPrice: '1234.567890123456789',
+        amount: '0.01',
+        currency: 'USD',
+        source: 'manual',
+      },
     ],
   });
   await prisma.netWorthSnapshot.createMany({
@@ -765,6 +623,14 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         net: '141200.00',
         breakdown: { equity: '19200.00', realEstate: '312000.00' },
       },
+      {
+        userId,
+        date: new Date('2026-03-01T18:00:00.000Z'),
+        gross: '351500.00',
+        liabilities: '209600.00',
+        net: '141900.00',
+        breakdown: { equity: '19700.00', realEstate: '312000.00' },
+      },
     ],
   });
   await prisma.priceHistory.createMany({
@@ -772,6 +638,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       { assetId: etf.id, date: new Date('2026-02-27'), price: '101.23' },
       { assetId: etf.id, date: new Date('2026-02-28'), price: '101.90' },
       { assetId: btc.id, date: new Date('2026-02-28'), price: '58000' },
+      { assetId: token.id, date: new Date('2026-02-28'), price: '1.0425', currency: 'USD' },
     ],
   });
   await prisma.userAchievement.createMany({
@@ -810,6 +677,18 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   await prisma.apiKey.create({
     data: { userId, name: 'Grafana', keyHash: 'hash', prefix: 'sk_abc', scopes: ['accounts:read'] },
   });
+  await prisma.relay.create({
+    data: {
+      userId,
+      relativeName: 'Camille',
+      relativeEmail: 'relay@example.test',
+      inviteTokenHash: 'invite-hash',
+    },
+  });
+  await prisma.relayEvent.create({ data: { userId, kind: 'armed' } });
+  await prisma.refreshToken.create({
+    data: { userId, tokenHash: 'refresh-hash', expiresAt: new Date('2030-01-01T00:00:00.000Z') },
+  });
 
   return userId;
 }
@@ -846,33 +725,28 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
   });
 
   /**
-   * Before the two comparisons below are believed: everything the inventory says a
-   * backup carries is a column one of them actually looks at.
-   *
-   * `backup-coverage.test.ts` holds that inventory against the schema and never opens an
-   * export, so a column it files as carried and the exporter stops writing stays green
-   * there for ever. Only this file reads an export back, and it reads it through
-   * `ownedBy`, a projection typed by hand: a column missing from that projection is a
-   * column no guard in the repository compares, which is how ten of them stood on the
-   * morning of 2026-10-12. This case is what makes the eleventh red instead.
+   * Before the two comparisons below are believed: the fixture holds, in every column a
+   * backup carries, a value that a lost column could not come back as. A column compared
+   * across two nulls, two defaults or two midnights is a column nobody compared, so a
+   * column added to the schema and filed as carried is red here until the fixture fills it,
+   * and red below until the export and the restore both carry it.
    */
-  it.skipIf(SEEDING)('looks at every column the inventory says a backup carries', () => {
-    const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
-    const missing: string[] = [];
+  it.skipIf(SEEDING)('fills every column a backup carries with a value a loss would change', () => {
+    const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Owned;
+    const unproven: string[] = [];
     for (const [model, { carried }] of Object.entries(INVENTORY)) {
-      const columns = Object.keys(carried);
-      if (!columns.length) continue;
-      const path = PROJECTED[model];
-      expect(path, `${model} has no place in the projection`).toBeTypeOf('string');
-      const compared = keysAt(before, path!);
-      // Gathered rather than asserted model by model, so one run names every hole.
-      for (const column of columns) {
-        if (!compared.has(RENAMED[`${model}.${column}`] ?? column)) {
-          missing.push(`${model}.${column}`);
+      for (const column of Object.keys(carried)) {
+        const key = SECRET_COLUMNS.includes(column) ? 'secret' : column;
+        if (!(before[model] ?? []).some((row) => proves(model, column, row[key]))) {
+          unproven.push(`${model}.${column}`);
         }
       }
     }
-    expect(missing).toEqual([]);
+    // Every table no file carries is filled too, so its absence is proven and not merely unobserved.
+    for (const model of PLAIN_LEAVES_BEHIND) {
+      if (!before[model]?.length) unproven.push(model);
+    }
+    expect(unproven).toEqual([]);
   });
 
   it.skipIf(SEEDING)(
@@ -883,7 +757,7 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
       try {
         const service = build(prisma);
         const file = JSON.parse(readFileSync(join(DUMPS, 'export.json'), 'utf8'));
-        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
+        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Owned;
 
         // The reader signs up again on a fresh instance, then restores.
         const { id: userId } = await prisma.user.create({
@@ -897,15 +771,13 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         const after = await ownedBy(prisma, userId);
         expect(report.encryption).toBe('none');
 
-        // Column by column, everything the export carries came back the way it left.
-        for (const table of Object.keys(before)) {
-          if ((PLAIN_LEAVES_BEHIND as readonly string[]).includes(table)) continue;
-          expect(after[table], table).toEqual(before[table]);
-        }
-        // And the ones it leaves behind came back empty rather than half-filled.
-        for (const table of PLAIN_LEAVES_BEHIND) {
-          expect(before[table], table).not.toEqual([]);
-          expect(after[table], table).toEqual([]);
+        // Column by column, everything the export carries came back the way it left, and
+        // the tables it leaves behind came back empty rather than half-filled.
+        for (const model of Object.keys(before)) {
+          const left = PLAIN_LEAVES_BEHIND.includes(model);
+          const rows =
+            model === 'Account' ? before[model]!.map(unlinked).sort(byContent) : before[model];
+          expect(after[model], model).toEqual(left ? [] : rows);
         }
         // Three sentences, not one: the table no file carries, the second factor no file
         // carries either, and the secrets this file left out for being in the clear.
@@ -939,7 +811,7 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
       try {
         const service = build(prisma);
         const sealed = JSON.parse(readFileSync(join(DUMPS, 'sealed.json'), 'utf8'));
-        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
+        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Owned;
 
         // Nothing of the payload is legible in the file itself.
         expect(sealed.badlenEncryptedBackup).toBe(1);
@@ -956,12 +828,9 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         const after = await ownedBy(prisma, userId);
         expect(report.encryption).toBe('passphrase');
 
-        for (const table of Object.keys(before)) {
-          if ((NEVER_CARRIED as readonly string[]).includes(table)) continue;
-          expect(after[table], table).toEqual(before[table]);
-        }
-        for (const table of NEVER_CARRIED) {
-          expect(after[table], table).toEqual([]);
+        for (const model of Object.keys(before)) {
+          const left = NEVER_CARRIED.includes(model);
+          expect(after[model], model).toEqual(left ? [] : before[model]);
         }
         // The two things no file carries are still named, and the credentials are not:
         // they arrived. A passphrase opens the provider keys and only those, which is
