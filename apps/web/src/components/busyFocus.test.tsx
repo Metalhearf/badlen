@@ -6,6 +6,8 @@ import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { ConfirmDialog } from './goals/ConfirmDialog';
 import { LoadMore } from './ui';
 import { RowIconButton } from './RowIconButton';
+import { QualifyButtons, type RowActions } from './accounts/movements/movementRow';
+import type { BalanceMovement } from '../lib/movements';
 
 // A focused button that turns disabled drops the focus to the page; waiting, it stays put.
 
@@ -67,4 +69,14 @@ it('keeps a row action in reach while it is carried out', () => {
     </RowIconButton>,
   );
   waiting('Sync the row');
+});
+
+it('keeps the answer about a balance step in reach while it is sent', () => {
+  const row = { id: 'step', date: '2026-01-31', amount: '10', accountName: 'Book' };
+  const actions = { onQualify: () => {}, qualifying: 'step' } as unknown as RowActions;
+  render(<QualifyButtons row={row as BalanceMovement} actions={actions} />);
+  for (const button of screen.getAllByRole('button')) {
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  }
 });

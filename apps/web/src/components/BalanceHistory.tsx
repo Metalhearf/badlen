@@ -133,7 +133,7 @@ export function BalanceHistory({
                   onChange={(e) => setAmount(e.target.value)}
                 />
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => submit(row)} disabled={save.isPending}>
+                  <Button type="button" onClick={() => submit(row)} busy={save.isPending}>
                     {t('save')}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setEditing(null)}>

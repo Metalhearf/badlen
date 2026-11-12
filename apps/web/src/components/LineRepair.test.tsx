@@ -511,6 +511,19 @@ describe('repairing a manual balance', () => {
     });
   });
 
+  it('keeps the focus on Save while the correction is sent', async () => {
+    get.mockResolvedValue(history);
+    patch.mockReturnValue(new Promise(() => {}));
+    wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
+    await act(async () => {
+      (await screen.findAllByRole('button', { name: /corriger/i }))[1]!.click();
+    });
+    await click(/enregistrer/i);
+    const save = screen.getByRole('button', { name: /enregistrer/i }) as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('opens on the twenty latest balances and offers the older ones', async () => {
     get.mockResolvedValue(
       Array.from({ length: 25 }, (_, i) => ({
