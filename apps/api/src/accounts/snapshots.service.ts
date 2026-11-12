@@ -150,13 +150,17 @@ export class SnapshotsService {
    * every source outage is reported rather than swallowed.
    *
    * `retryBudgetMs` is zero for every caller a reader waits behind; only the nightly run waits.
+   * `lines` narrows the sources asked to the lines a write touched; the rebuild stays whole.
    */
   async backfillForUser(
     userId: string,
-    { retryBudgetMs = 0 }: { retryBudgetMs?: number } = {},
+    {
+      retryBudgetMs = 0,
+      lines = {},
+    }: { retryBudgetMs?: number; lines?: Prisma.HoldingWhereInput } = {},
   ): Promise<BackfillReport> {
     const assets = await this.prisma.asset.findMany({
-      where: { userId, holdings: { some: {} } },
+      where: { userId, holdings: { some: lines } },
     });
     const deadline = Date.now() + retryBudgetMs;
     const budget = () => Math.max(0, deadline - Date.now());

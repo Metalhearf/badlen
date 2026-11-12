@@ -749,3 +749,26 @@ describe('a qualified step whose neighbours change', () => {
     expect(balance(db, 'bal-feb').changeKind).toBe('earnings');
   });
 });
+
+describe('Adding a line', () => {
+  it('asks the price sources about that line alone, not every security held', async () => {
+    const db = world();
+    db.seed('asset', [
+      {
+        id: 'asset-new',
+        userId: USER,
+        name: 'Fund',
+        kind: 'etf',
+        isin: 'IE00TEST0001',
+        ticker: null,
+      },
+    ]);
+    const { api, snapshots } = controller(db);
+    const line = await api.addHolding(me, 'acc-cto', {
+      isin: 'IE00TEST0001',
+      quantity: '2',
+      ter: 0.2,
+    } as never);
+    expect(snapshots.backfillForUser).toHaveBeenCalledWith(USER, { lines: { id: line.id } });
+  });
+});
