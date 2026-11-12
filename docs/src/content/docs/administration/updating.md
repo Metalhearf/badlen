@@ -45,6 +45,19 @@ names the case:
 | `The database stopped part-way through the migrations replaced by 0_init`      | the same: let a build from before 2026-11-04 finish them, then start this one again             |
 | `The database carries the migration …, which this build does not`              | this build is older than the database: go back to the newer sources rather than downgrade       |
 
+Since 2026-11-12 the instance compares email addresses in lower case, and the update that brings
+this lowercases the stored ones. Two accounts whose addresses differ only by case would then be
+one address, so the update stops instead and the log lists them as
+`Some accounts differ only by the case of their email address: alice <Alice@example.org>, …`.
+Which account keeps the address is yours to decide: give the others another one, then start again
+and the update carries on where it stopped.
+
+```bash
+docker compose exec db psql -U badlen -d badlen -c \
+  "UPDATE \"User\" SET email = 'alice.old@example.org' WHERE username = 'alice-old'"
+docker compose up -d
+```
+
 Nothing is tagged yet, so the intermediate build is a commit picked by date. Build it, wait until
 `docker compose ps` shows the app `healthy`, then come back to `main`:
 

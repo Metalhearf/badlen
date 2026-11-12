@@ -158,6 +158,24 @@ describe('changing the email address', () => {
     expect(user.username).toBe('renamed');
     expect(sent).toEqual([]);
   });
+
+  it('reads an address in lower case, wherever it comes in', async () => {
+    const { auth, db, sent } = makeAuth();
+    await expect(
+      auth.updateProfile('u1', { email: 'Taken@Example.TEST', currentPassword: PASSWORD }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await auth.updateProfile('u1', { email: 'OWNER@example.test' });
+    expect(sent).toEqual([]);
+    await expect(
+      auth.validateUser({ identifier: 'Owner@Example.test', password: PASSWORD }),
+    ).resolves.toMatchObject({ id: 'u1' });
+
+    await auth.register({ email: 'New@Example.test', username: 'newcomer', password: PASSWORD });
+    expect(db.rows('user').at(-1)!.email).toBe('new@example.test');
+    await expect(
+      auth.register({ email: 'NEW@example.test', username: 'twin', password: PASSWORD }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
 });
 
 /**

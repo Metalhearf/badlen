@@ -54,6 +54,7 @@ const BY_US = `${stamp}_own`;
 const FOR_STATUS = `${stamp}_status`;
 const OLD_US = `${stamp}_old_own`;
 const OLD_CLI = `${stamp}_old_cli`;
+const CASED = `${stamp}_cased`;
 const made: string[] = [];
 
 /** The same server, another database. */
@@ -135,7 +136,7 @@ async function bookkeeping(url: string): Promise<unknown[]> {
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
   await withClient(LIVE_DB_URL, async (client) => {
-    for (const database of [BY_CLI, BY_US, FOR_STATUS, OLD_US, OLD_CLI]) {
+    for (const database of [BY_CLI, BY_US, FOR_STATUS, OLD_US, OLD_CLI, CASED]) {
       await client.query(`CREATE DATABASE "${database}"`);
       made.push(database);
     }
@@ -251,4 +252,57 @@ describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
     expect(await reader(urlFor(OLD_US))).toEqual(before);
     expect(cliStatus(urlFor(OLD_US)).output).toContain('Database schema is up to date');
   }, 180_000);
+
+  it('stops on two accounts that differ only by case, and lowercases once they no longer do', async () => {
+    const url = urlFor(CASED);
+    const LOWERCASE = '20261112120000_lowercase_emails';
+    await withClient(url, async (client) => {
+      await client.query(BOOKKEEPING);
+      for (const { name, sql, checksum } of carriedMigrations().filter((m) => m.name < LOWERCASE)) {
+        await client.query(sql);
+        await client.query(
+          `INSERT INTO "_prisma_migrations" (id, checksum, migration_name, finished_at, applied_steps_count)
+           VALUES ($1, $2, $3, now(), 1)`,
+          [randomUUID(), checksum, name],
+        );
+      }
+      await client.query(
+        `INSERT INTO "User" (id, email, username, "passwordHash", "updatedAt", "pendingEmail") VALUES
+           ('u1', 'Ada@Example.test', 'ada', 'h', now(), NULL),
+           ('u2', 'ada@example.TEST', 'lovelace', 'h', now(), NULL),
+           ('u3', 'Grace@Example.test', 'grace', 'h', now(), 'Next@Example.test')`,
+      );
+      await client.query(
+        `INSERT INTO "Relay" (id, "userId", "relativeName", "relativeEmail", "inviteTokenHash")
+         VALUES ('r1', 'u3', 'Kin', 'Kin@Example.test', 'h')`,
+      );
+    });
+
+    await expect(applyMigrations(url)).rejects.toThrow(
+      'ada <Ada@Example.test>, lovelace <ada@example.TEST>',
+    );
+    const emails = (client: Client) =>
+      client.query('SELECT email, "pendingEmail" FROM "User" ORDER BY id').then((r) => r.rows);
+    expect(await withClient(url, emails)).toEqual([
+      { email: 'Ada@Example.test', pendingEmail: null },
+      { email: 'ada@example.TEST', pendingEmail: null },
+      { email: 'Grace@Example.test', pendingEmail: 'Next@Example.test' },
+    ]);
+
+    // The operator settles it; the next start applies the migration it refused.
+    await withClient(url, (client) =>
+      client.query(`UPDATE "User" SET email = 'lovelace@example.test' WHERE id = 'u2'`),
+    );
+    const pending = carriedMigrations().filter((m) => m.name >= LOWERCASE).length;
+    expect(await applyMigrations(url)).toBe(pending);
+    expect(await withClient(url, emails)).toEqual([
+      { email: 'ada@example.test', pendingEmail: null },
+      { email: 'lovelace@example.test', pendingEmail: null },
+      { email: 'grace@example.test', pendingEmail: 'next@example.test' },
+    ]);
+    const relay = await withClient(url, (client) =>
+      client.query('SELECT "relativeEmail" FROM "Relay"'),
+    );
+    expect(relay.rows).toEqual([{ relativeEmail: 'kin@example.test' }]);
+  }, 120_000);
 });

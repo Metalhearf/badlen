@@ -164,16 +164,15 @@ export class RelayService implements OnModuleInit {
     proof: SecondFactorProof,
   ): Promise<{ code: string | null }> {
     const user = await this.provedBy(userId, dto.password, proof);
-    const email = dto.relativeEmail.trim();
-    if (email.toLowerCase() === user.email.toLowerCase())
-      throw new BadRequestException(msg('relay.ownEmail'));
+    const email = dto.relativeEmail.trim().toLowerCase();
+    if (email === user.email) throw new BadRequestException(msg('relay.ownEmail'));
     if (dto.withExport && !dto.useCode) throw new BadRequestException(msg('relay.exportNeedsCode'));
     if ((await this.mail.status()).source === null)
       throw new BadRequestException(msg('relay.noMail'));
     if (!readerCanOpen(this.origin)) throw new BadRequestException(msg('relay.localOnly'));
 
     const prior = await this.prisma.relay.findUnique({ where: { userId } });
-    const same = prior?.relativeEmail.toLowerCase() === email.toLowerCase();
+    const same = prior?.relativeEmail === email;
     const invite = same ? null : token();
     const kept = same && prior?.code && this.opens(prior.code) ? prior.code : null;
     const code = dto.useCode && !kept ? newOpeningCode() : null;

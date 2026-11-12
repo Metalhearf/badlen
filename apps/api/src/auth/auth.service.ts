@@ -159,8 +159,9 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async register(dto: RegisterDto): Promise<PublicUser> {
+    const email = dto.email.toLowerCase();
     const existing = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.email }, { username: dto.username }] },
+      where: { OR: [{ email }, { username: dto.username }] },
     });
     if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
@@ -174,7 +175,7 @@ export class AuthService implements OnApplicationBootstrap {
       const realUsers = await tx.user.count({ where: { isDemo: false } });
       return tx.user.create({
         data: {
-          email: dto.email,
+          email,
           username: dto.username,
           passwordHash,
           role: realUsers === 0 ? 'admin' : 'user',
@@ -186,7 +187,7 @@ export class AuthService implements OnApplicationBootstrap {
 
   async validateUser(dto: LoginDto): Promise<PublicUser> {
     const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.identifier }, { username: dto.identifier }] },
+      where: { OR: [{ email: dto.identifier.toLowerCase() }, { username: dto.identifier }] },
     });
     // A dummy hash for a missing user, so timing does not tell which accounts exist.
     const hash = user?.passwordHash ?? DUMMY_HASH;
@@ -595,7 +596,8 @@ export class AuthService implements OnApplicationBootstrap {
     } & SecondFactorProof,
   ): Promise<PublicUser> {
     const current = await this.requireUser(userId);
-    const email = dto.email !== undefined && dto.email !== current.email ? dto.email : undefined;
+    const asked = dto.email?.toLowerCase();
+    const email = asked !== undefined && asked !== current.email ? asked : undefined;
     if (email || dto.username) {
       await this.refuseTakenIdentity(userId, email, dto.username);
     }
@@ -793,7 +795,7 @@ export class AuthService implements OnApplicationBootstrap {
     const id = identifier.trim();
     if (!id) return;
     const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: id }, { username: id }], isDemo: false },
+      where: { OR: [{ email: id.toLowerCase() }, { username: id }], isDemo: false },
     });
     if (!user) return;
     const token = randomBytes(32).toString('hex');

@@ -49,6 +49,20 @@ Ces messages sont en anglais :
 | `The database stopped part-way through the migrations replaced by 0_init`      | même remède : laissez une version antérieure au 4 novembre 2026 les terminer, puis redémarrez celle-ci                          |
 | `The database carries the migration …, which this build does not`              | cette version est plus ancienne que la base : revenez aux sources plus récentes au lieu de rétrograder                          |
 
+Depuis le 12 novembre 2026, l'instance compare les adresses e-mail en minuscules, et la mise
+à jour qui l'apporte passe en minuscules celles qui sont enregistrées. Deux comptes dont les
+adresses ne diffèrent que par la casse auraient alors la même ; la mise à jour s'arrête donc
+et le journal les énumère :
+`Some accounts differ only by the case of their email address: alice <Alice@example.org>, …`.
+C'est à vous de choisir quel compte garde l'adresse : donnez-en une autre aux autres, puis
+redémarrez, et la mise à jour reprend là où elle s'était arrêtée.
+
+```bash
+docker compose exec db psql -U badlen -d badlen -c \
+  "UPDATE \"User\" SET email = 'alice.ancienne@example.org' WHERE username = 'alice-ancienne'"
+docker compose up -d
+```
+
 Aucune étiquette n'existe encore : la version intermédiaire est un commit choisi par sa
 date. Construisez-la, attendez que `docker compose ps` affiche l'application en `healthy`,
 puis revenez à `main` :
