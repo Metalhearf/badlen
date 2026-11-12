@@ -43,11 +43,10 @@
  * ## Where the images go, and in what format
  *
  * `docs/showcase/<language>/`, beside `docs/screenshots/` and never inside it: that
- * directory is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English,
- * in one appearance. The line between the two is drawn now: `docs/screenshots/` holds the
- * five pictures the README itself shows, and everything else a reader is shown of the
- * application comes from here, in both languages, for the gallery the site serves at
- * `/docs/screens/`.
+ * directory is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English.
+ * The line between the two is drawn now: `docs/screenshots/` holds the six pictures the
+ * README itself shows, and everything else a reader is shown of the application comes from
+ * here, in both languages, for the gallery the site serves at `/docs/screens/`.
  *
  * ## Why some entries are a frame rather than a screen
  *

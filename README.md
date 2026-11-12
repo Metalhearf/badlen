@@ -60,6 +60,9 @@ dark.
     <td width="50%"><img src="docs/screenshots/budget.webp" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, what came in and what went out, savings rate</sub></td>
     <td width="50%"><img src="docs/screenshots/course.webp" alt="The course" /><br /><sub><b>Learn</b>: eight chapters, quizzes, progress per section, beside your own figures</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/theme-slices.webp" alt="The overview in seven themes, left to right: Tokyo Night light, Solarized dark, Ayu light, Dracula dark, Gruvbox light, High Contrast dark, Origins light" /><br /><sub><b>Themes</b>: the same overview in seven of the twelve palettes, each in light or dark</sub></td>
+  </tr>
 </table>
 
 The [gallery](https://docs.badlen.fr/screens/) shows every screen the menu opens, in

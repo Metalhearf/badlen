@@ -20,7 +20,7 @@
  *
  * Usage, against a dev stack seeded with DEMO_SEED_ENABLED=true:
  *
- *   pnpm --filter @badlen/web screenshots                 # the five the README shows
+ *   pnpm --filter @badlen/web screenshots                 # the six the README shows
  *   pnpm --filter @badlen/web screenshots dashboard       # one or more by name
  *
  * Environment:
@@ -252,7 +252,7 @@ const wanted = argv.filter((a) => !a.startsWith('-'));
  * Nothing is unreachable: every shot below is still taken when it is named, so
  * `pnpm --filter @badlen/web screenshots theme-gallery` writes that one as before.
  */
-const README_SET = ['dashboard', 'wealth', 'performance', 'budget', 'course'];
+const README_SET = ['dashboard', 'wealth', 'performance', 'budget', 'course', 'theme-slices'];
 const want = (name) => (wanted.length === 0 ? README_SET.includes(name) : wanted.includes(name));
 
 /* ------------------------------------------------------------------ fonts, */
@@ -539,6 +539,49 @@ async function dashboardSplit(browser, context, dir) {
   return compose(browser, dir, html, { width, height }, join(OUT_DIR, 'dashboard-split.png'));
 }
 
+/** Left to right, picked so no two bands share a ground or an accent; the default palette first. */
+const SLICES = [
+  ['tokyo-night', 'light'],
+  ['solarized', 'dark'],
+  ['ayu', 'light'],
+  ['dracula', 'dark'],
+  ['gruvbox', 'light'],
+  ['high-contrast', 'dark'],
+  ['badlen', 'light'],
+];
+
+/** The overview cut into parallel slanted bands of equal width, one palette per band. */
+async function themeSlices(browser, context, dir) {
+  for (const [skin, mode] of SLICES) {
+    const page = await newPage(context);
+    await signIn(page, { 'badlen-skin': skin, 'badlen-theme-mode': mode });
+    await shoot(
+      page,
+      { name: `theme-slices (${skin}, ${mode})`, route: '/' },
+      join(dir, `slice-${skin}-${mode}.png`),
+    );
+    await page.close();
+  }
+  const width = VIEWPORT.width * SCALE;
+  const height = VIEWPORT.height * SCALE;
+  const band = width / SLICES.length;
+  // Each cut leans this far over the full height: about 15 degrees.
+  const lean = Math.round(height * 0.27);
+  const cut = (i) => i * band + lean / 2;
+  const layers = SLICES.map(([skin, mode], i) => {
+    const [l, r] = [i === 0 ? -lean : cut(i), i === SLICES.length - 1 ? width + lean : cut(i + 1)];
+    const polygon = `${l}px 0,${r}px 0,${r - lean}px 100%,${l - lean}px 100%`;
+    return `<img src="slice-${skin}-${mode}.png" style="clip-path:polygon(${polygon})">`;
+  }).join('');
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;background:#000}
+    .wrap{position:relative;width:${width}px;height:${height}px;overflow:hidden}
+    .wrap img{position:absolute;inset:0;width:100%;height:100%}
+  </style>
+  <div class="wrap">${layers}</div>`;
+  return compose(browser, dir, html, { width, height }, join(OUT_DIR, 'theme-slices.png'));
+}
+
 /** The phone pair: the overview, and the same view with the drawer out. */
 async function mobilePair(browser, context, dir) {
   const page = await newPage(context);
@@ -726,6 +769,10 @@ try {
   if (want('dashboard-split')) {
     console.log('- dashboard-split');
     written.push(await dashboardSplit(browser, context, dir));
+  }
+  if (want('theme-slices')) {
+    console.log('- theme-slices');
+    written.push(await themeSlices(browser, context, dir));
   }
   if (want('mobile')) {
     console.log('- mobile');

@@ -594,7 +594,7 @@ WEB_URL=http://localhost:5173 pnpm --filter @badlen/web screenshots
 pnpm --filter @badlen/web screenshots dashboard theme-gallery
 ```
 
-A run with no arguments takes the five the README shows and no more; the script knows every other
+A run with no arguments takes the six the README shows and no more; the script knows every other
 view and takes it when it is named, which is the second line above. `docs/screenshots/` held
 seventeen pictures nothing cited for as long as the default was everything, and showing the rest of
 the application is the documentation site's job now: `tools/showcase.mjs` photographs it in both
@@ -602,7 +602,7 @@ languages for docs.badlen.fr/screens/.
 
 It signs in as the demonstration account, sets the language, theme and appearance in `localStorage`
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport
-and a device scale factor of 2, assembles a composite when one is named (`dashboard-split`,
+and a device scale factor of 2, assembles a composite (`theme-slices` always, `dashboard-split`,
 `mobile`, `theme-gallery`), then encodes each as WebP at quality 0.9 in the browser that took it
 (`FORMAT=png` keeps the raw capture). A page shot lands around 160 kB. The script does not use
 `pngquant`, whose 256-colour palette turned the logo's sock grey and its coin green.

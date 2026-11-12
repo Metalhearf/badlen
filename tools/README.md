@@ -1433,8 +1433,8 @@ the total are printed at the end of the run.
 ### Where the images go
 
 `docs/showcase/<language>/`, beside `docs/screenshots/` and never inside it: that directory
-is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English, in one
-appearance. The line between the two is drawn now: `docs/screenshots/` holds the five
+is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English. The line
+between the two is drawn now: `docs/screenshots/` holds the six
 pictures the README shows and that recipe takes no more than those unless a shot is named,
 and everything else the world is shown comes from here, in both languages, for the gallery
 at `/docs/screens/`.
