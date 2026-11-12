@@ -160,7 +160,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                   margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
                 >
                   <CartesianGrid {...GRID} />
-                  <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={1} />
+                  <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} minTickGap={32} />
                   <YAxis
                     tickFormatter={(v: number) => pf.axis(eur0(v))}
                     tick={AXIS_TICK}
@@ -215,7 +215,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     </linearGradient>
                   </defs>
                   <CartesianGrid {...GRID} />
-                  <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={2} />
+                  <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} minTickGap={32} />
                   <YAxis
                     tickFormatter={(v: number) => pf.axis(eur0(v))}
                     tick={AXIS_TICK}
