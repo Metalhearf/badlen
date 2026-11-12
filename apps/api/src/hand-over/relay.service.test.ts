@@ -220,6 +220,17 @@ describe('setting up the relay', () => {
     expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
     expect(w.events()).toEqual(['armed', 'declined']);
   });
+
+  it('keeps the invitation, once confirmed, for declining and nothing else', async () => {
+    const w = world();
+    await w.relay.setUp('u1', SETUP, {});
+    const link = w.linkIn(w.sent[0]!);
+    await w.relay.confirm(link);
+    await expect(w.relay.confirm(link)).rejects.toThrow(/déjà accepté/);
+    await w.relay.decline(link);
+    expect(w.db.rows('relay')).toEqual([]);
+    expect(w.events()).toEqual(['armed', 'confirmed', 'declined']);
+  });
 });
 
 describe('the calendar, one step a night', () => {

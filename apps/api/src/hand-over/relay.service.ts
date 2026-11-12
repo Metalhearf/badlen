@@ -310,7 +310,8 @@ export class RelayService implements OnModuleInit {
 
   async confirm(link: string): Promise<void> {
     const relay = await this.byInvite(link);
-    if (relay.confirmedAt) return;
+    // Once confirmed, the invitation is only good for declining.
+    if (relay.confirmedAt) throw new GoneException(msg('relay.inviteSpent'));
     await this.prisma.relay.update({ where: { id: relay.id }, data: { confirmedAt: new Date() } });
     await journal(this.prisma, relay.userId, 'confirmed', relay.relativeEmail);
   }
