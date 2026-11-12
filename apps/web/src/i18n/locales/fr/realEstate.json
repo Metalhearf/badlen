@@ -22,7 +22,7 @@
     "paidInterest": "Intérêts déjà payés",
     "totalInterest": "Intérêts sur toute la durée",
     "payoff": "Fin du prêt",
-    "remaining": "encore {{months}} mois",
+    "remaining": "{{months}} mois restants",
     "rate": "Taux {{rate}} %",
     "balanceChart": "Capital restant dû prévu par l'échéancier",
     "modelled": "Prévu par l'échéancier",
@@ -86,7 +86,7 @@
     "worksFees": "Frais de travaux",
     "furnishingFees": "Frais d'ameublement",
     "floor": "Étage",
-    "buildingFloors": "Étages du bâtiment",
+    "buildingFloors": "Nombre d'étages",
     "rooms": "Pièces",
     "bathrooms": "Salles de bains",
     "garages": "Garages",
@@ -112,7 +112,7 @@
       "entree": "Entrée de gamme",
       "milieu": "Milieu de gamme",
       "haut": "Haut de gamme",
-      "exception": "Exception"
+      "exception": "D'exception"
     },
     "conditionLevel": {
       "a_renover": "À rénover",
@@ -132,7 +132,7 @@
     "loanName": "Prêt {{name}}",
     "loanOptional": "(optionnel)",
     "requiredNote": "Seul le nom est obligatoire (*).",
-    "openingBalanceUnstated": "Le capital restant dû du prêt n'a pas pu être calculé : ce prêt ne doit rien tant qu'il ne l'est pas. Réessayez, ou saisissez-le sur sa fiche."
+    "openingBalanceUnstated": "Le capital restant dû du prêt n'a pas pu être calculé : tant qu'il ne l'est pas, le prêt compte pour zéro. Réessayez, ou saisissez-le sur sa fiche."
   },
   "addButton": "Ajouter un bien"
 }
