@@ -4,7 +4,7 @@ import { fetchJson, firstOk } from './http';
 import { refuseMalformedAddress, type ChainBalanceResult } from './chain.types';
 
 interface EsploraAddress {
-  chain_stats: { funded_txo_sum: number; spent_txo_sum: number; tx_count: number };
+  chain_stats?: { funded_txo_sum?: number; spent_txo_sum?: number; tx_count: number };
   mempool_stats: { funded_txo_sum: number; spent_txo_sum: number };
 }
 
@@ -17,16 +17,20 @@ export class BtcService {
 
   async getBalance(address: string): Promise<ChainBalanceResult> {
     refuseMalformedAddress('BTC', address);
-    const { data, host } = await firstOk(
+    const { confirmedSats, host } = await firstOk(
       'mempool.space / blockstream.info',
-      this.hosts.map((host) => async () => ({
-        host,
-        data: await fetchJson<EsploraAddress>(`${host}/address/${address}`),
-      })),
+      this.hosts.map((host) => async () => {
+        const data = await fetchJson<EsploraAddress>(`${host}/address/${address}`);
+        const s = data.chain_stats;
+        const confirmedSats = (s?.funded_txo_sum ?? NaN) - (s?.spent_txo_sum ?? NaN);
+        // Read here, so an explorer answering nonsense hands over to the next one.
+        if (!Number.isSafeInteger(confirmedSats) || confirmedSats < 0) {
+          throw new Error(`${host} answered no usable balance`);
+        }
+        return { host, confirmedSats };
+      }),
     );
 
-    const s = data.chain_stats;
-    const confirmedSats = s.funded_txo_sum - s.spent_txo_sum;
     const quantity = new Decimal(confirmedSats).div(SATS_PER_BTC).toFixed(8);
 
     return {

@@ -70,7 +70,10 @@ export class EthService {
             id: 1,
           }),
         });
-        if (!res.result) throw new Error(res.error?.message ?? 'no result');
+        // A non-hex result is read here, so the next endpoint is asked.
+        if (typeof res.result !== 'string' || !/^0x[0-9a-f]+$/i.test(res.result)) {
+          throw new Error(res.error?.message ?? 'no result');
+        }
         return { result: res.result, source: rpc };
       }),
     );
@@ -116,6 +119,7 @@ export class EthService {
         if (t.possible_spam) continue;
         const qty = new Decimal(t.balance).div(new Decimal(10).pow(t.decimals));
         if (qty.isZero()) continue;
+        if (qty.isNegative()) throw new Error(`token ${t.symbol} with a negative balance`);
         if (!t.native_token && !/^0x[0-9a-fA-F]{40}$/.test(t.token_address)) {
           throw new Error(`token ${t.symbol} without a contract address`);
         }
