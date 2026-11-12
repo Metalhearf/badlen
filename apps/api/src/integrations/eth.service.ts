@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Decimal } from 'decimal.js';
 import { fetchJson, firstOk, SourceUnavailableError } from './http';
+import { QUANTITY } from '../common/decimal-input';
 import { refuseMalformedAddress, type ChainBalanceResult, type TokenBalance } from './chain.types';
 
 interface RpcResponse {
@@ -123,10 +124,13 @@ export class EthService {
         if (!t.native_token && !/^0x[0-9a-fA-F]{40}$/.test(t.token_address)) {
           throw new Error(`token ${t.symbol} without a contract address`);
         }
+        const quantity = qty.toFixed(Math.min(t.decimals, 18));
+        // An airdrop of more units than the column holds would fail every sync of the wallet.
+        if (!QUANTITY.pattern.test(quantity)) continue;
         balances.push({
           symbol: t.symbol,
           name: t.name,
-          quantity: qty.toFixed(Math.min(t.decimals, 18)),
+          quantity,
           coingeckoId: t.native_token ? 'ethereum' : undefined,
           contract: t.native_token ? undefined : t.token_address.toLowerCase(),
         });

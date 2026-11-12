@@ -67,6 +67,28 @@ describe('EthService', () => {
     ).rejects.toBeInstanceOf(SourceUnavailableError);
   });
 
+  it('leaves out a token holding more units than a line can', async () => {
+    const tok = (symbol: string, balance: string) => ({
+      symbol,
+      name: symbol,
+      balance,
+      decimals: 0,
+      token_address: '0x' + '2'.repeat(40),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ result: [tok('HUGE', '1' + '0'.repeat(40)), tok('FINE', '7')] }),
+      }),
+    );
+    const res = await svc.getBalance('0x000000000000000000000000000000000000dEaD', {
+      moralisKey: 'k',
+    });
+    expect(res.balances.map((b) => b.symbol)).toEqual(['FINE']);
+  });
+
   it('rejects an invalid address', async () => {
     await expect(svc.getBalance('0xnope')).rejects.toThrow(/invalide/);
   });
