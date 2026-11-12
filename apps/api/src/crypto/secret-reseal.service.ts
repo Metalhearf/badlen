@@ -20,7 +20,8 @@ export class SecretResealService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     try {
-      // A row is a millisecond or two, so Prisma's five seconds would cap the instance size.
+      // A row is a millisecond or two, so Prisma's five seconds would cap the instance size; and
+      // the demonstration's one connection is busy seeding, so its two seconds to start are too few.
       const count = await this.prisma.$transaction(
         async (tx) => {
           let resealed = 0;
@@ -61,7 +62,7 @@ export class SecretResealService implements OnApplicationBootstrap {
           }
           return resealed;
         },
-        { timeout: 120_000 },
+        { maxWait: 120_000, timeout: 120_000 },
       );
       this.secrets.retireLegacy();
       if (count) this.logger.log(`${count} stored secret(s) resealed with a key id and a context`);
