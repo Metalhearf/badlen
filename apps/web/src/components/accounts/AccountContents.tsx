@@ -561,7 +561,7 @@ function StateABalance({
           )}
           {saved && <Saved>{saved}</Saved>}
           <div className="flex gap-2">
-            <Button type="submit" disabled={mut.isPending}>
+            <Button type="submit" busy={mut.isPending}>
               {t('save')}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

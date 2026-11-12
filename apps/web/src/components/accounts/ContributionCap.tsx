@@ -234,7 +234,7 @@ function StateContributions({
       )}
       {saved && <Saved>{saved}</Saved>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={mut.isPending}>
+        <Button type="submit" busy={mut.isPending}>
           {t('save')}
         </Button>
         {/* Taking the figure back, which has to be possible or the first typo is
@@ -244,7 +244,7 @@ function StateContributions({
           <Button
             type="button"
             variant="ghost"
-            disabled={mut.isPending}
+            busy={mut.isPending}
             onClick={() => {
               setError(null);
               setSaved(null);

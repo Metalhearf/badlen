@@ -104,7 +104,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
         <p className="text-xs text-ink-faint">
           {mode === 'address' ? t('addCryptoWallet.addressHint') : t('addCryptoWallet.manualHint')}
         </p>
-        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+        <Button type="submit" busy={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? t('addCryptoWallet.submitting') : t('addCryptoWallet.submit')}
         </Button>
       </form>

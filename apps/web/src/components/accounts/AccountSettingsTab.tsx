@@ -235,7 +235,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
                 setRefusal(iso === '' && typed.trim() !== '' ? dateRefusal(typed) : undefined);
               }}
             />
-            <Button type="submit" variant="outline" disabled={mut.isPending}>
+            <Button type="submit" variant="outline" busy={mut.isPending}>
               {t('accounts.settings.save')}
             </Button>
             {/* Taking the date back, drawn whenever there is one to take back. Reaching
@@ -248,7 +248,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
               <Button
                 type="button"
                 variant="ghost"
-                disabled={mut.isPending}
+                busy={mut.isPending}
                 onClick={() => {
                   setError(null);
                   setSaved(null);

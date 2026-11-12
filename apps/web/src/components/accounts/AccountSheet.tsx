@@ -189,7 +189,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={mut.isPending}>
+        <Button type="submit" busy={mut.isPending}>
           {t('save')}
         </Button>
         <Button type="button" variant="ghost" onClick={onDone} disabled={mut.isPending}>

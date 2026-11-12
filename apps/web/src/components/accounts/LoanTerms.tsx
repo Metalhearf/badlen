@@ -233,7 +233,7 @@ function TermsForm({
             placeholder="—"
           />
         </div>
-        <Button type="submit" variant="outline" disabled={mut.isPending}>
+        <Button type="submit" variant="outline" busy={mut.isPending}>
           {t('accounts.settings.save')}
         </Button>
       </div>

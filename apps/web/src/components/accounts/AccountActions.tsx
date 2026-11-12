@@ -81,18 +81,14 @@ export function AccountActions({
               somebody typed, and the button that does that already sits on the line it
               qualifies, next to the date that says the price is old. */}
           {account.chain && !account.archived && !STATIC_DEMO && (
-            <Button variant="outline" onClick={() => syncMut.mutate()} disabled={syncMut.isPending}>
+            <Button variant="outline" onClick={() => syncMut.mutate()} busy={syncMut.isPending}>
               {syncMut.isPending ? t('accounts.manage.syncing') : t('accounts.manage.sync')}
             </Button>
           )}
           {/* One button that flips rather than two, and its label is where a reader
               reads the account's state: the same bargain the row of the older table
               struck, and the reason no badge is repeated here. */}
-          <Button
-            variant="outline"
-            onClick={() => archiveMut.mutate()}
-            disabled={archiveMut.isPending}
-          >
+          <Button variant="outline" onClick={() => archiveMut.mutate()} busy={archiveMut.isPending}>
             {account.archived ? t('accounts.manage.unarchive') : t('accounts.manage.archive')}
           </Button>
           <Button variant="danger" onClick={() => setConfirming(true)}>

@@ -81,7 +81,7 @@ export function HistoryBackfill({ gap }: { gap: SeriesGap | null }) {
             variant="outline"
             size="sm"
             onClick={() => backfill.mutate()}
-            disabled={backfill.isPending}
+            busy={backfill.isPending}
           >
             <IconRefresh
               width={13}

@@ -184,7 +184,7 @@ export function QuotesCard() {
                         variant="ghost"
                         size="sm"
                         busy={refresh.isPending && refresh.variables === l.key}
-                        disabled={refresh.isPending}
+                        disabled={refresh.isPending && refresh.variables !== l.key}
                         onClick={() => {
                           setError(null);
                           refresh.mutate(l.key);

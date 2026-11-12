@@ -201,7 +201,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             </Link>
           </p>
         )}
-        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+        <Button type="submit" busy={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? t('addManual.submitting') : t('addManual.submit')}
         </Button>
       </form>

@@ -324,7 +324,7 @@ export function HoldingRepairForm({
               type="button"
               variant="outline"
               onClick={() => remove.mutate()}
-              disabled={remove.isPending}
+              busy={remove.isPending}
             >
               {t('positions.repair.deleteYes')}
             </Button>

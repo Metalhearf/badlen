@@ -163,7 +163,7 @@ export function AddCryptoCard({
             </p>
           )}
           <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
-          <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+          <Button type="submit" busy={mut.isPending} className="mt-1 self-start">
             {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
           </Button>
         </form>

@@ -198,7 +198,7 @@ export function AddObjectCard({
           </p>
         )}
         <p className="text-xs text-ink-faint">{t('add.addObject.hint')}</p>
-        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+        <Button type="submit" busy={mut.isPending} className="mt-1 self-start">
           {t('add.addObject.submit')}
         </Button>
       </form>

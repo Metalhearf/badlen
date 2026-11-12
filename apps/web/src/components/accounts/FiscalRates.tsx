@@ -222,7 +222,7 @@ function StateRates({
       )}
       {saved && <Saved>{saved}</Saved>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={mut.isPending}>
+        <Button type="submit" busy={mut.isPending}>
           {t('save')}
         </Button>
         {/* Back to null, so the account follows `tax.ts` again. */}
