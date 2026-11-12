@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { Decimal } from 'decimal.js';
-import { isRealDay, isStatableDay, TRANSACTION_TYPES } from './domain.js';
+import {
+  isRealDay,
+  isStatableDay,
+  TRANSACTION_LABEL_MAX_LENGTH,
+  TRANSACTION_TYPES,
+} from './domain.js';
 import { fitsMoneyColumn } from './money.js';
 
 /**
@@ -24,6 +29,8 @@ export const CANONICAL_ISSUE_KEYS = [
   'amount.format',
   'amount.tooLarge',
   'label.empty',
+  'label.tooLong',
+  'counterparty.tooLong',
   'currency.format',
   'currency.notConverted',
   'fee.format',
@@ -83,10 +90,10 @@ export const canonicalTransactionSchema = z.object({
     .regex(/^[A-Z]{3}$/, 'currency.format')
     .refine((c): boolean => c === 'EUR', 'currency.notConverted')
     .default('EUR'),
-  label: z.string().min(1, 'label.empty'),
+  label: z.string().min(1, 'label.empty').max(TRANSACTION_LABEL_MAX_LENGTH, 'label.tooLong'),
   type: z.enum(TRANSACTION_TYPES, { error: () => 'type.unknown' }).optional(),
   /** Optional counterparty / merchant, when the source distinguishes it from the label. */
-  counterparty: z.string().optional(),
+  counterparty: z.string().max(TRANSACTION_LABEL_MAX_LENGTH, 'counterparty.tooLong').optional(),
   /** Optional transaction fee (brokerage, commission). Non-negative decimal string, money never float. */
   fee: z
     .string()

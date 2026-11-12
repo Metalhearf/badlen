@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -35,6 +36,9 @@ export class StagedItemDto {
   @IsOptional() @IsBoolean(says('import.isDuplicateNotBoolean')) isDuplicate?: boolean;
 }
 
+/** The rightmost column a template may name; a real statement has a few dozen at most. */
+export const STATEMENT_COLUMN_MAX = 255;
+
 /** How a CSV's columns map onto an operation; `StatementTemplate` in @badlen/shared. */
 export class StatementTemplateDto implements StatementTemplate {
   @IsIn(STATEMENT_DELIMITERS, saysLimit('statement.delimiterUnknown'))
@@ -43,35 +47,42 @@ export class StatementTemplateDto implements StatementTemplate {
   @IsBoolean(says('statement.headerNotBoolean')) header!: boolean;
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   date!: number;
 
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   label!: number;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   amount!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   debit!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   credit!: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   fee?: number | null;
 
   @IsOptional()
   @IsInt(says('statement.columnNotIndex'))
   @Min(0, saysLimit('statement.columnTooSmall'))
+  @Max(STATEMENT_COLUMN_MAX, saysLimit('statement.columnTooLarge'))
   state?: number | null;
 
   @IsIn(STATEMENT_DATE_ORDERS, saysLimit('statement.dateOrderUnknown'))

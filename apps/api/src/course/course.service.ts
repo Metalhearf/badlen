@@ -60,7 +60,7 @@ const isIndex = (v: unknown): v is number =>
  * `forbidNonWhitelisted`, so a map other than `read`, `quiz` and `lessons` is a 400 naming it,
  * not a key quietly left behind. Both halves are pinned in `course.service.test.ts`.
  */
-function sanitizeRead(input: unknown): ReadState {
+export function sanitizeRead(input: unknown): ReadState {
   if (!input || typeof input !== 'object') return {};
   const out: ReadState = {};
   for (const [slug, list] of Object.entries(input).slice(0, MAX_CHAPTERS)) {
@@ -71,7 +71,7 @@ function sanitizeRead(input: unknown): ReadState {
   return out;
 }
 
-function sanitizeQuiz(input: unknown): QuizState {
+export function sanitizeQuiz(input: unknown): QuizState {
   if (!input || typeof input !== 'object') return {};
   const out: QuizState = {};
   for (const [slug, sections] of Object.entries(input).slice(0, MAX_CHAPTERS)) {

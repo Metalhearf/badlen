@@ -56,6 +56,13 @@ export const MOVEMENTS_MAX_PAGE_SIZE = 600;
 /** How long an operation's note may be, shared so the box and the column agree. */
 export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
 
+/** How long a label or counterparty may be, from the edit dialog, an import or a restore. */
+export const TRANSACTION_LABEL_MAX_LENGTH = 200;
+
+/** The first `max` UTF-16 units of a text, never half of a surrogate pair. */
+export const clip = (text: string, max: number): string =>
+  text.length <= max ? text : text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+
 /** How long a search may be: it reaches a `contains` over tens of thousands of rows. */
 export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
 

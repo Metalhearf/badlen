@@ -247,12 +247,14 @@ tout l'envoi soit refusé ; le message d'erreur donne la position de la ligne d
 explique ce qui ne va pas dans sa valeur. Rien n'a été écrit : vous pouvez corriger les lignes et
 renvoyer le même envoi.
 
-Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les enregistre pas. Il n'accepte
-pas non plus de catégorie, et n'en a pas besoin : c'est l'application qui classe les opérations,
-quelle que soit leur provenance. L'import classe donc chaque ligne au moment de l'écrire, d'abord
-selon vos propres règles, puis selon les mots-clés fournis. La réponse indique dans `categorized`
-combien de lignes ont été classées ; une ligne qu'aucune règle ne reconnaît reste sans catégorie, et
-Badlen n'en devine pas.
+Un libellé compte 200 caractères au plus, comme celui qu'on saisit dans la fenêtre d'une opération.
+
+Le schéma accepte aussi `type` et `counterparty` (200 caractères au plus pour cette dernière), mais
+l'import ne les enregistre pas. Il n'accepte pas non plus de catégorie, et n'en a pas besoin : c'est
+l'application qui classe les opérations, quelle que soit leur provenance. L'import classe donc
+chaque ligne au moment de l'écrire, d'abord selon vos propres règles, puis selon les mots-clés
+fournis. La réponse indique dans `categorized` combien de lignes ont été classées ; une ligne
+qu'aucune règle ne reconnaît reste sans catégorie, et Badlen n'en devine pas.
 
 Pour les opérations importées avant l'arrivée de ce classement, utilisez **Recatégoriser** dans
 **Réglages → Catégories** : il traite les opérations sans catégorie et ne touche jamais à une

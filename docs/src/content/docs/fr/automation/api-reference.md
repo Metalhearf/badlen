@@ -206,9 +206,9 @@ Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 | `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`                           |
 | `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`                                 |
 | `currency`     | `z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).refine((c): boolean => c === 'EUR').default('EUR')` |
-| `label`        | `z.string().min(1)`                                                                                      |
+| `label`        | `z.string().min(1).max(TRANSACTION_LABEL_MAX_LENGTH)`                                                    |
 | `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                                                   |
-| `counterparty` | `z.string().optional()`                                                                                  |
+| `counterparty` | `z.string().max(TRANSACTION_LABEL_MAX_LENGTH).optional()`                                                |
 | `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 | `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 
@@ -259,9 +259,9 @@ Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 | `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`                           |
 | `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`                                 |
 | `currency`     | `z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).refine((c): boolean => c === 'EUR').default('EUR')` |
-| `label`        | `z.string().min(1)`                                                                                      |
+| `label`        | `z.string().min(1).max(TRANSACTION_LABEL_MAX_LENGTH)`                                                    |
 | `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                                                   |
-| `counterparty` | `z.string().optional()`                                                                                  |
+| `counterparty` | `z.string().max(TRANSACTION_LABEL_MAX_LENGTH).optional()`                                                |
 | `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 | `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()`                          |
 

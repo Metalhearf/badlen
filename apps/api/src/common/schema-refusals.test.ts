@@ -454,12 +454,15 @@ describe("A property's kind is chosen from the list", () => {
 
   it('leaves details free, which is what its own comment claims', async () => {
     // The decision taken with the kind: a rich record is validated and typed on the
-    // client, and the column is JSON. Only a non-object is refused.
+    // client, and the column is JSON. Only a non-object, or one past the size cap, is refused.
     expect(
       await fr(PatchAccountDto, { details: { propertyType: 'donjon', nImporteQuoi: 42 } }),
     ).toEqual([]);
     expect(await fr(PatchAccountDto, { details: 'rien' })).toEqual([
       'La fiche du bien se transmet en objet JSON.',
+    ]);
+    expect(await en(PatchAccountDto, { details: { description: 'x'.repeat(16_000) } })).toEqual([
+      'The property sheet is 16000 characters at the longest.',
     ]);
   });
 });

@@ -225,6 +225,8 @@ const FR = {
   'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
   'restore.orphanParent':
     'Catégorie parente absente du fichier comme de la base\u202f: restaurées à la racine.',
+  'restore.detailsTooLarge':
+    "Fiche d'un bien plus longue que ce que l'application accepte\u202f: la fiche déjà enregistrée est conservée.",
   'restore.unknownLinkedAccount':
     'Le compte financé nommé par ce prêt ne figure ni dans le fichier ni dans la base\u202f: lien non restauré.',
   'restore.buriedTransaction':
@@ -781,6 +783,8 @@ const EN: Record<keyof typeof FR, string> = {
     'An account with no name or no type: there is nothing to restore it as.',
   'restore.orphanParent':
     'Their parent category is in neither the file nor the database: restored at the root.',
+  'restore.detailsTooLarge':
+    'A property sheet longer than the app accepts: the sheet already saved is kept.',
   'restore.unknownLinkedAccount':
     'The property this loan names is in neither the file nor the database: the link was not restored.',
   'restore.buriedTransaction':
@@ -1595,6 +1599,10 @@ const PARAMETERIZED = {
     fr: (n: string) => `Le libellé fait ${frChars(n)} au minimum.`,
     en: (n: string) => `The label is ${enChars(n)} at the shortest.`,
   },
+  'account.detailsTooLarge': {
+    fr: (n: string) => `La fiche du bien fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The property sheet is ${enChars(n)} at the longest.`,
+  },
   'transaction.labelTooLong': {
     fr: (n: string) => `Le libellé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The label is ${enChars(n)} at the longest.`,
@@ -1682,6 +1690,10 @@ const PARAMETERIZED = {
   'statement.columnTooSmall': {
     fr: (n: string) => `Les colonnes se comptent à partir de ${n}.`,
     en: (n: string) => `Columns are counted from ${n}.`,
+  },
+  'statement.columnTooLarge': {
+    fr: (n: string) => `Les colonnes se comptent jusqu'à ${n}.`,
+    en: (n: string) => `Columns are counted up to ${n}.`,
   },
   // A second rule on one pattern would be dead weight; names where the merchant already goes.
   'rule.duplicate': {
@@ -2186,6 +2198,15 @@ const PARAMETERIZED = {
   'import.lineLabelEmpty': {
     fr: (line: string) => `Ligne ${line} : le libellé est vide.`,
     en: (line: string) => `Line ${line}: the label is empty.`,
+  },
+  'import.lineLabelTooLong': {
+    fr: (line: string, max: string) => `Ligne ${line} : le libellé dépasse ${max} caractères.`,
+    en: (line: string, max: string) => `Line ${line}: the label is longer than ${max} characters.`,
+  },
+  'import.lineCounterpartyTooLong': {
+    fr: (line: string, max: string) => `Ligne ${line} : la contrepartie dépasse ${max} caractères.`,
+    en: (line: string, max: string) =>
+      `Line ${line}: the counterparty is longer than ${max} characters.`,
   },
   'transaction.currencyNotConverted': {
     fr: (currency: string) =>

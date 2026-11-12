@@ -13,7 +13,12 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { Decimal } from 'decimal.js';
 import { createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
-import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/shared';
+import {
+  canonicalTransactionSchema,
+  clip,
+  TRANSACTION_LABEL_MAX_LENGTH,
+  type CanonicalTransaction,
+} from '@badlen/shared';
 import type { AppConfig } from '../config/configuration';
 import { Prisma, type Account } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -137,7 +142,7 @@ export function toCanonical(t: EbTransaction, fallbackCurrency: string): Canonic
     date: (t.booking_date ?? t.value_date ?? t.transaction_date)!,
     amount: t.credit_debit_indicator === 'DBIT' ? `-${amount}` : amount,
     currency: /^[A-Z]{3}$/.test(currency) && currency !== 'XXX' ? currency : fallbackCurrency,
-    label,
+    label: clip(label, TRANSACTION_LABEL_MAX_LENGTH),
   };
 }
 

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   canonicalTransactionSchema,
+  clip,
   EARLIEST_STATED_DAY,
   latestStatableDay,
   MONEY_CEILING,
@@ -17,7 +18,7 @@ import {
   type StatementRead,
   type Unread,
 } from './statement-reader';
-import type { StatementDto } from './dto';
+import { STATEMENT_COLUMN_MAX, type StatementDto } from './dto';
 
 /** The most operations one statement carries, the bound `POST /v1/import` holds a batch to. */
 const MAX_LINES = 20_000;
@@ -67,7 +68,7 @@ export class StatementService {
       await this.prisma.account.updateMany({
         where: { id: dto.accountId, userId },
         // With the header it was made for, so a file of another shape is guessed afresh.
-        data: { statementTemplate: { ...read.template, columns: read.columns } },
+        data: { statementTemplate: { ...read.template, columns: storedHeader(read.columns) } },
       });
     }
     return { ...res, unread: read.unread.length };
@@ -121,9 +122,14 @@ export class StatementService {
 /** A template as an account keeps it: the mapping, and the first row of the table it was made on. */
 type Stored = StatementTemplate & { columns?: string[] | null };
 
+const HEADER_CELL_MAX = 120;
+/** The header as the account keeps it, cut so a crafted one is not reread whole on every import. */
+const storedHeader = (columns: string[] | null | undefined): string[] =>
+  (columns ?? []).slice(0, STATEMENT_COLUMN_MAX + 1).map((c) => clip(c, HEADER_CELL_MAX));
+
 /** Same delimiter and same header; a file without one, the same number of columns. */
 function fits(stored: Stored, read: StatementRead): boolean {
-  const columns = read.columns ?? [];
+  const columns = storedHeader(read.columns);
   if (stored.delimiter !== read.template?.delimiter || !stored.columns) return false;
   return stored.header
     ? stored.columns.length === columns.length && stored.columns.every((c, i) => c === columns[i])

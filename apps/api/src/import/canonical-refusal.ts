@@ -3,6 +3,7 @@ import {
   EARLIEST_STATED_DAY,
   latestStatableDay,
   MONEY_CEILING,
+  TRANSACTION_LABEL_MAX_LENGTH,
   TRANSACTION_TYPES,
 } from '@badlen/shared';
 import { msg, msgWith } from '../common/errors';
@@ -26,10 +27,9 @@ import { msg, msgWith } from '../common/errors';
 const NAMED_LINES = 5;
 
 /**
- * How much of a value a sentence quotes. A label is free text and nothing bounds its
- * length on the way in, so a batch of five 5 000-character labels would otherwise answer
- * with a 25 000-character error — paid for twice, once by the caller's context and once
- * by whoever reads it.
+ * How much of a value a sentence quotes. A refused value can be of any length, and five
+ * of them would otherwise answer with an error as long as the batch, paid for twice: once
+ * by the caller's context and once by whoever reads it.
  */
 const QUOTED_CHARS = 60;
 
@@ -93,6 +93,13 @@ function sentence(
       return msgWith('import.lineAmountTooLarge', [line, value, MONEY_CEILING.toFixed(2)]);
     case 'label.empty':
       return msgWith('import.lineLabelEmpty', line);
+    case 'label.tooLong':
+      return msgWith('import.lineLabelTooLong', [line, String(TRANSACTION_LABEL_MAX_LENGTH)]);
+    case 'counterparty.tooLong':
+      return msgWith('import.lineCounterpartyTooLong', [
+        line,
+        String(TRANSACTION_LABEL_MAX_LENGTH),
+      ]);
     case 'currency.format':
       return msgWith('import.lineCurrencyFormat', [line, value]);
     case 'currency.notConverted':

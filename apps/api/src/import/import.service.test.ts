@@ -582,10 +582,19 @@ describe('ImportService: what a refused batch is told', () => {
     );
   });
 
+  it('refuses a label or a counterparty past the length a line keeps, naming the bound', async () => {
+    const said = await refused([
+      tx('2026-01-05', '-10.00', 'x'.repeat(201)),
+      { ...tx('2026-01-06', '-10.00', 'Court'), counterparty: 'y'.repeat(201) },
+    ]);
+    expect(said).toContain('Ligne 1 : le libellé dépasse 200 caractères.');
+    expect(said).toContain('Ligne 2 : la contrepartie dépasse 200 caractères.');
+  });
+
   /**
-   * Nothing bounds the length of a value on the way in, so a refusal that quoted it whole
-   * would be as long as whatever was sent — paid for twice, once by the caller's context
-   * and once by whoever reads it.
+   * A refused value can be of any length, so a refusal that quoted it whole would be as
+   * long as whatever was sent — paid for twice, once by the caller's context and once by
+   * whoever reads it.
    */
   it('quotes a long value in part rather than whole', async () => {
     const said = await refused([tx('x'.repeat(5000), '-10.00', 'Libellé')]);

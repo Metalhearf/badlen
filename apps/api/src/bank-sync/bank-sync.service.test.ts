@@ -197,6 +197,13 @@ describe('toCanonical', () => {
       label: 'PAYEUR FICTIF',
     });
   });
+
+  it('cuts a label joined from many remittance lines to what a line holds, rather than lose the line', () => {
+    const long = line({ remittance_information: Array.from({ length: 4 }, () => 'R'.repeat(140)) });
+    const label = toCanonical(long, 'EUR').label;
+    expect(label).toHaveLength(200);
+    expect(canonicalTransactionSchema.safeParse(toCanonical(long, 'EUR')).success).toBe(true);
+  });
 });
 
 describe('the authorisation round trip', () => {

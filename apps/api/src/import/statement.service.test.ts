@@ -129,6 +129,28 @@ describe('StatementService', () => {
     expect(ofx.prisma.account.updateMany).not.toHaveBeenCalled();
   });
 
+  it('cuts a crafted header before keeping it, and a long label to what a line holds', async () => {
+    const extra = Array.from({ length: 400 }, (_, i) => `x${i}`.repeat(100));
+    const file = b64(
+      [
+        ['Date', 'Libellé', 'Montant', ...extra].join(';'),
+        `02/01/2026;${'L'.repeat(300)};-4,20${';'.repeat(extra.length)}`,
+      ].join('\n'),
+    );
+    const first = makeService();
+    await first.svc.commit('u1', { accountId: 'a1', file });
+    const { statementTemplate } = first.prisma.account.updateMany.mock.calls[0]![0].data;
+    expect(statementTemplate.columns).toHaveLength(256);
+    expect(Math.max(...statementTemplate.columns.map((c: string) => c.length))).toBe(120);
+    const [[, , lines]] = first.imports.importCanonical.mock.calls;
+    expect(lines).toEqual([expect.objectContaining({ label: 'L'.repeat(200) })]);
+
+    // The cut header still recognises the file it was cut from.
+    const again = makeService(statementTemplate);
+    await again.svc.commit('u1', { accountId: 'a1', file });
+    expect(again.imports.importCanonical).toHaveBeenCalledOnce();
+  });
+
   it('refuses a file it cannot use, and writes nothing', async () => {
     const { svc, imports } = makeService();
     const refusal = (file: string) => svc.commit('u1', { accountId: 'a1', file });

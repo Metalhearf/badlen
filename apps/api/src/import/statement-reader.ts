@@ -1,5 +1,11 @@
 import { Decimal } from 'decimal.js';
-import { isRealDay, type StatementFormat, type StatementTemplate } from '@badlen/shared';
+import {
+  clip,
+  isRealDay,
+  TRANSACTION_LABEL_MAX_LENGTH,
+  type StatementFormat,
+  type StatementTemplate,
+} from '@badlen/shared';
 
 type DateOrder = StatementTemplate['dateOrder'];
 
@@ -155,7 +161,14 @@ function lineMaker(lines: ReadLine[], unread: Unread[]) {
     if (!date) unread.push({ row, reason: 'date', value: rawDate });
     else if (amount === null) unread.push({ row, reason: 'amount', value: rawAmount });
     else if (!label) unread.push({ row, reason: 'label', value: '' });
-    else lines.push({ row, date, amount, label, ...(currency ? { currency } : {}) });
+    else
+      lines.push({
+        row,
+        date,
+        amount,
+        label: clip(label, TRANSACTION_LABEL_MAX_LENGTH),
+        ...(currency ? { currency } : {}),
+      });
   };
 }
 

@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateBy,
   ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -35,6 +36,11 @@ import {
 import { BicString, IbanString } from '../common/bank-input';
 import { StatableDay } from '../common/day-input';
 import { says, saysLimit } from '../common/dto-message';
+
+/** A real sheet is under 1 000 characters of JSON; the cap only stops a crafted one. */
+export const ACCOUNT_DETAILS_MAX_LENGTH = 16_000;
+export const detailsFit = (details: unknown): boolean =>
+  (JSON.stringify(details) ?? '').length <= ACCOUNT_DETAILS_MAX_LENGTH;
 
 /** Trimmed before the length is checked, so the limit counts what is stored. */
 const Trimmed = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -211,6 +217,14 @@ export class PatchAccountDto {
   // Free-form real-estate sheet, typed on the client.
   @IsOptional()
   @IsObject(says('account.detailsNotObject'))
+  @ValidateBy(
+    {
+      name: 'detailsFit',
+      constraints: [ACCOUNT_DETAILS_MAX_LENGTH],
+      validator: { validate: detailsFit },
+    },
+    saysLimit('account.detailsTooLarge'),
+  )
   details?: Record<string, unknown>;
 }
 

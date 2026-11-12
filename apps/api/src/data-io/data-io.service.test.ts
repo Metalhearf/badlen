@@ -8,10 +8,16 @@ import {
   type ValidationError,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_TYPES, accountAssetClass, dedupKey, LIFE_EVENT_NOTE_MAX } from '@badlen/shared';
+import {
+  ACCOUNT_TYPES,
+  accountAssetClass,
+  dedupKey,
+  LIFE_EVENT_NOTE_MAX,
+  TRANSACTION_LABEL_MAX_LENGTH,
+} from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { sources } from '../common/sources';
-import { CreateAccountDto } from '../accounts/dto';
+import { ACCOUNT_DETAILS_MAX_LENGTH, CreateAccountDto } from '../accounts/dto';
 import type { SnapshotsService } from '../accounts/snapshots.service';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
@@ -1859,6 +1865,32 @@ describe('DataIoService.import, what it restores', () => {
     expect((pret.archivedAt as Date).toISOString()).toBe('2025-02-01T09:30:00.000Z');
   });
 
+  it('keeps the stored property sheet when the file carries one past the cap, and says so', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.accounts.find((a) => a.name === 'Maison')!.details = {
+      description: 'x'.repeat(ACCOUNT_DETAILS_MAX_LENGTH),
+    };
+    const report = await restore(service, file);
+    expect(rows.account.find((a) => a.name === 'Maison')!.details).toBeUndefined();
+    expect(report.skipped).toContainEqual(
+      expect.objectContaining({
+        what: 'accounts',
+        count: 1,
+        reason: expect.stringMatching(/sheet/),
+      }),
+    );
+  });
+
+  it('cuts a restored label to the length the edit dialog takes', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const tx = file.accounts.flatMap((a) => a.transactions ?? [])[0]!;
+    tx.label = 'é'.repeat(TRANSACTION_LABEL_MAX_LENGTH) + 'tail';
+    await restore(service, file);
+    expect(rows.transaction[0]!.label).toBe('é'.repeat(TRANSACTION_LABEL_MAX_LENGTH));
+  });
+
   it('drops a loan term the edit route would refuse', async () => {
     const { service, rows } = fakeDb();
     const file = await exportedFile('personal');
@@ -2330,6 +2362,20 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       quiz: { 'les-bases': { '0': [1] } },
     });
     expect(report.restored.courseProgress).toBe(1);
+  });
+
+  it('holds a restored course to the caps the course route keeps', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.courseProgress = {
+      read: Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`c${i}`, [0]])),
+      quiz: {},
+      lessons: { done: ['a'.repeat(500), 'l1'], answers: {}, reviews: {} },
+    };
+    await restore(service, file);
+    const [row] = rows.courseProgress;
+    expect(Object.keys(row!.read as object)).toHaveLength(40);
+    expect(row!.lessons).toEqual({ done: ['l1'], answers: {}, reviews: {} });
   });
 
   it('restores the letter to the relatives', async () => {

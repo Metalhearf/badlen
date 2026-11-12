@@ -6,6 +6,7 @@ import { Prisma, type Account } from '../generated/prisma/client';
 import {
   AVATAR_COLORS,
   AVATAR_ICONS,
+  clip,
   DATE_PRECISIONS,
   dedupKey,
   EARLIEST_STATED_DAY,
@@ -15,6 +16,7 @@ import {
   latestStatableDay,
   LIFE_EVENT_NOTE_MAX,
   LOAN_TERM_MAX_MONTHS,
+  TRANSACTION_LABEL_MAX_LENGTH,
   transactionSearchText,
 } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
@@ -32,6 +34,8 @@ import {
   RULE_PATTERN_MAX,
 } from '../categories/categories.service';
 import { UpdatePreferencesDto } from '../auth/dto';
+import { detailsFit } from '../accounts/dto';
+import { sanitizeLessons, sanitizeQuiz, sanitizeRead } from '../course/course.service';
 import {
   BackupCryptoService,
   isEncryptedBackup,
@@ -811,11 +815,12 @@ export class DataIoService {
 
     const course = file.courseProgress;
     if (course && typeof course === 'object') {
-      // A file from before the lessons has none: the browser then converts the two maps.
+      // Held to the course route's caps. A file from before the lessons has none: the browser
+      // then converts the two maps.
       const row = {
-        read: (course.read ?? {}) as Prisma.InputJsonValue,
-        quiz: (course.quiz ?? {}) as Prisma.InputJsonValue,
-        lessons: jsonColumn(course.lessons ?? null),
+        read: sanitizeRead(course.read),
+        quiz: sanitizeQuiz(course.quiz),
+        lessons: (sanitizeLessons(course.lessons) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
       };
       await this.prisma.courseProgress.upsert({
         where: { userId },
@@ -1131,6 +1136,7 @@ export class DataIoService {
     };
 
     const replaced = new Set<string>();
+    let oversized = 0;
     for (const acc of wanted) {
       if (!acc.name || !acc.type) {
         ids.push(undefined);
@@ -1147,6 +1153,8 @@ export class DataIoService {
         [acc.connectorMeta, existing?.connectorMeta].some(
           (m) => (m as { provider?: unknown } | null | undefined)?.provider === 'enablebanking',
         );
+      const sheetFits = detailsFit(acc.details);
+      if (!sheetFits) oversized++;
       const columns = present({
         institution: acc.institution,
         currency: acc.currency,
@@ -1173,7 +1181,7 @@ export class DataIoService {
         areaSqm: acc.areaSqm,
         address: acc.address,
         builtYear: acc.builtYear,
-        details: jsonColumn(acc.details),
+        details: sheetFits ? jsonColumn(acc.details) : undefined,
       });
 
       let id: string;
@@ -1218,6 +1226,7 @@ export class DataIoService {
       }
       await this.prisma.account.update({ where: { id }, data: { linkedAccountId } });
     }
+    if (oversized) note('accounts', oversized, msg('restore.detailsTooLarge'));
     if (unlinked) note('accounts', unlinked, msg('restore.unknownLinkedAccount'));
     if (replaced.size) {
       const read = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
@@ -1351,25 +1360,28 @@ export class DataIoService {
     buried: Set<string>,
     report: ImportReport,
   ): Promise<{ buried: number; repeated: number }> {
-    const all = (acc.transactions ?? []).map((t) => ({
-      accountId,
-      date: new Date(t.date),
-      amount: t.amount,
-      currency: t.currency,
-      label: t.label,
-      type: t.type,
-      fee: t.fee ?? null,
-      tax: t.tax ?? null,
-      note: t.note ?? null,
-      // Recomputed: a stale stored fold would hide the row from search.
-      searchText: transactionSearchText(t.label, t.note ?? null),
-      source: t.source ?? null,
-      categoryId: t.categoryName
-        ? (categoryIdOf(t.categoryName, t.categoryParentName) ?? null)
-        : null,
-      // The file's fingerprint; recomputing a manual row's uuid would merge identical rows.
-      dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
-    }));
+    const all = (acc.transactions ?? []).map((t) => {
+      const label = clip(t.label, TRANSACTION_LABEL_MAX_LENGTH);
+      return {
+        accountId,
+        date: new Date(t.date),
+        amount: t.amount,
+        currency: t.currency,
+        label,
+        type: t.type,
+        fee: t.fee ?? null,
+        tax: t.tax ?? null,
+        note: t.note ?? null,
+        // Recomputed: a stale stored fold would hide the row from search.
+        searchText: transactionSearchText(label, t.note ?? null),
+        source: t.source ?? null,
+        categoryId: t.categoryName
+          ? (categoryIdOf(t.categoryName, t.categoryParentName) ?? null)
+          : null,
+        // The file's fingerprint; recomputing a manual row's uuid would merge identical rows.
+        dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label }),
+      };
+    });
     const rows = all.filter((r) => !buried.has(r.dedupHash));
     // A fingerprint named twice lands once; count the difference.
     const repeated = rows.length - tally(rows.map((r) => r.dedupHash)).size;

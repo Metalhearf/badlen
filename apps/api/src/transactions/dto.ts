@@ -14,6 +14,7 @@ import {
 import {
   SORT_ORDERS,
   TRANSACTION_DIRECTIONS,
+  TRANSACTION_LABEL_MAX_LENGTH,
   TRANSACTION_SORTS,
   TRANSACTION_NOTE_MAX_LENGTH,
   TRANSACTION_SEARCH_MAX_LENGTH,
@@ -38,7 +39,7 @@ import { RealDay, StatableDay } from '../common/day-input';
 export class RuleSuggestionQueryDto {
   @IsString(says('transaction.labelNotText'))
   @MinLength(1, saysLimit('transaction.labelTooShort'))
-  @MaxLength(200, saysLimit('transaction.labelTooLong'))
+  @MaxLength(TRANSACTION_LABEL_MAX_LENGTH, saysLimit('transaction.labelTooLong'))
   label!: string;
 
   /** The pattern as the reader has edited it, when they have. */
@@ -170,7 +171,7 @@ export class CreateTransactionDto {
 
   @IsString(says('transaction.labelNotText'))
   @MinLength(1, saysLimit('transaction.labelTooShort'))
-  @MaxLength(200, saysLimit('transaction.labelTooLong'))
+  @MaxLength(TRANSACTION_LABEL_MAX_LENGTH, saysLimit('transaction.labelTooLong'))
   label!: string;
 
   @IsOptional()
@@ -233,7 +234,7 @@ export class PatchTransactionDto {
   @ValidateIf((o: PatchTransactionDto) => o.label !== undefined)
   @IsString(says('transaction.labelNotText'))
   @MinLength(1, saysLimit('transaction.labelTooShort'))
-  @MaxLength(200, saysLimit('transaction.labelTooLong'))
+  @MaxLength(TRANSACTION_LABEL_MAX_LENGTH, saysLimit('transaction.labelTooLong'))
   label?: string;
 
   @IsOptional()

@@ -16,7 +16,7 @@ describe('integer fields stop where their column or their meaning does', () => {
     expect(await refused(CreateRuleDto, { ...rule, priority: 2 ** 31 - 1 })).toEqual([]);
   });
 
-  it('refuses a negative statement column', async () => {
+  it('refuses a statement column before the first or past the last a template names', async () => {
     const template = {
       delimiter: ';',
       header: true,
@@ -26,5 +26,7 @@ describe('integer fields stop where their column or their meaning does', () => {
       decimal: ',',
     };
     expect(await refused(StatementTemplateDto, template)).toEqual(['label']);
+    expect(await refused(StatementTemplateDto, { ...template, label: 256 })).toEqual(['label']);
+    expect(await refused(StatementTemplateDto, { ...template, label: 255 })).toEqual([]);
   });
 });

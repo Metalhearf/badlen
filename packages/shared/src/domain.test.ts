@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clip,
   isStatableDay,
   latestStatableDay,
   categoryRecordsDatedFlows,
@@ -40,6 +41,14 @@ import { LOCALES } from './locale.js';
  * the one they share, and because the migration that repairs the stored column leans on
  * the shape of the function rather than on its output.
  */
+describe('clip', () => {
+  it('cuts to the bound and never leaves half of a surrogate pair', () => {
+    expect(clip('abc', 5)).toBe('abc');
+    expect(clip('abcdef', 3)).toBe('abc');
+    expect(clip('ab😀', 3)).toBe('ab');
+  });
+});
+
 describe('the fold a search compares through', () => {
   it('drops the case and the accents', () => {
     expect(foldForSearch('Café')).toBe('cafe');
