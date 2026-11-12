@@ -824,7 +824,7 @@ export function LoadMore({
   const { t } = useTranslation('common');
   return (
     <div className={className}>
-      <Button variant="outline" onClick={onClick} disabled={loading}>
+      <Button variant="outline" onClick={onClick} busy={loading}>
         {loading ? t('loading') : label}
       </Button>
       {error && (

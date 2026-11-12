@@ -75,9 +75,9 @@ export function ConfirmDeleteDialog({
             {t('transactions.form.cancel')}
           </Button>
           <button
-            onClick={onConfirm}
-            disabled={pending}
-            className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 disabled:opacity-50"
+            onClick={pending ? undefined : onConfirm}
+            aria-disabled={pending || undefined}
+            className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 aria-disabled:cursor-progress aria-disabled:opacity-70"
           >
             {pending ? pendingLabel : confirmLabel}
           </button>

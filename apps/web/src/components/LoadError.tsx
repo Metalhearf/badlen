@@ -95,7 +95,7 @@ export function LoadError({
       </p>
       <p className="max-w-md text-sm text-ink-soft">{t(`loadError.${kind}`)}</p>
       {onRetry && (
-        <Button variant="outline" onClick={onRetry} disabled={retrying} className="mt-1">
+        <Button variant="outline" onClick={onRetry} busy={retrying} className="mt-1">
           {retrying ? t('loadError.retrying') : t('loadError.retry')}
         </Button>
       )}

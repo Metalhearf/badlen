@@ -62,7 +62,10 @@ describe('a failed load', () => {
     rerender(<LoadError onRetry={retry} retrying />);
     const button = screen.getByRole('button') as HTMLButtonElement;
     expect(button.textContent).toBe('Nouvelle tentative…');
-    expect(button.disabled).toBe(true);
+    // Refused rather than disabled, which would drop the focus to the page.
+    fireEvent.click(button);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('offers no button when the caller has nothing to retry with', () => {

@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import i18n from '../i18n';
+import { LoadError } from './LoadError';
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
+import { ConfirmDialog } from './goals/ConfirmDialog';
+import { LoadMore } from './ui';
+
+// A focused button that turns disabled drops the focus to the page; waiting, it stays put.
+
+beforeEach(() => i18n.changeLanguage('en'));
+afterEach(cleanup);
+
+const waiting = (name: string) => {
+  const button = screen.getByRole('button', { name: new RegExp(name) });
+  expect(button.hasAttribute('disabled')).toBe(false);
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+};
+
+it('keeps the retry of a failed load in reach while it retries', () => {
+  render(<LoadError onRetry={() => {}} retrying />);
+  waiting(i18n.t('loadError.retrying'));
+});
+
+it('keeps the next lot button in reach while it loads', () => {
+  render(<LoadMore label="More" onClick={() => {}} loading />);
+  waiting(i18n.t('loading'));
+});
+
+it('keeps a confirmation in reach while it is carried out', () => {
+  render(
+    <ConfirmDialog
+      title="Delete"
+      body="Sure?"
+      confirmLabel="Delete it"
+      cancelLabel="Keep it"
+      busy
+      onConfirm={() => {}}
+      onCancel={() => {}}
+    />,
+  );
+  waiting('Delete it');
+});
+
+it('keeps a deletion in reach while it is carried out', () => {
+  render(
+    <ConfirmDeleteDialog
+      title="Delete"
+      name="Row"
+      bodySuffix="goes."
+      confirmLabel="Delete it"
+      pendingLabel="Deleting"
+      error={null}
+      pending
+      onCancel={() => {}}
+      onConfirm={() => {}}
+    />,
+  );
+  waiting('Deleting');
+});

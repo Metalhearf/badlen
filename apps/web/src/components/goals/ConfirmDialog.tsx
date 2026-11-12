@@ -52,7 +52,7 @@ export function ConfirmDialog({
             variant="outline"
             className={danger ? 'text-negative hover:bg-surface-2' : undefined}
             onClick={onConfirm}
-            disabled={busy}
+            busy={busy}
           >
             {confirmLabel}
           </Button>
