@@ -22,7 +22,10 @@ interface Point {
   year: number;
   initial: number;
   contributions: number;
+  /** Floored at zero: the band a stacked area can draw. */
   interest: number;
+  /** The net value itself, which a real loss puts under initial plus contributions. */
+  net: number;
 }
 
 function fv(principal: number, annual: number, ratePct: number, years: number) {
@@ -104,6 +107,7 @@ export function WealthSim() {
         initial: wealth,
         contributions: contribK,
         interest: Math.max(0, netK - wealth - contribK),
+        net: netK,
       });
     }
     const { future: futureV, net } = netAt(years);
@@ -336,7 +340,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SimTooltip({
+export function SimTooltip({
   active,
   payload,
   label,
@@ -348,7 +352,7 @@ function SimTooltip({
   const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
-  const total = p.initial + p.contributions + p.interest;
+  const total = p.net;
   return (
     <TooltipCard typedInPage>
       <p className="font-medium text-ink">
@@ -358,7 +362,7 @@ function SimTooltip({
       <div className="my-1.5 h-px bg-line" />
       {(
         [
-          [t('sim.pill.netInterest'), p.interest, TOOL_COLORS.interest],
+          [t('sim.pill.netInterest'), p.net - p.initial - p.contributions, TOOL_COLORS.interest],
           [t('common.contributions'), p.contributions, TOOL_COLORS.contributions],
           [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial],
         ] as Array<[string, number, string]>
