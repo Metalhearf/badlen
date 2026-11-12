@@ -1,8 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { fetchJson, quotedPrice, SourceUnavailableError, SOURCE_TIMEOUT_MS } from './http';
+import {
+  fetchJson,
+  quotedDay,
+  quotedPrice,
+  SourceUnavailableError,
+  SOURCE_TIMEOUT_MS,
+} from './http';
 import type { AppConfig } from '../config/configuration';
-import { ymd } from '../common/date-utc';
 
 export const COINGECKO = 'CoinGecko';
 export const BINANCE = 'Binance';
@@ -134,8 +139,9 @@ export class PriceService {
       if (!Array.isArray(row)) continue;
       const [ts, raw] = row as [unknown, unknown];
       const price = quotedPrice(raw);
-      if (price === null || typeof ts !== 'number' || !Number.isFinite(ts)) continue;
-      byDay.set(ymd(new Date(ts)), price);
+      const day = quotedDay(ts);
+      if (price === null || day === null) continue;
+      byDay.set(day, price);
     }
     return [...byDay.entries()].map(([date, price]) => ({ date, price }));
   }
@@ -182,8 +188,9 @@ export class PriceService {
       if (data.length === 0) break;
       for (const k of data) {
         const price = quotedPrice(parseFloat(k[4]));
-        if (price === null) continue;
-        out.push({ date: ymd(new Date(k[0])), price });
+        const date = quotedDay(k[0]);
+        if (price === null || date === null) continue;
+        out.push({ date, price });
       }
       if (data.length < 1000) break;
       start = data[data.length - 1]![0] + 86_400_000;

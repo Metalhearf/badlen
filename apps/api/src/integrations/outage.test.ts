@@ -131,6 +131,16 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
     expect(outage.reason).toBe('status');
   });
 
+  it('says the same in front of a bare null or number served with a 200', async () => {
+    for (const body of [null, 0, 'ok']) {
+      vi.stubGlobal('fetch', answers(body));
+      expect((await outageOf(coinGecko().getCryptoPricesEur(['bitcoin']))).reason).toBe(
+        'malformed',
+      );
+      expect((await outageOf(coinGecko().getMarketChartEur('bitcoin'))).reason).toBe('malformed');
+    }
+  });
+
   it('gives up at the timeout and not later', async () => {
     const waited = await waitedFor(() => coinGecko().getCryptoPricesEur(['bitcoin']));
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
@@ -145,12 +155,13 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
         solana: { eur: '142.5' },
         cardano: { eur: -1 },
         ripple: {},
+        tron: { eur: 1e31 },
         polkadot: { eur: 4.2 },
       }),
     );
     // Only the one real number survives: a zero written to price history is a
     // zero in the total, and nothing tells it apart from an asset worth nothing.
-    const asked = ['bitcoin', 'ethereum', 'solana', 'cardano', 'ripple', 'polkadot'];
+    const asked = ['bitcoin', 'ethereum', 'solana', 'cardano', 'ripple', 'tron', 'polkadot'];
     expect(await coinGecko().getCryptoPricesEur(asked)).toEqual({ polkadot: 4.2 });
   });
 
@@ -162,6 +173,8 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
           [Date.UTC(2026, 0, 1), 0],
           [Date.UTC(2026, 0, 2), null],
           [Date.UTC(2026, 0, 3), '5'],
+          [Date.UTC(2026, 0, 5), 1e31],
+          [1e20, 7],
           [Date.UTC(2026, 0, 4), 42],
         ],
       }),
@@ -231,6 +244,8 @@ describe('Binance, the deep source, never lingers', () => {
       [Date.UTC(2019, 0, 1), '1', '1', '1', '100'],
       [Date.UTC(2019, 0, 2), '1', '1', '1', '0'],
       [Date.UTC(2019, 0, 3), '1', '1', '1', 'nope'],
+      ['2019-01-04', '1', '1', '1', '100'],
+      [1e20, '1', '1', '1', '100'],
     ];
     vi.stubGlobal('fetch', answers(good));
     expect(await coinGecko().getBinanceDailyEur('BTCEUR')).toEqual({
@@ -338,8 +353,8 @@ describe('Yahoo unreachable, slow, or answering anything at all', () => {
           result: [
             {
               meta: { currency: 'EUR' },
-              timestamp: [1_767_225_600, 1_767_312_000, 1_767_398_400],
-              indicators: { quote: [{ close: [100, null, 0] }] },
+              timestamp: [1_767_225_600, 1_767_312_000, 1_767_398_400, 1e20, 1_767_484_800],
+              indicators: { quote: [{ close: [100, null, 0, 90, 1e31] }] },
             },
           ],
         },

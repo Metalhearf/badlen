@@ -1,5 +1,7 @@
 /** Minimal fetch helpers with timeout, shared by the data-source adapters. */
 
+import { ymd } from '../common/date-utc';
+
 /** A request that never comes back would hold a page, a job or a click open for as long as the socket lives. */
 export const SOURCE_TIMEOUT_MS = 12_000;
 
@@ -135,13 +137,21 @@ async function attemptJson<T>(
         ),
       };
     }
+    let body: unknown;
     try {
-      return { value: (await res.json()) as T };
+      body = await res.json();
     } catch (err) {
       // A rate-limit or captcha page comes as HTML with a 200.
       const reason = controller.signal.aborted ? 'timeout' : 'malformed';
       return { error: new SourceUnavailableError(source, reason, detailOf(err)) };
     }
+    // Every source answers an object or a list; a bare null or number is not an empty answer.
+    if (typeof body !== 'object' || body === null) {
+      return {
+        error: new SourceUnavailableError(source, 'malformed', `${String(body)} for ${url}`),
+      };
+    }
+    return { value: body as T };
   } finally {
     clearTimeout(timer);
   }
@@ -160,12 +170,22 @@ export async function firstOk<T>(source: string, attempts: Array<() => Promise<T
   throw new SourceUnavailableError(source, 'network', failures.join(' | ') || 'no attempt');
 }
 
+/** `PriceHistory.price` is DECIMAL(38, 8): a larger number would fail the whole write it is in. */
+const PRICE_CEILING = 1e30;
+
 /**
  * A quoted price, or null. Sources send 0, null or a string for "nothing", and a stored
  * zero would enter totals as one, so only finite positive values pass.
  */
 export function quotedPrice(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  return typeof value === 'number' && value > 0 && value < PRICE_CEILING ? value : null;
+}
+
+/** The UTC day of an epoch in ms, or null for one no date can carry. */
+export function quotedDay(ms: unknown): string | null {
+  if (typeof ms !== 'number') return null;
+  const day = new Date(ms);
+  return Number.isNaN(day.getTime()) ? null : ymd(day);
 }
 
 /** The quote currency, case kept: "GBp" is pence, and "GBP" would multiply a holding by a hundred. */
