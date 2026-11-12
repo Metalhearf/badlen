@@ -193,7 +193,8 @@ export function averagingWindow(period: BudgetPeriod, now: Date): AveragingWindo
   if (months.lte(0)) return null;
   return {
     months,
-    lastMonthStart: new Date(startOfUtcDay(addMonths(end, -1)).getTime() + DAY_MS),
+    // A month back from the day after the end: a period ending 30 April compares against April.
+    lastMonthStart: addMonths(new Date(startOfUtcDay(end).getTime() + DAY_MS), -1),
     end,
   };
 }

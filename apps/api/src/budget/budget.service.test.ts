@@ -120,6 +120,12 @@ describe('averagingWindow', () => {
     const w = averagingWindow(p, NOW);
     expect(w?.months.toFixed(2)).toBe('4.00');
     expect(ymd(w!.end)).toBe('2026-04-30');
+    expect(ymd(w!.lastMonthStart)).toBe('2026-04-01');
+  });
+
+  it('compares a period ending on 28 February against February alone', () => {
+    const p = computePeriod('custom', NOW, { start: '2025-12-01', end: '2026-02-28' });
+    expect(ymd(averagingWindow(p, NOW)!.lastMonthStart)).toBe('2026-02-01');
   });
 
   it('compares against the last month of the period', () => {
