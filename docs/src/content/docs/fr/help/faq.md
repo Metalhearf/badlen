@@ -51,14 +51,14 @@ refusé](/fr/getting-data-in/from-a-statement/#quand-le-fichier-est-refusé) don
 et la marche à suivre.
 
 **Badlen se synchronise-t-il avec ma banque ?** Pour un compte courant, oui, si l'instance
-l'allume : par une application que vous créez vous-même chez Enable Banking, jusqu'à quatre fois
+l'active : par une application que vous créez vous-même chez Enable Banking, jusqu'à quatre fois
 par jour, comme le décrit [Depuis votre banque](/fr/getting-data-in/from-your-bank/). L'épargne,
-les comptes-titres et l'assurance vie restent sur les soldes que vous indiquez. [Comment Badlen lit
-une banque](/fr/how-it-works/reading-a-bank/) explique ce qu'exige la loi et pourquoi il faut
+les comptes-titres et l'assurance vie restent sur les soldes que vous indiquez. [Comment Badlen se connecte
+à une banque](/fr/how-it-works/reading-a-bank/) explique ce qu'exige la loi et pourquoi il faut
 votre propre application.
 
 **Ma banque ne se synchronise plus.** **Réglages → Synchronisations** donne l'état de chaque
-compte relié et le motif d'une lecture en échec. Le plus souvent, l'accès accordé par la banque,
+compte relié et le motif d'un échec de synchronisation. Le plus souvent, l'accès accordé par la banque,
 180 jours au plus, a pris fin et le compte est à reconnecter. [Depuis votre
 banque](/fr/getting-data-in/from-your-bank/#quand-quelque-chose-bloque) liste chaque message.
 

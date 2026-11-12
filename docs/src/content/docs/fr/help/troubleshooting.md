@@ -1,6 +1,6 @@
 ---
 title: Dépannage
-description: "Ce qui coince dans une application en marche : des refus, un relevé qui ne s'importe pas, un cours manquant, une banque qui ne lit plus, un second facteur perdu, une restauration, et où se règle chacun."
+description: "Ce qui coince dans une application en marche : des refus, un relevé qui ne s'importe pas, un cours manquant, une banque qui ne se synchronise plus, un second facteur perdu, une restauration, et où se règle chacun."
 sidebar:
   order: 2
 ---
@@ -61,16 +61,16 @@ ou qu'aucune source ne le cote, l'administrateur impose son symbole ou saisit so
 [Un cours manquant ou faux](/fr/your-wealth/holdings/#un-cours-manquant-ou-faux) passe en
 revue chaque mention qu'une ligne peut porter.
 
-## La banque ne lit plus un compte
+## Un compte ne se synchronise plus avec sa banque
 
-**Réglages → Synchronisations** affiche l'état de chaque compte relié et, quand une lecture
+**Réglages → Synchronisations** affiche l'état de chaque compte relié et, quand une synchronisation
 échoue, son motif. L'accès accordé par une banque dure 180 jours au plus : deux semaines avant
 son terme, un bandeau au-dessus de chaque page propose de le renouveler, et une fois l'accès
-terminé, le compte est signalé à reconnecter. Une banque qui refuse d'autres lectures pour la
-journée est interrogée de nouveau à la lecture programmée suivante.
+terminé, le compte est signalé à reconnecter. Une banque qui refuse d'autres synchronisations pour la
+journée est interrogée de nouveau à la synchronisation programmée suivante.
 [Depuis votre banque](/fr/getting-data-in/from-your-bank/#quand-quelque-chose-bloque) liste
-chaque message. Si aucune lecture bancaire n'est proposée, c'est que l'instance ne l'a pas
-allumée.
+chaque message. Si aucune synchronisation bancaire n'est proposée, c'est que l'instance ne l'a pas
+activée.
 
 ## Une restauration arrêtée à mi-chemin
 

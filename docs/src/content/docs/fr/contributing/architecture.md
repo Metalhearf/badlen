@@ -300,7 +300,7 @@ appartiennent toutes les autres entités, par des relations en cascade.
 - **Credential** : une clé de fournisseur par lecteur, stockée sous forme de `ciphertext`,
   `iv`, `authTag` et `keyId`. L'écran des réglages en propose deux : Moralis, utilisée à la
   synchronisation d'un portefeuille, et la clé de l'application Enable Banking, qui signe chaque
-  lecture bancaire. Il proposait aussi CoinGecko et OpenFIGI, mais ces
+  synchronisation bancaire. Il proposait aussi CoinGecko et OpenFIGI, mais ces
   deux lignes n'ont jamais été lues : les clés réellement envoyées à ces deux API viennent
   de `COINGECKO_DEMO_KEY` et `OPENFIGI_API_KEY`, dans l'environnement, et ces champs
   promettaient donc une limite de débit plus haute qu'ils ne pouvaient pas offrir.

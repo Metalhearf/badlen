@@ -1,6 +1,6 @@
 ---
 title: Comment tout reste à jour
-description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les façons d'y faire entrer les opérations, comment un compte courant peut se lire chez sa banque, et la fonction qui n'existe pas encore."
+description: "Ce que Badlen met à jour tout seul chaque nuit, ce qui reste à votre charge et les façons d'y faire entrer les opérations, comment un compte courant peut se synchroniser avec sa banque, et la fonction qui n'existe pas encore."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 Badlen refait ses calculs chaque nuit, sur votre propre machine. C'est à vous de lui fournir les
 données : un solde quand il change, et les opérations, saisies à la main, transmises par votre
-assistant, importées depuis un fichier ou, pour un compte courant, lues chez sa banque si vous
+assistant, importées depuis un fichier ou, pour un compte courant, récupérées auprès de sa banque si vous
 le mettez en place. Ce que vous enregistrez reste sur cette machine.
 
 Il n'existe pas d'instance publique où s'inscrire. Pour essayer Badlen avant de l'installer, la
@@ -42,7 +42,7 @@ n'en est pas un.
 
 Un livret, un fonds euro, une SCPI, un bien ou un prêt n'est coté nulle part : sa valeur est un
 chiffre que vous déclarez, à une date donnée, et que vous corrigez plus tard s'il était faux. Il en
-va de même d'un contrat d'assurance-vie, et d'un compte courant que sa banque ne lit pas. Badlen
+va de même d'un contrat d'assurance-vie, et d'un compte courant qui n'est pas synchronisé avec sa banque. Badlen
 conserve chaque solde déclaré et en tire un historique ; il n'en invente jamais.
 
 <Screenshot
@@ -54,8 +54,8 @@ Pour un livret, un seul solde suffit, saisi quand il change. Un compte laissé d
 pendant six mois affiche un solde vieux de six mois, clairement signalé comme tel.
 
 Les opérations sont l'autre moitié du travail, pour les comptes dont vous voulez suivre chaque
-paiement. Elles entrent de quatre façons, qui demandent chacune autre chose, plus la lecture
-bancaire [décrite plus bas](#un-compte-courant-lu-chez-sa-banque) pour un compte courant.
+paiement. Elles entrent de quatre façons, qui demandent chacune autre chose, plus la synchronisation
+bancaire [décrite plus bas](#un-compte-courant-synchronisé-avec-sa-banque) pour un compte courant.
 
 ### À la main
 
@@ -112,19 +112,19 @@ attendu.
   alt="La première question de l'export, Quel fichier voulez-vous ?, et ses deux réponses côte à côte : sans phrase de passe, avec ce que le fichier contient et laisse de côté, et avec phrase de passe."
 />
 
-## Un compte courant lu chez sa banque
+## Un compte courant synchronisé avec sa banque
 
-Un compte courant peut se lire chez sa banque, par une application que vous créez vous-même chez
-Enable Banking, un service de lecture agréé. Cette lecture est éteinte tant que la personne qui
-gère l'instance ne l'allume pas, elle lit au plus quatre fois par jour, et ne vous demande jamais
+Un compte courant peut se synchroniser avec sa banque, par une application que vous créez vous-même
+chez Enable Banking, un prestataire agréé. Cette synchronisation reste désactivée tant que la
+personne qui gère l'instance ne l'active pas, elle a lieu au plus quatre fois par jour, et ne vous demande jamais
 le mot de passe de votre banque : vous accordez l'accès sur la page de votre banque, et la clé qui
-signe chaque lecture reste sur votre machine. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
+signe chaque synchronisation reste sur votre machine. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
 la met en place.
 
-Rien d'autre ne se lit chez une banque. Les livrets, les comptes-titres et les contrats d'assurance
+Rien d'autre ne se synchronise avec une banque. Les livrets, les comptes-titres et les contrats d'assurance
 vie ne sont pas ouverts sur ce canal : leurs soldes sont ceux que vous indiquez. Ce que vous
 enregistrez n'existe qu'en un exemplaire, sur la machine où vous avez installé Badlen.
-[Comment Badlen lit une banque](/fr/how-it-works/reading-a-bank/) développe l'argument complet,
+[Comment Badlen se connecte à une banque](/fr/how-it-works/reading-a-bank/) développe l'argument complet,
 textes et sources à l'appui.
 
 ## Pas encore

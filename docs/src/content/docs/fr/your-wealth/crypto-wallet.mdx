@@ -50,7 +50,7 @@ ce qu'il peut ; les lignes qu'il n'a pas pu valoriser gardent leur cours préc�
 en panne, le message nomme l'explorateur concerné et rien n'est enregistré : mieux vaut des
 quantités vieilles d'un jour que des quantités douteuses.
 
-Aucune lecture n'est programmée : une adresse n'est lue que quand vous le demandez.
+Aucune synchronisation n'est programmée : une adresse n'est mise à jour que quand vous le demandez.
 **Réglages → Synchronisations** (`/reglages/synchronisations`) liste toutes les adresses suivies,
 avec leur chaîne, leurs lignes, la date des cours sur lesquels repose leur valeur et le même bouton.
 
@@ -63,27 +63,27 @@ Deux conséquences en découlent :
   et reste affichée ; elle est comptée parmi les lignes sans cours connu au lieu d'être
   valorisée à zéro.
 
-Le bouton n'apparaît que sur un portefeuille qui lit une adresse. Pour mettre à jour un portefeuille
+Le bouton n'apparaît que sur un portefeuille qui suit une adresse. Pour mettre à jour un portefeuille
 manuel, utilisez **Rafraîchir ce cours** sur la ligne elle-même.
 
 ## Relier une adresse à un portefeuille manuel
 
-Un portefeuille manuel peut passer à la lecture d'une adresse publique sans être recréé. La carte
+Un portefeuille manuel peut se mettre à suivre une adresse publique sans être recréé. La carte
 **Adresse sur la blockchain**, dans l'onglet **Réglages** du portefeuille, propose **Relier une
 adresse** : choisissez la chaîne, saisissez l'adresse, et le formulaire dit ce qui va changer avant
 tout enregistrement. L'adresse est vérifiée comme à la création, et refusée si un autre de vos
-portefeuilles la lit déjà, ce portefeuille étant nommé. Un portefeuille lit une adresse sur une
+portefeuilles la suit déjà, ce portefeuille étant nommé. Un portefeuille suit une adresse sur une
 chaîne : Bitcoin et Ethereum font deux adresses, donc deux portefeuilles.
 
 Le portefeuille garde son nom, ses lignes et son passé. Une ligne de la crypto que détient l'adresse
-reste, avec sa date d'entrée, et prend la quantité lue sur la chaîne ; une ligne que l'adresse ne
+reste, avec sa date d'entrée, et prend la quantité relevée sur la chaîne ; une ligne que l'adresse ne
 détient pas disparaît, comme à chaque synchronisation. Rien de ce qui est déjà enregistré n'est
-effacé ni réécrit : la première lecture ajoute la valeur du jour à la suite. **Réglages →
+effacé ni réécrit : la première synchronisation ajoute la valeur du jour à la suite. **Réglages →
 Synchronisations** liste les portefeuilles manuels sous les adresses suivies, chacun avec un lien
 vers cette carte.
 
 **Délier l'adresse**, sur la même carte, ramène le portefeuille en saisie manuelle. Il garde les
-lignes de la dernière lecture et tout son historique ; ses lignes sont ensuite celles que vous
+lignes de la dernière synchronisation et tout son historique ; ses lignes sont ensuite celles que vous
 saisissez.
 
 ## Les jetons Ethereum et leur clé

@@ -1,28 +1,28 @@
 ---
-title: Comment Badlen lit une banque
-description: "Pourquoi un compte courant se lit par une application à vous chez un service de lecture agréé, ce que la DSP2 et ses normes techniques exigent de qui lit un compte, ce que font les autres logiciels libres, et pourquoi l'épargne et les placements restent à votre charge, avec les sources."
+title: Comment Badlen se connecte à une banque
+description: "Pourquoi un compte courant se synchronise par une application à vous chez un prestataire agréé, ce que la DSP2 et ses normes techniques exigent de qui accède à un compte, ce que font les autres logiciels libres, et pourquoi l'épargne et les placements restent à votre charge, avec les sources."
 ---
 
-Badlen peut lire un **compte courant** chez sa banque, et d'une seule façon : par une
-application que vous créez vous-même chez Enable Banking, un service de lecture agréé pour lire
-les comptes de paiement dans l'Union européenne. Cette lecture est éteinte tant que la personne
-qui gère l'instance ne l'allume pas, chaque lecteur apporte sa propre application et sa clé, et
-elle lit quatre fois par jour à heures fixes, plus chaque fois que vous appuyez sur
+Badlen peut synchroniser un **compte courant** avec sa banque, et d'une seule façon : par une
+application que vous créez vous-même chez Enable Banking, un prestataire agréé pour accéder
+aux comptes de paiement dans l'Union européenne. Cette synchronisation reste désactivée tant que
+la personne qui gère l'instance ne l'active pas, chaque lecteur apporte sa propre application et
+sa clé, et elle a lieu quatre fois par jour à heures fixes, plus chaque fois que vous appuyez sur
 **Synchroniser**. [Depuis votre banque](/fr/getting-data-in/from-your-bank/)
 en est le guide de mise en place, et Enable Banking tient
 [la liste des banques qu'il atteint](https://enablebanking.com/open-banking-apis).
 
 Badlen lui-même ne détient aucun agrément et ne vous demande jamais le mot de passe de votre
-banque : vous accordez l'accès sur la page de votre banque, et la clé qui signe chaque lecture
+banque : vous accordez l'accès sur la page de votre banque, et la clé qui signe chaque synchronisation
 reste sur votre machine. Les livrets, les comptes-titres et les contrats d'assurance vie ne
 sont pas ouverts par les banques sur ce canal : ils restent sur les soldes que vous indiquez, à
 la main ou par fichier.
 
-Un portefeuille crypto se lit autrement. Il se déclare avec sa chaîne et son adresse publique,
+Un portefeuille crypto se synchronise autrement. Il se déclare avec sa chaîne et son adresse publique,
 et **Synchroniser** interroge la blockchain sur ce que détient l'adresse. Aucun identifiant ne
 vous est demandé, car une adresse publique n'en est pas un.
 
-Les sections qui suivent disent pourquoi la lecture prend cette forme.
+Les sections qui suivent disent pourquoi la synchronisation prend cette forme.
 
 ## Une activité réglementée dans l'Union
 
@@ -74,7 +74,7 @@ certificates_" ; seul le bac à sable est ouvert à tous
 ([op-developer.fi](https://op-developer.fi/p/psd2-tpp-setup)).
 
 **L'obstacle, c'est donc l'enregistrement lui-même.** La DSP2 n'interdit nulle part à un
-logiciel libre de lire un compte. Elle organise l'accès autour d'une entité identifiée,
+logiciel libre d'accéder à un compte. Elle organise l'accès autour d'une entité identifiée,
 enregistrée et assurée, et les normes techniques font de cet enregistrement un objet
 cryptographique que la banque vérifie à chaque appel.
 
@@ -174,10 +174,10 @@ cet écran.
 
 Votre propre application chez un service agréé garde l'arrangement entre vous, ce service et
 votre banque. Vous vous inscrivez, vous accordez l'accès chez votre banque, et la clé qui signe
-chaque lecture reste chiffrée sur la machine où vous avez installé Badlen. Le service voit les
-lectures qu'il fait pour vous, et rien de ce qui est à vous ne passe par les auteurs de Badlen.
+chaque synchronisation reste chiffrée sur la machine où vous avez installé Badlen. Le service voit les
+synchronisations qu'il fait pour vous, et rien de ce qui est à vous ne passe par les auteurs de Badlen.
 
-L'épargne, les placements et l'immobilier ne sont pas lus du tout : les banques ne les ouvrent
+L'épargne, les placements et l'immobilier ne sont pas synchronisés du tout : les banques ne les ouvrent
 pas sur ce canal, et les soldes que vous indiquez pour eux restent les seuls chiffres qui
 existent.
 

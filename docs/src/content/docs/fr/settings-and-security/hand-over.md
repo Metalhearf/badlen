@@ -75,7 +75,7 @@ comme les comptes qu'elle écarte : une restauration remet l'une et les autres 
 
 Une seconde carte, **Relais vers un proche**, envoie cette même lettre par e-mail à la personne
 que vous désignez, si Badlen reste longtemps sans nouvelles de vous. Elle demande deux choses à
-l'instance, et dit laquelle manque : un serveur d'envoi ([Le serveur de
+l'instance, et dit laquelle manque : un serveur de messagerie ([Le serveur de
 messagerie](/fr/install/configuration/#le-serveur-de-messagerie)) et une `PUBLIC_URL` que
 votre proche peut ouvrir de chez lui.
 
@@ -103,7 +103,7 @@ code.
 celle du code n'est pas cochée. Décochée par défaut, elle sert à un proche qui reprendrait Badlen : le
 message joint alors, à côté de la lettre, le même fichier que
 l'[export chiffré](/fr/settings-and-security/export-your-data/), toutes vos données
-comprises, scellé sous le code d'ouverture par la même enveloppe argon2id. Il ne se lit pas tel
+comprises, chiffré avec le code d'ouverture par la même enveloppe argon2id. Il ne s'ouvre pas tel
 quel : votre proche l'ouvre dans un Badlen, le sien ou une instance installée pour l'occasion,
 sous **Réglages → Données → Importer un fichier**, avec le code pour phrase de passe, tirets
 compris. Le fichier ne porte ni le code, ni votre relais, ni votre mot de passe. Au-delà de
@@ -135,7 +135,7 @@ l'export s'il est joint, avec _Essai_ dans l'objet et une phrase en tête qui le
 message mène à la page de votre proche, qui refuse ce lien d'essai : de quoi vérifier que votre
 instance s'ouvre depuis l'extérieur. L'essai demande votre mot de passe, comme les autres
 réglages du relais, s'inscrit au journal, et ne change ni l'étape ni les dates du relais. Trois
-essais par jour. Sans serveur d'envoi, la carte le dit et l'essai n'est pas proposé.
+essais par jour. Sans serveur de messagerie, la carte le dit et l'essai n'est pas proposé.
 
 ### Le calendrier
 

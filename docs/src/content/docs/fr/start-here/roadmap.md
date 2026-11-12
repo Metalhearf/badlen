@@ -24,7 +24,7 @@ entrée renvoie au fil de discussion.
 ### Aucun accès bancaire détenu par Badlen
 
 Badlen ne détiendra jamais d'agrément bancaire, ne livrera aucune clé à lui, et ne vous demandera
-jamais le mot de passe de votre banque. Un compte courant se lit par une application que chaque
+jamais le mot de passe de votre banque. Un compte courant se synchronise par une application que chaque
 lecteur crée pour lui-même ([Depuis votre banque](/fr/getting-data-in/from-your-bank/)) ; un
 connecteur tenu par les auteurs de Badlen, ou qui ferait passer tous les utilisateurs par une
 seule société, est écarté.
@@ -32,16 +32,16 @@ seule société, est écarté.
 <details>
 <summary>Pourquoi une banque ne répond pas à un logiciel installé chez vous</summary>
 
-Dans l'Union européenne, lire les comptes de paiement de quelqu'un est une activité
+Dans l'Union européenne, accéder aux comptes de paiement de quelqu'un est une activité
 réglementée. Une banque ne répond qu'à une entité enregistrée, assurée et supervisée, et
 vérifie cet enregistrement par la cryptographie à chaque appel. Derrière un programme que
 mille personnes installent sur mille machines, il n'y a aucune entité de ce genre.
 
-La lecture passe donc par un service agréé, sous une application qui est la vôtre : vous vous
+La synchronisation passe donc par un prestataire agréé, sous une application qui est la vôtre : vous vous
 inscrivez, vous accordez l'accès chez votre banque, et la clé reste sur votre machine. Rien de
 ce qui est à vous ne passe par les auteurs de Badlen.
 
-[Comment Badlen lit une banque](/fr/how-it-works/reading-a-bank/) détaille
+[Comment Badlen se connecte à une banque](/fr/how-it-works/reading-a-bank/) détaille
 l'argument, textes de loi et sources à l'appui.
 
 </details>

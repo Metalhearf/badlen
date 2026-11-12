@@ -21,7 +21,7 @@ Elle chiffre exactement quatre choses :
   application d'authentification, et déchiffré à chaque vérification de code.
 - **Vos clés de fournisseur** : la clé Moralis, qui sert à retrouver les tokens détenus
   à une adresse de portefeuille, et la clé de votre application Enable Banking, qui sert à
-  lire une banque.
+  se synchroniser avec une banque.
 - **Le code d'ouverture de votre [relais](/fr/settings-and-security/hand-over/)**, si
   vous en avez choisi un. Le relais scelle la lettre sans vous : l'instance doit donc pouvoir
   le lire. Cela n'affaiblit rien : qui détient la base et le `.env` lit déjà vos comptes en
@@ -40,7 +40,7 @@ Tout le reste est stocké en clair : vos comptes, vos soldes, vos opérations, 
 vos lots, les cours, les points quotidiens de patrimoine net, les catégories, les règles,
 les préférences et les succès. Vos **adresses de portefeuille** aussi, enregistrées avec
 le compte auquel elles appartiennent : une adresse est publique par nature, et la
-synchronisation du portefeuille la lit à chaque passage. Votre mot de passe n'est ni en
+synchronisation du portefeuille l'interroge à chaque passage. Votre mot de passe n'est ni en
 clair ni chiffré : il est haché avec argon2id, une opération à sens unique qui n'utilise
 pas de clé.
 
