@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
+// @ts-expect-error recharts declares this module under types/, where no import path looks
+import { clearStringCache } from 'recharts/lib/util/DOMUtils';
 import { stubElementRect } from '../../test/rect';
 import type { LoanRow } from '../../lib/realEstate';
 
@@ -47,8 +49,18 @@ const loan: LoanRow = {
   },
 };
 
+// recharts caches each label width, and an earlier file may have measured these years in another box.
+afterEach(clearStringCache);
+
 describe('the two schedule charts on a narrow card', () => {
   it('paint only the years their axis has room for', () => {
+    clearStringCache();
+    const box = Element.prototype.getBoundingClientRect;
+    // A label at the axis' 11px is about 7px a character, so a year is about 28px wide.
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.id !== 'recharts_measurement_span') return box.call(this);
+      return { width: 7 * (this.textContent ?? '').length, height: 14 } as DOMRect;
+    };
     const { container } = render(<LoanBlock loan={loan} />);
     const charts = [...container.querySelectorAll('.recharts-wrapper')];
     expect(charts).toHaveLength(2);
@@ -57,7 +69,7 @@ describe('the two schedule charts on a narrow card', () => {
         (tick) => /^\d{4}$/.test(tick.textContent ?? ''),
       );
       expect(years.length).toBeGreaterThan(0);
-      // A year at the axis' 11px is about 28px wide: more than eight cannot sit side by side.
+      // More than eight 28px years cannot sit side by side.
       expect(years.length).toBeLessThanOrEqual(8);
     }
   });
