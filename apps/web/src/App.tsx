@@ -23,6 +23,7 @@ import { AppLayout } from './components/AppLayout';
 // Login stays a static import for a fast first render of the sign-in screen.
 import { Login } from './pages/Login';
 import { pages } from './routeChunks';
+import { usePageTitle } from './lib/pageTitle';
 
 // Protected pages loaded on demand (per-route code splitting).
 const Dashboard = retryingLazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
@@ -86,6 +87,7 @@ function SyncsMoved() {
 }
 
 export function App() {
+  usePageTitle();
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

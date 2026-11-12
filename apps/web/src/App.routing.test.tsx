@@ -118,3 +118,8 @@ describe('the addresses of the wealth section', () => {
     });
   });
 });
+
+it('names the browser tab after the screen it shows', async () => {
+  await enterAt('/budgte/mouvements');
+  expect(document.title).toBe('Page introuvable · Badlen');
+});
