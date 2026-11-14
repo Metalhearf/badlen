@@ -920,6 +920,22 @@
   --text-7xl--letter-spacing: -0.035em;
 }
 
+/* A press wears the hover look at once: Tailwind's own `hover` never answers a finger. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &:active {
+    @slot;
+  }
+}
+
+:active {
+  transition-duration: 0s;
+}
+
 * {
   border-color: var(--line);
 }
