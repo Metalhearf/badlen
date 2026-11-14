@@ -8,6 +8,7 @@ import type { AccountRow } from '../lib/accounts';
 import {
   fundingOf,
   GOAL_ORDERS,
+  monthsToReach,
   orderGoals,
   sumFunded,
   type Goal,
@@ -172,6 +173,11 @@ export function Goals() {
                     {`${t('goal.total.projects')} : ${formatEur(sumFunded(goals, rows))}`}
                   </MoneyText>
                 </p>
+                {goals.some((g) => monthsToReach(g, fundingOf(g, rows)) !== null) && (
+                  <p className="mt-0.5 text-xs text-ink-faint">
+                    {t('goal.card.projectionAssumption')}
+                  </p>
+                )}
               </div>
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 {/* Nothing to order while there is one row, and the list already arrives

@@ -182,13 +182,9 @@ export function GoalRow({
             </span>
           </p>
 
-          {/* What the row still owes the reader once the figures are read: the sentence
-              that says a passed date is revisable, and the projection with the assumption
-              it rests on. The two are one statement: a date with no assumption beside it
-              reads as a forecast, and this adds up contributions and supposes nothing at
-              all about a market. Nothing is written under a goal that is done: the
-              standing beside its name, the full bar and the hundred percent already say
-              it three times. */}
+          {/* The assumption behind the projection is said once, under the list's heading.
+              Nothing is written under a goal that is done: the standing beside its name,
+              the full bar and the hundred percent already say it three times. */}
           {(standing === 'overdue' || projection !== null) && (
             <p className="mt-1 text-xs text-ink-faint">
               {standing === 'overdue' && t('goal.card.overdueText')}
@@ -197,8 +193,7 @@ export function GoalRow({
                   {standing === 'overdue' && ' '}
                   {t('goal.card.projection', {
                     when: formatMonthYear(horizonDate(projection, today)),
-                  })}{' '}
-                  {t('goal.card.projectionAssumption')}
+                  })}
                   {/* What would close the gap, and nothing past it: a larger contribution
                       and a later date are the only two figures this arithmetic is made
                       of, so they are the only two the page can name without advising. */}

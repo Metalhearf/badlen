@@ -592,21 +592,19 @@ describe('Goals: the projects', () => {
     });
   });
 
-  it('projects a date from the contribution, saying what it assumes', async () => {
+  it('projects a date from the contribution, saying once what it assumes', async () => {
+    const monthly = { contributionAmount: '500.00', contributionFrequency: 'month' } as const;
     mount({
       cushion: null,
       goals: [
-        project({
-          targetAmount: '10000.00',
-          contributionAmount: '500.00',
-          contributionFrequency: 'month',
-        }),
+        project({ targetAmount: '10000.00', ...monthly }),
+        project({ id: 'goal-2', name: 'Changer de voiture', accountIds: [], ...monthly }),
       ],
     });
     await settled();
 
-    expect(screen.getByText(/la cible serait atteinte en/)).toBeTruthy();
-    expect(screen.getByText(/aucun rendement n'est supposé/)).toBeTruthy();
+    expect(screen.getAllByText(/la cible serait atteinte en/)).toHaveLength(2);
+    expect(screen.getAllByText(/aucun rendement n'est supposé/)).toHaveLength(1);
   });
 
   /**
