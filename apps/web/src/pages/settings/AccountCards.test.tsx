@@ -481,6 +481,16 @@ describe('the export button takes the whole backup', () => {
     expect(passphraseField()!.getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('exports on Enter from the passphrase, through the same checks as the button', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+    // jsdom has no implicit submission: what Enter does is submit the field's own form.
+    await act(async () => passphraseField()!.form!.requestSubmit());
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('settings:data.passphraseRequired'));
+  });
+
   it('treats whitespace alone as no passphrase at all', async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();

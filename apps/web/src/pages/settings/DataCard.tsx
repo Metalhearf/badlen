@@ -386,7 +386,13 @@ export function DataCard() {
               onSelect={() => chooseShape(true)}
             >
               {encrypt && (
-                <div className="border-t border-line p-4 pt-3">
+                <form
+                  className="border-t border-line p-4 pt-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (exp.at !== 'running') void exportData();
+                  }}
+                >
                   <TextField
                     id={PASSPHRASE_ID}
                     label={t('data.passphraseLabel')}
@@ -425,7 +431,7 @@ export function DataCard() {
                     state={factor}
                     why={t('data.sealedSecondFactor')}
                   />
-                </div>
+                </form>
               )}
             </BackupChoice>
           </DemoLock>
@@ -441,7 +447,14 @@ export function DataCard() {
       {isDemo && <DemoLock className="mt-4 flex flex-col items-end">{importControl}</DemoLock>}
       {/* A sealed file that has been chosen and not yet opened. */}
       {sealed !== null && (
-        <div className="mt-4 max-w-md rounded-[var(--radius-sm)] border border-line p-4">
+        <form
+          className="mt-4 max-w-md rounded-[var(--radius-sm)] border border-line p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (openWith && !restoring)
+              importMut.mutate({ data: { ...sealed, passphrase: openWith }, sealed });
+          }}
+        >
           <p className="text-sm text-ink-soft">{t('data.sealedFileChosen')}</p>
           <div className="mt-3">
             <TextField
@@ -464,16 +477,11 @@ export function DataCard() {
             >
               {t('data.cancelSealed')}
             </button>
-            <Button
-              onClick={() =>
-                importMut.mutate({ data: { ...sealed, passphrase: openWith }, sealed })
-              }
-              disabled={!openWith || restoring}
-            >
+            <Button type="submit" disabled={!openWith || restoring}>
               {restoring ? t('data.importing') : t('data.openAndRestore')}
             </Button>
           </div>
-        </div>
+        </form>
       )}
       {result && (
         <p role="status" className="mt-3 text-sm text-positive">
