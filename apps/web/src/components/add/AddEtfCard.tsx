@@ -134,7 +134,15 @@ export function AddEtfCard({
             }}
             error={accountError}
           />
-          <TextField id="e-isin" name="isin" label="ISIN" placeholder="ZZ0000123453" required />
+          <TextField
+            id="e-isin"
+            name="isin"
+            label="ISIN"
+            placeholder="ZZ0000123453"
+            required
+            spellCheck={false}
+            autoComplete="off"
+          />
           <div className="grid grid-cols-2 gap-3">
             <TextField
               id="e-qty"

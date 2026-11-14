@@ -343,6 +343,8 @@ const NOT_TRANSLATABLE = new Set([
   'AGPL-3.0',
   'github.com/Metalhearf/badlen',
   'xxxx-xxxx',
+  // ISO 6166's own name, the same in both languages, as the ETF form's field label.
+  'ISIN',
   // An example BIC in the account sheet's field, spelled the way ISO 9362 spells one:
   // four letters of bank, two of country, two of place, three of branch. It reads as a
   // word to the scanner and is one in no language, exactly like the tickers above.

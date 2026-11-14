@@ -94,6 +94,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
               required
               spellCheck={false}
               autoCapitalize="none"
+              autoComplete="off"
             />
           </div>
         )}

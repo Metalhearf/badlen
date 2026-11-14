@@ -128,6 +128,7 @@ export function AddCryptoCard({
               placeholder="BTC, ETH, SOL, ADA…"
               required
               spellCheck={false}
+              autoComplete="off"
             />
             <TextField
               id="c-qty"
