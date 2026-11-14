@@ -106,6 +106,9 @@ export function CategorySelect({
       ? `${family.name} > ${current.name}`
       : current.name
     : (placeholder ?? t('transactions.uncategorized'));
+  // A family with its own icon is already named by it; `title` keeps the full path.
+  const shown =
+    current && family !== current && FAMILY_ICON[family?.seedKey ?? ''] ? current.name : label;
   const close = (giveFocusBack: boolean) => {
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
@@ -130,7 +133,7 @@ export function CategorySelect({
         )}
       >
         <FamilyMark family={family} />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 truncate">{shown}</span>
       </button>
       {open &&
         createPortal(

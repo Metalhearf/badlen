@@ -172,7 +172,7 @@ describe('the category picker of an operation', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('shows the current category on its trigger, family first', () => {
+  it('shows the current category on its trigger, its family left to the icon', () => {
     render(
       <CategorySelect
         tx={{ ...TX, categoryId: 'c-water' }}
@@ -180,6 +180,21 @@ describe('the category picker of an operation', () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getByRole('combobox').textContent).toBe('Logement > Eau');
+    expect(screen.getByRole('combobox').textContent).toBe('Eau');
+    expect(screen.getByRole('combobox').title).toBe('Logement > Eau');
+  });
+
+  it('names a family of the reader own, which has no icon to say it', () => {
+    render(
+      <CategorySelect
+        tx={{ ...TX, categoryId: 'c-mine' }}
+        categories={[
+          ...CATEGORIES,
+          { id: 'c-mine', name: 'Grands crus', parentId: 'c-cave', seedKey: null },
+        ]}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole('combobox').textContent).toBe('Cave à vin > Grands crus');
   });
 });
