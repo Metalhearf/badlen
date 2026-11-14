@@ -616,7 +616,7 @@ describe('the wealth screen', () => {
     // Its share of the assets, which the debt is not part of: 10 000 / 15 000. And the
     // running share, which has reached everything by the last row of the statement.
     expect(row.textContent).toMatch(/67\s%/);
-    expect(row.textContent).toMatch(/100,0\s%/);
+    expect(row.textContent).toMatch(/67\s%100\s%/);
   });
 
   /**
@@ -643,7 +643,7 @@ describe('the wealth screen', () => {
     const row = screen.getByRole('link', { name: /Actions & fonds/ }).closest('li')!;
     expect(row.textContent).toContain('10\u202f000,00');
     expect(row.textContent).toContain('2 comptes');
-    expect(row.textContent).toMatch(/cumul\s100,0\s%/);
+    expect(row.textContent).toMatch(/cumul\s100\s%/);
   });
 
   /**

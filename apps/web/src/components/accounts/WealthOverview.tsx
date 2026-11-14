@@ -211,7 +211,7 @@ function LedgerRow({
               {sharePercent(ratio)}
             </RecordFact>
             <RecordFact label={t('accounts.ledger.colCumulative')} className="tnum text-ink-faint">
-              {t('accounts.ledger.cumulative', { pct: formatPercent(cumulative * 100, 1) })}
+              {t('accounts.ledger.cumulative', { pct: sharePercent(cumulative) })}
             </RecordFact>
           </span>
         )
@@ -308,8 +308,7 @@ function LedgerTable({
                     {ratio !== null && sharePercent(ratio)}
                   </td>
                   <td className="tnum py-2 pr-5 pl-3 text-right text-ink-faint">
-                    {cumulative.has(group.key) &&
-                      formatPercent(cumulative.get(group.key)! * 100, 1)}
+                    {cumulative.has(group.key) && sharePercent(cumulative.get(group.key)!)}
                   </td>
                 </tr>
               );
