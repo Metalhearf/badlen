@@ -301,6 +301,7 @@ function RelayForm({
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
             />
             <TextField
               id="relay-email"
@@ -309,6 +310,7 @@ function RelayForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               spellCheck={false}
+              autoComplete="off"
             />
           </div>
           <p className="text-sm text-ink-soft">{t('relay.inviteWhy')}</p>

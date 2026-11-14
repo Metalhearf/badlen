@@ -208,6 +208,7 @@ export function ProfileCard() {
                 onChange={(e) => setUsername(e.target.value)}
                 spellCheck={false}
                 autoCapitalize="none"
+                autoComplete="username"
               />
               <TextField
                 id="p-email"
@@ -216,6 +217,7 @@ export function ProfileCard() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 spellCheck={false}
+                autoComplete="email"
               />
             </div>
             {/* The sentence just said where the link went; the notice would say it twice. */}
