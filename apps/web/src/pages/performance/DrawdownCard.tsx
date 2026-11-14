@@ -23,6 +23,13 @@ function ddPct(value: number | null): string {
   return value === null ? '—' : `${oneDecimal(value)}\u00a0%`;
 }
 
+/** Round ticks from 0 down past the deepest fall, five steps at most. */
+export function drawdownTicks(deepest: number): number[] {
+  const step = [5, 10, 20, 25].find((s) => deepest >= -5 * s) ?? 25;
+  const floor = Math.min(-step, Math.floor(deepest / step) * step);
+  return Array.from({ length: -floor / step + 1 }, (_, i) => floor + i * step);
+}
+
 export function DrawdownCard({
   drawdown,
   formatTick,
@@ -38,6 +45,7 @@ export function DrawdownCard({
     (p): p is DrawdownPoint & { dd: number } => p.dd !== null,
   );
   const trough = measured.length ? measured.reduce((a, b) => (b.dd < a.dd ? b : a)) : null;
+  const ticks = drawdownTicks(trough?.dd ?? 0);
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -65,7 +73,8 @@ export function DrawdownCard({
           <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
           <YAxis
             width={44}
-            domain={['dataMin', 0]}
+            domain={[ticks[0]!, 0]}
+            ticks={ticks}
             {...AXIS}
             // Non-breaking, like the two figures in the header above: recharts hands the
             // axis width to the label as a wrap width, and 44 px is narrow enough that a
@@ -91,7 +100,7 @@ export function DrawdownCard({
               strokeWidth={2}
               {...IN_FRONT}
               // Above the dot, not below it: the trough is the lowest point of the series
-              // and the domain starts there, so the dot sits on the floor of the plot and
+              // and the domain can start there, so the dot may sit on the floor of the plot and
               // a label under it landed in the band the x-axis writes into, swallowing a
               // tick whole. Above the dot it sits on the deep end of the area gradient
               // instead, where a terracotta figure on a terracotta wash drops under
