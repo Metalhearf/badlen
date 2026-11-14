@@ -3,6 +3,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
+import { composing } from '../../lib/ime';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
@@ -189,7 +190,7 @@ function DangerConfirm({
   const sending = run.isPending;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sending) onClose();
+      if (e.key === 'Escape' && !composing(e) && !sending) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -6,6 +6,7 @@ import { ApiError, api } from '../../../lib/api';
 import { formatEur } from '../../../lib/format';
 import { IconEdit, IconNote, IconTrash } from '../../icons';
 import type { TxRow } from '../../../lib/movements';
+import { composing } from '../../../lib/ime';
 
 /** What a row of this ledger lets the reader do, passed down whole rather than one at a time. */
 export interface OperationActions {
@@ -152,6 +153,7 @@ export function NoteEditor({
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return;
           if (e.key === 'Escape') onClose();
           // Enter saves, Shift+Enter breaks the line: a note is usually one sentence, and
           // the reader who wants a second one still has a way to say so.

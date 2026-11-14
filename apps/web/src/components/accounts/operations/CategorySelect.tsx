@@ -29,6 +29,7 @@ import {
 import { useDialogFocus } from '../../../lib/useDialogFocus';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import type { TxRow } from '../../../lib/movements';
+import { composing } from '../../../lib/ime';
 
 /** Below `sm`, where the picker is a sheet rather than a popover. */
 const SHEET = '(max-width: 39.99rem)';
@@ -391,6 +392,7 @@ function CategoryPanel({
                   Math.max(0, Math.min(entries.length - 1, entries.indexOf(activeEntry!) + step)),
                 );
               } else if (e.key === 'Enter') {
+                if (composing(e.nativeEvent)) return;
                 e.preventDefault();
                 if (activeEntry) choose(activeEntry);
               } else if (e.key === 'ArrowRight' && !query && activeEntry?.opens) {

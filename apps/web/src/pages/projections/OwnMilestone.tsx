@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui';
 import { activeLocale, formatNumber, progressPercent } from '../../lib/format';
 import { decimalNumber } from '../../lib/decimal';
+import { composing } from '../../lib/ime';
 
 // A milestone above this is not a goal, it is a typo: a thousand billion euros. The cap
 // also keeps the figure out of exponential notation, which `String(1e21)` reaches and no
@@ -63,7 +64,7 @@ export function OwnMilestone({
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !composing(e)) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

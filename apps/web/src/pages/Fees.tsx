@@ -26,6 +26,7 @@ import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
 import { decimalInput, decimalText } from '../lib/decimal';
+import { composing } from '../lib/ime';
 
 interface FeesData {
   totalPaid: number;
@@ -383,7 +384,9 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             onBlur={() => commit(unit)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            onKeyDown={(e) =>
+              e.key === 'Enter' && !composing(e.nativeEvent) && e.currentTarget.blur()
+            }
             inputMode="decimal"
             aria-label={t('platform.annualLabelOf', { name: account.name })}
             aria-invalid={rejected || undefined}
@@ -503,7 +506,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
       value={ter}
       onChange={(e) => setTer(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      onKeyDown={(e) => e.key === 'Enter' && !composing(e.nativeEvent) && e.currentTarget.blur()}
       inputMode="decimal"
       aria-label={narrow ? undefined : t('funds.terCol')}
       placeholder={t('funds.terPlaceholder')}

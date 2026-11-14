@@ -122,6 +122,16 @@ describe('the category picker of an operation', () => {
     expect(onChange).toHaveBeenCalledWith('c-cave');
   });
 
+  it('leaves an Enter that confirms an IME composition to the input method', () => {
+    const { search, onChange } = open();
+    fireEvent.change(search, { target: { value: 'c' } });
+    act(() => void fireEvent.keyDown(search, { key: 'Enter', isComposing: true }));
+    act(() => void fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 }));
+    expect(onChange).not.toHaveBeenCalled();
+    key(search, 'Enter');
+    expect(onChange).toHaveBeenCalledWith('c-cave');
+  });
+
   it('says so when nothing matches', () => {
     const { search } = open();
     fireEvent.change(search, { target: { value: 'zzz' } });

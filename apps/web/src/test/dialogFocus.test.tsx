@@ -136,6 +136,9 @@ describe('a modal dialog and the keyboard', () => {
   it('closes on Escape and hands focus back to what opened it', () => {
     render(<Fixture />);
     const trigger = openIt();
+    // An Escape that cancels an IME composition belongs to the input method.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape', isComposing: true });
+    expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);

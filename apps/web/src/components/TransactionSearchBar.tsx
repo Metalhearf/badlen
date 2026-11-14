@@ -9,6 +9,7 @@ import {
   periodReversed,
   type TransactionFilters,
 } from '../lib/transactionFilters';
+import { composing } from '../lib/ime';
 
 export interface AccountChoice {
   id: string;
@@ -225,6 +226,7 @@ export function TransactionSearchBar({
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             onKeyDown={(e) => {
+              if (composing(e.nativeEvent)) return;
               if (e.key === 'Enter') {
                 committed.current = typed;
                 set({ q: typed });

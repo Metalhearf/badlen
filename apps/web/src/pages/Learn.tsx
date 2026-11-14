@@ -23,6 +23,7 @@ import { CrossRefs } from '../components/learn/CrossRefs';
 import { ToolBridge } from '../components/learn/ToolBridge';
 import { useQuietToasts } from '../components/progress/AchievementToasts';
 import { useAuth } from '../auth/AuthProvider';
+import { composing } from '../lib/ime';
 // Registers the `learn` and `course` locale bundles this page reads.
 import '../components/learn/bundles';
 
@@ -198,7 +199,7 @@ function ConceptsView() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape' && query) setQuery('');
+              if (e.key === 'Escape' && query && !composing(e.nativeEvent)) setQuery('');
             }}
             aria-label={t('concepts.search.label')}
             placeholder={t('concepts.search.placeholder')}

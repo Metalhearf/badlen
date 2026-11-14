@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { composing } from './ime';
 
 /**
  * Every layer `Escape` dismisses, oldest first. Dialogs and the lists inside them share
@@ -22,7 +23,7 @@ export function useEscapeLayer(open: boolean, onEscape: () => void) {
     const mine: EscapeLayer = { kind: 'overlay' };
     stack.push(mine);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || stack[stack.length - 1] !== mine) return;
+      if (event.key !== 'Escape' || composing(event) || stack[stack.length - 1] !== mine) return;
       event.preventDefault();
       event.stopPropagation();
       dismiss.current();
@@ -84,7 +85,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onClose?:
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (stack[stack.length - 1] !== mine || !close.current) return;
+        if (composing(event) || stack[stack.length - 1] !== mine || !close.current) return;
         event.preventDefault();
         event.stopPropagation();
         if (!panel.closest('[data-dialog-shell]')?.hasAttribute('data-typed')) close.current();
