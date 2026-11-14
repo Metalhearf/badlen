@@ -6,6 +6,7 @@ import {
   formatNumber,
   formatPct,
   percentSign,
+  windowStart,
   assetClassSubject,
   type AssetClassSubject,
   type Locale,
@@ -84,10 +85,10 @@ const MSG = {
     allocationTitle: 'Classe dominante',
     allocationDetail: (cls: AssetClassSubject, val: string) =>
       `${cls.text} ${cls.plural ? 'pèsent' : 'pèse'} le plus dans votre patrimoine (${val}).`,
-    topExpenseTitle: 'Plus grosses dépenses',
+    topExpenseTitle: 'Plus grosses dépenses sur 1 an',
     expenseCount: (n: number) => `\u00d7${n}`,
     expenseCountHint: (n: number) => `${n} opérations`,
-    topCategoryTitle: 'Postes de dépense principaux',
+    topCategoryTitle: 'Postes de dépense principaux sur 1 an',
     completenessTitle: 'Données catégorisées',
     completenessDetail: (rem: number, total: number) =>
       `${rem} opération${rem > 1 ? 's' : ''} ${rem > 1 ? 'restent' : 'reste'} à catégoriser sur ${total}.`,
@@ -109,10 +110,10 @@ const MSG = {
     allocationTitle: 'Dominant class',
     allocationDetail: (cls: AssetClassSubject, val: string) =>
       `${cls.text} ${cls.plural ? 'weigh' : 'weighs'} the most in your wealth (${val}).`,
-    topExpenseTitle: 'Biggest expenses',
+    topExpenseTitle: 'Biggest expenses over 1 year',
     expenseCount: (n: number) => `\u00d7${n}`,
     expenseCountHint: (n: number) => `${n} transactions`,
-    topCategoryTitle: 'Main spending categories',
+    topCategoryTitle: 'Main spending categories over 1 year',
     completenessTitle: 'Categorized data',
     completenessDetail: (rem: number, total: number) =>
       `${rem} of ${total} transaction${total === 1 ? '' : 's'} still to categorize.`,
@@ -264,7 +265,11 @@ export class InsightsService {
     // reader's own two accounts read as a top expense, and the pairing that recognises
     // such a transfer is a comparison between two rows that cannot be said in SQL, so
     // the grouping comes back here with it.
-    const spending = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
+    // The year the expenses ring opens on by default, not every year the ledger holds.
+    const spending = await countedTransactions(this.prisma, userId, {
+      outflowsOnly: true,
+      from: windowStart(new Date(), '1y')!,
+    });
     const expenses = this.biggestExpenses(spending);
     if (expenses.length > 0) {
       const abs = (v: Decimal.Value) =>

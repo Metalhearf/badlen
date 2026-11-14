@@ -354,13 +354,16 @@ function lastTileSpan(count: number): string {
   );
 }
 
+// The net worth tile repeats the figure the dashboard opens on, so it starts hidden.
+const HIDDEN_BY_DEFAULT = ['net-worth'];
+
 // Headline figures + investor-profile tiles in one personalizable grid. An
 // optional title sits on the same row as the "personalize" toggle so it hugs the
 // cards. Each tile can be hidden (persisted locally) via that toggle.
 export function InsightsGrid({ title }: { title?: string }) {
   const { t } = useTranslation('analytics');
   const { t: tp } = useTranslation('profile');
-  const [hidden, setHidden] = usePreference('hiddenTiles', [] as string[]);
+  const [hidden, setHidden] = usePreference('hiddenTiles', HIDDEN_BY_DEFAULT);
   const [manage, setManage] = useState(false);
   // Insight titles/details are localized server side; pass the UI language and
   // refetch when it changes.

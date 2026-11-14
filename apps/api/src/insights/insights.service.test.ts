@@ -24,6 +24,7 @@ interface Expense {
   label: string;
   amount: string;
   n?: number;
+  daysAgo?: number;
 }
 
 /** The fixture's lines as rows: one per payment, all on one account and one day. */
@@ -32,7 +33,7 @@ function expand(expenses: Expense[]) {
     Array.from({ length: e.n ?? 1 }, (_, k) => ({
       id: `tx-${i}-${k}`,
       accountId: 'courant-1',
-      date: new Date('2026-03-02T00:00:00.000Z'),
+      date: new Date(Date.now() - (e.daysAgo ?? 30) * 86_400_000),
       amount: new Decimal(e.amount).div(e.n ?? 1),
       label: e.label,
       categoryId: null,
@@ -159,6 +160,19 @@ describe('the biggest expenses, grouped on the label', () => {
     const items = await itemsOf([{ label: 'Property tax', amount: '-2330.00', n: 2 }], 'en');
     expect(items?.[0]?.note).toBe('\u00d72');
     expect(items?.[0]?.noteHint).toBe('2 transactions');
+  });
+
+  it('counts the last year only, and says so', async () => {
+    const { cards } = await makeService(PRICED, [
+      { label: 'Voyage', amount: '-900.00' },
+      { label: 'Toiture', amount: '-15000.00', daysAgo: 400 },
+    ]).build('u1', 'fr');
+    const top = cards.find((c) => c.id === 'top-expense');
+    expect(top?.title).toBe('Plus grosses dépenses sur 1 an');
+    expect(top?.items?.map((i) => i.label)).toEqual(['Voyage']);
+    expect(cards.find((c) => c.id === 'top-category')?.title).toBe(
+      'Postes de dépense principaux sur 1 an',
+    );
   });
 
   it('never repeats a label', async () => {

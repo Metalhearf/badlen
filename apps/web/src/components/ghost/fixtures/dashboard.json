@@ -665,7 +665,7 @@
       },
       {
         "id": "top-expense",
-        "title": "Plus grosses dépenses",
+        "title": "Plus grosses dépenses sur 1 an",
         "value": "15 570,18 €",
         "detail": "",
         "tone": "neutral",
@@ -692,7 +692,7 @@
       },
       {
         "id": "top-category",
-        "title": "Postes de dépense principaux",
+        "title": "Postes de dépense principaux sur 1 an",
         "value": "Logement",
         "detail": "",
         "tone": "neutral",
