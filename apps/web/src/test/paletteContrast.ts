@@ -212,7 +212,7 @@ function fromOklch(lightness: number, chroma: number, hue: number): string {
 
 /**
  * A colour expression of the app as one palette paints it: a token, a token naming another,
- * or the one relative shape `--c-paper` and `--c-autre` are written in, `oklch(from var(--x) calc(l - a) c
+ * or the one relative shape `--c-paper` and `--c-autre` are written in, `oklch(from var(--x) calc(l ± a) c
  * calc(h + b))`. Null for anything else, so a new shape is noticed rather than misread.
  */
 export function resolveColour(tokens: Record<string, string>, expression: string): string | null {
@@ -221,10 +221,13 @@ export function resolveColour(tokens: Record<string, string>, expression: string
   if (value?.startsWith('#')) return value;
   const relative =
     value &&
-    /^oklch\(from var\((--[a-z-]+)\) calc\(l - ([\d.]+)\) c calc\(h \+ (\d+)\)\)$/.exec(value);
+    /^oklch\(from var\((--[a-z0-9-]+)\) calc\(l ([+-]) ([\d.]+)\) c calc\(h \+ (\d+)\)\)$/.exec(
+      value,
+    );
   const base = relative && resolveColour(tokens, `var(${relative[1]})`);
   if (!relative || !base) return null;
   const [l, a, b] = oklab(base);
-  const hue = (Math.atan2(b, a) * 180) / Math.PI + Number(relative[3]);
-  return fromOklch(l - Number(relative[2]), Math.hypot(a, b), hue);
+  const hue = (Math.atan2(b, a) * 180) / Math.PI + Number(relative[4]);
+  const shift = Number(relative[3]) * (relative[2] === '-' ? -1 : 1);
+  return fromOklch(l + shift, Math.hypot(a, b), hue);
 }

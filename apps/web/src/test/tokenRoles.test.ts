@@ -89,21 +89,15 @@ describe('the named colours of the flow diagrams', () => {
 
   it('keeps them out of the rotation that colours the expenses', () => {
     // Where this file earns the most. A named colour taken from the rotation is handed
-    // back by the rotation itself: `PALETTE[0]` for the Disponible node draws it in the
-    // colour of the first expense category in all twenty-four palettes, and the `+2`
-    // offset gives `PALETTE[3]` back to the simulator at its second group.
-    for (const [nom, nommees, restant] of [
-      ['page Budget', BUDGET_NAMED, 7],
-      ['simulateur', SIM_NAMED, 6],
-    ] as const) {
-      const rotation = PALETTE.filter((c) => !nommees.includes(c));
-      expect(collisions([...nommees, ...rotation]), nom).toEqual([]);
-      // What taking them out costs, counted rather than left unsaid: the rotation loses
-      // one hue per named colour, so seven here and six where four nodes carry a name.
-      // The first repeat falls at the eighth and the seventh slot, and each of those
-      // nodes carries its label beside it.
-      expect(rotation.length, nom).toBe(restant);
-    }
+    // back by the rotation itself: the `+2` offset gave `PALETTE[3]` back to the
+    // simulator at its second group. The Budget page draws its expenses in the spending
+    // hues instead, which `spendHues.test.ts` keeps apart from every named colour.
+    const rotation = PALETTE.filter((c) => !SIM_NAMED.includes(c));
+    expect(collisions([...SIM_NAMED, ...rotation])).toEqual([]);
+    // What taking them out costs, counted rather than left unsaid: the rotation loses one
+    // hue per named colour, so six. The first repeat falls at the seventh slot, and each
+    // of those nodes carries its label beside it.
+    expect(rotation.length).toBe(6);
   });
 
   it('counts the token overlap, which does not move on its own', () => {

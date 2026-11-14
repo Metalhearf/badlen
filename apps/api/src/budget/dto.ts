@@ -77,8 +77,11 @@ interface AccountRef {
   institution: string | null;
 }
 
+/** `categoryId` and `seedKey` say which category this is, so a screen colours it by that and not by its rank. */
 export interface ExpenseCategoryRow {
   category: string;
+  categoryId: string | null;
+  seedKey: string | null;
   amount: string;
 }
 
@@ -112,6 +115,9 @@ type SankeyNodeKind = 'income' | 'budget' | 'expense' | 'available';
 export interface SankeyNode {
   name: string;
   kind: SankeyNodeKind;
+  /** On an expense node, the category it stands for. */
+  categoryId?: string | null;
+  seedKey?: string | null;
 }
 
 export interface SankeyLink {

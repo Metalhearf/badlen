@@ -5,6 +5,7 @@ import {
   type AssetClass,
 } from '@badlen/shared';
 import { activeLocale } from './format';
+import { spendColor } from './categoryTree';
 
 /**
  * Domain labels in the language the reader picked. The tables live in the shared
@@ -68,36 +69,22 @@ export const PALETTE = [
 export type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
 /**
- * The three nodes this flow names, in the same colours the budget simulator gives the same
- * three things, and in none the expense rotation below can reach, otherwise a structural
- * node comes out the same hue as a spending category beside it.
- *
- * Not `--brand` for the trunk either: that is the accent this product speaks in and not a
- * series, and on several palettes it equals one of the chart hues. The trunk is a sum, so
- * it takes the neutral residual grey.
+ * The three nodes this flow names. What is left over is a gain and wears the gain colour,
+ * the trunk is a sum and takes the neutral grey, and none of them can be mistaken for a
+ * spending category, whose hues are a family of their own.
  */
 const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
   income: 'var(--c-cash)',
   budget: 'var(--c-other)',
-  available: 'var(--c-livret)',
+  available: 'var(--positive)',
 };
 
-/**
- * The rotation the expense nodes turn through: the shared palette, less the colours the
- * named nodes hold. A reader with more categories than colours sees one repeat, which is
- * what a rotation does and costs nothing, each node carrying its category's name beside
- * it; a structural node sharing a category's colour would carry nothing to tell them apart.
- */
-const EXPENSE_PALETTE = PALETTE.filter((c) => !Object.values(KIND_COLOR).includes(c));
-
-/** Colour a node by its kind, rotating through the palette for expenses. */
-export function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
-  let expenseIdx = 0;
+/** Colour a node by its kind, and an expense by its category. */
+export function colourNodes(
+  nodes: { name: string; kind: NodeKind; categoryId?: string | null; seedKey?: string | null }[],
+) {
   return nodes.map((n) => ({
     ...n,
-    color:
-      n.kind === 'expense'
-        ? EXPENSE_PALETTE[expenseIdx++ % EXPENSE_PALETTE.length]!
-        : KIND_COLOR[n.kind],
+    color: n.kind === 'expense' ? spendColor(n) : KIND_COLOR[n.kind],
   }));
 }

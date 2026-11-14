@@ -33,6 +33,7 @@ import {
   sumAmounts,
 } from '@badlen/shared';
 import { colourNodes, type NodeKind } from '../lib/assetClasses';
+import { spendColor } from '../lib/categoryTree';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -99,7 +100,12 @@ interface BudgetData {
   savingsRate: number;
   /** Absent below a month, where a month divided by a month is the total above it. */
   averaging: { months: string; income: AverageRow | null; expenses: AverageRow | null } | null;
-  expensesByCategory: { category: string; amount: string }[];
+  expensesByCategory: {
+    category: string;
+    categoryId: string | null;
+    seedKey: string | null;
+    amount: string;
+  }[];
   incomeBySource: { label: string; amount: string }[];
   /** Read over the history ending with the period, never over the window it spans. `amount` is one charge. */
   recurring: {
@@ -115,7 +121,7 @@ interface BudgetData {
   /** Every label the reader dismissed, on any account: what a change to the list starts from. */
   dismissedRecurring: string[];
   sankey: {
-    nodes: { name: string; kind: NodeKind }[];
+    nodes: { name: string; kind: NodeKind; categoryId?: string | null; seedKey?: string | null }[];
     links: { source: number; target: number; value: number }[];
   };
 }
@@ -598,8 +604,6 @@ function DistributionCard({
       ) : (
         <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-3">
           {items.map((it, i) => {
-            // Magnitude, not identity: one hue, ranked by bar length. The category
-            // name in the label carries the identity, so no per-category colour.
             return (
               <li
                 key={it.category}
@@ -613,7 +617,7 @@ function DistributionCard({
                 <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--brand)' }}
+                    style={{ width: `${Math.max(shares[i]!, 1)}%`, background: spendColor(it) }}
                   />
                 </div>
               </li>

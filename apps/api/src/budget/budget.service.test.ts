@@ -156,6 +156,30 @@ describe('the income breakdown', () => {
   });
 });
 
+describe('the expense breakdown', () => {
+  it('names the category each row and node stands for, so a screen colours it by that', () => {
+    const spend = (amount: string, top: { id: string; name: string; seedKey: string | null }) =>
+      ({ amount: new Decimal(amount), date: NOW, label: 'CB', top }) as never;
+    const flow = budgetFlow(
+      [
+        spend('-900', { id: 'c-home', name: 'Logement', seedKey: 'logement' }),
+        spend('-40', { id: 'c-mine', name: 'Cave à vin', seedKey: null }),
+      ],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    expect(flow.expensesByCategory).toEqual([
+      { category: 'Logement', categoryId: 'c-home', seedKey: 'logement', amount: '900.00' },
+      { category: 'Cave à vin', categoryId: 'c-mine', seedKey: null, amount: '40.00' },
+    ]);
+    expect(flow.sankey.nodes.filter((n) => n.kind === 'expense')).toEqual([
+      { name: 'Logement', kind: 'expense', categoryId: 'c-home', seedKey: 'logement' },
+      { name: 'Cave à vin', kind: 'expense', categoryId: 'c-mine', seedKey: null },
+    ]);
+  });
+});
+
 describe('normalizeIncomeSource', () => {
   it('labels salary inflows as Salaire', () => {
     expect(normalizeIncomeSource('VIR SEPA RECU SALAIRE ACME CORP')).toBe('Salaire');

@@ -246,7 +246,7 @@ export function budgetFlow(
 
   let income = new Decimal(0);
   let expenses = new Decimal(0);
-  const byCategory = new Map<string, Decimal>();
+  const byCategory = new Map<string, { top: CountedTransaction['top']; total: Decimal }>();
   const bySource = new Map<string, Decimal>();
 
   for (const tx of txs) {
@@ -266,7 +266,8 @@ export function budgetFlow(
       if (inLastMonth(tx.date)) lastMonthExpenses = lastMonthExpenses.plus(out);
 
       // Expense grouping at top-level category name.
-      byCategory.set(name, (byCategory.get(name) ?? new Decimal(0)).plus(out));
+      const row = byCategory.get(name);
+      byCategory.set(name, { top: tx.top, total: (row?.total ?? new Decimal(0)).plus(out) });
     }
   }
 
@@ -285,10 +286,12 @@ export function budgetFlow(
         };
 
   const expensesByCategory: ExpenseCategoryRow[] = [...byCategory.entries()]
-    .filter(([, v]) => v.gt(0))
+    .filter(([, v]) => v.total.gt(0))
     .map(([category, v]) => ({
       category: syntheticLabel(category, locale),
-      amount: v.toFixed(2),
+      categoryId: v.top?.id ?? null,
+      seedKey: v.top?.seedKey ?? null,
+      amount: v.total.toFixed(2),
     }))
     .sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount)));
 
@@ -353,7 +356,8 @@ function buildSankey(
   // 3) expense category nodes
   const expenseNodes = expensesByCategory.filter((r) => new Decimal(r.amount).gt(0));
   const expenseStart = nodes.length;
-  for (const r of expenseNodes) nodes.push({ name: r.category, kind: 'expense' });
+  for (const r of expenseNodes)
+    nodes.push({ name: r.category, kind: 'expense', categoryId: r.categoryId, seedKey: r.seedKey });
 
   // 4) available node (only if positive)
   const hasAvailable = available.gt(0);

@@ -784,11 +784,39 @@
 }
 
 /*
+ * The hues of spending categories, a family of their own so a category never wears an
+ * asset's colour: each a turn off one of the palette's chart hues, deeper in light and
+ * paler in dark. `spendHues.test.ts` holds how far apart they stay on all 24 palettes.
+ */
+:root,
+[data-skin] {
+  --c-spend-a: oklch(from var(--c-equities) calc(l - 0.12) c calc(h + 180));
+  --c-spend-b: oklch(from var(--c-liability) calc(l - 0.12) c calc(h + 145));
+  --c-spend-c: oklch(from var(--c-collectible) calc(l - 0.12) c calc(h + 35));
+  --c-spend-d: oklch(from var(--c-livret) calc(l - 0.12) c calc(h + 70));
+  --c-spend-e: oklch(from var(--c-real-estate) calc(l - 0.04) c calc(h + 340));
+  --c-spend-f: oklch(from var(--c-liability) calc(l - 0.12) c calc(h + 340));
+  --c-spend-g: oklch(from var(--c-collectible) calc(l - 0.08) c calc(h + 300));
+  --c-spend-h: oklch(from var(--c-crypto) calc(l - 0.12) c calc(h + 305));
+}
+[data-theme='dark'] {
+  --c-spend-a: oklch(from var(--c-equities) calc(l + 0.12) c calc(h + 180));
+  --c-spend-b: oklch(from var(--c-liability) calc(l + 0.08) c calc(h + 145));
+  --c-spend-c: oklch(from var(--c-collectible) calc(l + 0.04) c calc(h + 35));
+  --c-spend-d: oklch(from var(--c-livret) calc(l + 0.12) c calc(h + 70));
+  --c-spend-e: oklch(from var(--c-real-estate) calc(l + 0.08) c calc(h + 340));
+  --c-spend-f: oklch(from var(--c-liability) calc(l + 0.04) c calc(h + 340));
+  --c-spend-g: oklch(from var(--c-collectible) calc(l + 0.12) c calc(h + 300));
+  --c-spend-h: oklch(from var(--c-crypto) calc(l + 0.08) c calc(h + 305));
+}
+
+/*
  * The colour-vision setting (Settings > Appearance): the chart hues redrawn for one
  * deficiency, over whichever skin is worn, and nothing else of the palette. One set per
  * deficiency and appearance, measured against all twelve skins of that appearance;
  * `colorVision.test.ts` holds the separation. Deuteranopia in dark has no single set
  * that clears 3:1 on Nord's surface and keeps every family 8 apart, so Nord takes its own.
+ * The spending hues borrow the family hues here: no set leaves room for a second family.
  * `theme`, the default, writes no attribute and so matches none of these.
  */
 [data-vision='protan'] {
@@ -803,6 +831,14 @@
   --c-collectible: #0682a4;
   --c-paper: #4b15fb;
   --c-autre: #1e4387;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 [data-vision='protan'][data-theme='dark'] {
   --c-cash: #6b89d3;
@@ -816,6 +852,14 @@
   --c-collectible: #0cd1fb;
   --c-paper: #d198ed;
   --c-autre: #ffb026;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 [data-vision='deutan'] {
   --c-cash: #8967f1;
@@ -829,6 +873,14 @@
   --c-collectible: #1f4b18;
   --c-paper: #0d3b89;
   --c-autre: #652260;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 [data-vision='deutan'][data-theme='dark'] {
   --c-cash: #d86cc5;
@@ -842,6 +894,14 @@
   --c-collectible: #71846a;
   --c-paper: #f0b2f1;
   --c-autre: #4d8acf;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 [data-vision='deutan'][data-theme='dark'][data-skin='nord'] {
   --c-cash: #d870c9;
@@ -868,6 +928,14 @@
   --c-collectible: #2583d5;
   --c-paper: #055b4f;
   --c-autre: #6d3993;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 [data-vision='tritan'][data-theme='dark'] {
   --c-cash: #d13eff;
@@ -881,6 +949,14 @@
   --c-collectible: #1ae701;
   --c-paper: #00a9e2;
   --c-autre: #8573fb;
+  --c-spend-a: var(--c-cash);
+  --c-spend-b: var(--c-bonds);
+  --c-spend-c: var(--c-equities);
+  --c-spend-d: var(--c-crypto);
+  --c-spend-e: var(--c-real-estate);
+  --c-spend-f: var(--c-livret);
+  --c-spend-g: var(--c-collectible);
+  --c-spend-h: var(--c-paper);
 }
 
 @theme inline {

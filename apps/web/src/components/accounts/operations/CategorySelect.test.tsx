@@ -70,7 +70,7 @@ describe('the category picker of an operation', () => {
     open();
     const mark = screen.getByRole('option', { name: /^Logement/ }).querySelector('[aria-hidden]')!;
     expect((mark as HTMLElement).style.color).toBe('var(--ink-soft)');
-    expect((mark as HTMLElement).style.backgroundColor).toContain('var(--c-real-estate)');
+    expect((mark as HTMLElement).style.backgroundColor).toContain('var(--c-spend-a)');
   });
 
   it('reveals the sub-categories of a family, and goes back to the families', () => {

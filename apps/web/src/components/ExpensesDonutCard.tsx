@@ -9,7 +9,7 @@ import { DonutTooltip, type DonutShare } from './DonutTooltip';
 import { LoadError } from './LoadError';
 import { Card, ScrollingLegend } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
-import { PALETTE } from '../lib/assetClasses';
+import { SPEND_HUES, spendColor } from '../lib/categoryTree';
 import { Money } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { periodBounds, periodKey, periodLabel, type Period } from '../lib/period';
@@ -20,6 +20,7 @@ import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthAddress';
 
 interface SummaryRow {
   categoryId: string | null;
+  seedKey: string | null;
   name: string;
   total: string;
   /** Operations behind the amount, which is what says whether the share is a habit. */
@@ -123,16 +124,18 @@ export function ExpensesDonutCard({
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.total), 0), [rows]);
   const operations = useMemo(() => rows.reduce((s, r) => s + r.count, 0), [rows]);
 
-  // Everything past the top slices folds into one "other" row, so the ring and its
-  // legend never reuse a colour: the palette is a list, not a cycle.
+  // Everything past as many slices as there are spending hues folds into one "other" row.
   const folded = useMemo(() => {
-    if (rows.length <= PALETTE.length) return rows.map((r) => ({ ...r, slices: [sliceKey(r)] }));
-    const head = rows.slice(0, PALETTE.length - 1);
-    const rest = rows.slice(PALETTE.length - 1);
+    if (rows.length <= SPEND_HUES.length)
+      return rows.map((r) => ({ ...r, color: spendColor(r), slices: [sliceKey(r)] }));
+    const head = rows.slice(0, SPEND_HUES.length - 1);
+    const rest = rows.slice(SPEND_HUES.length - 1);
     return [
-      ...head.map((r) => ({ ...r, slices: [sliceKey(r)] })),
+      ...head.map((r) => ({ ...r, color: spendColor(r), slices: [sliceKey(r)] })),
       {
         categoryId: '__autres__',
+        seedKey: null,
+        color: 'var(--ink-faint)',
         slices: rest.map(sliceKey),
         name: t('expenses.others'),
         total: String(rest.reduce((s, r) => s + Number(r.total), 0)),
@@ -147,12 +150,12 @@ export function ExpensesDonutCard({
   // next to it is worse than no bubble.
   const shares = useMemo<ExpenseShare[]>(
     () =>
-      folded.map((r, i) => ({
+      folded.map((r) => ({
         key: sliceKey(r),
         label: r.name,
         value: Number(r.total),
         pct: total > 0 ? (Number(r.total) / total) * 100 : 0,
-        color: PALETTE[i]!,
+        color: r.color,
         href: operationsHref(period, r.slices),
       })),
     [folded, total, period],

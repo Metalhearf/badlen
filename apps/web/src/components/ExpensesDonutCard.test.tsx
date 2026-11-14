@@ -23,6 +23,7 @@ const i18n = (await import('../i18n')).default;
 
 interface Row {
   categoryId: string | null;
+  seedKey?: string | null;
   name: string;
   total: string;
   count: number;
@@ -165,6 +166,29 @@ describe("the expenses card, on the page's own window", () => {
   });
 });
 
+describe('the colour of a slice', () => {
+  const swatch = (name: string) =>
+    (legendRow(name).querySelector('[style*="background"]') as HTMLElement).style.background;
+
+  it('follows its category and not its rank', async () => {
+    await renderCard('1y', [
+      { categoryId: 'home', seedKey: 'logement', name: 'Logement', total: '900.00', count: 9 },
+      { categoryId: 'mine', seedKey: null, name: 'Cave à vin', total: '300.00', count: 9 },
+    ]);
+    const mine = swatch('Cave à vin');
+    expect(swatch('Logement')).toBe('var(--c-spend-a)');
+    cleanup();
+
+    await renderCard('1m', [
+      { categoryId: 'mine', seedKey: null, name: 'Cave à vin', total: '900.00', count: 9 },
+      { categoryId: 'home', seedKey: 'logement', name: 'Logement', total: '300.00', count: 9 },
+    ]);
+    expect(swatch('Logement')).toBe('var(--c-spend-a)');
+    expect(swatch('Cave à vin')).toBe(mine);
+    expect(mine).toMatch(/^var\(--c-spend-[a-h]\)$/);
+  });
+});
+
 describe('each slice of the expenses card, opened as the operations behind it', () => {
   const href = (name: string) =>
     new URL(legendRow(name).querySelector('a')!.getAttribute('href')!, 'http://x');
@@ -202,7 +226,7 @@ describe('each slice of the expenses card, opened as the operations behind it', 
     }));
     await renderCard('all', rows);
 
-    expect(href('Autres').searchParams.get('depenses')).toBe('c9,c10,none');
+    expect(href('Autres').searchParams.get('depenses')).toBe('c7,c8,c9,c10,none');
   });
 });
 
