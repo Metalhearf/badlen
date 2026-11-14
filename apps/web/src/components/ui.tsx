@@ -55,8 +55,34 @@ export function DialogShell({
   overADialog?: boolean;
   children: ReactNode;
 }) {
+  const shell = useRef<HTMLDivElement>(null);
+  // React has already let the dialog go, so a copy of it walks the way in backwards.
+  useLayoutEffect(() => {
+    const node = shell.current;
+    return () => {
+      if (!node?.isConnected || typeof node.animate !== 'function') return;
+      const scrolled = [node.scrollTop, node.firstElementChild?.firstElementChild?.scrollTop ?? 0];
+      // Still in the page after the commit: StrictMode's rehearsal, not a close.
+      queueMicrotask(() => {
+        if (node.isConnected) return;
+        const ghost = node.cloneNode(true) as HTMLElement;
+        const panel = ghost.firstElementChild?.firstElementChild as HTMLElement | null;
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.inert = true;
+        for (const el of [ghost, panel]) if (el) el.style.animation = 'none';
+        document.body.append(ghost);
+        ghost.scrollTop = scrolled[0]!;
+        if (panel) panel.scrollTop = scrolled[1]!;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const timing = { duration: 150, easing: 'ease-in', fill: 'forwards' } as const;
+        panel?.animate({ transform: ['none', still ? 'none' : 'translateY(8px)'] }, timing);
+        void ghost.animate({ opacity: [1, 0] }, timing).finished.finally(() => ghost.remove());
+      });
+    };
+  }, []);
   return (
     <div
+      ref={shell}
       data-dialog-shell
       className={clsx(
         'fixed inset-0 overflow-y-auto overscroll-contain bg-ink/40',
