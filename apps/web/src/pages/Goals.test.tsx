@@ -346,7 +346,7 @@ describe('Goals: the safety cushion', () => {
 
     // 20 000 € on a 1 500 € month: 13,3 months held against a target of 6.
     expect(screen.getByText(/Matelas de sécurité, 13,3 mois sur 6 couverts/)).toBeTruthy();
-    expect(screen.getByText('Surfinancé')).toBeTruthy();
+    expect(screen.getByText('Cible atteinte')).toBeTruthy();
     expect(screen.getByText(/vous dépassez votre cible de 11\s?000,00\s?€/)).toBeTruthy();
   });
 

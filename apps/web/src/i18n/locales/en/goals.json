@@ -63,7 +63,7 @@
       "heldLabel": "Already gathered",
       "aimLabel": "What you are aiming at",
       "state": {
-        "over": "Over-funded",
+        "over": "Target reached",
         "met": "Funded",
         "under": "Under-funded"
       },

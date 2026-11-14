@@ -61,7 +61,7 @@
     "target": "Votre cible : {{months}} mois",
     "low": "Vous êtes exposé",
     "ok": "Vous êtes couvert",
-    "good": "C'est beaucoup",
+    "good": "Cible atteinte",
     "held": "Déjà mis de côté : {{amount}}",
     "need": "Dépenses mensuelles : {{amount}}",
     "targetShort": "cible {{months}} mois",

@@ -63,7 +63,7 @@
       "heldLabel": "Déjà mis de côté",
       "aimLabel": "Votre cible",
       "state": {
-        "over": "Surfinancé",
+        "over": "Cible atteinte",
         "met": "Financé",
         "under": "Sous-financé"
       },

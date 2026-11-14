@@ -61,7 +61,7 @@
     "target": "What you are aiming at: {{months}} months",
     "low": "You are exposed",
     "ok": "You are covered",
-    "good": "That is a lot",
+    "good": "Target reached",
     "held": "Already gathered: {{amount}}",
     "need": "Monthly expenses: {{amount}}",
     "targetShort": "target {{months}} mo.",
