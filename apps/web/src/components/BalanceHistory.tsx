@@ -118,7 +118,13 @@ export function BalanceHistory({
         {lot.shown.map((row) => (
           <li key={row.id} className="rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 text-sm">
             {editing === row.id ? (
-              <div className="flex flex-col gap-2">
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit(row);
+                }}
+              >
                 <DateField
                   id={`bal-date-${row.id}`}
                   label={t('balances.date')}
@@ -133,14 +139,14 @@ export function BalanceHistory({
                   onChange={(e) => setAmount(e.target.value)}
                 />
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => submit(row)} busy={save.isPending}>
+                  <Button type="submit" busy={save.isPending}>
                     {t('save')}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
                     {t('cancel')}
                   </Button>
                 </div>
-              </div>
+              </form>
             ) : (
               // Wrapping, and the date never broken inside itself: this list was written
               // for a dialog and now also sits on a page, where at 390px "07 août 2026"

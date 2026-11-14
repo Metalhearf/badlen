@@ -511,6 +511,22 @@ describe('repairing a manual balance', () => {
     });
   });
 
+  it('saves the correction when Enter is pressed in a box', async () => {
+    get.mockResolvedValue(history);
+    patch.mockResolvedValue({});
+    wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
+    await act(async () => {
+      (await screen.findAllByRole('button', { name: /corriger/i }))[1]!.click();
+    });
+    await type(field(/montant/i), '11950,25');
+    // jsdom has no implicit submission: what Enter does is submit the box's own form.
+    await act(async () => (field(/montant/i) as HTMLInputElement).form!.requestSubmit());
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1/balance/bal-1', {
+      balance: '11950.25',
+      date: '2026-01-31',
+    });
+  });
+
   it('keeps the focus on Save while the correction is sent', async () => {
     get.mockResolvedValue(history);
     patch.mockReturnValue(new Promise(() => {}));
