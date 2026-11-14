@@ -145,13 +145,15 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
       />,
     );
 
-    expect(screen.getByText('Immobilier net')).toBeTruthy();
+    expect(screen.getByText('Immobilier net, SCPI comprises')).toBeTruthy();
     expect(screen.queryByText('Immobilier')).toBeNull();
     // 155 000 of the 219 069,33 the net bands add up to.
     expect(screen.getByText(/^155\s000\s€$/)).toBeTruthy();
     expect(screen.getByText('70,8 %')).toBeTruthy();
     expect(
-      screen.getByText(/Valeur des biens 285\s000\s€, moins 130\s000\s€ de capital restant dû/),
+      screen.getByText(
+        /Valeur des biens et des SCPI 285\s000\s€, moins 130\s000\s€ de capital restant dû/,
+      ),
     ).toBeTruthy();
   });
 
@@ -177,7 +179,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
       />,
     );
 
-    expect(screen.getByText('Immobilier net')).toBeTruthy();
+    expect(screen.getByText('Immobilier net, SCPI comprises')).toBeTruthy();
     expect(screen.getAllByText('Patrimoine net')).toHaveLength(1);
   });
 

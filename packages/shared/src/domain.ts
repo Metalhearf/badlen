@@ -133,7 +133,7 @@ export type AssetClass = (typeof ASSET_CLASSES)[number];
 const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
   fr: {
     cash: 'Liquidités',
-    bonds: 'Obligations',
+    bonds: 'Obligations et prêts',
     equities: 'Actions / ETF',
     crypto: 'Crypto',
     real_estate: 'Immobilier',
@@ -142,7 +142,7 @@ const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
   },
   en: {
     cash: 'Cash',
-    bonds: 'Bonds',
+    bonds: 'Bonds and loans',
     equities: 'Equities / ETFs',
     crypto: 'Crypto',
     real_estate: 'Real estate',
@@ -162,7 +162,7 @@ export type AssetClassSubject = { text: string; plural: boolean };
 const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, AssetClassSubject>> = {
   fr: {
     cash: { text: 'Les liquidités', plural: true },
-    bonds: { text: 'Les obligations', plural: true },
+    bonds: { text: 'Les obligations et prêts', plural: true },
     equities: { text: 'Les actions / ETF', plural: true },
     crypto: { text: 'La crypto', plural: false },
     real_estate: { text: "L'immobilier", plural: false },
@@ -171,7 +171,7 @@ const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, AssetClassSubject>> = {
   },
   en: {
     cash: { text: 'Cash', plural: false },
-    bonds: { text: 'Bonds', plural: true },
+    bonds: { text: 'Bonds and loans', plural: true },
     equities: { text: 'Equities and ETFs', plural: true },
     crypto: { text: 'Crypto', plural: false },
     real_estate: { text: 'Real estate', plural: false },

@@ -748,8 +748,8 @@
       "staleBand": "« {{band}} » : compte clos. Sa bande prolonge le dernier montant saisi, celui du {{date}}.",
       "mismatch": "Les bandes ne correspondent pas à la courbe : écart jusqu'à {{amount}}, sur {{points}} des {{of}} points.",
       "mismatchWhy": "L'historique enregistré ne détaille pas chaque compte : les bandes sont recalculées à partir des soldes et des cours, et là où ceux-ci ne remontent pas assez loin, la décomposition est incomplète.",
-      "realEstateNet": "Immobilier net",
-      "realEstateNetNote": "Valeur des biens {{value}}, moins {{debt}} de capital restant dû."
+      "realEstateNet": "Immobilier net, SCPI comprises",
+      "realEstateNetNote": "Valeur des biens et des SCPI {{value}}, moins {{debt}} de capital restant dû."
     },
     "flowsUnknown": "Les versements sur ces comptes ne sont pas datés : la variation les inclut."
   },

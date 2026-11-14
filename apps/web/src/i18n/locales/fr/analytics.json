@@ -25,10 +25,10 @@
     "drawdown": {
       "title": "Baisse depuis le sommet",
       "current": "Aujourd'hui",
-      "max": "Baisse maximale",
+      "max": "Baisse maximale des placements",
       "label": "Baisse depuis le sommet",
       "note": "Le recul de vos investissements par rapport à leur plus haut niveau.",
-      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Baisse maximale » : la plus forte chute subie jusqu'ici. Mesuré sur la performance, hors versements."
+      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Baisse maximale des placements » : la plus forte chute subie jusqu'ici. Mesuré sur la performance, hors versements."
     },
     "contrib": {
       "title": "Apports et gains par année",
@@ -88,7 +88,7 @@
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation depuis le début",
     "summaryChangeInfo": "Mesurée depuis le premier point enregistré de votre patrimoine, et non depuis l'ouverture de votre plus ancien compte. Vos versements et retraits sont neutralisés.",
-    "summaryDrawdown": "Baisse maximale",
+    "summaryDrawdown": "Baisse maximale du patrimoine",
     "summaryDrawdownAt": "atteinte le {{date}}",
     "summaryDrawdownInfo": "La plus forte baisse depuis un sommet sur tout l'historique. Elle porte sur l'ensemble du patrimoine et non sur un compte en particulier : aucun compte n'affiche ce chiffre.",
     "blank": {

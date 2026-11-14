@@ -748,8 +748,8 @@
       "staleBand": "“{{band}}”: closed account. Its band repeats its last stated figure from {{date}}.",
       "mismatch": "The bands do not add up to the curve: up to {{amount}}, on {{points}} of the {{of}} points.",
       "mismatchWhy": "The stored history does not go down to the account: the bands are recomputed from the balances and the prices, and where those do not reach as far back, the decomposition is incomplete.",
-      "realEstateNet": "Net real estate",
-      "realEstateNetNote": "Property value {{value}}, less {{debt}} balance owed."
+      "realEstateNet": "Net real estate, SCPIs included",
+      "realEstateNetNote": "Property and SCPI value {{value}}, less {{debt}} balance owed."
     },
     "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation includes them."
   },

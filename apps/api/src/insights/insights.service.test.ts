@@ -246,7 +246,7 @@ describe('the dominant-class sentence', () => {
       /^Les objets & collections pèsent /,
     );
     expect(await allocationDetail('bonds', 'en')).toMatch(
-      /^Bonds weigh the most in your wealth \(/,
+      /^Bonds and loans weigh the most in your wealth \(/,
     );
   });
 
