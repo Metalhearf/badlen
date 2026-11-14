@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
-import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
+import { formatDate } from '../../lib/preferences';
+import { useMonthTick } from '../analytics/chartKit';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { PositionDetail } from '../../lib/positions';
 import { ChartFrame } from '../ChartFrame';
@@ -30,15 +31,7 @@ export function LineValueOverTime({
 }) {
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
-  const dateFmt = readDateFormat();
-  const formatTick = (v: number) =>
-    dateFmt === 'locale'
-      ? new Intl.DateTimeFormat(dateLocale(), {
-          month: 'short',
-          year: '2-digit',
-          timeZone: 'UTC',
-        }).format(new Date(v))
-      : formatDate(v, dateFmt);
+  const formatTick = useMonthTick();
 
   return (
     <section className="mb-6">

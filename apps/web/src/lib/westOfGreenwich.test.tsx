@@ -28,6 +28,6 @@ describe('a stored day read west of Greenwich', () => {
 
   it('ticks a month key with that month', () => {
     const { result } = renderHook(() => useMonthTick());
-    expect(result.current('2026-01')).toBe('janv. 26');
+    expect(result.current('2026-01')).toBe('janv. 2026');
   });
 });

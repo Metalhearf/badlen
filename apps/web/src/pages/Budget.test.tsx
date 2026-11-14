@@ -410,7 +410,7 @@ describe('Budget: the months of the trends block', () => {
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const DMY = /^\d{2}\/\d{2}\/\d{4}$/;
   // The month and the year are two tspans, so the separator survives as nothing at all.
-  const SHORT_MONTH = /^[a-zéû.]+\s*\d{2}$/;
+  const SHORT_MONTH = /^[a-zéû.]+\s*\d{4}$/;
 
   /**
    * Every axis label the charts really painted, both axes at once: recharts keeps the

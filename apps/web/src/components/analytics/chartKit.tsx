@@ -3,14 +3,14 @@ import { TOOLTIP_CARD } from '../../lib/chart';
 import { formatNumber } from '../../lib/format';
 import { MoneyText, PlainAmounts } from '../../lib/privacy';
 
-// Compact ticks (month + year) respecting the date format preference.
+// Month and four-digit year: "avr. 11" reads as the 11th of April.
 export function useMonthTick() {
   const dateFmt = readDateFormat();
   return (v: string | number) =>
     dateFmt === 'locale'
       ? new Intl.DateTimeFormat(dateLocale(), {
           month: 'short',
-          year: '2-digit',
+          year: 'numeric',
           timeZone: 'UTC',
         }).format(new Date(v))
       : formatDate(v, dateFmt);
