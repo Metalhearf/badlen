@@ -19,13 +19,11 @@ import { accountNames } from './accountLabel';
 import { GoalBubble } from './goalIcons';
 import { ConfirmDialog } from './ConfirmDialog';
 
-/** The tone each standing is drawn in. Reached is positive, past its date is a warning
- * and never an error: a date that slipped is a plan to revise, not a fault. Which is
- * `--gold`, the warning token: `--c-cash` stood here and it is a chart hue, never tuned
- * to hold text, and it read as a link besides. */
+/** The tone each standing is drawn in. Past its date wears the colour of a goal behind its
+ * target: a date already missed is never less urgent than one about to be. */
 const STANDING_CLASS = {
   reached: 'text-positive',
-  overdue: 'text-gold',
+  overdue: 'text-negative',
   running: 'text-ink-soft',
   undated: 'text-ink-faint',
 } as const;
@@ -39,7 +37,7 @@ const STANDING_CLASS = {
  */
 const STANDING_TOKEN = {
   reached: 'var(--positive)',
-  overdue: 'var(--gold)',
+  overdue: 'var(--negative)',
   running: 'var(--brand)',
   undated: 'var(--ink-faint)',
 } as const;
