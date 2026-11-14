@@ -56,7 +56,7 @@
       }
     },
     "filled": {
-      "heading": "Matelas de sécurité, {{covered}} mois sur {{target}} couverts",
+      "heading": "Matelas de sécurité, {{covered}} mois couverts pour {{target}} visés",
       "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
       "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
       "expenses": "Dépenses mensuelles : {{amount}}",

@@ -142,7 +142,7 @@ describe('Goals: the safety cushion', () => {
 
     expect(screen.getByText('Renseigner mon matelas de sécurité')).toBeTruthy();
     // Nothing is claimed about a cushion that does not exist yet.
-    expect(screen.queryByText(/mois sur/)).toBeNull();
+    expect(screen.queryByText(/mois couverts pour/)).toBeNull();
   });
 
   it('gathers two figures, and computes its target under the handle', async () => {
@@ -345,7 +345,7 @@ describe('Goals: the safety cushion', () => {
     await settled();
 
     // 20 000 € on a 1 500 € month: 13,3 months held against a target of 6.
-    expect(screen.getByText(/Matelas de sécurité, 13,3 mois sur 6 couverts/)).toBeTruthy();
+    expect(screen.getByText(/Matelas de sécurité, 13,3 mois couverts pour 6 visés/)).toBeTruthy();
     expect(screen.getByText('Cible atteinte')).toBeTruthy();
     expect(screen.getByText(/vous dépassez votre cible de 11\s?000,00\s?€/)).toBeTruthy();
   });
@@ -770,7 +770,7 @@ describe('Goals: one screen', () => {
     await settled();
 
     expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.getByText(/Matelas de sécurité, 13,3 mois sur 6 couverts/)).toBeTruthy();
+    expect(screen.getByText(/Matelas de sécurité, 13,3 mois couverts pour 6 visés/)).toBeTruthy();
     expect(screen.getByText('Préparer des vacances')).toBeTruthy();
   });
 

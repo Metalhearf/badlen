@@ -347,7 +347,7 @@ export const CATEGORY_ICON: Record<string, AppIcon> = {
   crypto: IconBitcoin,
   crowdlending: IconHandCoins,
   immobilier: IconBuilding,
-  // The drawing the "Complete my wealth" hub already gives an SCPI tile.
+  // The drawing the "Complete your wealth" hub already gives an SCPI tile.
   papier: IconPie,
   objets: IconGem,
   passif: IconLandmark,

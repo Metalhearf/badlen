@@ -69,7 +69,7 @@ const NO_CATEGORIES: CategoryNode[] = [];
  * set.
  *
  * There is no Import page and no route to one: batch ingestion is not a browser gesture,
- * and the "Complete my wealth" hub says so in as many words (`add.importNote` in
+ * and the "Complete your wealth" hub says so in as many words (`add.importNote` in
  * wealth.json). It goes through the MCP server and `POST /v1/import` instead, so this
  * view owns every gesture a reader has on an operation.
  *

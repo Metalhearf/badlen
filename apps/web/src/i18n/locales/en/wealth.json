@@ -754,7 +754,7 @@
     "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation includes them."
   },
   "add": {
-    "title": "Complete my wealth",
+    "title": "Complete your wealth",
     "subtitle": "Open an account, fill it with lines, or record an asset you hold directly.",
     "groups": {
       "accounts": {

@@ -158,8 +158,8 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
       </span>,
     );
   }
-  if (d.rooms != null) chip('rooms', `${d.rooms} ${t('sheet.rooms')}`);
-  if (d.bathrooms != null) chip('baths', `${d.bathrooms} ${t('sheet.bathrooms')}`);
+  if (d.rooms != null) chip('rooms', t('sheet.roomCount', { count: d.rooms }));
+  if (d.bathrooms != null) chip('baths', t('sheet.bathroomCount', { count: d.bathrooms }));
   if (d.floor != null) chip('floor', `${t('sheet.floor')} ${d.floor}`);
   if (chips.length === 0 && !d.description) return null;
   return (

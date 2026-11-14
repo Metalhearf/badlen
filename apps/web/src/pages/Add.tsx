@@ -105,7 +105,7 @@ const MANUAL_TYPE: Record<string, string> = {
   loan: 'loan',
 };
 
-/** "Complete my wealth": a hub of category tiles, each routing to the right form.
+/** "Complete your wealth": a hub of category tiles, each routing to the right form.
  * Kept out of the viewing dashboards so adding data is a focused flow of its own. */
 export function Add() {
   const { kind } = useParams();

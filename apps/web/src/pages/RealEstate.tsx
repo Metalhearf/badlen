@@ -64,7 +64,7 @@ export function RealEstate() {
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
 
-  // Deep link from the "Complete my wealth" page (?add=1) opens the
+  // Deep link from the "Complete your wealth" page (?add=1) opens the
   // create sheet straight away, then drops the param so a refresh does not reopen it.
   useEffect(() => {
     if (params.get('add')) {

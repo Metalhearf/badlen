@@ -1497,7 +1497,7 @@ describe('the first tab, as a table', () => {
     await settle();
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
-    expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Var. YTD']);
+    expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Depuis janv.']);
 
     // The total leads the rows rather than closing them, and says how many it answers
     // for, in the word for what they are. These rows are accounts, so it counts
@@ -1564,7 +1564,7 @@ describe('the first tab, as a table', () => {
     // it would read as savings that earned nothing.
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
     expect(headers).not.toContain('Plus-value');
-    expect(headers).toContain('Var. YTD');
+    expect(headers).toContain('Depuis janv.');
   });
 
   /**
@@ -1692,7 +1692,7 @@ describe('the first tab, as a table', () => {
     // Each figure still under the name of the column it came from, written out because a
     // record carries two moves of the same shape.
     expect(list.textContent).toContain('Plus-value');
-    expect(list.textContent).toContain('Var. YTD');
+    expect(list.textContent).toContain('Depuis janv.');
   });
 
   it('says the quantity held under the name of the line, and not in a column', async () => {
@@ -1706,7 +1706,7 @@ describe('the first tab, as a table', () => {
     expect(row.textContent).toContain('42,5');
     // No YTD at this level: a line has no curve of its own to measure a year against.
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
-      'Var. YTD',
+      'Depuis janv.',
     );
   });
 });

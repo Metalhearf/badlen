@@ -7,7 +7,7 @@ import { overWindow } from './period-param';
 /**
  * The variation of every account, read in one pass instead of one request per row.
  *
- * A table of accounts carrying a "Var. YTD" column asks the same question of every row
+ * A table of accounts carrying a year-to-date column asks the same question of every row
  * it draws. Asking the single-account route once per row is four database round trips
  * per account, so there is a second entry point that reads the four tables once for the
  * whole set. The risk that creates is the one this file exists to close: two entry

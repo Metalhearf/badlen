@@ -128,7 +128,7 @@ describe('the cushion coverage, on both screens', () => {
 
     mount(<Goals />);
     await settled();
-    expect(screen.getByText('Matelas de sécurité, 24,7 mois sur 3 couverts')).toBeTruthy();
+    expect(screen.getByText('Matelas de sécurité, 24,7 mois couverts pour 3 visés')).toBeTruthy();
   });
 
   it('invites the reader to state the cushion rather than counting every liquid euro', async () => {
@@ -160,7 +160,7 @@ describe('the cushion coverage, on both screens', () => {
     mount(<Goals />);
     await settled();
     expect(screen.getByText(/Le compte qui le finançait n'existe plus/)).toBeTruthy();
-    expect(screen.queryByText(/mois sur 3 couverts/)).toBeNull();
+    expect(screen.queryByText(/mois couverts pour 3 visés/)).toBeNull();
   });
 
   it('stays quiet about the coverage while the cushion names no account', async () => {

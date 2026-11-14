@@ -91,7 +91,7 @@ const CASH_ROW = 'cash';
  *
  *  - the gain is what the units are worth against what they cost, not the account's
  *    performance, which is a rate over a period and belongs to the tab of that name;
- *  - there is no Var. YTD at all, and the column is absent rather than empty: the stored
+ *  - there is no year-to-date change at all, and the column is absent rather than empty: the stored
  *    history breaks a day down by category and by nothing finer, so inventing a per-line
  *    curve here would be a second valuation rule beside `historyValuer`.
  *

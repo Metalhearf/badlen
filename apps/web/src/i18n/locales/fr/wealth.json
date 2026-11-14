@@ -421,7 +421,7 @@
       "colShare": "Répartition",
       "colValue": "Valeur",
       "colGain": "Plus-value",
-      "colYtd": "Var. YTD",
+      "colYtd": "Depuis janv.",
       "total": "Total",
       "groupByType": "Grouper par type",
       "foldGroup": "Plier ou déplier {{label}}",
@@ -754,7 +754,7 @@
     "flowsUnknown": "Les versements sur ces comptes ne sont pas datés : la variation les inclut."
   },
   "add": {
-    "title": "Compléter mon patrimoine",
+    "title": "Compléter votre patrimoine",
     "subtitle": "Ouvrez un compte, garnissez-le de lignes, ou déclarez un bien détenu en direct.",
     "groups": {
       "accounts": {
