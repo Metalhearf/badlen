@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api';
 import { Button, TextField } from '../components/ui';
@@ -93,7 +93,6 @@ export function ForgotPassword() {
 /** Step 2: set a new password using the token from the reset link. */
 export function ResetPassword() {
   const { t } = useTranslation('auth');
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const [busy, setBusy] = useState(false);
@@ -147,9 +146,12 @@ export function ResetPassword() {
           <p role="status" className="mb-8 mt-2 text-sm text-ink-soft">
             {t('reset.done')}
           </p>
-          <Button onClick={() => navigate('/connexion')} className="w-full">
+          <Link
+            to="/connexion"
+            className="block w-full rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-center text-sm font-medium text-paper transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
             {t('reset.toLogin')}
-          </Button>
+          </Link>
         </>
       ) : (
         <>
