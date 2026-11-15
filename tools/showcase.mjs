@@ -554,7 +554,7 @@ const SHOTS = [
     // about the chips. The search box is the one filter a reader can set without opening
     // anything, and the demonstration refuses no `GET`.
     prepare: async (page) => {
-      await page.locator('input[type="search"]').fill('Loyer');
+      await page.locator('input[type="search"]').fill(UI_LANG === 'en' ? 'Rent' : 'Loyer');
       await page.waitForTimeout(1_500);
     },
     frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
