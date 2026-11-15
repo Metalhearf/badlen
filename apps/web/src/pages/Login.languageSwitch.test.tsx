@@ -116,12 +116,13 @@ describe('the language switch on the sign-in page', () => {
   });
 });
 
-// "fr" spelled out by a voice is two letters; each chip is named in its own language.
+// "fr" spelled out by a voice is two letters; each chip is named in its own language, and
+// keeps the code it shows so that saying what is on screen still reaches it (WCAG 2.5.3).
 it('names each language chip by its language, in that language', () => {
   mount();
   for (const [lng, name] of [
-    ['fr', 'Français'],
-    ['en', 'English'],
+    ['fr', 'FR, Français'],
+    ['en', 'EN, English'],
   ] as const) {
     const chip = screen.getByRole('button', { name });
     expect(chip.textContent).toBe(lng);

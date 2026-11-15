@@ -45,7 +45,7 @@ export function LanguageSwitch() {
             key={l}
             active={current === l}
             aria-pressed={current === l}
-            aria-label={LANGUAGE_NAMES[l]}
+            aria-label={`${l.toUpperCase()}, ${LANGUAGE_NAMES[l]}`}
             lang={l}
             onClick={() => change(l)}
             className="uppercase"
