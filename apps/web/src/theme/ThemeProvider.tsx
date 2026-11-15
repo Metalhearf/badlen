@@ -86,6 +86,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // No attribute at all for the theme's own hues, so no override block can match.
     if (vision === 'theme') document.documentElement.removeAttribute('data-vision');
     else document.documentElement.setAttribute('data-vision', vision);
+    // The browser's bar wears the page's ground; both metas, whichever media the system matches.
+    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
+      meta.setAttribute('content', paper);
   }, [theme, skin, vision]);
 
   return (

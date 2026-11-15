@@ -54,3 +54,28 @@ describe('color-scheme on the document', () => {
     expect(declared()).toBe('dark');
   });
 });
+
+describe('theme-color', () => {
+  it("wears the page's ground, in every meta, once the theme is applied", () => {
+    const style = document.createElement('style');
+    style.textContent = ":root { --paper: #e1e2e7 } [data-theme='dark'] { --paper: #1a1b26 }";
+    document.head.append(style);
+    for (const media of ['light', 'dark']) {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.media = `(prefers-color-scheme: ${media})`;
+      document.head.append(meta);
+    }
+    const worn = () =>
+      [...document.querySelectorAll('meta[name="theme-color"]')].map((m) =>
+        m.getAttribute('content'),
+      );
+
+    mount();
+    act(() => screen.getByRole('button', { name: 'rester clair' }).click());
+    expect(worn()).toEqual(['#e1e2e7', '#e1e2e7']);
+    act(() => screen.getByRole('button', { name: 'suivre le système' }).click());
+    act(() => system.emit(true));
+    expect(worn()).toEqual(['#1a1b26', '#1a1b26']);
+  });
+});

@@ -388,6 +388,12 @@ export function TextField({
   const isPassword = props.type === 'password';
   const [reveal, setReveal] = useState(false);
   const [caps, setCaps] = useState(false);
+  // The browser's own reason, said once the reader has edited the box and left it, or
+  // tried to send it; until then an empty required box is no mistake.
+  const [refused, setRefused] = useState('');
+  const edited = useRef(false);
+  const check = (el: HTMLInputElement) => setRefused(el.validity.valid ? '' : el.validationMessage);
+  const shown = error || refused;
   const inputType = isPassword ? (reveal ? 'text' : 'password') : props.type;
   const trackCaps = isPassword
     ? (e: { getModifierState: (k: 'CapsLock') => boolean }) =>
@@ -416,10 +422,20 @@ export function TextField({
           )}
           {...props}
           type={inputType}
-          aria-invalid={error ? true : props['aria-invalid']}
+          aria-invalid={shown ? true : props['aria-invalid']}
           aria-describedby={
-            clsx(props['aria-describedby'], error && `${fieldId}-error`) || undefined
+            clsx(props['aria-describedby'], shown && `${fieldId}-error`) || undefined
           }
+          onInput={(e) => {
+            edited.current = true;
+            if (refused) check(e.currentTarget);
+            props.onInput?.(e);
+          }}
+          onInvalid={(e) => {
+            edited.current = true;
+            check(e.currentTarget);
+            props.onInvalid?.(e);
+          }}
           onKeyUp={(e) => {
             trackCaps?.(e);
             props.onKeyUp?.(e);
@@ -430,6 +446,7 @@ export function TextField({
           }}
           onBlur={(e) => {
             if (isPassword) setCaps(false);
+            if (edited.current) check(e.currentTarget);
             props.onBlur?.(e);
           }}
         />
@@ -452,9 +469,9 @@ export function TextField({
       {isPassword && caps && (
         <span className="mt-1.5 block text-xs text-gold">{t('password.capsLock')}</span>
       )}
-      {error && (
+      {shown && (
         <p id={`${fieldId}-error`} role="alert" className="mt-1.5 text-sm text-negative">
-          {error}
+          {shown}
         </p>
       )}
     </div>

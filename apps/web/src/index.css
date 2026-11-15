@@ -1041,6 +1041,11 @@ textarea,
   border-color: var(--line-field);
 }
 
+/* A field the app has marked refused, for the same reason as the rule above. */
+:is(input, select, textarea, .field-border)[aria-invalid='true'] {
+  border-color: var(--negative);
+}
+
 /*
  * The one edge of a folder tab that has to disappear: the chosen tab's bottom, so the
  * tab opens onto the panel under it instead of being closed off by a line. It is written

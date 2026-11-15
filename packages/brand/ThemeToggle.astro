@@ -99,6 +99,11 @@ const { class: className, label } = Astro.props;
         if (stored === 'light' || stored === 'dark') return;
         wear(event.matches ? 'dark' : 'light');
       });
+      // A press in another tab of the same site turns this one too.
+      addEventListener('storage', (event) => {
+        if (event.key === KEY && (event.newValue === 'light' || event.newValue === 'dark'))
+          wear(event.newValue);
+      });
     }
   })();
 </script>
