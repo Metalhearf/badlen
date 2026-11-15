@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const { put, del, ApiError } = await import('../../test/doubles/api');
 
-const { WalletAddress } = await import('./WalletAddress');
+const { WalletAddress, UNLINK_DELAY_MS } = await import('./WalletAddress');
 const i18n = (await import('../../i18n')).default;
 type AccountRow = import('../../lib/accounts').AccountRow;
 
@@ -127,16 +127,43 @@ describe('a wallet given an address', () => {
     expect(screen.getByRole('alert').textContent).toContain('« Lu »');
   });
 
-  it('unlinks a wallet read off a chain', async () => {
+  it('unlinks a wallet read off a chain once its undo has passed', async () => {
+    vi.useFakeTimers();
     del.mockResolvedValue({});
     renderCard({ chain: 'ETH' });
     expect(screen.getByText(said('readOn').replace('{{chain}}', 'Ethereum'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: label('link') })).toBeNull();
 
-    await settle(() => fireEvent.click(screen.getByRole('button', { name: label('unlink') })));
+    act(() => fireEvent.click(screen.getByRole('button', { name: label('unlink') })));
+    expect(screen.getByRole('status').textContent).toBe(label('unlinking'));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: label('undo') }));
+    expect(del).not.toHaveBeenCalled();
 
+    await act(async () => vi.advanceTimersByTimeAsync(UNLINK_DELAY_MS));
     expect(del).toHaveBeenCalledWith('/accounts/acc-1/address');
     expect(onChanged).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('keeps the address when the reader undoes the unlink', () => {
+    vi.useFakeTimers();
+    renderCard({ chain: 'ETH' });
+    act(() => fireEvent.click(screen.getByRole('button', { name: label('unlink') })));
+    act(() => fireEvent.click(screen.getByRole('button', { name: label('undo') })));
+    act(() => vi.advanceTimersByTime(UNLINK_DELAY_MS));
+
+    expect(del).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: label('unlink') }));
+    vi.useRealTimers();
+  });
+
+  it('still unlinks when the reader leaves before the delay is out', async () => {
+    del.mockResolvedValue({});
+    const { unmount } = renderCard({ chain: 'ETH' });
+    act(() => fireEvent.click(screen.getByRole('button', { name: label('unlink') })));
+    unmount();
+    await act(async () => {});
+    expect(del).toHaveBeenCalledWith('/accounts/acc-1/address');
   });
 
   it('offers nothing to write on an archived wallet', () => {

@@ -530,7 +530,9 @@
       "linking": "Synchronisation…",
       "unlink": "Délier l'adresse",
       "linked": "Adresse reliée : portefeuille synchronisé.",
-      "unlinked": "Adresse déliée : le portefeuille repasse en saisie manuelle."
+      "unlinked": "Adresse déliée : le portefeuille repasse en saisie manuelle.",
+      "unlinking": "L'adresse sera déliée dans quelques secondes.",
+      "undo": "Annuler"
     }
   },
   "addLine": {

@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, Refusal, Saved, SectionTitle, Select, TextField } from '../ui';
 import { STATIC_DEMO } from '../../demo/staticDemo';
+
+/** How long an unlink waits for its undo; the address lives on the server alone, so this is the only way back. */
+export const UNLINK_DELAY_MS = 6000;
 
 const CHAINS = [
   { value: 'BTC', label: 'Bitcoin' },
@@ -42,6 +45,37 @@ export function WalletAddress({
       onChanged();
     },
   });
+
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const refocus = useRef(false);
+  const [unlinking, setUnlinking] = useState(false);
+  const { mutate: unlinkNow } = unlink;
+  // Leaving the page does not cancel an unlink the reader asked for.
+  useEffect(
+    () => () => {
+      if (timer.current === undefined) return;
+      clearTimeout(timer.current);
+      unlinkNow();
+    },
+    [unlinkNow],
+  );
+
+  function startUnlink() {
+    setDone(null);
+    setUnlinking(true);
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      setUnlinking(false);
+      unlinkNow();
+    }, UNLINK_DELAY_MS);
+  }
+
+  function undoUnlink() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    refocus.current = true;
+    setUnlinking(false);
+  }
 
   if (account.type !== 'crypto_wallet') return null;
   // The demonstration asks no blockchain anything, as its sync button already does not.
@@ -108,8 +142,27 @@ export function WalletAddress({
               : t('accounts.address.manual')}
           </p>
           {writable &&
-            (account.chain ? (
-              <Button variant="outline" busy={unlink.isPending} onClick={() => unlink.mutate()}>
+            (unlinking ? (
+              <div className="flex flex-wrap items-center gap-x-2">
+                <p role="status" className="text-sm text-ink-soft">
+                  {t('accounts.address.unlinking')}
+                </p>
+                <Button variant="ghost" size="sm" ref={(el) => el?.focus()} onClick={undoUnlink}>
+                  {t('accounts.address.undo')}
+                </Button>
+              </div>
+            ) : account.chain ? (
+              <Button
+                variant="outline"
+                busy={unlink.isPending}
+                ref={(el) => {
+                  if (el && refocus.current) {
+                    refocus.current = false;
+                    el.focus();
+                  }
+                }}
+                onClick={startUnlink}
+              >
                 {t('accounts.address.unlink')}
               </Button>
             ) : (

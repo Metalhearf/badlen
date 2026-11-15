@@ -530,7 +530,9 @@
       "linking": "Reading the chain…",
       "unlink": "Unlink the address",
       "linked": "Address linked: the wallet was read from the chain.",
-      "unlinked": "Address unlinked: the wallet is typed by hand again."
+      "unlinked": "Address unlinked: the wallet is typed by hand again.",
+      "unlinking": "The address will be unlinked in a few seconds.",
+      "undo": "Undo"
     }
   },
   "addLine": {
