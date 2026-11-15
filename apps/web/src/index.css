@@ -1570,7 +1570,7 @@ body {
 }
 
 .animate-rise {
-  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* The entrance still happens, without the 8px of travel that is the vestibular part. */
