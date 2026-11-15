@@ -383,7 +383,7 @@ export function TimelineThread({
     return (
       <li key={`${s.year}:${s.past}`}>
         <h3
-          className="sticky z-10 flex items-baseline gap-2 bg-surface/80 pt-2.5 pb-1 text-xs backdrop-blur-md"
+          className="sticky z-10 flex items-baseline gap-2 bg-surface pt-2.5 pb-1 text-xs"
           style={{ top: BAR + STRIP, paddingLeft: gutter + 40 }}
         >
           <Rails rails={rails} t={top} today={todayT} />
@@ -405,7 +405,7 @@ export function TimelineThread({
     <Card className="pt-0">
       {/* The whole life on one line, today, and the years the thread below is showing. */}
       <div
-        className="sticky z-20 -mx-5 flex flex-col justify-end rounded-t-card bg-surface/95 px-5 pb-1.5 shadow-[inset_0_-1px_0_var(--line)] backdrop-blur-md"
+        className="sticky z-20 -mx-5 flex flex-col justify-end rounded-t-card bg-surface px-5 pb-1.5 shadow-[inset_0_-1px_0_var(--line)]"
         style={{ top: BAR, height: STRIP }}
       >
         <p className="mb-1 flex justify-between gap-2 text-xs text-ink-soft">
