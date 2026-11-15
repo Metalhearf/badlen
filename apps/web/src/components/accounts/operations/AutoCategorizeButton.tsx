@@ -132,7 +132,7 @@ function ReviewDialog({
 
   return (
     <DialogShell onClose={onClose} aria-labelledby={titleId}>
-      <div className="flex w-full max-w-4xl flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)] max-sm:fixed max-sm:inset-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[85vh] sm:rounded-card">
+      <div className="flex w-full max-w-4xl flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)] sm:max-h-[85vh] sm:rounded-card">
         <div className="flex items-start justify-between gap-3 border-b border-line py-4 pr-2 pl-5">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight">

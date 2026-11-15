@@ -193,7 +193,7 @@ export function PropertyEditDialog({
   };
 
   const actions = (
-    <div className="mt-5 flex justify-end gap-3">
+    <div className="dialog-actions mt-5 flex justify-end gap-3">
       <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
         {unstated ? t('edit.close') : t('edit.cancel')}
       </Button>

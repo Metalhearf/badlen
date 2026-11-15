@@ -259,7 +259,7 @@ export function AddLotDialog({
               </Saved>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+            <div className="dialog-actions mt-5 flex flex-wrap items-center justify-end gap-2">
               {/* Close and not Cancel: it undoes nothing, and the orders already recorded
                   in this dialog stay recorded. */}
               <Button variant="outline" onClick={onClose} disabled={write.isPending}>

@@ -272,7 +272,7 @@ export function LotDialog({
 
           {error && <Refusal className="mt-3">{error}</Refusal>}
 
-          <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+          <div className="dialog-actions mt-5 flex flex-wrap items-center justify-end gap-2">
             {confirming ? (
               <>
                 <span className="mr-auto text-sm text-ink-soft">

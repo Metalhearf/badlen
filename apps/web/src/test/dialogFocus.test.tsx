@@ -99,6 +99,35 @@ describe('a modal dialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /, Catégorie$/ }));
   });
 
+  describe('pulled down by its grip, as a phone sheet', () => {
+    const pull = (by: number) => {
+      const grip = dialog()!.firstElementChild!.firstElementChild!;
+      fireEvent.pointerDown(grip, { clientY: 100 });
+      fireEvent.pointerMove(grip, { clientY: 100 + by });
+      fireEvent.pointerUp(grip, { clientY: 100 + by });
+    };
+
+    it('closes past a third of its height', () => {
+      const trigger = openIt();
+      pull(240);
+      expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('stays for a press that does not pull', () => {
+      openIt();
+      pull(0);
+      expect(dialog()).not.toBeNull();
+    });
+
+    it('asks first once something has been typed', () => {
+      openIt();
+      fill();
+      pull(240);
+      expect(screen.getByRole('dialog', { name: 'Abandonner la saisie ?' })).not.toBeNull();
+    });
+  });
+
   describe('once something has been typed', () => {
     const discard = () => screen.queryByRole('dialog', { name: 'Abandonner la saisie ?' });
 

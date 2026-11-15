@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -41,6 +42,9 @@ import { InfoDot } from './HoverCard';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 
+/** Below `md`, where a dialog is a sheet docked at the bottom of the screen. */
+const SHEET = '(width < 48rem)';
+
 /** What the reader can change in a dialog, as one string to compare with what it was. */
 function formState(node: HTMLElement) {
   const fields = node.querySelectorAll<HTMLElement>(
@@ -61,6 +65,9 @@ function formState(node: HTMLElement) {
  * is the backdrop and the scroller; the centring sits on an inner `min-h-full` box because
  * a centred item taller than its scroller overflows above the top. Name it with
  * `aria-labelledby` or `aria-label`.
+ *
+ * Below `md` the panel is a sheet docked at the bottom, its `.dialog-actions` row held in
+ * reach (index.css), and pulling its grip down dismisses it too.
  *
  * `Escape`, a press beside the panel, a `data-dismiss` button and the system's back gesture
  * dismiss it, after a confirmation once a field differs from what it held at the reader's
@@ -87,14 +94,47 @@ export function DialogShell({
     else onClose();
   };
   useEscapeLayer(true, dismiss);
+
+  // The sheet's grip, on a phone: it follows the finger down, and a pull past a third of the
+  // panel or a flick dismisses the dialog; anything less puts it back.
+  const drag = useRef<{ from: number; at: number; t: number; v: number } | null>(null);
+  const follow = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    d.v = (e.clientY - d.at) / Math.max(1, e.timeStamp - d.t);
+    d.at = e.clientY;
+    d.t = e.timeStamp;
+    e.currentTarget.parentElement!.style.transform = `translateY(${Math.max(0, d.at - d.from)}px)`;
+  };
+  const release = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const sheet = e.currentTarget.parentElement!;
+    const pulled = d.at - d.from;
+    if (pulled > sheet.lastElementChild!.getBoundingClientRect().height / 3 || d.v > 0.5) {
+      dismiss();
+    }
+    // Still open once React has answered (a confirmation, or too short a pull): back to rest.
+    setTimeout(() => {
+      if (!sheet.isConnected || !sheet.style.transform) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const back = [{ transform: sheet.style.transform }, { transform: 'none' }];
+      sheet.style.transform = '';
+      sheet.animate?.(back, { duration: still ? 0 : 200, easing: 'ease-out' });
+    });
+  };
+
   useLayoutEffect(() => {
     const node = shell.current!;
     node.showModal();
     // The dialog itself rather than its first control: its name is heard, nothing is picked.
     node.focus();
     return () => {
-      const scrolled = [node.scrollTop, node.firstElementChild?.firstElementChild?.scrollTop ?? 0];
-      const panel = node.firstElementChild?.firstElementChild?.getBoundingClientRect();
+      const sheet = node.firstElementChild as HTMLElement | null;
+      const panel = sheet?.lastElementChild;
+      const scrolled = [node.scrollTop, panel?.scrollTop ?? 0];
+      const height = panel?.getBoundingClientRect().height ?? 0;
       // The confirmation inside first: while it is modal, the opener is inert and refuses the focus.
       for (const inner of node.querySelectorAll('dialog')) inner.close();
       node.close();
@@ -108,14 +148,20 @@ export function DialogShell({
         ghost.inert = true;
         ghost.className = node.className;
         ghost.append(...node.cloneNode(true).childNodes);
-        const copy = ghost.firstElementChild?.firstElementChild as HTMLElement | null;
+        const copy = ghost.firstElementChild as HTMLElement | null;
         document.body.append(ghost);
         ghost.showPopover();
         ghost.scrollTop = scrolled[0]!;
-        if (copy) copy.scrollTop = scrolled[1]!;
+        if (copy?.lastElementChild) copy.lastElementChild.scrollTop = scrolled[1]!;
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const timing = { duration: 150, easing: 'ease-in', fill: 'forwards' } as const;
-        copy?.animate({ transform: ['none', still ? 'none' : 'translateY(8px)'] }, timing);
+        const docked = matchMedia(SHEET).matches;
+        const timing = {
+          duration: docked ? 200 : 150,
+          easing: 'ease-in',
+          fill: 'forwards',
+        } as const;
+        const to = still ? 'none' : `translateY(${docked ? height : 8}px)`;
+        copy?.animate({ transform: [copy.style.transform || 'none', to] }, timing);
         void ghost.animate({ opacity: [1, 0] }, timing).finished.finally(() => ghost.remove());
       });
     };
@@ -147,7 +193,22 @@ export function DialogShell({
         else if ((e.target as Element).closest('[data-dismiss]')) dismiss();
       }}
     >
-      <div className="flex min-h-full items-center justify-center p-4">{children}</div>
+      <div className="flex min-h-full items-center justify-center p-4 max-md:flex-col max-md:items-stretch max-md:justify-end max-md:p-0 max-md:pt-10">
+        <div
+          aria-hidden
+          className="relative z-10 -mb-6 flex h-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-t-2xl border border-b-0 border-line bg-surface before:absolute before:inset-x-0 before:-top-4 before:bottom-0 md:hidden"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            drag.current = { from: e.clientY, at: e.clientY, t: e.timeStamp, v: 0 };
+          }}
+          onPointerMove={follow}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
+          <span className="h-1 w-10 rounded-full bg-line-strong" />
+        </div>
+        {children}
+      </div>
       {asking && (
         <ConfirmDialog
           title={t('discard.title')}

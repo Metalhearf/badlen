@@ -218,7 +218,7 @@ export function CushionDialog({
 
           {error && <Refusal>{error}</Refusal>}
 
-          <div className="flex justify-end gap-2">
+          <div className="dialog-actions flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
               {t('cushion.form.cancel')}
             </Button>

@@ -1639,15 +1639,42 @@ html:has(dialog:modal:not(.bg-transparent)) {
   background-color: color-mix(in oklab, var(--ink) 40%, var(--paper));
 }
 
-/* `backwards`: a transform held after the end would trap the `fixed` backdrops of the
-   menus inside the panel. */
-[data-dialog-shell] > div > * {
+[data-dialog-shell] > div {
   --arrive-y: 8px;
   animation: arrive 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* Below `md` the panel is a sheet docked at the bottom, rising from below the screen. It
+   scrolls itself, a border of its own colour fills the home-indicator strip, and its row of
+   actions stays pinned at its foot. The `1.5rem` is the panels' `p-6`. */
+@media (width < 48rem) {
+  [data-dialog-shell] > div {
+    --arrive-y: 100%;
+    animation-duration: 0.28s;
+  }
+  [data-dialog-shell] > div > :last-child {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 1rem 1rem 0 0;
+    border-bottom: env(safe-area-inset-bottom, 0px) solid var(--surface);
+  }
+  [data-dialog-shell] .dialog-actions {
+    position: sticky;
+    bottom: -1.5rem;
+    z-index: 1;
+    margin-inline: -1.5rem;
+    margin-bottom: -1.5rem;
+    padding: 0.75rem 1.5rem;
+    border-top: 1px solid var(--line);
+    background-color: var(--surface);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-dialog-shell] > div > * {
+  [data-dialog-shell] > div {
     animation: none;
   }
 }

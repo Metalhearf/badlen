@@ -61,7 +61,7 @@ export function ConfirmDeleteDialog({
             {error}
           </p>
         )}
-        <div className="mt-5 flex justify-end gap-3">
+        <div className="dialog-actions mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={pending}>
             {t('transactions.form.cancel')}
           </Button>

@@ -282,7 +282,7 @@ export function QuotesCard() {
                 </div>
               </form>
             )}
-            <div className="mt-5 flex justify-end">
+            <div className="dialog-actions mt-5 flex justify-end">
               <Button variant="outline" onClick={() => setFixing(null)}>
                 {t('admin.cancel')}
               </Button>

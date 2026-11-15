@@ -36,7 +36,7 @@ export function ConfirmDialog({
           {title}
         </h2>
         <p className="mt-2 text-sm text-ink-soft">{body}</p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="dialog-actions mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>
             {cancelLabel}
           </Button>

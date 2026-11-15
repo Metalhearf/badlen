@@ -304,7 +304,7 @@ export function AdminTab() {
                 {error}
               </p>
             )}
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="dialog-actions mt-5 flex justify-end gap-3">
               <Button variant="outline" onClick={() => setAsked(null)} disabled={apply.isPending}>
                 {t('admin.cancel')}
               </Button>

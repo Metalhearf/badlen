@@ -373,7 +373,7 @@ export function TransactionDialog({
             </label>
           </div>
           {error && <Refusal className="mt-3">{error}</Refusal>}
-          <div className="mt-5 flex justify-end gap-3">
+          <div className="dialog-actions mt-5 flex justify-end gap-3">
             <Button variant="outline" onClick={onClose} disabled={save.isPending}>
               {t('transactions.form.cancel')}
             </Button>
