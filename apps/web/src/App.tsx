@@ -24,6 +24,7 @@ import { AppLayout } from './components/AppLayout';
 import { Login } from './pages/Login';
 import { pages } from './routeChunks';
 import { usePageTitle } from './lib/pageTitle';
+import { useWindowScroll } from './lib/useWindowScroll';
 
 // Protected pages loaded on demand (per-route code splitting).
 const Dashboard = retryingLazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
@@ -86,6 +87,11 @@ function SyncsMoved() {
   return <Navigate to={`${SYNCS_PATH}${search}`} replace />;
 }
 
+function WindowScroll() {
+  useWindowScroll();
+  return null;
+}
+
 export function App() {
   usePageTitle();
   return (
@@ -93,6 +99,7 @@ export function App() {
       <ThemeProvider>
         <PrivacyProvider>
           <BrowserRouter>
+            <WindowScroll />
             <AuthProvider>
               <Routes>
                 <Route path="/connexion" element={<Login />} />

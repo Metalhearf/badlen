@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
-/** Where each box was left, by history entry. The browser restores the window, never a box. */
+/** Where each box was left, by history entry; the window is `useWindowScroll`'s. */
 const left = new Map<string, number>();
 
 /**
