@@ -1,5 +1,5 @@
+import { useId } from 'react';
 import { Button, DialogShell } from '../ui';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
  * The one gesture on this page that destroys something, asked before it happens.
@@ -28,18 +28,10 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const titleId = 'goal-confirm-title';
-  const panel = useDialogFocus<HTMLDivElement>(onCancel);
+  const titleId = useId();
   return (
-    <DialogShell onClose={onCancel} overADialog>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-sm rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onCancel} aria-labelledby={titleId}>
+      <div className="w-full max-w-sm rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="font-display text-lg tracking-tight">
           {title}
         </h2>

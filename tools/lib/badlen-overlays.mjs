@@ -50,7 +50,7 @@ function installOverlayProbe() {
   }
 
   const OVERLAY =
-    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
   const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex^="-"])';
 
@@ -231,8 +231,8 @@ function installOverlayProbe() {
 
       return {
         declared: declared.length > 0,
-        role: pick.getAttribute('role'),
-        modal: pick.getAttribute('aria-modal') === 'true',
+        role: pick.getAttribute('role') ?? (pick.localName === 'dialog' ? 'dialog' : null),
+        modal: pick.getAttribute('aria-modal') === 'true' || pick.matches(':modal'),
         name: name.slice(0, 60),
         signature: `${named(pick)}|${name.slice(0, 40)}`,
         sample: quote(pick),
@@ -252,6 +252,7 @@ function installOverlayProbe() {
         // has exactly one thing beside it at that level, itself, and asking there answers
         // "nothing else to hide" for every dialog ever written.
         inertBehind: (() => {
+          if (pick.matches(':modal')) return true;
           for (let node = pick; node && node !== document.body; node = node.parentElement) {
             for (const sibling of node.parentElement?.children ?? []) {
               if (sibling === node) continue;
@@ -493,7 +494,7 @@ export function prepareRoute(page, limit) {
 function stillOpen(page) {
   return page.evaluate(() => {
     const OVERLAY =
-      '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+      'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
     for (const el of document.querySelectorAll(OVERLAY)) {
       if (el.checkVisibility()) return true;
     }

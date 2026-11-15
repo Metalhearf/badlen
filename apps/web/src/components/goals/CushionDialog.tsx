@@ -13,7 +13,6 @@ import { Button, DialogShell, Refusal, TextField } from '../ui';
 import { CUSHION_INFLATION } from '../learn/crossRefs';
 import { LearnLink } from './LearnLink';
 import { AccountPicker } from './AccountPicker';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 /**
@@ -87,17 +86,9 @@ export function CushionDialog({
   });
 
   const titleId = 'cushion-dialog-title';
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="mb-4 font-display text-lg tracking-tight">
           {t(cushion ? 'cushion.form.editTitle' : 'cushion.form.createTitle')}
         </h2>

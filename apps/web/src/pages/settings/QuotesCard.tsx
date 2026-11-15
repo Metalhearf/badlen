@@ -8,7 +8,6 @@ import { ageDays } from '../../lib/date';
 import { decimalInput } from '../../lib/decimal';
 import { activeLocale, formatNumber } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { staleAfterDays } from '../../components/PriceFreshness';
 import { Button, Card, DateField, DialogShell, Switch, TextField } from '../../components/ui';
 
@@ -48,7 +47,6 @@ export function QuotesCard() {
   const [price, setPrice] = useState('');
   const [error, setError] = useState<string | null>(null);
   const titleId = useId();
-  const panel = useDialogFocus<HTMLDivElement>(() => setFixing(null));
 
   const { data: lines } = useQuery({
     queryKey: qk.adminQuotes(),
@@ -218,15 +216,8 @@ export function QuotesCard() {
       </div>
 
       {fixing && (
-        <DialogShell onClose={() => setFixing(null)}>
-          <div
-            ref={panel}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <DialogShell onClose={() => setFixing(null)} aria-labelledby={titleId}>
+          <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
             <h2 id={titleId} className="font-display text-lg tracking-tight">
               {fixing.name}
             </h2>

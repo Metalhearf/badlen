@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
-import { useEscapeLayer } from '../lib/useDialogFocus';
+import { useEscapeLayer } from '../lib/useEscapeLayer';
 
 /**
  * A button that opens a panel under it: the account's menu and the progress ring in the top bar.

@@ -32,6 +32,25 @@ if (typeof globalThis.document !== 'undefined') {
 }
 
 /**
+ * jsdom has a `<dialog>` but no top layer: `showModal` and `close` open and shut it, and
+ * `close` hands the focus back to what held it, as a browser does.
+ */
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  const openers = new WeakMap<HTMLDialogElement, Element | null>();
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    openers.set(this, document.activeElement);
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.open = false;
+    const opener = openers.get(this);
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
+/**
  * The timers a test leaves running: `lib/courseProgress` debounces a write by 800 ms, which
  * would land in whichever file runs next. Every handle left at the end of a test is
  * cleared. Wrapped once per worker; fake timers swap these out and back.

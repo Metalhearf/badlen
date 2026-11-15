@@ -178,7 +178,7 @@ describe('the syncs tab', () => {
       fireEvent.click(button(text('syncs.disconnectNamed', { name: 'Compte a' }))!),
     );
     expect(del).not.toHaveBeenCalled();
-    const dialog = document.querySelector('[role="dialog"]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     await act(async () =>
       fireEvent.click(
         [...dialog.querySelectorAll('button')].find(
@@ -256,7 +256,7 @@ describe('the syncs tab', () => {
     await mount([], { enabled: false, accounts: [] });
     await act(async () => fireEvent.click(button(label('credential.remove'))!));
     expect(del).not.toHaveBeenCalled();
-    const dialog = document.querySelector<HTMLElement>('[role=dialog]')!;
+    const dialog = document.querySelector<HTMLElement>('dialog[open]')!;
     expect(dialog.textContent).toContain(label('providers.moralis.name'));
     expect(dialog.textContent).toContain('3456');
     await act(async () =>

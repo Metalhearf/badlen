@@ -78,7 +78,7 @@
  *    leaves it (that is what makes it a good dropdown), so a `blur()` between the two shots
  *    photographs the page the list was floating over.
  *  - The panel itself is walked over rather than photographed. Eight dialogs take focus on
- *    open through `useDialogFocus`, on a container that carries `tabindex="-1"` and exists
+ *    open through `DialogShell`, on a container that carries `tabindex="-1"` and exists
  *    to be read out by a screen reader; it is not a control a visitor tabs to, and asking it
  *    for a focus ring would report the hook that fixed the keyboard as eight defects.
  *
@@ -412,7 +412,7 @@ function inspectFocus() {
     // Only asked of a walk inside a panel. `inside` false ends that walk: the `Tab` went
     // back to the page the panel is covering, which is the overlay sweep's finding to make.
     inside: !scope || scope.contains(el),
-    // The panel itself, which `useDialogFocus` focuses on open and gives a `tabindex="-1"`
+    // The panel itself, which `DialogShell` focuses on open and gives a `tabindex="-1"`
     // for that: a container a screen reader reads, not a control anyone tabs to. Walked
     // over rather than photographed, or the eight dialogs that do the right thing would
     // come back as eight components with no focus ring.

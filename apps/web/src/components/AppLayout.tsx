@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useDialogFocus } from '../lib/useDialogFocus';
+import { useEscapeLayer } from '../lib/useEscapeLayer';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
@@ -476,19 +476,37 @@ export function AppLayout() {
   const { hidden: amountsHidden, label: privacyLabel, toggle: togglePrivacy } = usePrivacyToggle();
   const themeLabel = theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawer = useDialogFocus<HTMLElement>(() => setDrawerOpen(false));
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEscapeLayer(drawerOpen, () => setDrawerOpen(false));
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
-  // Prevent the page behind the drawer from scrolling while it is open.
   useEffect(() => {
-    if (!drawerOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const node = drawer.current!;
+    if (drawerOpen) {
+      if (!node.open) node.showModal();
+      node.focus();
+      return;
+    }
+    if (!node.open) return;
+    const panel = node.firstElementChild as HTMLElement;
+    if (typeof panel.animate !== 'function') return node.close();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timing = { duration: still ? 0 : 200, easing: 'ease-in', fill: 'forwards' } as const;
+    node.animate({ backgroundColor: 'transparent' }, timing);
+    const out = panel.animate({ transform: 'translateX(-100%)' }, timing);
+    // Rejected when reopening cancels the slide, which must not close it.
+    out.finished.then(
+      () => {
+        node.close();
+        for (const a of node.getAnimations({ subtree: true })) a.cancel();
+      },
+      () => {},
+    );
     return () => {
-      document.body.style.overflow = prev;
+      for (const a of node.getAnimations({ subtree: true })) a.cancel();
     };
   }, [drawerOpen]);
 
@@ -597,31 +615,18 @@ export function AppLayout() {
         </aside>
 
         {/* Mobile slide-in drawer, the same navigation, below md only */}
-        <div
-          className={clsx('md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
-          // Inert as well as hidden: closed, its links were still tab stops a reader never sees.
-          aria-hidden={!drawerOpen}
-          inert={!drawerOpen}
+        <dialog
+          ref={drawer}
+          aria-label={t('menu.drawer')}
+          tabIndex={-1}
+          onCancel={(e) => {
+            e.preventDefault();
+            setDrawerOpen(false);
+          }}
+          onClick={(e) => e.target === e.currentTarget && setDrawerOpen(false)}
+          className="fixed inset-0 m-0 size-full max-h-none max-w-none bg-ink/40 p-0 transition-colors duration-200 backdrop:bg-transparent starting:bg-transparent md:hidden"
         >
-          {/* Backdrop */}
-          <div
-            onClick={() => setDrawerOpen(false)}
-            className={clsx(
-              'fixed inset-0 z-40 bg-ink/40 transition-opacity duration-200',
-              drawerOpen ? 'opacity-100' : 'opacity-0',
-            )}
-          />
-          {/* Panel, mounted for its slide-out, so the hook's ref is handed over only while open. */}
-          <aside
-            ref={drawerOpen ? drawer : undefined}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('menu.drawer')}
-            className={clsx(
-              'fixed inset-y-0 left-0 z-50 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200',
-              drawerOpen ? 'translate-x-0' : '-translate-x-full',
-            )}
-          >
+          <aside className="fixed inset-y-0 left-0 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200 starting:-translate-x-full motion-reduce:transition-none">
             <div className="mb-1 flex items-center justify-between gap-2">
               <Link
                 to="/"
@@ -646,7 +651,7 @@ export function AppLayout() {
             <div className="-mx-4 my-4 border-t border-line" />
             <NavList onNavigate={() => setDrawerOpen(false)} />
           </aside>
-        </div>
+        </dialog>
 
         <main id="main" tabIndex={-1} className="bg-grain min-w-0 flex-1">
           <div className="px-6 py-8 max-md:px-4">

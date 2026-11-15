@@ -1,67 +1,44 @@
 import { literals, text } from './class-lists.mjs';
 
 /**
- * What a panel calling itself a dialog owes a visitor with no mouse.
- *
- * `useDialogFocus` is the hook that gives one its keyboard: it takes focus when the panel
- * opens, keeps `Tab` inside it, closes on `Escape` and hands focus back to whatever opened
- * it. `apps/web/src/test/dialogFocus.test.tsx` proves the hook does all four against a
- * dialog it renders; what a linter adds is that every panel in the app asks for it, and on
- * the panel itself rather than on the backdrop around it, which is what the click-outside
- * handler owns and over which a focus trap traps nothing.
+ * A dialog is a native `<dialog>`, usually through `DialogShell`: shown with `showModal`, it
+ * keeps `Tab` inside and the page behind inert, which a `div` calling itself a dialog only
+ * promises. `apps/web/src/test/dialogFocus.test.tsx` holds what the shell adds on top.
  *
  * The name is checked in the same pass: an unnamed dialog is announced as a group.
  */
 export const dialogKeyboard = {
   meta: {
     type: 'problem',
-    docs: { description: 'every role="dialog" panel takes its keyboard from useDialogFocus' },
+    docs: { description: 'dialogs are native <dialog> elements, and named' },
     schema: [],
     messages: {
       noHook:
-        'this dialog does not carry the ref of a `useDialogFocus` call, so it has no focus ' +
-        'trap, no Escape and no focus to hand back.',
+        'role="dialog" on an element promises a focus trap and an inert page it does not ' +
+        'have: use `DialogShell` or a `<dialog>` shown with `showModal`.',
       unnamed: 'this dialog has no accessible name, so it is announced as a group.',
     },
   },
   create(context) {
-    /** Names bound to a `useDialogFocus(...)` call anywhere in this file. */
-    const panelRefs = new Set();
-
     const named = (attributes) =>
       attributes.some(
         (a) =>
-          a.type === 'JSXAttribute' &&
-          (a.name?.name === 'aria-label' || a.name?.name === 'aria-labelledby'),
+          a.type === 'JSXSpreadAttribute' ||
+          a.name?.name === 'aria-label' ||
+          a.name?.name === 'aria-labelledby',
       );
 
-    const trapped = (attributes) =>
-      attributes.some((a) => {
-        if (a.type !== 'JSXAttribute' || a.name?.name !== 'ref') return false;
-        const value = a.value?.type === 'JSXExpressionContainer' ? a.value.expression : null;
-        // A panel kept mounted while closed hands the ref over only when open.
-        const ref = value?.type === 'ConditionalExpression' ? value.consequent : value;
-        return ref?.type === 'Identifier' && panelRefs.has(ref.name);
-      });
-
-    const dialogs = [];
-
     return {
-      'VariableDeclarator > CallExpression'(node) {
-        if (node.callee.type !== 'Identifier' || node.callee.name !== 'useDialogFocus') return;
-        const id = node.parent.id;
-        if (id.type === 'Identifier') panelRefs.add(id.name);
-      },
-      JSXElement(node) {
-        const attributes = node.openingElement.attributes;
-        const role = attributes.find((a) => a.type === 'JSXAttribute' && a.name?.name === 'role');
-        if (!role || !literals(role.value).some((l) => text(l) === 'dialog')) return;
-        dialogs.push(node.openingElement);
-      },
-      'Program:exit'() {
-        for (const opening of dialogs) {
-          if (!trapped(opening.attributes)) context.report({ node: opening, messageId: 'noHook' });
-          if (!named(opening.attributes)) context.report({ node: opening, messageId: 'unnamed' });
+      JSXOpeningElement(node) {
+        const tag = node.name.type === 'JSXIdentifier' ? node.name.name : null;
+        const role = node.attributes.find(
+          (a) => a.type === 'JSXAttribute' && a.name?.name === 'role',
+        );
+        if (role && literals(role.value).some((l) => text(l) === 'dialog')) {
+          context.report({ node, messageId: 'noHook' });
+        }
+        if ((tag === 'dialog' || tag === 'DialogShell') && !named(node.attributes)) {
+          context.report({ node, messageId: 'unnamed' });
         }
       },
     };

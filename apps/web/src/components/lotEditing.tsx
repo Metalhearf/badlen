@@ -7,7 +7,6 @@ import { formatDate } from '../lib/preferences';
 import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, DialogShell, Refusal, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
-import { useDialogFocus } from '../lib/useDialogFocus';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { decimalInput } from '../lib/decimal';
 
@@ -240,17 +239,9 @@ export function LotDialog({
 
   const pending = save.isPending || remove.isPending;
 
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-lg rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="w-full max-w-lg rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="font-display text-lg tracking-tight">
           {t('positions.lotEdit.editTitle')}
         </h2>

@@ -18,7 +18,6 @@ import { Button, DialogShell, Refusal, Select, TextField } from '../ui';
 import { AccountPicker } from './AccountPicker';
 import { IconPicker } from './IconPicker';
 import type { GoalIcon } from './goalIcons';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 /** What the page hands the form: a blank goal, prefilled or not, or one to correct. */
@@ -109,17 +108,9 @@ export function GoalDialog({
       : t('goal.form.horizonYears', { count: Math.round(months / 12), when: formatYear(when) });
 
   const titleId = 'goal-dialog-title';
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="mb-4 font-display text-lg tracking-tight">
           {t(existing ? 'goal.form.editTitle' : 'goal.form.createTitle')}
         </h2>

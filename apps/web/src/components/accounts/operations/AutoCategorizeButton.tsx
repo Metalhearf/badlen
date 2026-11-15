@@ -6,7 +6,6 @@ import { ApiError, api } from '../../../lib/api';
 import { formatEur, signClass } from '../../../lib/format';
 import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
-import { useDialogFocus } from '../../../lib/useDialogFocus';
 import type { CategoryNode } from '../../../lib/categoryTree';
 import type { TxRow } from '../../../lib/movements';
 import { IconClose } from '../../icons';
@@ -110,7 +109,6 @@ function ReviewDialog({
 }) {
   const { t } = useTranslation('pages');
   const titleId = useId();
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   const lot = useLot(proposals);
   const [choices, setChoices] = useState<ReadonlyMap<string, Choice>>(
     () => new Map(proposals.map((p) => [p.id, { kept: true, categoryId: p.categoryId }])),
@@ -133,15 +131,8 @@ function ReviewDialog({
   });
 
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-4xl flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)] max-sm:fixed max-sm:inset-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[85vh] sm:rounded-card"
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="flex w-full max-w-4xl flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)] max-sm:fixed max-sm:inset-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[85vh] sm:rounded-card">
         <div className="flex items-start justify-between gap-3 border-b border-line py-4 pr-2 pl-5">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight">

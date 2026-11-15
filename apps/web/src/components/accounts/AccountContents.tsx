@@ -34,7 +34,6 @@ import { LISTS_LINES } from '../../lib/wealthScreen';
 import { LinePanel, useOpenedLine } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
  * What one account holds, in the two shapes accounts come in: a PEA, an assurance vie, a
@@ -404,22 +403,13 @@ function CashRowDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation('wealth');
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   const empty = account.balanceAsOf === null;
 
   return (
-    <DialogShell onClose={onClose}>
-      {/* Named by the form's own heading rather than by a second copy of it: the card
-          this dialog replaces already draws that title, and two of them are one thing
-          announced twice. */}
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('accounts.cash.title')}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // Named by the form's own heading rather than by a second copy of it: the card this
+    // dialog replaces already draws that title, and two of them are one thing announced twice.
+    <DialogShell onClose={onClose} aria-label={t('accounts.cash.title')}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <StateABalance
           account={account}
           onChanged={onChanged}

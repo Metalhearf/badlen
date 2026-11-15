@@ -6,7 +6,6 @@ import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { categoryOptions } from '../lib/categoryTree';
 import { Button, Chip, DateField, DialogShell, Refusal, Select, Switch, TextField } from './ui';
-import { useDialogFocus } from '../lib/useDialogFocus';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
 import type { TxRow } from '../lib/movements';
 import { decimalInput } from '../lib/decimal';
@@ -209,19 +208,11 @@ export function TransactionDialog({
     else save.mutate();
   }
 
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   const titleId = 'tx-dialog-title';
 
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="mb-4 font-display text-lg tracking-tight">
           {editing ? t('transactions.form.editTitle') : t('transactions.form.createTitle')}
         </h2>

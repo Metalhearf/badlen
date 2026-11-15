@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
@@ -42,6 +42,7 @@ export function PropertyEditDialog({
   presetKind?: string;
 }) {
   const { t } = useTranslation('realEstate');
+  const titleId = useId();
   const { t: tWealth } = useTranslation('wealth');
   const isCreate = p === null;
   const isScpi = (p?.kind ?? presetKind) === 'scpi';
@@ -337,14 +338,13 @@ export function PropertyEditDialog({
   }
 
   return (
-    <DialogShell onClose={onClose}>
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
       <div
         // No `max-h` and no `overflow` of its own any more: the shell scrolls, and a panel
         // that scrolled its own contents clipped the dropdown lists opening inside it.
         className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 font-display text-lg tracking-tight">
+        <h2 id={titleId} className="mb-4 font-display text-lg tracking-tight">
           {isCreate ? t('create.title') : t('edit.title')}
         </h2>
         {body}

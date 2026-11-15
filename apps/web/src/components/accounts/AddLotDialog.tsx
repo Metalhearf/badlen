@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { api, ApiError } from '../../lib/api';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
 import { Button, DialogShell, Refusal, Saved, Select } from '../ui';
@@ -124,17 +123,9 @@ export function AddLotDialog({
     write.mutate({ id: line.id, body: checked.body });
   };
 
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight">

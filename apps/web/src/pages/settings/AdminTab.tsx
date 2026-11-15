@@ -6,7 +6,6 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { Button, Card, DialogShell, Spinner, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 import { SmtpCard, type SmtpStatus } from './SmtpCard';
@@ -61,7 +60,6 @@ export function AdminTab() {
     setAsked({ user, act });
   };
   const titleId = useId();
-  const panel = useDialogFocus<HTMLDivElement>(() => setAsked(null));
 
   const { data: users } = useQuery({
     queryKey: qk.adminUsers(),
@@ -287,15 +285,8 @@ export function AdminTab() {
       <QuotesCard />
 
       {asked && (
-        <DialogShell onClose={() => setAsked(null)}>
-          <div
-            ref={panel}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <DialogShell onClose={() => setAsked(null)} aria-labelledby={titleId}>
+          <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
             <h2
               id={titleId}
               className={clsx(

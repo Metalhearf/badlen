@@ -195,7 +195,7 @@ describe('the access tab', () => {
 
     // It asks first, naming the key and what revoking it breaks.
     expect(del).not.toHaveBeenCalled();
-    const dialog = document.querySelector<HTMLElement>('[role=dialog]')!;
+    const dialog = document.querySelector<HTMLElement>('dialog[open]')!;
     expect(dialog.textContent).toContain(WRITER.name);
     expect(dialog.textContent).toContain(WRITER.prefix);
     expect(dialog.textContent).toContain(label('apiKeys.revokeBody'));
@@ -207,7 +207,7 @@ describe('the access tab', () => {
     await settle();
 
     expect(del).toHaveBeenCalledWith(`/api-keys/${WRITER.id}`);
-    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(document.querySelector('dialog[open]')).toBeNull();
     expect(says(label('apiKeys.reachWrite'))).toBe(false);
     expect(says(label('apiKeys.reachRead'))).toBe(true);
   });

@@ -26,7 +26,7 @@ import { decimalNumber } from '../lib/decimal';
 import { activeLocale, formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useScrollFade } from '../lib/useScrollFade';
-import { useEscapeLayer } from '../lib/useDialogFocus';
+import { useEscapeLayer } from '../lib/useEscapeLayer';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -40,63 +40,84 @@ import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
 /**
- * The backdrop and centring every modal dialog stands on, scrolling when the panel is
- * taller than the window. The centring sits on an inner `min-h-full` box because a
- * centred item taller than its scroller overflows above the top, where no scrollbar reaches.
+ * Every modal dialog: a native `<dialog>` shown with `showModal`, so the page behind is
+ * inert, `Tab` stays inside and the focus goes back to the opener on its own. The dialog
+ * is the backdrop and the scroller; the centring sits on an inner `min-h-full` box because
+ * a centred item taller than its scroller overflows above the top. Name it with
+ * `aria-labelledby` or `aria-label`.
+ *
+ * `Escape`, a press beside the panel and the system's back gesture dismiss it until a field
+ * has been changed: from then on only the dialog's own buttons may throw the form away.
  */
 export function DialogShell({
   onClose,
-  overADialog = false,
   children,
+  ...name
 }: {
-  /** What a backdrop click does while no field has been changed. */
   onClose: () => void;
-  /** For a confirmation a dialog opens on top of itself. */
-  overADialog?: boolean;
   children: ReactNode;
+  'aria-labelledby'?: string;
+  'aria-label'?: string;
 }) {
-  const shell = useRef<HTMLDivElement>(null);
-  // React has already let the dialog go, so a copy of it walks the way in backwards.
+  const shell = useRef<HTMLDialogElement>(null);
+  const pressed = useRef<EventTarget | null>(null);
+  const dismiss = () => {
+    if (!shell.current?.hasAttribute('data-typed')) onClose();
+  };
+  useEscapeLayer(true, dismiss);
   useLayoutEffect(() => {
-    const node = shell.current;
+    const node = shell.current!;
+    node.showModal();
+    // The dialog itself rather than its first control: its name is heard, nothing is picked.
+    node.focus();
     return () => {
-      if (!node?.isConnected || typeof node.animate !== 'function') return;
       const scrolled = [node.scrollTop, node.firstElementChild?.firstElementChild?.scrollTop ?? 0];
-      // Still in the page after the commit: StrictMode's rehearsal, not a close.
+      const panel = node.firstElementChild?.firstElementChild?.getBoundingClientRect();
+      node.close();
+      if (typeof node.showPopover !== 'function' || !panel) return;
+      // Still in the page after the commit: StrictMode's rehearsal, not a close. Otherwise a
+      // copy walks the way in backwards, in the top layer over whatever dialog is left.
       queueMicrotask(() => {
         if (node.isConnected) return;
-        const ghost = node.cloneNode(true) as HTMLElement;
-        const panel = ghost.firstElementChild?.firstElementChild as HTMLElement | null;
-        ghost.setAttribute('aria-hidden', 'true');
+        const ghost = document.createElement('div');
+        ghost.popover = 'manual';
         ghost.inert = true;
-        for (const el of [ghost, panel]) if (el) el.style.animation = 'none';
+        ghost.className = node.className;
+        ghost.append(...node.cloneNode(true).childNodes);
+        const copy = ghost.firstElementChild?.firstElementChild as HTMLElement | null;
         document.body.append(ghost);
+        ghost.showPopover();
         ghost.scrollTop = scrolled[0]!;
-        if (panel) panel.scrollTop = scrolled[1]!;
+        if (copy) copy.scrollTop = scrolled[1]!;
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const timing = { duration: 150, easing: 'ease-in', fill: 'forwards' } as const;
-        panel?.animate({ transform: ['none', still ? 'none' : 'translateY(8px)'] }, timing);
+        copy?.animate({ transform: ['none', still ? 'none' : 'translateY(8px)'] }, timing);
         void ghost.animate({ opacity: [1, 0] }, timing).finished.finally(() => ghost.remove());
       });
     };
   }, []);
   return (
-    <div
+    <dialog
       ref={shell}
+      {...name}
+      tabIndex={-1}
       data-dialog-shell
-      className={clsx(
-        'fixed inset-0 overflow-y-auto overscroll-contain bg-ink/40',
-        overADialog ? 'z-[60]' : 'z-50',
-      )}
-      // Once a field has been changed, only the dialog's own buttons may throw it away:
-      // this click and `Escape` in `useDialogFocus` both read the mark.
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain bg-ink/40 p-0 text-ink backdrop:bg-transparent"
+      // The browser's close request (Escape reaches here only if no layer took it first).
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+      onPointerDownCapture={(e) => (pressed.current = e.target)}
       onChange={(e) => e.currentTarget.setAttribute('data-typed', '')}
       onClick={(e) => {
-        if (!e.currentTarget.hasAttribute('data-typed')) onClose();
+        const beside = (el: EventTarget | null) =>
+          el === e.currentTarget || el === e.currentTarget.firstElementChild;
+        if (beside(e.target) && beside(pressed.current)) dismiss();
       }}
     >
       <div className="flex min-h-full items-center justify-center p-4">{children}</div>
-    </div>
+    </dialog>
   );
 }
 
@@ -1008,8 +1029,7 @@ export function Select<T extends string>({
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
   };
-  // Through the dialogs' stack: `useDialogFocus` captures Escape on the document and
-  // would otherwise close the dialog around this list.
+  // Through the Escape stack, or Escape would close the dialog around this list.
   useEscapeLayer(open, () => close(true));
   return (
     <div

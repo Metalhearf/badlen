@@ -1213,7 +1213,7 @@ Two things are done differently inside a panel, and the panel forces both:
   walk then checks whether the panel survived it and stops rather than trusting the picture
   (`PANELS THE MEASUREMENT ITSELF CLOSED`).
 - **The panel itself is walked over, not photographed.** The eight dialogs take focus on
-  open through `useDialogFocus`, on a container carrying `tabindex="-1"` so a screen reader
+  open through `DialogShell`, on a container carrying `tabindex="-1"` so a screen reader
   reads its name. It is not a control anyone tabs to, and asking it for a focus ring would
   report the hook that fixed the keyboard as eight defects.
 

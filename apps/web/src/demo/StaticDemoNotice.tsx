@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { IconInfo } from '../components/icons';
-import { useEscapeLayer } from '../lib/useDialogFocus';
+import { useEscapeLayer } from '../lib/useEscapeLayer';
 import { isCountingOff, resetDemo, setCountingOff } from './staticDemo';
 
 /**

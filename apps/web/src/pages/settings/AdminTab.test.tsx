@@ -85,8 +85,7 @@ describe('the confirmation that deletes a user', () => {
   it('is a modal dialog, named by its own heading, and takes the focus', async () => {
     await openIt();
 
-    const dialog = document.querySelector('[role=dialog]')!;
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const dialog = document.querySelector('dialog[open]')!;
     const heading = dialog.querySelector('h2')!;
     expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(heading.textContent).toBe(i18n.t('settings:admin.deleteTitle'));
@@ -100,7 +99,7 @@ describe('the confirmation that deletes a user', () => {
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     });
 
-    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(document.querySelector('dialog[open]')).toBeNull();
     expect(document.activeElement).toBe(bin);
   });
 });
@@ -131,7 +130,7 @@ describe('naming an administrator', () => {
     expect(name.closest('td')!.textContent).toContain(i18n.t('settings:admin.user'));
     await act(async () => name.click());
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('bob');
     const confirm = [...dialog.querySelectorAll('button')].at(-1)!;
     await act(async () => confirm.click());

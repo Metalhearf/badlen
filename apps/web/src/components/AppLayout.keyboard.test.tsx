@@ -68,7 +68,6 @@ describe('the navigation drawer', () => {
     await act(async () => fireEvent.click(opener));
 
     const drawer = screen.getByRole('dialog', { name: 'Menu' });
-    expect(drawer.getAttribute('aria-modal')).toBe('true');
     expect(drawer.contains(document.activeElement)).toBe(true);
 
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));

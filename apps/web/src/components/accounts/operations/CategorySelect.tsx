@@ -26,8 +26,8 @@ import {
   groupCategories,
   type CategoryNode,
 } from '../../../lib/categoryTree';
-import { useDialogFocus } from '../../../lib/useDialogFocus';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
+import { useEscapeLayer } from '../../../lib/useEscapeLayer';
 import type { TxRow } from '../../../lib/movements';
 import { composing } from '../../../lib/ime';
 
@@ -270,7 +270,15 @@ function CategoryPanel({
     else onPick(entry.id);
   };
 
-  const dialog = useDialogFocus(() => onClose(true));
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEscapeLayer(true, () => onClose(true));
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    panel.current!.focus();
+    return () => node.close();
+  }, []);
 
   useEffect(() => {
     document
@@ -324,24 +332,30 @@ function CategoryPanel({
       : '';
 
   return (
-    <>
+    <dialog
+      ref={dialog}
+      aria-label={t('transactions.categoryOf', { label: tx.label })}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose(true);
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose(false)}
+      className={clsx(
+        'fixed inset-0 m-0 size-full max-h-none max-w-none p-0 backdrop:bg-transparent',
+        sheet ? 'bg-ink/40' : 'bg-transparent',
+      )}
+    >
       <div
-        className={clsx('fixed inset-0 z-50', sheet && 'bg-ink/40')}
-        onClick={() => onClose(false)}
-      />
-      <div
-        ref={dialog}
-        role="dialog"
-        aria-label={t('transactions.categoryOf', { label: tx.label })}
+        ref={panel}
         tabIndex={-1}
         style={sheet ? undefined : place}
-        // `useDialogFocus` lands on the panel. A keyboard on the desktop then types straight
+        // The panel takes the focus on open. A keyboard on the desktop then types straight
         // into the search; a phone would raise its keyboard over the families, so it waits.
         onFocus={(e) => {
           if (e.target === e.currentTarget && !coarse) input.current?.focus();
         }}
         className={clsx(
-          'animate-arrive fixed z-50 flex flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)]',
+          'animate-arrive fixed flex flex-col overflow-hidden border border-line bg-surface shadow-[var(--shadow-card)]',
           sheet
             ? 'inset-x-0 top-12 bottom-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)] [--arrive-y:24px]'
             : 'rounded-[var(--radius-sm)] [--arrive-y:4px]',
@@ -482,6 +496,6 @@ function CategoryPanel({
           })}
         </ul>
       </div>
-    </>
+    </dialog>
   );
 }

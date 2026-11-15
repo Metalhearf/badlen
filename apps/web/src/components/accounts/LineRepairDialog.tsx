@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { DialogShell } from '../ui';
 import { AssetMark } from '../AssetMark';
 import { HoldingRepairForm, type HoldingRepairProps } from '../HoldingRepairForm';
@@ -42,17 +41,9 @@ export function LineRepairDialog({
   const { t } = useTranslation('wealth');
   const titleId = useId();
 
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight">

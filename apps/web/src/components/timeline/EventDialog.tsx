@@ -14,7 +14,6 @@ import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { formatPrecise, typeLabel } from '../../lib/timeline';
 import { dateLocale } from '../../lib/preferences';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Chip, DateField, DialogShell, Refusal, Select, Switch, TextField } from '../ui';
 
@@ -107,17 +106,9 @@ export function EventDialog({
   });
 
   const titleId = 'event-dialog-title';
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <h2 id={titleId} className="font-display text-lg tracking-tight">
           {t(event?.key ? 'form.editTitle' : 'form.createTitle')}
         </h2>

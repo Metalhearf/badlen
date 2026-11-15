@@ -230,9 +230,9 @@ describe('the name of the line opens a reading of the line', () => {
   });
 
   /**
-   * Escape closes the panel, which is the hook's doing and not the panel's: the
-   * behaviour of `useDialogFocus` is held in src/test/dialogFocus.test.tsx, and what this
-   * adds is that this panel really hands it something to call. A panel wired to a hook
+   * Escape closes the panel, which is the shell's doing and not the panel's: the
+   * behaviour of `DialogShell` is held in src/test/dialogFocus.test.tsx, and what this
+   * adds is that this panel really hands it something to call. A panel wired to a shell
    * that closes nothing reads the same in the source as one that works.
    */
   it('closes on Escape', async () => {

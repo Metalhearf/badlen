@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import type { PositionDetail } from '../../lib/positions';
 import { DialogShell } from '../ui';
 import { LoadError } from '../LoadError';
@@ -92,17 +91,9 @@ export function LinePanel({
     queryFn: () => api.get<PositionDetail>(`/positions/${holdingId}`),
   });
 
-  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <DialogShell onClose={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <DialogShell onClose={onClose} aria-labelledby={titleId}>
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
         <div className="mb-5 flex items-start justify-between gap-3">
           {/* The security names the panel, and the two readings under it are headings: the
               panel is about a line, not about one of the two charts it holds. */}

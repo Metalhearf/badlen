@@ -516,7 +516,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
 
     // The dialog the operations page already uses, prefilled from the row: the label is
     // what proves it opened on this operation rather than on a blank form.
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog).not.toBeNull();
     expect(dialog.querySelector<HTMLInputElement>('input[value="Cinéma"]')).not.toBeNull();
   });
@@ -527,7 +527,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
 
     await click(screen.getByLabelText("Supprimer l'opération Cinéma"));
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('Supprimer cette opération ?');
     expect(dialog.textContent).toContain('Cinéma');
     // The two figures that say which row this is, beside the name that does not always.
@@ -571,7 +571,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     expect(bins).toHaveLength(2);
     await click(bins[1]!);
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain(formatDate('2026-08-04'));
     expect(plain(dialog.textContent)).toContain('-100,00 €');
     expect(dialog.textContent).not.toContain(formatDate('2026-08-26'));
@@ -591,7 +591,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     expect(correct.tagName).toBe('BUTTON');
     await click(correct);
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('MSCI World');
     // Prefilled from the stored decimals, so a correction to one field leaves the four
     // others exactly as they were on file.
@@ -623,7 +623,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     await settle();
     await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     await act(async () => {
       fireEvent.change(dialog.querySelector('#lot-dialog-quantity')!, { target: { value: '0' } });
     });
@@ -641,7 +641,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     await settle();
     await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
 
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     const deleteButton = () =>
       [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
     await click(deleteButton());
@@ -681,7 +681,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     expect(row.querySelectorAll('button')).toHaveLength(1);
 
     await click(screen.getByLabelText(/Supprimer l'ordre du .* sur MSCI World/));
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(plain(dialog.textContent)).toContain('Achat · 01 août 2026 · 2,5 × 100,00 € · 250,00 €');
     expect(del).not.toHaveBeenCalled();
 
@@ -759,7 +759,7 @@ describe('on a screen too narrow for the table', () => {
     await settle();
 
     await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
-    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    expect(document.querySelector('dialog[open]')).not.toBeNull();
   });
 
   it('carries both gestures on the record, and not only in the table', async () => {
@@ -779,7 +779,7 @@ describe('on a screen too narrow for the table', () => {
     expect(bin).not.toBeNull();
 
     await click(bin);
-    const dialog = document.querySelector('[role=dialog]')!;
+    const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('Cinéma');
     expect(dialog.textContent).toContain(formatDate('2026-08-26'));
   });
@@ -1086,7 +1086,7 @@ describe('the month as a heading', () => {
  * and a hook proved on the other screen proves nothing about this one.
  */
 describe('deleting a cash flow from this tab', () => {
-  const dialog = () => document.querySelector('[role=dialog]');
+  const dialog = () => document.querySelector('dialog[open]');
   const confirm = () =>
     [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
 

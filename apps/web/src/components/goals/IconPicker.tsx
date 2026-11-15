@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { useEscapeLayer } from '../../lib/useDialogFocus';
+import { useEscapeLayer } from '../../lib/useEscapeLayer';
 import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
 
 /**
@@ -35,7 +35,7 @@ export function IconPicker({
     target?.focus();
   }, [open]);
 
-  // Through the dialogs' stack, or `useDialogFocus` would close the whole goal dialog.
+  // Through the Escape stack, or Escape would close the whole goal dialog.
   useEscapeLayer(open, close);
 
   // By lookup, so a mark no longer offered falls back to the empty square.

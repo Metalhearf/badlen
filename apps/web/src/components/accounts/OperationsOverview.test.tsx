@@ -1268,7 +1268,7 @@ describe('editing an operation', () => {
  * and the row gone there, and a hook proved on one caller is a hook proved nowhere.
  */
 describe('deleting an operation', () => {
-  const dialog = () => document.querySelector('[role=dialog]');
+  const dialog = () => document.querySelector('dialog[open]');
   const confirm = () =>
     [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
 
@@ -1336,7 +1336,7 @@ describe('deleting an operation', () => {
  * and not a second visit.
  */
 describe('what the next entry opens on', () => {
-  const dialog = () => document.querySelector('[role=dialog]') as HTMLElement;
+  const dialog = () => document.querySelector('dialog[open]') as HTMLElement;
   /** Inside the dialog, because the page behind it carries the same names. */
   const field = (label: string) => within(dialog()).getByLabelText(label) as HTMLInputElement;
   /** A `Select` shows its value on its trigger and its options once that is clicked. */
