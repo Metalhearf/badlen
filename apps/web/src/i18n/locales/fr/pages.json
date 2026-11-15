@@ -157,7 +157,7 @@
   "budget.average.partialMonth": "Un mois encore en cours ne compte que pour les jours écoulés.",
   "budget.summary": "Sur la période, <0>{{income}}</0> d’entrées, <1>{{expenses}}</1> de sorties, il vous reste <2>{{available}}</2> (taux d’épargne <3>{{rate}}</3>).",
   "budget.cashflow": "Flux de trésorerie",
-  "budget.cashflowScroll": "Faites glisser le schéma vers la gauche pour voir où va l’argent.",
+  "budget.cashflowScroll": "Faites glisser le schéma vers la droite pour voir d’où vient l’argent.",
   "budget.notEnoughData": "Pas assez de données sur la période.",
   "budget.expensesDistribution": "Répartition des dépenses",
   "budget.distribution.window_one": "Montants cumulés sur le dernier mois, et leur part des sorties.",

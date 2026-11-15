@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -540,11 +540,26 @@ function AverageNote({ row }: { row: AverageRow | null }) {
 function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
   const { t } = useTranslation('pages');
   const data = useMemo(() => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }), [sankey]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  // A phone would open on the income column; open it on the budget's split instead, once.
+  const showBudget = useCallback((node: SVGTextElement | null) => {
+    const box = scroller.current;
+    if (!node || !box || placed.current) return;
+    placed.current = true;
+    box.scrollLeft += node.getBoundingClientRect().left - box.getBoundingClientRect().left - 4;
+  }, []);
   return (
     <Card className="animate-rise @container">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h2>
       {/* Under 40rem one column's labels run into the next, so a phone scrolls it sideways. */}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('budget.cashflow')}>
+      <div
+        ref={scroller}
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={t('budget.cashflow')}
+      >
         <div className="h-96 min-w-[40rem] bg-surface">
           {sankey.links.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -556,7 +571,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
                 sort={false}
                 linkCurvature={0.5}
                 margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
-                node={<SankeyNode />}
+                node={<SankeyNode onBudget={showBudget} />}
                 link={<SankeyLink />}
               >
                 <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
@@ -881,14 +896,16 @@ interface NodeProps {
   y?: number;
   width?: number;
   height?: number;
-  payload?: { name: string; value: number; color?: string };
+  payload?: { name: string; value: number; color?: string; kind?: NodeKind };
+  onBudget?: (node: SVGTextElement | null) => void;
 }
-function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload }: NodeProps) {
+function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget }: NodeProps) {
   const color = payload?.color ?? 'var(--c-other)';
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} rx={2} fill={color} />
       <text
+        ref={payload?.kind === 'budget' ? onBudget : undefined}
         x={x - 6}
         y={y + height / 2}
         textAnchor="end"

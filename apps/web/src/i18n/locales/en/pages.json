@@ -157,7 +157,7 @@
   "budget.average.partialMonth": "A month still running counts only for the days elapsed.",
   "budget.summary": "Over the period, <0>{{income}}</0> in, <1>{{expenses}}</1> out, you have <2>{{available}}</2> left (savings rate <3>{{rate}}</3>).",
   "budget.cashflow": "Cashflow",
-  "budget.cashflowScroll": "Swipe the diagram left to see where the money goes.",
+  "budget.cashflowScroll": "Swipe the diagram right to see where the money comes from.",
   "budget.notEnoughData": "Not enough data over the period.",
   "budget.expensesDistribution": "Spending breakdown",
   "budget.distribution.window_one": "Totals over the last month, and their share of spending.",
