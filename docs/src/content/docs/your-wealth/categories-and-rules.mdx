@@ -70,7 +70,18 @@ So a rule added today applies to what is still unfiled, and to everything that a
 afterwards, not retroactively to what you have already sorted. To refile something
 already categorized, change it on its own row in the ledger.
 
-No screen deletes a category, only its rules: one you no longer use can be renamed or left empty.
+## Delete a category
+
+Open its rename field and press **Delete**. A window asks where its operations go: to another
+category, or to none, where they wait to be filed again. Its rules follow its operations, so a
+merchant you taught keeps going where its past went; with no destination they are deleted along
+with the category. A top-level category takes its sub-categories with it, and their operations go
+the same way.
+
+Nothing resets the categories alone. The default tree comes back once none is left: delete the
+last one and it is laid out again the next time the list opens. **Erase my financial data**, under
+[Settings → Data](/settings-and-security/delete-your-account/), brings it back too, but takes your
+accounts and operations with it.
 
 {/* Held by apps/api/src/categories/default-taxonomy.ts,
     apps/web/src/pages/settings/CategoriesTab.tsx and apps/api/prisma/schema.prisma. */}

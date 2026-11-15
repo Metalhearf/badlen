@@ -71,8 +71,20 @@ Une règle ajoutée aujourd'hui s'applique donc à ce qui n'est pas encore class
 arrivera ensuite, mais pas rétroactivement à ce que vous avez déjà trié. Pour reclasser une
 opération déjà catégorisée, changez sa catégorie sur sa rangée, dans le registre.
 
-Aucun écran ne supprime une catégorie, seulement ses règles : celle qui ne sert plus peut être
-renommée ou laissée vide.
+## Supprimer une catégorie
+
+Ouvrez son champ de renommage et appuyez sur **Supprimer**. Une fenêtre demande où vont ses
+opérations : dans une autre catégorie, ou nulle part, et elles attendent alors d'être classées de
+nouveau. Ses règles suivent ses opérations, si bien qu'un commerçant que vous avez appris à
+reconnaître continue d'aller là où son passé est allé ; sans destination, elles disparaissent avec
+la catégorie. Une catégorie principale emporte ses sous-catégories, et leurs opérations suivent le
+même chemin.
+
+Rien ne réinitialise les seules catégories. L'arborescence par défaut revient quand il n'en reste
+plus aucune : supprimez la dernière, et elle est remise en place à la prochaine ouverture de la
+liste. **Effacer mes données financières**, dans
+[Réglages → Données](/fr/settings-and-security/delete-your-account/), la rétablit aussi, mais
+emporte vos comptes et vos opérations avec elle.
 
 {/* Tenu par apps/api/src/categories/default-taxonomy.ts,
     apps/web/src/pages/settings/CategoriesTab.tsx et apps/api/prisma/schema.prisma. */}

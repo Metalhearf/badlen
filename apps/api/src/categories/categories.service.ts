@@ -208,11 +208,37 @@ export class CategoriesService {
     });
   }
 
-  async remove(userId: string, id: string): Promise<void> {
+  /**
+   * A category and its sub-categories gone, what they filed moved to `moveTo`, or left
+   * uncategorized without one. Its rules follow the operations, so a merchant the reader
+   * taught keeps going where its past went; with no destination they go with the category.
+   */
+  async remove(userId: string, id: string, moveTo?: string): Promise<void> {
     // A deletion that matched nothing must not answer a success: a category belonging to
     // somebody else and a category that never existed would both read as "deleted".
-    const res = await this.prisma.category.deleteMany({ where: { id, userId } });
-    if (res.count === 0) throw new NotFoundException(msg('category.notFound'));
+    const category = await this.prisma.category.findFirst({ where: { id, userId } });
+    if (!category) throw new NotFoundException(msg('category.notFound'));
+    const children = await this.prisma.category.findMany({
+      where: { userId, parentId: id },
+      select: { id: true },
+    });
+    const gone = [id, ...children.map((c) => c.id)];
+    if (moveTo) {
+      const target = gone.includes(moveTo)
+        ? null
+        : await this.prisma.category.findFirst({ where: { id: moveTo, userId } });
+      if (!target) throw new BadRequestException(msg('category.moveToInvalid'));
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.transaction.updateMany({
+        where: { account: { userId }, categoryId: { in: gone } },
+        data: { categoryId: moveTo ?? null },
+      });
+      const rules = { userId, categoryId: { in: gone } };
+      if (moveTo) await tx.categoryRule.updateMany({ where: rules, data: { categoryId: moveTo } });
+      else await tx.categoryRule.deleteMany({ where: rules });
+      await tx.category.deleteMany({ where: { userId, id: { in: gone } } });
+    });
   }
 
   /** User's personal categorization rules, highest priority (then oldest) first. */

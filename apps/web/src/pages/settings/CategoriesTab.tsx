@@ -19,6 +19,7 @@ import {
 } from '../../components/ui';
 import { failureOf, LoadError, type LoadFailure } from '../../components/LoadError';
 import { DemoLock } from '../../components/DemoLock';
+import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
 import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
 
@@ -164,10 +165,9 @@ function OrganisationCard({
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [addingFor, setAddingFor] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Category | null>(null);
+  const [moveTo, setMoveTo] = useState('');
 
-  // Renaming is the only way to repair a category: deleting one detaches every
-  // operation it carried, so a mistyped name would otherwise cost the categorisation
-  // work done under it.
   const rename = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       api.patch(`/categories/${id}`, { name }),
@@ -189,6 +189,27 @@ function OrganisationCard({
     },
     onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
+
+  // Leaving them uncategorized is the default: a destination is an answer only the reader gives.
+  const remove = useMutation({
+    mutationFn: ({ id, to }: { id: string; to: string }) =>
+      api.del(`/categories/${id}${to ? `?moveTo=${encodeURIComponent(to)}` : ''}`),
+    onSuccess: () => {
+      setDeleting(null);
+      setRenaming(null);
+      onToast(t('categories.toast.deleted'));
+      void qc.invalidateQueries({ queryKey: qk.categories() });
+      invalidateOperation(qc);
+    },
+  });
+  const branch = deleting ? grouped.find((g) => g.parent.id === deleting.id)?.children : undefined;
+  const destinations = useMemo(() => {
+    if (!deleting) return [];
+    const gone = new Set([deleting.id, ...(branch ?? []).map((c) => c.id)]);
+    return categoryOptions(grouped.flatMap((g) => [g.parent, ...g.children])).filter(
+      (o) => !gone.has(o.value),
+    );
+  }, [deleting, branch, grouped]);
 
   const total = useMemo(() => grouped.reduce((n, g) => n + 1 + g.children.length, 0), [grouped]);
 
@@ -235,6 +256,18 @@ function OrganisationCard({
         required
       />
       <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="danger"
+          className="mr-auto"
+          onClick={() => {
+            remove.reset();
+            setMoveTo('');
+            setDeleting(category);
+          }}
+        >
+          {t('categories.delete.open')}
+        </Button>
         <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
           {t('categories.cancel')}
         </Button>
@@ -429,6 +462,50 @@ function OrganisationCard({
           </ul>
         )}
       </DemoLock>
+      {deleting && (
+        <ConfirmDeleteDialog
+          title={t('categories.delete.title')}
+          name={deleting.name}
+          bodySuffix={
+            branch?.length
+              ? t('categories.delete.bodyWithSubs', { count: branch.length })
+              : t('categories.delete.body')
+          }
+          facts={
+            /* Native, as the palette picker is: the slot is a paragraph, and the house
+               Select is a box that cannot sit in one. */
+            <label className="mt-2 flex flex-col gap-1.5">
+              <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('categories.delete.moveTo')}
+              </span>
+              <select
+                value={moveTo}
+                onChange={(e) => setMoveTo(e.currentTarget.value)}
+                className="w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-2.5 text-sm text-ink pointer-coarse:min-h-9"
+              >
+                <option value="">{t('categories.delete.none')}</option>
+                {destinations.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+          confirmLabel={t('categories.delete.confirm')}
+          pendingLabel={t('categories.delete.pending')}
+          error={
+            remove.error
+              ? remove.error instanceof ApiError
+                ? remove.error.message
+                : t('common:actionError')
+              : null
+          }
+          pending={remove.isPending}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => remove.mutate({ id: deleting.id, to: moveTo })}
+        />
+      )}
     </Card>
   );
 }

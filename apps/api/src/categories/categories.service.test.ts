@@ -390,3 +390,61 @@ describe('CategoriesService: one name per level', () => {
     expect(db.rows('category').find((c) => c.id === 'c-child')!.name).toBe('Pain');
   });
 });
+
+describe('CategoriesService.remove', () => {
+  function world() {
+    const db = new FakePrisma();
+    db.seed('account', [
+      { id: 'a1', userId: 'u1' },
+      { id: 'a2', userId: 'u2' },
+    ]);
+    db.seed('category', [
+      { id: 'c-food', userId: 'u1', name: 'Alimentation', parentId: null },
+      { id: 'c-shop', userId: 'u1', name: 'Courses', parentId: 'c-food' },
+      { id: 'c-home', userId: 'u1', name: 'Logement', parentId: null },
+      { id: 'c-theirs', userId: 'u2', name: 'Transport', parentId: null },
+    ]);
+    db.seed('transaction', [
+      { id: 't-food', accountId: 'a1', categoryId: 'c-food' },
+      { id: 't-shop', accountId: 'a1', categoryId: 'c-shop' },
+      { id: 't-home', accountId: 'a1', categoryId: 'c-home' },
+    ]);
+    db.seed('categoryRule', [
+      { id: 'r-shop', userId: 'u1', pattern: 'marche', categoryId: 'c-shop', priority: 0 },
+    ]);
+    return { db, svc: new CategoriesService(db.client()) };
+  }
+  const filed = (db: FakePrisma) =>
+    Object.fromEntries(db.rows('transaction').map((t) => [t.id, t.categoryId]));
+
+  it('moves the operations and rules of the branch to the destination, then deletes it', async () => {
+    const { db, svc } = world();
+    await svc.remove('u1', 'c-food', 'c-home');
+    expect(filed(db)).toEqual({ 't-food': 'c-home', 't-shop': 'c-home', 't-home': 'c-home' });
+    expect(db.rows('categoryRule')[0].categoryId).toBe('c-home');
+    expect(db.rows('category').map((c) => c.id)).toEqual(['c-home', 'c-theirs']);
+  });
+
+  it('leaves the operations unfiled and drops the rules without a destination', async () => {
+    const { db, svc } = world();
+    await svc.remove('u1', 'c-shop');
+    expect(filed(db)['t-shop']).toBeNull();
+    expect(filed(db)['t-food']).toBe('c-food');
+    expect(db.rows('categoryRule')).toEqual([]);
+  });
+
+  it('refuses a destination inside the branch or not the reader’s, and changes nothing', async () => {
+    for (const moveTo of ['c-food', 'c-shop', 'c-theirs', 'c-none']) {
+      const { db, svc } = world();
+      await expect(svc.remove('u1', 'c-food', moveTo)).rejects.toBeInstanceOf(BadRequestException);
+      expect(db.rows('category')).toHaveLength(4);
+      expect(filed(db)['t-food']).toBe('c-food');
+    }
+  });
+
+  it("answers 404 for another reader's category and deletes nothing", async () => {
+    const { db, svc } = world();
+    await expect(svc.remove('u1', 'c-theirs', 'c-home')).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('category')).toHaveLength(4);
+  });
+});

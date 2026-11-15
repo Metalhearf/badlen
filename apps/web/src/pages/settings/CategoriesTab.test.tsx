@@ -1,12 +1,12 @@
 import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
 import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-const { get, patch, post, ApiError } = await import('../../test/doubles/api');
+const { get, patch, post, del, ApiError } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
@@ -257,6 +257,66 @@ describe('adding a sub-category', () => {
     const item = field.closest('li');
     expect(item?.textContent).toContain('Loisirs');
     expect(item?.textContent).not.toContain('Logement');
+  });
+});
+
+describe('deleting a category', () => {
+  async function openDelete(name: RegExp) {
+    await click(name);
+    const dialog = screen.getByRole('dialog');
+    return {
+      dialog,
+      picker: within(dialog).getByRole('combobox', {
+        name: /déplacer les opérations vers/i,
+      }) as HTMLSelectElement,
+    };
+  }
+
+  it('names its sub-categories and offers every destination outside the branch', async () => {
+    await renderTab();
+    await click(/^renommer\s«\sLogement\s»$/i);
+    const { dialog, picker } = await openDelete(/^supprimer$/i);
+
+    expect(dialog.textContent).toContain('avec ses 3 sous-catégories');
+    expect([...picker.options].map((o) => o.textContent)).toEqual([
+      'Les laisser sans catégorie',
+      'Loisirs',
+      'Loisirs > Livres et disques',
+    ]);
+  });
+
+  it('moves the operations where the reader says, then says it is done', async () => {
+    del.mockResolvedValue({ ok: true });
+    await renderTab();
+    await click(/^renommer\s«\sLoisirs\s»$/i);
+    const { dialog, picker } = await openDelete(/^supprimer$/i);
+    fireEvent.change(picker, { target: { value: 'home' } });
+    await act(async () => {
+      within(dialog)
+        .getByRole('button', { name: /^supprimer$/i })
+        .click();
+    });
+    await settle();
+
+    expect(del).toHaveBeenCalledWith('/categories/leisure?moveTo=home');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('Catégorie supprimée');
+  });
+
+  it('leaves the operations unfiled by default, and keeps the dialog on a refusal', async () => {
+    del.mockRejectedValue(new ApiError(400, 'Catégorie de destination invalide'));
+    await renderTab();
+    await click(/^renommer\s«\sLogement\s»$/i);
+    const { dialog } = await openDelete(/^supprimer$/i);
+    await act(async () => {
+      within(dialog)
+        .getByRole('button', { name: /^supprimer$/i })
+        .click();
+    });
+    await settle();
+
+    expect(del).toHaveBeenCalledWith('/categories/home');
+    expect(within(dialog).getByRole('alert').textContent).toBe('Catégorie de destination invalide');
   });
 });
 

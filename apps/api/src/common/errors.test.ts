@@ -8,6 +8,7 @@ import { tree } from './sources';
 import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
 import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
 import { ListTransactionsQueryDto, RuleSuggestionQueryDto } from '../transactions/dto';
+import { RemoveCategoryQueryDto } from '../categories/categories.controller';
 import { ListMovementsQueryDto } from '../movements/dto';
 import { SuggestionPageQueryDto } from '../timeline/dto';
 
@@ -179,8 +180,8 @@ describe('what the request locale is really resolved from', () => {
     ]);
   });
 
-  it('refuses the parameter on the six bound queries that do not declare it', async () => {
-    // Eight routes bind their query to a DTO, and they are the only places the pipe has
+  it('refuses the parameter on the seven bound queries that do not declare it', async () => {
+    // Nine routes bind their query to a DTO, and they are the only places the pipe has
     // a class to validate against. Everywhere else `?lang=` is nobody's business to
     // refuse and the middleware simply reads it.
     //
@@ -200,6 +201,7 @@ describe('what the request locale is really resolved from', () => {
       'analytics:PerformanceQueryDto',
       'budget:BudgetQueryDto',
       'budget:BudgetSeriesQueryDto',
+      'categories:RemoveCategoryQueryDto',
       'movements:ListMovementsQueryDto',
       'timeline:SuggestionPageQueryDto',
       'transactions:ListTransactionsQueryDto',
@@ -221,13 +223,14 @@ describe('what the request locale is really resolved from', () => {
       return refused;
     };
 
-    // The two that declare it take it, the six that do not name it back.
+    // The two that declare it take it, the seven that do not name it back.
     expect(await refuse(AnalyticsQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(PerformanceQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(BudgetQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(BudgetSeriesQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(ListTransactionsQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(ListMovementsQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(RemoveCategoryQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(SuggestionPageQueryDto, { skip: '3', floor: '1500', lang: 'en' })).toEqual([
       'lang',
     ]);

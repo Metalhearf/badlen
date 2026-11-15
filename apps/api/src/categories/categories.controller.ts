@@ -38,6 +38,13 @@ export class PatchCategoryDto {
   parentId?: string;
 }
 
+/** Where a deleted category's operations and rules go; absent, the operations are left unfiled. */
+export class RemoveCategoryQueryDto {
+  @IsOptional()
+  @IsString(says('category.moveToInvalid'))
+  moveTo?: string;
+}
+
 export class CreateRuleDto {
   @IsString(says('rule.patternNotText'))
   @MinLength(1, saysLimit('rule.patternTooShort'))
@@ -120,8 +127,12 @@ export class CategoriesController {
   }
 
   @Delete(':id')
-  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    await this.categories.remove(user.id, id);
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query() query: RemoveCategoryQueryDto = {},
+  ) {
+    await this.categories.remove(user.id, id, query.moveTo || undefined);
     return { ok: true };
   }
 }
