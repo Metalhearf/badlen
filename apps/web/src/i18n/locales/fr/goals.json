@@ -76,7 +76,7 @@
       "deleteTitle": "Supprimer le matelas de sécurité",
       "deleteBody": "Vos deux chiffres et le compte lié seront effacés. Vos comptes restent inchangés.",
       "deleteConfirm": "Supprimer",
-      "accounts": "Financé par"
+      "accounts": "Financé par :"
     }
   },
   "goal": {
@@ -170,7 +170,7 @@
       "deleteConfirm": "Supprimer"
     },
     "total": {
-      "projects": "Mis de côté pour vos projets"
+      "projects": "Mis de côté pour vos projets : {{amount}}"
     }
   },
   "picker": {

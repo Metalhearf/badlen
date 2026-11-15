@@ -170,7 +170,7 @@ export function Goals() {
                 <h2 className="font-display text-lg tracking-tight">{t('goal.section')}</h2>
                 <p className="mt-0.5 text-sm text-ink-soft">
                   <MoneyText>
-                    {`${t('goal.total.projects')} : ${formatEur(sumFunded(goals, rows))}`}
+                    {t('goal.total.projects', { amount: formatEur(sumFunded(goals, rows)) })}
                   </MoneyText>
                 </p>
                 {goals.some((g) => monthsToReach(g, fundingOf(g, rows)) !== null) && (

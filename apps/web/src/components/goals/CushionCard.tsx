@@ -203,7 +203,7 @@ export function CushionCard({
           </p>
         ) : (
           <p className="text-ink-soft">
-            <span className="text-ink-faint">{t('cushion.filled.accounts')} : </span>
+            <span className="text-ink-faint">{t('cushion.filled.accounts')} </span>
             {accountNames(t, funding.accounts)}
           </p>
         )}

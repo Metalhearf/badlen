@@ -76,7 +76,7 @@
       "deleteTitle": "Delete the safety cushion",
       "deleteBody": "Your two figures and the linked account are erased. Your accounts do not move.",
       "deleteConfirm": "Delete",
-      "accounts": "Funded by"
+      "accounts": "Funded by:"
     }
   },
   "goal": {
@@ -170,7 +170,7 @@
       "deleteConfirm": "Delete"
     },
     "total": {
-      "projects": "Gathered across your projects"
+      "projects": "Gathered across your projects: {{amount}}"
     }
   },
   "picker": {
