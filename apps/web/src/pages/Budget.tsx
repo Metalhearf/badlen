@@ -41,6 +41,7 @@ import { useMonthTick } from '../components/analytics/chartKit';
 import { WindowSelect } from '../components/WindowSelect';
 import { windowLabelsLong } from '../lib/windows';
 import type { Period } from '../lib/period';
+import { useUrlPeriod } from '../lib/urlState';
 
 /**
  * The periods this screen offers, and how many months each one spans.
@@ -52,6 +53,8 @@ import type { Period } from '../lib/period';
  */
 const BUDGET_WINDOW_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 } as const;
 type BudgetWindow = keyof typeof BUDGET_WINDOW_MONTHS;
+const BUDGET_WINDOWS = Object.keys(BUDGET_WINDOW_MONTHS) as BudgetWindow[];
+const BUDGET_DEFAULT: Period<BudgetWindow> = { kind: 'window', window: '1m' };
 
 /** The box the month-alignment chip sits in, drawn at the 34px of the pickers beside it. */
 const FRAME =
@@ -128,7 +131,7 @@ interface BudgetData {
 
 export function Budget() {
   const { t } = useTranslation('pages');
-  const [period, setPeriod] = useState<Period<BudgetWindow>>({ kind: 'window', window: '1m' });
+  const [period, setPeriod] = useUrlPeriod(BUDGET_WINDOWS, BUDGET_DEFAULT);
   const [accountId, setAccountId] = useState('all');
   const [monthAligned, setMonthAligned] = useState(false);
 
@@ -196,7 +199,7 @@ export function Budget() {
 
   const long = windowLabelsLong();
   const now = new Date();
-  const budgetWindows = (Object.keys(BUDGET_WINDOW_MONTHS) as BudgetWindow[]).map((w) => {
+  const budgetWindows = BUDGET_WINDOWS.map((w) => {
     // The day after, as the API starts its rolling windows.
     const start = new Date(monthsBefore(now, BUDGET_WINDOW_MONTHS[w]).getTime() + 86_400_000);
     return {

@@ -1,12 +1,11 @@
 import { useChartMarkers } from '../components/timeline/ChartMarkers';
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ACCOUNT_CATEGORIES } from '@badlen/shared';
+import { ACCOUNT_CATEGORIES, TIME_WINDOWS } from '@badlen/shared';
 import { Button, EmptyState, MultiSelect } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/preferences';
-import { overWindow, type Period } from '../lib/period';
+import { overWindow } from '../lib/period';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { categoryOptions } from '../lib/wealthScreen';
@@ -17,6 +16,7 @@ import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOv
 import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
+import { useUrlPeriod } from '../lib/urlState';
 
 /**
  * Which categories the curve is filtered to, kept where the card's own line/stack choice
@@ -46,7 +46,7 @@ export function categoryParam(picked: string[]): string {
 export function Dashboard() {
   const { t } = useTranslation('wealth');
   const wide = useMediaQuery(THREE_COLUMNS);
-  const [period, setPeriod] = useState<Period>(() => overWindow(readDefaultWindow()));
+  const [period, setPeriod] = useUrlPeriod(TIME_WINDOWS, overWindow(readDefaultWindow()));
   const [categories, setCategories] = usePersistentState<string[]>(
     PREF_DASHBOARD_CATEGORIES_KEY,
     [],

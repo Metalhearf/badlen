@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { formatEur } from '../../lib/format';
@@ -7,6 +7,7 @@ import { Card, Chip, DecimalInput } from '../ui';
 import { SankeyTooltip } from '../SankeyTooltip';
 import { IconDownload, IconPlus, IconTrash } from '../icons';
 import { PALETTE } from '../../lib/assetClasses';
+import { useUrlChoice } from '../../lib/urlState';
 
 interface Item {
   id: string;
@@ -90,7 +91,11 @@ export function BudgetSankey() {
   const seedsRef = useRef<{ income: Item[]; invest: Item[]; expenses: Group[] } | null>(null);
   if (!seedsRef.current) seedsRef.current = buildSeeds(t);
   const seeds = seedsRef.current;
-  const [tab, setTab] = useState<Tab>('income');
+  const [tab, setTab] = useUrlChoice<Tab>(
+    'onglet',
+    { income: 'revenus', investments: 'investissements', expenses: 'depenses' },
+    'income',
+  );
   const [income, setIncome] = usePersistentState<Item[]>(
     'badlen:tools:budget:income',
     seeds.income,

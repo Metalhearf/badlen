@@ -1,9 +1,14 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
 import i18n from '../i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AllocationCard, cellLabel } from './AllocationCard';
 import { GhostBlock, GhostFixtureProvider } from './ghost/GhostPage';
+
+// The card keeps its view in the address, so it needs a router around it.
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');

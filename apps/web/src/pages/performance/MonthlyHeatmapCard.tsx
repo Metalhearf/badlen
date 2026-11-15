@@ -11,6 +11,7 @@ import { dateLocale } from '../../lib/preferences';
 import type { SeriesAssumption } from '../../lib/provenance';
 import type { PerformanceMonthly } from '../../lib/portfolioPerformance';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
+import { useUrlChoice } from '../../lib/urlState';
 
 /**
  * The width under which the calendar of this page stops being a table, measured on the box
@@ -54,7 +55,7 @@ export function MonthlyHeatmapCard({
 }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
-  const [mode, setMode] = useState<'invested' | 'net'>('net');
+  const [mode, setMode] = useUrlChoice('mesure', { net: 'net', invested: 'investi' }, 'net');
   const months = monthLabels(t('evolution.monthly.months', { returnObjects: true }));
   const rows = mode === 'net' ? monthlyNet : monthly;
   // Net mode shows euros (tint scaled to the biggest monthly move); invested

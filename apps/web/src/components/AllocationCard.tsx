@@ -17,6 +17,7 @@ import { useLabelInk, type LabelInk } from '../lib/labelInk';
 import { useInGhost } from './ghost/GhostPage';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
+import { useUrlChoice } from '../lib/urlState';
 import {
   ASSET_CLASS_COLOR,
   assetClassLabel,
@@ -128,7 +129,7 @@ export function AllocationCard({
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const [group, setGroup] = useState<Grouping>('classe');
-  const [view, setView] = useState<'pie' | 'treemap'>('pie');
+  const [view, setView] = useUrlChoice('vue', { pie: 'anneau', treemap: 'mosaique' }, 'pie');
   const inGhost = useInGhost();
   const { active, dim, highlight } = useActiveSegment();
   const labelInk = useLabelInk();

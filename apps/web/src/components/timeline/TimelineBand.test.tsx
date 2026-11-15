@@ -1,8 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render as rtlRender, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
 import type { TimelineItem } from '@badlen/shared';
 import { installLocalStorage } from '../../test/localStorage';
 import { installMatchMedia } from '../../test/matchMedia';
+
+// The card keeps its view in the address, so it needs a router around it.
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 
 installLocalStorage();
 

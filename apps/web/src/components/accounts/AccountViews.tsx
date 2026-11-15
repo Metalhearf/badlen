@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AccountRow } from '../../lib/accounts';
 import { Card, Chip, Loading } from '../ui';
@@ -8,6 +8,7 @@ import { PALETTE } from '../../lib/assetClasses';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
 import type { AccountCategoryGroup } from '../../lib/wealthScreen';
 import { formatEur, formatPercent } from '../../lib/format';
+import { useUrlChoice } from '../../lib/urlState';
 
 /**
  * The card that holds more than one reading of one question, behind a selector.
@@ -122,7 +123,7 @@ function SplitViews({
   alone: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
-  const [view, setView] = useState<'line' | 'sector'>('line');
+  const [view, setView] = useUrlChoice('vue', { line: 'lignes', sector: 'secteurs' }, 'line');
   const { data, isLoading } = useScopeAnalysis(scope);
 
   const canSector = (data?.sectors.length ?? 0) > 0;

@@ -8,6 +8,7 @@ import { TIMELINE_CATEGORY_ICON, timelineIcon } from '../icons';
 import { ItemSummary } from './ItemSummary';
 import { coarsePointer } from './ChartMarkers';
 import { CategoryChecks } from './CategoryChecks';
+import { useUrlChoice } from '../../lib/urlState';
 import {
   ageOn,
   dayTime,
@@ -73,7 +74,11 @@ export function TimelineBand({
   today: string;
 }) {
   const { t } = useTranslation('timeline');
-  const [range, setRange] = useState<Range>('life');
+  const [range, setRange] = useUrlChoice<Range>(
+    'plage',
+    { life: 'vie', recent: 'recent', ahead: 'a-venir' },
+    'life',
+  );
   const { shown, setShown } = useTimelineFilter('band');
   const [filterOpen, setFilterOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
