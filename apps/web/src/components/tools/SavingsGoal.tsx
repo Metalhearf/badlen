@@ -3,7 +3,7 @@ import { EQUITY_REAL_RETURN_PCT, realToNominalPct } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK } from '../../lib/chart';
-import { chartNumber, formatEur } from '../../lib/format';
+import { chartNumber, formatEstimate, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { fitFigure } from '../ui';
@@ -97,7 +97,9 @@ export function SavingsGoal() {
               {t('savings.monthlyRequired')}
             </p>
             <p className="tnum font-display text-5xl tracking-tight text-brand">
-              <span style={fitFigure(formatEur(monthly), '3rem')}>{formatEur(monthly)}</span>
+              <span style={fitFigure(formatEstimate(monthly), '3rem')}>
+                {formatEstimate(monthly)}
+              </span>
             </p>
           </div>
         </>
@@ -110,7 +112,7 @@ export function SavingsGoal() {
               ? t('savings.resultReachable', {
                   target: formatEur(target),
                   years,
-                  monthly: formatEur(monthly),
+                  monthly: formatEstimate(monthly),
                 })
               : t('savings.resultUnreachable')}
           </p>
@@ -155,7 +157,7 @@ export function SavingsGoal() {
                   const y = chartNumber(l);
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });
                 }}
-                formatter={(v) => [formatEur(chartNumber(v)), t('savings.tooltipCapital')]}
+                formatter={(v) => [formatEstimate(chartNumber(v)), t('savings.tooltipCapital')]}
               />
               <ReferenceLine y={target} stroke="var(--ink-faint)" strokeDasharray="4 4" />
               <Area

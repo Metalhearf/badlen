@@ -10,7 +10,13 @@ import { qk } from '../../lib/queryKeys';
 import { ACCOUNTS_PATH } from '../../lib/wealthAddress';
 import { LoadError } from '../LoadError';
 import { AXIS, eurAxis } from '../../lib/chart';
-import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';
+import {
+  chartNumber,
+  formatEstimate,
+  formatEur,
+  formatNumber,
+  formatPercent,
+} from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import {
   DEFAULT_VOLATILITY_PCT,
@@ -240,11 +246,11 @@ export function MonteCarlo() {
           <p className="text-ink-soft">
             <MoneyText>
               {`${t('monteCarlo.success.median', {
-                amount: euro(run.final.median),
+                amount: formatEstimate(run.final.median),
                 years: slowYears,
               })} ${
                 run.final.p10 > 0
-                  ? t('monteCarlo.success.lowest', { amount: euro(run.final.p10) })
+                  ? t('monteCarlo.success.lowest', { amount: formatEstimate(run.final.p10) })
                   : t('monteCarlo.success.lowestDry', { depleted: run.depletedPer100 })
               }`}
             </MoneyText>
@@ -333,14 +339,14 @@ export function MonteCarlo() {
             <MoneyText>
               {t('monteCarlo.ordering.result', {
                 years: slowYears,
-                worst: euro(pair.endWorstFirst),
-                best: euro(pair.endBestFirst),
+                worst: formatEstimate(pair.endWorstFirst),
+                best: formatEstimate(pair.endBestFirst),
               })}
             </MoneyText>
           </p>
           <p className="flex items-baseline gap-1 text-sm text-ink-soft">
             <MoneyText>
-              {t('monteCarlo.ordering.proof', { amount: euro(pair.untouched) })}
+              {t('monteCarlo.ordering.proof', { amount: formatEstimate(pair.untouched) })}
             </MoneyText>
             <InfoDot text={t('monteCarlo.ordering.proofWhy')} />
           </p>
@@ -465,7 +471,7 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
                   low: compact(chartNumber(value[0])),
                   high: compact(chartNumber(value[1])),
                 })
-              : formatEur(chartNumber(value), EURO),
+              : formatEstimate(chartNumber(value)),
             name,
           ]}
         />
@@ -548,7 +554,7 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
           isAnimationActive={false}
           content={<ChartTooltip />}
           labelFormatter={axis.label}
-          formatter={(value, name) => [formatEur(chartNumber(value), EURO), name]}
+          formatter={(value, name) => [formatEstimate(chartNumber(value)), name]}
         />
         <Line
           dataKey="worstFirst"
@@ -636,7 +642,7 @@ const CalibrationTable = memo(function CalibrationTable({
                       {t('monteCarlo.table.medianEnd')}
                     </span>
                     <span className="shrink-0 whitespace-nowrap tnum">
-                      <Money>{formatEur(row.medianFinal, EURO)}</Money>
+                      <Money>{formatEstimate(row.medianFinal)}</Money>
                     </span>
                   </div>
                 </div>
@@ -684,7 +690,7 @@ const CalibrationTable = memo(function CalibrationTable({
                   {formatPercent(row.successRate * 100, 0)}
                 </td>
                 <td className="py-2 text-right tnum">
-                  <Money>{formatEur(row.medianFinal, EURO)}</Money>
+                  <Money>{formatEstimate(row.medianFinal)}</Money>
                 </td>
               </tr>
             );

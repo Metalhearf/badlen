@@ -56,6 +56,10 @@ amounts are in today's euros. The tax is still levied on the gain in euros of th
 sale, inflation included, as the tax office levies it, and only the net is then brought back
 to today's euros.
 
+Every amount a simulator projects is an estimate, so it is rounded: to the euro, and to the
+hundred above €10,000. **Loan payment** and **Gross to net salary** compute a figure rather
+than estimate one, and keep their cents.
+
 **Borrowing capacity** counts the insurance inside the debt-service ratio, as a lender does:
 its rate defaults to the one **Loan payment** opens on, so the amount it finds costs, in
 that tool, the monthly payment it allows.

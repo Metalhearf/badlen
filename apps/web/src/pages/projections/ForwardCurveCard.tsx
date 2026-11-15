@@ -4,7 +4,7 @@ import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 
 import { AXIS, eurAxis } from '../../lib/chart';
 import { Card } from '../../components/ui';
 import { InfoDot } from '../../components/HoverCard';
-import { chartNumber, formatEur, formatNumber } from '../../lib/format';
+import { chartNumber, formatEstimate, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 import {
   ChartMarkers,
@@ -102,7 +102,7 @@ export function ForwardCurveCard({
     if (!lo || !hi) return null;
     const value = lo.value + (hi.value - lo.value) * (at - Math.floor(at));
     return tTimeline('markers.projected', {
-      value: formatEur(value, { decimals: 0 }),
+      value: formatEstimate(value),
       rate: formatNumber(rate, { maxDecimals: 2 }),
     });
   };
@@ -137,7 +137,7 @@ export function ForwardCurveCard({
           <Tooltip
             isAnimationActive={false}
             content={<ChartTooltip />}
-            formatter={(v, name) => [formatEur(chartNumber(v)), name]}
+            formatter={(v, name) => [formatEstimate(chartNumber(v)), name]}
             labelFormatter={(l) => String(chartNumber(l))}
           />
           {refLines.map((m) => (

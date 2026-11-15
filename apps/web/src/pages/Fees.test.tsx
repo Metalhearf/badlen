@@ -219,7 +219,7 @@ describe('platform fees: the three states', () => {
     renderPage();
     await settle();
 
-    expect(screen.getByText('6 480,00 €')).toBeTruthy();
+    expect(screen.getByText('6 480 €')).toBeTruthy();
     expect(
       screen.getByLabelText(/Les frais de plateforme que vous avez déclarés y sont ajoutés/),
     ).toBeTruthy();

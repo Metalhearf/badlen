@@ -703,8 +703,8 @@ describe('Projections: the independence card, relegated and named', () => {
     renderPage();
     await settle();
 
-    expect(screen.getByText(/^750\s000,00\s€$/)).toBeTruthy();
-    expect(screen.queryByText(/^187\s500,00\s€$/)).toBeNull();
+    expect(screen.getByText(/^750\s000\s€$/)).toBeTruthy();
+    expect(screen.queryByText(/^187\s500\s€$/)).toBeNull();
   });
 
   it('offers the Monte Carlo simulator, by the reference the Learn area holds', async () => {

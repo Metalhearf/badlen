@@ -36,6 +36,12 @@ export function formatEur(
   return formatEurShared(value, { ...opts, locale: activeLocale() });
 }
 
+/** An estimate, to the euro and to the hundred above 10 k€: a projection has no cents. */
+export function formatEstimate(value: number): string {
+  const step = Math.abs(value) >= 10_000 ? 100 : 1;
+  return formatEur(Math.round(value / step) * step, { decimals: 0 });
+}
+
 /**
  * The same amount with its digits replaced by dots, for privacy mode. From the shared
  * module rather than a literal here, so the placeholder sits where the reader's own

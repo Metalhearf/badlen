@@ -3,7 +3,7 @@ import { INFLATION_PCT } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK } from '../../lib/chart';
-import { chartNumber, formatEur, formatNumber } from '../../lib/format';
+import { chartNumber, formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { fitFigure } from '../ui';
@@ -61,7 +61,9 @@ export function Inflation() {
               {t('inflation.residualPower')}
             </p>
             <p className="tnum font-display text-5xl tracking-tight text-brand">
-              <span style={fitFigure(formatEur(residual), '3rem')}>{formatEur(residual)}</span>
+              <span style={fitFigure(formatEstimate(residual), '3rem')}>
+                {formatEstimate(residual)}
+              </span>
             </p>
           </div>
         </>
@@ -74,7 +76,7 @@ export function Inflation() {
               capital: formatEur(capital),
               years,
               rate: formatNumber(rate, { maxDecimals: 2 }),
-              residual: formatEur(residual),
+              residual: formatEstimate(residual),
             })}
           </p>
           <div className="mb-5 flex flex-wrap justify-center gap-2">
@@ -124,7 +126,7 @@ export function Inflation() {
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });
                 }}
                 formatter={(v, name) => [
-                  formatEur(chartNumber(v)),
+                  formatEstimate(chartNumber(v)),
                   name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal'),
                 ]}
               />

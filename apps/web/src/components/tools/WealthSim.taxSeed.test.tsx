@@ -68,6 +68,6 @@ describe('the net wealth the simulator prints', () => {
         <WealthSim />
       </MemoryRouter>,
     );
-    expect(screen.getAllByText(/^346\s?793,64\s?€$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^346\s?800\s?€$/).length).toBeGreaterThan(0);
   });
 });

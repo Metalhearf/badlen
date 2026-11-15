@@ -111,6 +111,16 @@ export interface WindowChange {
 }
 
 /**
+ * The rate beside a change, or null where it says nothing: no capital to divide by, or one
+ * under a twentieth of the end value, whose thousands of percent only say the start was small.
+ */
+export function changeRate(change: WindowChange | null): number | null {
+  const invested = Math.abs(Number(change?.invested ?? 0));
+  if (!change || invested === 0 || invested * 20 < Math.abs(Number(change.endValue))) return null;
+  return change.pct;
+}
+
+/**
  * The one query behind the wealth curve, one cache entry for every page drawing it.
  * `enabled` lets a caller with two sources leave one idle.
  */
@@ -190,9 +200,7 @@ export function NetWorthOverviewCard({
       readings={readings}
       netWorthValue={data.netWorth[reading]}
       changeAbs={change ? Number(change.abs) : null}
-      /* No rate without a capital: `pctChange` answers 0 for a zero denominator, which drew
-         `+0,00 %` beside a whole first year's wealth. */
-      changePct={change && Number(change.invested) !== 0 ? change.pct : null}
+      changePct={changeRate(change)}
       changeContributions={Number(change?.contributions ?? 0)}
       changeFrom={change?.from ?? null}
       period={period}

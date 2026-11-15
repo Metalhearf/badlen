@@ -7,7 +7,7 @@ import { qk } from '../../lib/queryKeys';
 import { Card, SectionTitle, StatTile } from '../../components/ui';
 import { IconArrowRight } from '../../components/icons';
 import { crossRefHref, crossRefLabel, MONTE_CARLO } from '../../components/learn/crossRefs';
-import { formatEur, formatNumber, pctSign, progressPercent } from '../../lib/format';
+import { formatEstimate, formatNumber, pctSign, progressPercent } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { ProfileData } from '../../lib/profile';
 
@@ -88,14 +88,14 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
       <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
         <StatTile
           label={t('projections.fire.passive')}
-          value={`${formatEur(passiveIncome)}`}
-          sub={`${pf.amount(formatEur(passiveIncome / 12))}/${t('projections.fire.perMonth')}`}
+          value={`${formatEstimate(passiveIncome)}`}
+          sub={`${pf.amount(formatEstimate(passiveIncome / 12))}/${t('projections.fire.perMonth')}`}
           info={t('projections.fire.passiveInfo', { rate: swrRate })}
           money
         />
         <StatTile
           label={t('projections.fire.number')}
-          value={formatEur(fireNumber)}
+          value={formatEstimate(fireNumber)}
           info={t('projections.fire.numberInfo', { rate: swrRate, multiple: swrMultiple })}
           money
         />

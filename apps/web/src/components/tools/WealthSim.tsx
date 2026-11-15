@@ -10,7 +10,7 @@ import {
 } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatEur, formatNumber } from '../../lib/format';
+import { formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
@@ -245,13 +245,13 @@ export function WealthSim() {
         <>
           <p className="text-center text-sm text-ink-faint">{t('sim.netValueIn', { years })}</p>
           <p className="tnum text-center font-display text-5xl tracking-tight">
-            <span style={fitFigure(formatEur(netValue))}>{formatEur(netValue)}</span>
+            <span style={fitFigure(formatEstimate(netValue))}>{formatEstimate(netValue)}</span>
           </p>
           <p className="mb-4 text-center text-sm text-ink-faint">
             <Trans
               t={t}
               i18nKey="sim.passiveIncome"
-              values={{ monthly: formatEur(monthly) }}
+              values={{ monthly: formatEstimate(monthly) }}
               components={{ b: <b className="text-ink" /> }}
             />
           </p>
@@ -317,10 +317,10 @@ export function WealthSim() {
             </AreaChart>
           </ChartFrame>
           <div className="mt-5 grid grid-cols-2 gap-2 border-t border-line pt-4 text-center @min-[30rem]:grid-cols-4">
-            <Stat label={t('sim.stat.futureValue')} value={formatEur(future)} />
-            <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(gain)} />
-            <Stat label={t('sim.stat.netValue')} value={formatEur(netValue)} />
-            <Stat label={t('sim.stat.monthlyIncome')} value={formatEur(monthly)} />
+            <Stat label={t('sim.stat.futureValue')} value={formatEstimate(future)} />
+            <Stat label={t('sim.stat.ofWhichGain')} value={formatEstimate(gain)} />
+            <Stat label={t('sim.stat.netValue')} value={formatEstimate(netValue)} />
+            <Stat label={t('sim.stat.monthlyIncome')} value={formatEstimate(monthly)} />
           </div>
           <p className="mt-3 text-center text-xs text-ink-faint">
             {t('sim.inflationNote', { inflation: formatNumber(inflation, { maxDecimals: 2 }) })}
@@ -357,7 +357,7 @@ export function SimTooltip({
     <TooltipCard typedInPage>
       <p className="font-medium text-ink">
         {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} :{' '}
-        {formatEur(total)}
+        {formatEstimate(total)}
       </p>
       <div className="my-1.5 h-px bg-line" />
       {(
@@ -367,7 +367,7 @@ export function SimTooltip({
           [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial],
         ] as Array<[string, number, string]>
       ).map(([l, v, c]) => (
-        <TooltipRow key={l} color={c} label={l} value={formatEur(v)} />
+        <TooltipRow key={l} color={c} label={l} value={formatEstimate(v)} />
       ))}
     </TooltipCard>
   );

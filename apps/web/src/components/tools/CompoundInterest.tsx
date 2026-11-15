@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { EQUITY_REAL_RETURN_PCT, realToNominalPct } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatEur, formatNumber } from '../../lib/format';
+import { formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
@@ -95,7 +95,7 @@ export function CompoundInterest() {
         <>
           <p className="text-center text-sm text-ink-faint">{t('compound.finalCapital')}</p>
           <p className="tnum text-center font-display text-5xl tracking-tight">
-            {formatEur(last.value)}
+            {formatEstimate(last.value)}
           </p>
           <p className="mb-4 text-center text-sm text-ink-faint">
             {t('compound.afterYears', { years })}
@@ -155,7 +155,7 @@ export function CompoundInterest() {
                 monthly: formatEur(monthly),
                 years,
                 rate: formatNumber(rate, { maxDecimals: 2 }),
-                final: formatEur(last.value),
+                final: formatEstimate(last.value),
               }}
               components={{ b: <b className="text-ink" /> }}
             />
@@ -178,18 +178,18 @@ function CiTooltip({ active, payload }: { active?: boolean; payload?: Array<{ pa
     <TooltipCard typedInPage>
       <p className="font-medium text-ink">
         {p.year === 0 ? t('common.today') : t('common.inYears', { count: p.year })} :{' '}
-        {formatEur(p.value)}
+        {formatEstimate(p.value)}
       </p>
       <div className="my-1.5 h-px bg-line" />
       <TooltipRow
         color={TOOL_COLORS.interest}
         label={t('common.interest')}
-        value={formatEur(p.interest)}
+        value={formatEstimate(p.interest)}
       />
       <TooltipRow
         color={TOOL_COLORS.contributions}
         label={t('common.contributions')}
-        value={formatEur(p.contributions)}
+        value={formatEstimate(p.contributions)}
       />
     </TooltipCard>
   );

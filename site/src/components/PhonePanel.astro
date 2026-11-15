@@ -277,7 +277,7 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
     align-items: center;
     gap: 2cqw;
     margin: 1cqw 0 0;
-    font-family: var(--mono);
+    font-family: var(--font-plex-sans);
     font-size: 8.4cqw;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -336,8 +336,9 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
   .ph__gain {
     flex: none;
     color: var(--positive);
-    font-family: var(--mono);
+    font-family: var(--font-plex-sans);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   .ph__pct {
@@ -349,9 +350,10 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--positive);
-    font-family: var(--mono);
+    font-family: var(--font-plex-sans);
     font-size: 3.2cqw;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   .ph__pct :global(svg) {
@@ -370,8 +372,9 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
     display: flex;
     justify-content: space-between;
     color: var(--ink-faint);
-    font-family: var(--mono);
+    font-family: var(--font-plex-sans);
     font-size: 3cqw;
+    font-weight: 500;
   }
 
   .ph__select {
@@ -419,8 +422,9 @@ const dates = series.axes.x.filter((_tick, i) => i % 2 === 1);
 
   .ph__toast-title {
     color: var(--brand);
-    font-family: var(--mono);
+    font-family: var(--font-plex-sans);
     font-size: 3cqw;
+    font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }

@@ -4,7 +4,7 @@ import { fontProviders } from 'astro/config';
  * Fonts served from each site, downloaded at build time into `_astro/fonts/`: a product
  * promising nothing leaves your machine asks no font service. The application's own
  * families (`apps/web/src/main.tsx`, `apps/web/src/index.css`), since both sites frame
- * screenshots of it: IBM Plex Sans for words, JetBrains Mono for figures. One variable file
+ * screenshots of it: IBM Plex Sans for words and figures, JetBrains Mono for code. One variable file
  * each, `latin` only (English and French). `fonts` in each `astro.config.mjs`.
  */
 export const fonts = [

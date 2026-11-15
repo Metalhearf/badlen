@@ -23,7 +23,7 @@ import { SeriesGapNote } from '../PriceFreshness';
 import { SeriesAssumptionNote } from '../SeriesAssumptionNote';
 import { curveViews, ViewToggle } from '../NetWorthChartCard';
 import { NetWorthStack, type StackBand, type StackPoint } from '../NetWorthStack';
-import type { StackAccount } from '../NetWorthOverviewCard';
+import { changeRate, type StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
@@ -269,9 +269,7 @@ function PerformanceBody({
             accounts of very different sizes. Withheld on unknown flows because the move
             of a value that was paid into is not a return, and on a zero invested capital
             because that is a ratio with nothing to divide by. */}
-        <SignedPct
-          value={flowsKnown && change && Number(change.invested) !== 0 ? change.pct : null}
-        />
+        <SignedPct value={flowsKnown ? changeRate(change) : null} />
         <span className="inline-flex items-center gap-1 text-sm text-ink-faint">
           {/* An account younger than the chip is measured over the days it has lived, and
               the sentence names them, as the wealth curve's pill does. */}

@@ -34,7 +34,7 @@ describe('SavingsGoal: the monthly saving required', () => {
   it('compounds the typed rate as an effective annual rate', () => {
     render(<SavingsGoal />);
     // A target, a starting amount, ten years, and the shipped effective rate.
-    expect((required() ?? '').replace(/\s/g, ' ')).toContain('523,87 €');
+    expect((required() ?? '').replace(/\s/g, ' ')).toContain('524 €');
   });
 
   it('follows the rate the reader typed', () => {
@@ -43,7 +43,7 @@ describe('SavingsGoal: the monthly saving required', () => {
     fireEvent.change(rateField, { target: { value: '0' } });
 
     // At a rate of zero, only the arithmetic is left: what is missing over the months.
-    expect((required() ?? '').replace(/\s/g, ' ')).toContain('791,67 €');
+    expect((required() ?? '').replace(/\s/g, ' ')).toContain('792 €');
   });
 });
 

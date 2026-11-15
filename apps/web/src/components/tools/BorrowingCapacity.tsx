@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { HCSF_MAX_DEBT_RATIO_PCT, loanFromInstalment } from '@badlen/shared';
 import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
-import { chartNumber, formatEur, pctSign } from '../../lib/format';
+import { chartNumber, formatEstimate, formatEur, pctSign } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
@@ -128,7 +128,7 @@ export function BorrowingCapacity() {
           </p>
           <p className="mb-1 text-center">
             <span className="tnum font-display text-4xl tracking-tight text-ink">
-              {formatEur(capacity)}
+              {formatEstimate(capacity)}
             </span>
           </p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('capacity.resultSubtitle')}</p>
@@ -145,7 +145,7 @@ export function BorrowingCapacity() {
                 isAnimationActive={false}
                 cursor={BAR_CURSOR}
                 content={<ChartTooltip typedInPage />}
-                formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
+                formatter={(v) => [formatEstimate(chartNumber(v)), t('capacity.tooltipLabel')]}
                 labelFormatter={(v) => t('common.yearsLabel', { years: chartNumber(v) })}
               />
               <Bar dataKey="amount" radius={[3, 3, 0, 0]} isAnimationActive={false}>

@@ -46,7 +46,7 @@ describe('BorrowingCapacity: the insurance is inside the ratio', () => {
   it('borrows what the instalment and its insurance together fit in', () => {
     render(<BorrowingCapacity />);
     expect((screen.getByLabelText(/Taux d'assurance/) as HTMLInputElement).value).toBe('0,15');
-    expect(screen.getByText(/^147\s?689,37\s?€$/)).toBeTruthy();
+    expect(screen.getByText(/^147\s?700\s?€$/)).toBeTruthy();
   });
 });
 
@@ -55,6 +55,6 @@ describe('BorrowingCapacity: the duration typed is the one priced', () => {
     render(<BorrowingCapacity />);
     fireEvent.change(screen.getByLabelText(/Durée/), { target: { value: '22' } });
     expect(screen.getAllByText(/Capacité d'emprunt sur 22 ans/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/^157\s?323,\d\d\s?€$/)).toBeTruthy();
+    expect(screen.getByText(/^157\s?300\s?€$/)).toBeTruthy();
   });
 });

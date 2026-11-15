@@ -26,7 +26,11 @@ import {
   signedPctClass,
   signedPctText,
 } from '../components/SignedFigure';
-import { useDashboardData, type WindowChange } from '../components/NetWorthOverviewCard';
+import {
+  changeRate,
+  useDashboardData,
+  type WindowChange,
+} from '../components/NetWorthOverviewCard';
 import { overWindow } from '../lib/period';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
@@ -237,7 +241,7 @@ function SummaryRow({
   const { t } = useTranslation('analytics');
   const { t: tWealth } = useTranslation('wealth');
   const changeAbs = change ? Number(change.abs) : null;
-  const changePct = change && Number(change.invested) !== 0 ? change.pct : null;
+  const changePct = changeRate(change);
   // `max` is the smallest of the very ratios these points carry, so one of them holds it.
   const worstAt =
     drawdown.max === null
@@ -261,7 +265,7 @@ function SummaryRow({
         info={t('evolution.summaryChangeInfo')}
         value={signedEurText(changeAbs)}
         valueClass={signedEurClass(changeAbs)}
-        sub={signedPctText(changePct)}
+        sub={changePct === null ? undefined : signedPctText(changePct)}
         subClass={signedPctClass(changePct)}
       />
       {/* The third tile is the same question a third time, a rate that went down, or

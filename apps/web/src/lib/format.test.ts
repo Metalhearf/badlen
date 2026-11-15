@@ -3,6 +3,7 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect, afterEach } from 'vitest';
 import {
+  formatEstimate,
   formatEur,
   formatNumber,
   formatPct,
@@ -69,6 +70,15 @@ describe('formatEur', () => {
   it('compacts large amounts', () => {
     setLang('fr');
     expect(plain(formatEur(462_900, { compact: true }))).toBe('462,9 k€');
+  });
+});
+
+describe('formatEstimate', () => {
+  it('rounds to the euro, and to the hundred from 10 k€', () => {
+    setLang('fr');
+    expect(plain(formatEstimate(9765.31))).toBe('9 765 €');
+    expect(plain(formatEstimate(818_367))).toBe('818 400 €');
+    expect(plain(formatEstimate(-12_349.99))).toBe('-12 300 €');
   });
 });
 

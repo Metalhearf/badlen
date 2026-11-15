@@ -20,7 +20,7 @@ import {
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
-import { activeLocale, formatEur, formatNumber, pctSign } from '../lib/format';
+import { activeLocale, formatEstimate, formatEur, formatNumber, pctSign } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
@@ -171,7 +171,7 @@ export function Fees() {
                 .filter((line) => line !== null)
                 .join('\n\n')}
               label={t('kpi.projected', { years: data.projected.years })}
-              value={formatEur(data.projected.amount)}
+              value={formatEstimate(data.projected.amount)}
               sub={
                 data.avgTer != null
                   ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
