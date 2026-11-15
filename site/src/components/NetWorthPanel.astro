@@ -36,7 +36,7 @@
  *    `aria-label` as well, since the name of a drawing is all a reader who reaches it
  *    alone is given;
  *  - the two views behind the application's icon toggle only where `toggle` asks for them,
- *    composition first: two radios and `:has()`, no script. The curve's paths are byte for
+ *    curve first: two radios and `:has()`, no script. The curve's paths are byte for
  *    byte the first screen's, so brotli counts them once. The first screen draws the curve
  *    alone;
  *  - the net reading only, so the real estate is drawn net of the loans linked to it, as the
@@ -58,7 +58,7 @@ import { SKIN_SCOPE } from './skins';
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
   lang: Lang;
-  /** Both views behind the toggle, composition first; without it, the curve alone. */
+  /** Both views behind the toggle, curve first; without it, the curve alone. */
   toggle?: boolean;
 }
 
@@ -188,7 +188,7 @@ for (const point of points) {
   }
 }
 
-const views = toggle ? (['stack', 'line'] as const) : (['line'] as const);
+const views = toggle ? (['line', 'stack'] as const) : (['line'] as const);
 const icon = { stack: chartArea, line: chartLine };
 
 /*
@@ -554,14 +554,10 @@ if (sameRule !== head.value) {
     }
   }
 
-  /* Composition first; the curve once its radio is checked. */
-  .nw--toggle .nw__view--line,
-  .nw--toggle:has(input[value='line']:checked) .nw__view--stack {
+  /* The curve first; the composition once its radio is checked. */
+  .nw--toggle:has(input[value='stack']:checked) .nw__view--line,
+  .nw--toggle:not(:has(input[value='stack']:checked)) .nw__view--stack {
     display: none;
-  }
-
-  .nw--toggle:has(input[value='line']:checked) .nw__view--line {
-    display: block;
   }
 
   /* ---- The plot: the picture stretched, every word of it beside it ---------------- */

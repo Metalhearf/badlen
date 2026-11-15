@@ -90,7 +90,8 @@ export function readingsOf(
  * The view and the reading are two different questions and the words for them are kept
  * apart throughout this file: a view is the shape the curve is drawn in, a `Reading` is
  * which quantity is drawn. */
-export const PREF_NW_VIEW_KEY = 'badlen:pref:netWorthView';
+// A new key: the old one stored the stack default on every first visit, not a choice.
+export const PREF_NW_VIEW_KEY = 'badlen:pref:netWorthChartView';
 
 /**
  * The view the reader asked for *against* an imposition, and the selection it was asked
@@ -229,10 +230,9 @@ export function NetWorthChartCard({
      selection is itself a stored preference. Changing the selection is a new question, so
      the override is filed under the selection it answers, sorted so that the same two
      boxes ticked in either order are the same question. */
-  // The composition until the reader says otherwise, the wealth taken apart being what
-  // this card is read for. The key is unchanged, so a reader who had already chosen the
-  // line keeps it.
-  const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'stack');
+  // The line until the reader says otherwise: the stack's tightened axis squeezes its bottom
+  // band, so it cannot be the first picture of the proportions.
+  const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'line');
   const [override, setOverride] = usePersistentState<{
     selection: string;
     view: 'line' | 'stack';
@@ -370,7 +370,7 @@ export function NetWorthChartCard({
               <ViewToggle
                 view={view}
                 onChange={setView}
-                options={curveViews(t('netWorth.view.line'), t('netWorth.view.stack'), true)}
+                options={curveViews(t('netWorth.view.line'), t('netWorth.view.stack'))}
               />
             )}
             {controls}
@@ -585,19 +585,11 @@ export interface ToggleView<T extends string> {
  * and a control labelled "composition par catégorie" on a category page would name the
  * level the reader has already left. The drawing, the accessible name and this label
  * therefore all come from one call site rather than from three.
- *
- * `stackFirst` puts the default view first. The wealth card opens on the composition, so
- * its first button is the one already pressed; a category page opens on the line and
- * keeps it first.
  */
-export function curveViews(
-  lineLabel: string,
-  stackLabel: string,
-  stackFirst = false,
-): ToggleView<'line' | 'stack'>[] {
+export function curveViews(lineLabel: string, stackLabel: string): ToggleView<'line' | 'stack'>[] {
   const line = { value: 'line' as const, label: lineLabel, Icon: IconLineChart };
   const stack = { value: 'stack' as const, label: stackLabel, Icon: IconChartArea };
-  return stackFirst ? [stack, line] : [line, stack];
+  return [line, stack];
 }
 
 /**

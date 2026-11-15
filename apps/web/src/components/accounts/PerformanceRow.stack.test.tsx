@@ -266,7 +266,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
     expect(localStorage.getItem(PREF_CATEGORY_VIEW_KEY)).toBe('"stack"');
-    expect(localStorage.getItem('badlen:pref:netWorthView')).toBeNull();
+    expect(localStorage.getItem('badlen:pref:netWorthChartView')).toBeNull();
     unmount();
 
     mount();

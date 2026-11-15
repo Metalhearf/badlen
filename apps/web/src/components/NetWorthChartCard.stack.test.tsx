@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 import { overWindow } from '../lib/period';
@@ -88,28 +88,28 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     expect(toggle()).toBeNull();
   });
 
-  // The wealth opens taken apart, and the reading it opens on is the first button of the
-  // pair.
-  it("opens on the composition, and says so in the button's state", () => {
+  // The stack's tightened axis squeezes its bottom band, so the wealth opens on the line,
+  // the first button of the pair.
+  it("opens on the line, and says so in the button's state", () => {
     render(card(['courant', 'investissement', 'immobilier']));
-    expect(pressed(stackButton())).toBe(true);
-    expect(pressed(lineButton())).toBe(false);
-    expect(screen.getByText('Immobilier')).toBeTruthy();
+    expect(pressed(lineButton())).toBe(true);
+    expect(pressed(stackButton())).toBe(false);
+    expect(screen.queryByText('Immobilier')).toBeNull();
   });
 
-  it('puts the composition on the first button', () => {
+  it('puts the line on the first button', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     const buttons = within(toggle()!).getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Composition par catégorie',
       'Courbe du total',
+      'Composition par catégorie',
     ]);
   });
 
-  it('keeps the curve for the reader who had already chosen it', () => {
-    localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
+  it('keeps the composition for the reader who chose it', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     render(card(['courant', 'investissement', 'immobilier']));
-    expect(pressed(lineButton())).toBe(true);
+    expect(pressed(stackButton())).toBe(true);
   });
 
   /**
@@ -129,6 +129,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
   });
 
   it('draws the real estate net of the loans linked to it, and says what it took off', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     const secured = POINTS.map((p, i) => ({ ...p, secured: [128000, 130000][i] }));
     render(
       <NetWorthChartCard
@@ -158,6 +159,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
   });
 
   it('drops the net line once the stack top is the net worth all along', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     // Every debt is a linked loan: the top edge already is the net, so a line on it and a
     // legend row for it would only repeat the header.
     const secured = POINTS.map((p) => ({
@@ -378,6 +380,7 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     localStorage.setItem(PREF_LANG_KEY, 'fr');
     await i18n.changeLanguage('fr');
   });
+  beforeEach(() => localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"'));
   afterEach(() => {
     cleanup();
     localStorage.removeItem(PREF_NW_VIEW_KEY);
@@ -506,6 +509,7 @@ describe('NetWorthChartCard: the stack legend under the pointer', () => {
     localStorage.setItem(PREF_LANG_KEY, 'fr');
     await i18n.changeLanguage('fr');
   });
+  beforeEach(() => localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"'));
   afterEach(() => {
     cleanup();
     localStorage.removeItem(PREF_NW_VIEW_KEY);
