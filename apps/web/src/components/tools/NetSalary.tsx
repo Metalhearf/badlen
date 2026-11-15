@@ -18,6 +18,7 @@ import { ChartTooltip } from '../ChartTooltip';
 import { InfoDot } from '../HoverCard';
 import { IconCaretUp } from '../icons';
 import { Button, Card, Chip, LinkPill, Switch } from '../ui';
+import { seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * Gross to net for one French private-sector employee; the arithmetic is `payroll.ts`.
@@ -297,7 +298,19 @@ export function NetSalary() {
             />
           </div>
 
-          <ChartFrame className="mt-1 h-64" name={t('netSalary.chartName')}>
+          <ChartFrame
+            className="mt-1 h-64"
+            name={t('netSalary.chartName')}
+            typedInPage
+            data={seriesData(
+              curve,
+              {
+                name: t('netSalary.pill.gross'),
+                label: (p) => t('netSalary.chartAt', { amount: wholeEur(p.gross) }),
+              },
+              [{ name: t('netSalary.pill.net'), value: (p) => p.net, format: wholeEur }],
+            )}
+          >
             <ComposedChart data={curve} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <defs>
                 <linearGradient id="net-salary-fill" x1="0" y1="0" x2="0" y2="1">

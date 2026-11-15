@@ -1452,6 +1452,8 @@ describe('the Analyse tab of the wealth screen', () => {
  * once. Each of those is a way for a table of money to lie quietly.
  */
 describe('the first tab, as a table', () => {
+  // The accounts' own table, not the hidden one that says the chart above it.
+  const listing = () => within(document.querySelector<HTMLElement>(':not(.sr-only) > table')!);
   beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
@@ -1496,13 +1498,15 @@ describe('the first tab, as a table', () => {
     renderAt('/investissement');
     await settle();
 
-    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    const headers = listing()
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent);
     expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Depuis janv.']);
 
     // The total leads the rows rather than closing them, and says how many it answers
     // for, in the word for what they are. These rows are accounts, so it counts
     // comptes; a fixed word would say "2 actifs" whatever it was over.
-    const rows = screen.getAllByRole('row');
+    const rows = listing().getAllByRole('row');
     expect(rows[1]!.textContent).toContain('Total');
     expect(rows[1]!.textContent).toContain('2 comptes');
     expect(rows[1]!.textContent).toContain('10\u202f000,00');
@@ -1527,7 +1531,7 @@ describe('the first tab, as a table', () => {
     renderAt(route);
     await settle();
 
-    const total = screen.getAllByRole('row')[1]!;
+    const total = listing().getAllByRole('row')[1]!;
     expect(total.textContent).toContain('Total');
     expect(total.textContent).toContain(said);
     expect(total.textContent).not.toMatch(/actifs?/);
@@ -1539,7 +1543,7 @@ describe('the first tab, as a table', () => {
 
     // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
     // two rows would read 6,67 %, which is a figure no capital ever earned.
-    const total = screen.getAllByRole('row')[1]!;
+    const total = listing().getAllByRole('row')[1]!;
     expect(total.textContent).toContain('+1\u202f500,00');
     expect(total.textContent).toContain('+17,65');
     expect(total.textContent).not.toContain('6,67');
@@ -1551,7 +1555,9 @@ describe('the first tab, as a table', () => {
 
     // The euros are the move of a value and are true; the ratio would be a return, and
     // this account records neither a deposit nor a month of interest.
-    const row = screen.getAllByRole('row').find((it) => it.textContent?.includes('Livret A'))!;
+    const row = listing()
+      .getAllByRole('row')
+      .find((it) => it.textContent?.includes('Livret A'))!;
     expect(row.textContent).toContain('+200,00');
     expect(row.textContent).not.toContain('4,17');
   });
@@ -1562,7 +1568,9 @@ describe('the first tab, as a table', () => {
 
     // No cost is on file for a passbook, so there is no gain: a column of dashes across
     // it would read as savings that earned nothing.
-    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    const headers = listing()
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent);
     expect(headers).not.toContain('Plus-value');
     expect(headers).toContain('Depuis janv.');
   });
@@ -1581,9 +1589,11 @@ describe('the first tab, as a table', () => {
 
     expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
     // And the list is there: it is the control that is missing, not its table.
-    expect(screen.getAllByRole('row').some((it) => it.textContent?.includes('Livret A'))).toBe(
-      true,
-    );
+    expect(
+      listing()
+        .getAllByRole('row')
+        .some((it) => it.textContent?.includes('Livret A')),
+    ).toBe(true);
   });
 
   it('offers the grouping by type as soon as two types are on screen', async () => {
@@ -1602,7 +1612,11 @@ describe('the first tab, as a table', () => {
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
     // The type column goes: the header above the rows names it.
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain('Type');
+    expect(
+      listing()
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).not.toContain('Type');
     const pea = screen.getByRole('button', { name: /^Plier ou déplier PEA$/ });
     const row = pea.closest('tr')!;
     expect(row.textContent).toContain('1 compte');
@@ -1638,8 +1652,8 @@ describe('the first tab, as a table', () => {
     expect(screen.getByRole('link', { name: /Sérénix AV/ })).toBeTruthy();
     // And the total follows the rows: a heading answering for rows nobody can see is a
     // table of money lying quietly.
-    expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 compte');
-    expect(screen.getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
+    expect(listing().getAllByRole('row')[1]!.textContent).toContain('1 compte');
+    expect(listing().getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
   });
 
   it('offers the types actually present as filters, and narrows on the chosen one', async () => {
@@ -1655,7 +1669,7 @@ describe('the first tab, as a table', () => {
     expect(screen.getByRole('button', { name: 'Filtrer par Type' }).textContent).toBe(
       'Type\u202f: 1',
     );
-    expect(screen.getAllByRole('row').length).toBe(3);
+    expect(listing().getAllByRole('row').length).toBe(3);
   });
 
   it('leads the account name to its own Lignes tab', async () => {
@@ -1685,7 +1699,7 @@ describe('the first tab, as a table', () => {
     renderAt('/investissement');
     await settle();
 
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(document.querySelector(':not(.sr-only) > table')).toBeNull();
     const list = screen.getByRole('list', { name: 'Comptes' });
     expect(list.textContent).toContain('PEA Banque du Toucan');
     expect(list.textContent).toContain('8\u202f000,00');
@@ -1705,9 +1719,11 @@ describe('the first tab, as a table', () => {
     expect(row.textContent).toContain('MAPM.ZZ');
     expect(row.textContent).toContain('42,5');
     // No YTD at this level: a line has no curve of its own to measure a year against.
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
-      'Depuis janv.',
-    );
+    expect(
+      listing()
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).not.toContain('Depuis janv.');
   });
 });
 

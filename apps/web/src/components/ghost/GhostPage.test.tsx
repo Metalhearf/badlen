@@ -14,6 +14,7 @@ import {
   useGhostBlock,
 } from './GhostPage';
 import { ChartFrame } from '../ChartFrame';
+import { partsData } from '../../lib/chartData';
 import { Money, PrivacyProvider, usePrivacy } from '../../lib/privacy';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider, useTheme } from '../../theme/ThemeProvider';
@@ -100,7 +101,7 @@ function Page({
   return (
     <section>
       <h1>{data.title}</h1>
-      <ChartFrame className="h-52" name="Patrimoine net">
+      <ChartFrame className="h-52" name="Patrimoine net" data={partsData([], ['Catégorie'])}>
         <div />
       </ChartFrame>
     </section>

@@ -1,6 +1,8 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
+import { Cell, Pie, PieChart, Tooltip, Treemap } from 'recharts';
+import { ChartFrame } from './ChartFrame';
+import { partsData } from '../lib/chartData';
 import {
   accountCategoryOf,
   apportionPercents,
@@ -247,9 +249,17 @@ export function AllocationCard({
             <circle cx="50%" cy="50%" r={63} fill="none" stroke="var(--ink)" strokeWidth={22} />
           </svg>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
+          <ChartFrame
+            className="h-full"
+            name={t('allocation.title')}
+            data={partsData(
+              segments.map((s) => ({ label: s.label, value: s.value })),
+              [t('common:chart.category'), t('common:chart.amount')],
+              (v) => formatEur(v),
+            )}
+          >
             {view === 'pie' ? (
-              <PieChart aria-label={t('allocation.title')}>
+              <PieChart>
                 <Pie
                   data={segments}
                   dataKey="value"
@@ -302,7 +312,7 @@ export function AllocationCard({
                 <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
               </Treemap>
             )}
-          </ResponsiveContainer>
+          </ChartFrame>
         )}
       </div>
 

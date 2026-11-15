@@ -180,8 +180,8 @@ describe("the per-account composition on a category's page", () => {
 
     // Two "Livret A" in one category is ordinary; the institution is what tells them
     // apart, and a legend printing the name alone draws the same row twice.
-    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
-    expect(screen.getByText('PEL · Banque du Martinet')).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan', { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('PEL · Banque du Martinet', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   // The same drawing as on the dashboard, and the same entry for its line, named with
@@ -197,7 +197,7 @@ describe("the per-account composition on a category's page", () => {
       .find((li) => li.textContent?.startsWith('Valeur'));
     expect(entry).toBeTruthy();
     expect(entry!.textContent).toMatch(/26\s479\s€/);
-    expect(screen.queryByText(/Patrimoine net/)).toBeNull();
+    expect(screen.queryByText(/Patrimoine net/, { ignore: '.sr-only *' })).toBeNull();
   });
 
   it('prints the amount and the share of every band at the last drawn point', async () => {
@@ -207,10 +207,10 @@ describe("the per-account composition on a category's page", () => {
 
     // 24 979 and 1 500 of a 26 479 total: the legend is the phone's tooltip, so what the
     // pointer would reveal at any date is printed for the one date that needs no choosing.
-    expect(screen.getByText(/24\s979\s€/)).toBeTruthy();
-    expect(screen.getByText('94,3 %')).toBeTruthy();
-    expect(screen.getByText(/1\s500\s€/)).toBeTruthy();
-    expect(screen.getByText('5,7 %')).toBeTruthy();
+    expect(screen.getByText(/24\s979\s€/, { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('94,3 %', { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText(/1\s500\s€/, { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('5,7 %', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   it('says a closed account is closed, the total still counting it', async () => {
@@ -218,7 +218,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.getByText('clos')).toBeTruthy();
+    expect(screen.getByText('clos', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   /**
@@ -235,7 +235,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/compte clos\. Sa bande prolonge/);
+    const said = screen.getByText(/compte clos\. Sa bande prolonge/, { ignore: '.sr-only *' });
     expect(said.textContent).toContain('PEL · Banque du Martinet');
     expect(said.textContent).toContain('01 mars 2026');
     expect(said.textContent).toContain('dernier montant saisi');
@@ -249,8 +249,10 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/compte clos\. Sa bande prolonge/)).toBeNull();
-    expect(screen.queryByText('clos')).toBeNull();
+    expect(
+      screen.queryByText(/compte clos\. Sa bande prolonge/, { ignore: '.sr-only *' }),
+    ).toBeNull();
+    expect(screen.queryByText('clos', { ignore: '.sr-only *' })).toBeNull();
   });
 
   /**
@@ -272,7 +274,7 @@ describe("the per-account composition on a category's page", () => {
     mount();
     await settled();
     expect(pressed(stackButton())).toBe(true);
-    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   /**
@@ -285,18 +287,18 @@ describe("the per-account composition on a category's page", () => {
     await settled();
 
     expect(toggle()).toBeNull();
-    expect(screen.queryByText('Livret A · Banque du Toucan')).toBeNull();
+    expect(screen.queryByText('Livret A · Banque du Toucan', { ignore: '.sr-only *' })).toBeNull();
   });
 
   it('gives the curve back as soon as the reader asks for it again', async () => {
     localStorage.setItem(PREF_CATEGORY_VIEW_KEY, '"stack"');
     mount();
     await settled();
-    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan', { ignore: '.sr-only *' })).toBeTruthy();
 
     fireEvent.click(lineButton());
     expect(pressed(lineButton())).toBe(true);
-    expect(screen.queryByText('Livret A · Banque du Toucan')).toBeNull();
+    expect(screen.queryByText('Livret A · Banque du Toucan', { ignore: '.sr-only *' })).toBeNull();
   });
 
   /**
@@ -314,7 +316,9 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/Les bandes ne correspondent pas à la courbe/);
+    const said = screen.getByText(/Les bandes ne correspondent pas à la courbe/, {
+      ignore: '.sr-only *',
+    });
     // A tolerant space: `formatEur` groups thousands with a narrow no-break space, which is
     // not the one this file is typed with.
     expect(said.textContent).toMatch(/14\s983\s€/);
@@ -328,7 +332,9 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/ne correspondent pas à la courbe/)).toBeNull();
+    expect(
+      screen.queryByText(/ne correspondent pas à la courbe/, { ignore: '.sr-only *' }),
+    ).toBeNull();
   });
 
   it('folds the rest under a name that says how many accounts it hides', async () => {
@@ -352,7 +358,7 @@ describe("the per-account composition on a category's page", () => {
 
     // Past ten bands the API folds the smallest into one, and the legend has to name it
     // for what it is rather than leaving a nameless mass on the drawing.
-    expect(screen.getByText('Autres (4 comptes)')).toBeTruthy();
+    expect(screen.getByText('Autres (4 comptes)', { ignore: '.sr-only *' })).toBeTruthy();
   });
 });
 

@@ -151,7 +151,7 @@ describe("the expenses card, on the page's own window", () => {
 
     // The ring does say 100 %, because that is the arithmetic of the window. What
     // it may not do is leave that figure standing alone.
-    expect(screen.getByText(/100/)).toBeTruthy();
+    expect(screen.getByText(/100/, { ignore: '.sr-only *' })).toBeTruthy();
     expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
   });
 
@@ -349,5 +349,24 @@ describe('the expenses card drawn compact, as bars', () => {
     expect([bar('Logement'), bar('Vie quotidienne')]).toEqual(['100%', '33.33333333333333%']);
     // And still says when a handful of operations is all there is.
     expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
+  });
+});
+
+describe('the ring, to a screen reader', () => {
+  it('names its largest categories, then lays every one out in a table', async () => {
+    await renderCard('1y', [
+      { categoryId: 'home', name: 'Logement', total: '600.00', count: 4 },
+      { categoryId: 'food', name: 'Courses', total: '300.00', count: 9 },
+      { categoryId: 'fun', name: 'Loisirs', total: '100.00', count: 3 },
+    ]);
+    const table = screen.getByRole('table', { name: 'Dépenses, en chiffres' });
+    expect(table.previousElementSibling!.textContent).toMatch(
+      /^Total\u202f: 1\s000,00\s€\. En tête\u202f: Logement \(60\u202f%\), Courses \(30\u202f%\), Loisirs \(10\u202f%\)\.$/,
+    );
+    expect([...table.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
+      'Logement',
+      'Courses',
+      'Loisirs',
+    ]);
   });
 });

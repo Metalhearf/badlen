@@ -6,6 +6,7 @@ import { NumberField, ToolShell } from './toolkit';
 import { chartNumber, formatNumber, pctSign } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { seriesData } from '../../lib/chartData';
 
 const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
@@ -71,7 +72,18 @@ export function RuleOf72() {
         <>
           <p className="mb-1 text-center text-sm text-ink-faint">{t('rule72.resultTitle')}</p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('rule72.resultSubtitle')}</p>
-          <ChartFrame className="h-80" name={t('rule72.resultTitle')}>
+          <ChartFrame
+            className="h-80"
+            name={t('rule72.resultTitle')}
+            typedInPage
+            data={seriesData(data, { name: t('rule72.field.rate'), label: (d) => d.rate }, [
+              {
+                name: t('rule72.tooltipLabel'),
+                value: (d) => d.years,
+                format: (v) => t('common.yearsLabel', { years: oneDp(v) }),
+              },
+            ])}
+          >
             <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
               <XAxis dataKey="rate" {...AXIS} minTickGap={8} />
               <YAxis

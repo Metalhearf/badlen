@@ -192,7 +192,7 @@ describe('the name of the line opens a reading of the line', () => {
 
     // The thread of lots and its add form.
     expect(said).not.toContain('Historique des lots');
-    expect(panel.querySelector('table')).toBeNull();
+    expect(panel.querySelector(':not(.sr-only) > table')).toBeNull();
     expect(document.getElementById('lot-date')).toBeNull();
     // The repair of the line, and the gesture nothing undoes.
     expect(said).not.toContain('Corriger cette ligne');

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
+import { Sankey, Tooltip } from 'recharts';
+import { ChartFrame } from '../ChartFrame';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { Card, Chip, DecimalInput } from '../ui';
@@ -8,6 +9,7 @@ import { SankeyTooltip } from '../SankeyTooltip';
 import { IconDownload, IconPlus, IconTrash } from '../icons';
 import { PALETTE } from '../../lib/assetClasses';
 import { useUrlChoice } from '../../lib/urlState';
+import { flowsData, wholeEur } from '../../lib/chartData';
 
 interface Item {
   id: string;
@@ -208,9 +210,13 @@ export function BudgetSankey() {
       <div className="mt-5 overflow-x-auto">
         <div ref={chartRef} className="h-96 min-w-[36rem] bg-surface">
           {canRender ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartFrame
+              className="h-full"
+              name={t('registry.budget.label')}
+              typedInPage
+              data={flowsData(sankey.nodes, sankey.links, wholeEur)}
+            >
               <Sankey
-                aria-label={t('registry.budget.label')}
                 data={sankey}
                 nodePadding={26}
                 nodeWidth={12}
@@ -222,7 +228,7 @@ export function BudgetSankey() {
               >
                 <Tooltip isAnimationActive={false} content={<SankeyTooltip typedInPage />} />
               </Sankey>
-            </ResponsiveContainer>
+            </ChartFrame>
           ) : (
             <p className="grid h-full place-items-center text-sm text-ink-faint">
               {t('budget.empty')}

@@ -19,7 +19,7 @@ import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/evolution.json';
-import { formatEur, pctSign } from '../lib/format';
+import { formatEur, formatPercent, pctSign } from '../lib/format';
 import {
   signedEurClass,
   signedEurText,
@@ -65,6 +65,7 @@ import {
 import { formatPrecise, jumpAt } from '../lib/timeline';
 import { AddMarkerHere, draftEvent } from '../components/timeline/AddMarkerHere';
 import { ChartFrame } from '../components/ChartFrame';
+import { BY_DATE, seriesData, wholeEur } from '../lib/chartData';
 
 // Field names mirror the /analytics DTO (titres = every non-cash category, liquidites = cash,
 // dettes = debts), so the front speaks the same words as the API.
@@ -358,6 +359,25 @@ function PortfolioCard({
       <ChartFrame
         className="h-72"
         name={t('evolution.portfolio.title')}
+        data={seriesData(series, BY_DATE, [
+          {
+            name: t('evolution.portfolio.total'),
+            value: (p) => p.total,
+            format: wholeEur,
+            relative: true,
+          },
+          { name: t('evolution.portfolio.otherAssets'), value: (p) => p.titres, format: wholeEur },
+          { name: t('evolution.portfolio.cash'), value: (p) => p.liquidites, format: wholeEur },
+          ...(series.some((p) => p.dettes > 0)
+            ? [
+                {
+                  name: t('evolution.portfolio.debts'),
+                  value: (p: SeriesPoint) => -p.dettes,
+                  format: wholeEur,
+                },
+              ]
+            : []),
+        ])}
         onKeyDown={() => (armed.current = true)}
         onPointerMove={() => (armed.current = false)}
         // A pointer has no use for focus here, and focus moves recharts' point to the first month.
@@ -541,7 +561,19 @@ function DriftCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h2>
-      <ChartFrame className="h-72" name={t('evolution.drift.title')}>
+      <ChartFrame
+        className="h-72"
+        name={t('evolution.drift.title')}
+        data={seriesData(
+          drift,
+          BY_DATE,
+          categories.map((c) => ({
+            name: c.label,
+            value: (d: DriftPoint) => d.byCat[c.key] ?? 0,
+            format: (v: number) => formatPercent(v),
+          })),
+        )}
+      >
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
           <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />

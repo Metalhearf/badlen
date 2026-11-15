@@ -6,6 +6,7 @@ import { Row, TooltipShell, oneDecimal } from '../../components/analytics/chartK
 import { AXIS, GRID, IN_FRONT } from '../../lib/chart';
 import { formatDate } from '../../lib/preferences';
 import { MONTH_AXIS } from './monthAxis';
+import { BY_DATE, seriesData } from '../../lib/chartData';
 
 interface DrawdownPoint {
   date: string;
@@ -61,7 +62,13 @@ export function DrawdownCard({
           </span>
         </div>
       </div>
-      <ChartFrame className="h-64" name={t('evolution.drawdown.title')}>
+      <ChartFrame
+        className="h-64"
+        name={t('evolution.drawdown.title')}
+        data={seriesData(drawdown.series, BY_DATE, [
+          { name: t('evolution.drawdown.label'), value: (p) => p.dd, format: ddPct },
+        ])}
+      >
         <AreaChart data={drawdown.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="ev-dd" x1="0" y1="0" x2="0" y2="1">

@@ -10,6 +10,7 @@ import { formatEur, formatPercent } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
 import { ChartFrame } from '../ChartFrame';
+import { seriesData, wholeEur } from '../../lib/chartData';
 import { ChartTooltip } from '../ChartTooltip';
 
 /**
@@ -210,7 +211,24 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             was saved by the row it sits in always stretching it; the Performance curve
             beside it was not, and drew nothing at all on a passbook. `chartFrameHeight`
             in `src/test` refuses the pair now. */}
-        <ChartFrame className="mt-4 h-48 grow" name={t('accounts.analysis.fees.title')}>
+        <ChartFrame
+          className="mt-4 h-48 grow"
+          name={t('accounts.analysis.fees.title')}
+          data={seriesData(
+            data.costCurve,
+            {
+              name: t('common:chart.horizon'),
+              label: (r) => t('accounts.analysis.fees.yearTick', { count: r.year }),
+            },
+            [
+              {
+                name: t('accounts.analysis.fees.tooltipLabel'),
+                value: (r) => r.cost,
+                format: wholeEur,
+              },
+            ],
+          )}
+        >
           <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">

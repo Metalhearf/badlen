@@ -158,7 +158,7 @@ describe('Evolution', () => {
     serve(payload(null));
     renderPage();
     await screen.findByText('Évolution du portefeuille');
-    expect(screen.getByText('Autres actifs')).toBeTruthy();
+    expect(screen.getByText('Autres actifs', { ignore: '.sr-only *' })).toBeTruthy();
     expect(screen.queryByText('Titres')).toBeNull();
   });
 

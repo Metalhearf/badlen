@@ -13,10 +13,19 @@ import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { TooltipCard } from '../analytics/chartKit';
-import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import {
+  NumberField,
+  Pill,
+  SplitSlider,
+  ToolShell,
+  TooltipRow,
+  TOOL_COLORS,
+  yearsAhead,
+} from './toolkit';
 import { fitFigure } from '../ui';
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
+import { seriesData } from '../../lib/chartData';
 
 interface Point {
   year: number;
@@ -272,7 +281,26 @@ export function WealthSim() {
               value={formatEur(netInterest, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-56" name={t('sim.netValueIn', { years })}>
+          <ChartFrame
+            className="h-56"
+            name={t('sim.netValueIn', { years })}
+            typedInPage
+            data={seriesData(data, yearsAhead(t), [
+              {
+                name: t('sim.stat.netValue'),
+                value: (p) => p.net,
+                format: formatEstimate,
+                relative: true,
+              },
+              { name: t('sim.pill.initial'), value: (p) => p.initial, format: formatEstimate },
+              {
+                name: t('common.contributions'),
+                value: (p) => p.contributions,
+                format: formatEstimate,
+              },
+              { name: t('sim.pill.netInterest'), value: (p) => p.interest, format: formatEstimate },
+            ])}
+          >
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="year"

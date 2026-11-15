@@ -7,6 +7,7 @@ import { usePrivacyFormat } from '../../lib/privacy';
 import type { PositionDetail } from '../../lib/positions';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { BY_DATE, seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * What one line has been worth, with its buys and its sells marked on the curve. The first
@@ -43,7 +44,18 @@ export function LineValueOverTime({
       ) : detail.history.length < 2 ? (
         <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
       ) : (
-        <ChartFrame className="h-48" name={t('positions.valueOverTime', { name })}>
+        <ChartFrame
+          className="h-48"
+          name={t('positions.valueOverTime', { name })}
+          data={seriesData(detail.history, BY_DATE, [
+            {
+              name: t('positions.tooltipValue'),
+              value: (p) => p.value,
+              format: wholeEur,
+              relative: true,
+            },
+          ])}
+        >
           <AreaChart data={detail.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="line-value" x1="0" y1="0" x2="0" y2="1">

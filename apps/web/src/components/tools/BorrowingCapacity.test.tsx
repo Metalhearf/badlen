@@ -46,7 +46,7 @@ describe('BorrowingCapacity: the insurance is inside the ratio', () => {
   it('borrows what the instalment and its insurance together fit in', () => {
     render(<BorrowingCapacity />);
     expect((screen.getByLabelText(/Taux d'assurance/) as HTMLInputElement).value).toBe('0,15');
-    expect(screen.getByText(/^147\s?700\s?€$/)).toBeTruthy();
+    expect(screen.getByText(/^147\s?700\s?€$/, { ignore: '.sr-only *' })).toBeTruthy();
   });
 });
 
@@ -55,6 +55,25 @@ describe('BorrowingCapacity: the duration typed is the one priced', () => {
     render(<BorrowingCapacity />);
     fireEvent.change(screen.getByLabelText(/Durée/), { target: { value: '22' } });
     expect(screen.getAllByText(/Capacité d'emprunt sur 22 ans/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/^157\s?300\s?€$/)).toBeTruthy();
+    expect(screen.getByText(/^157\s?300\s?€$/, { ignore: '.sr-only *' })).toBeTruthy();
+  });
+});
+
+/** A calculator plots what the reader just typed, so hiding amounts leaves its chart as legible as its fields. */
+describe('BorrowingCapacity: the chart, to a screen reader', () => {
+  it('says the capacity at every duration, amounts hidden or not', async () => {
+    const { adoptServerPreferences } = await import('../../lib/preferences');
+    const { PrivacyProvider } = await import('../../lib/privacy');
+    adoptServerPreferences({ amountsHidden: true });
+    render(
+      <PrivacyProvider>
+        <BorrowingCapacity />
+      </PrivacyProvider>,
+    );
+    const table = screen.getByRole('table', { name: /, en chiffres$/ });
+    expect(table.previousElementSibling!.textContent).toMatch(
+      /^De \d[\d\s]*\s€ \(\d+ ans\) à \d[\d\s]*\s€ \(\d+ ans\)\.$/,
+    );
+    expect(table.textContent).not.toContain('montant masqué');
   });
 });

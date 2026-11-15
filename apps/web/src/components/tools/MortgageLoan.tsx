@@ -8,6 +8,7 @@ import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
 import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
+import { seriesData, wholeEur } from '../../lib/chartData';
 
 interface YearBar {
   year: number;
@@ -137,7 +138,23 @@ export function MortgageLoan() {
             <Pill color={TOOL_COLORS.interestLoan} label={t('mortgage.pill.interest')} value="" />
             <Pill color={TOOL_COLORS.insurance} label={t('mortgage.pill.insurance')} value="" />
           </div>
-          <ChartFrame className="h-52" name={t('mortgage.monthlyPayment')}>
+          <ChartFrame
+            className="h-52"
+            name={t('mortgage.monthlyPayment')}
+            typedInPage
+            data={seriesData(
+              r.bars,
+              {
+                name: t('common:chart.year'),
+                label: (p) => t('common:chart.yearN', { year: p.year }),
+              },
+              [
+                { name: t('mortgage.pill.capital'), value: (p) => p.capital, format: wholeEur },
+                { name: t('mortgage.pill.interest'), value: (p) => p.interest, format: wholeEur },
+                { name: t('mortgage.pill.insurance'), value: (p) => p.insurance, format: wholeEur },
+              ],
+            )}
+          >
             <BarChart
               data={r.bars}
               margin={{ top: 4, right: 4, bottom: 0, left: 4 }}

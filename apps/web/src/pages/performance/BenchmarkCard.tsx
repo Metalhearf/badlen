@@ -10,6 +10,7 @@ import { signClass } from '../../lib/format';
 import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
 import { perfPctSigned, type PerformanceBenchmark } from '../../lib/portfolioPerformance';
 import { MONTH_AXIS } from './monthAxis';
+import { BY_DATE, seriesData } from '../../lib/chartData';
 
 /**
  * A `YYYY-MM` as the month a reader would say it, « août 2016 ».
@@ -87,7 +88,19 @@ export function BenchmarkCard({
           </span>
         </span>
       </div>
-      <ChartFrame className="h-64" name={t('evolution.benchmark.title')}>
+      <ChartFrame
+        className="h-64"
+        name={t('evolution.benchmark.title')}
+        data={seriesData(benchmark.series, BY_DATE, [
+          {
+            name: t('evolution.benchmark.yourPortfolio'),
+            value: (p) => p.portfolio,
+            format: oneDecimal,
+            relative: true,
+          },
+          { name: benchmark.label, value: (p) => p.index, format: oneDecimal, relative: true },
+        ])}
+      >
         <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
           <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />

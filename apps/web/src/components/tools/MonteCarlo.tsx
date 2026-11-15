@@ -42,6 +42,7 @@ import {
 } from '../learn/crossRefs';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { seriesData } from '../../lib/chartData';
 
 /**
  * Your wealth, tested against the markets: "and what if they do not average out?"
@@ -106,10 +107,13 @@ const MARGIN = { top: 4, right: 4, bottom: 0, left: 0 } as const;
  */
 function useYearAxis(years: number) {
   const { t } = useTranslation('tools');
+  const label = (value: unknown) =>
+    t('monteCarlo.yearLabel', { years: chartNumber(value).toString() });
   return {
+    x: { name: t('common:chart.year'), label: ({ year }: { year: number }) => label(year) },
     ticks: [...new Set([0, 1, 2, 3, 4].map((n) => Math.round((years / 4) * n)))],
     format: (value: number) => (value === 0 ? '0' : `${value} ${t('common.unitYears')}`),
-    label: (value: unknown) => t('monteCarlo.yearLabel', { years: chartNumber(value).toString() }),
+    label,
   };
 }
 
@@ -457,7 +461,20 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
   const compact = (value: number) => formatEur(value, { compact: true });
 
   return (
-    <ChartFrame className="h-52" name={t('monteCarlo.fan.title')}>
+    <ChartFrame
+      className="h-52"
+      name={t('monteCarlo.fan.title')}
+      data={seriesData(band, axis.x, [
+        {
+          name: t('monteCarlo.fan.median'),
+          value: (p) => p.median,
+          format: formatEstimate,
+          relative: true,
+        },
+        { name: t('monteCarlo.fan.p10'), value: (p) => p.outer[0], format: formatEstimate },
+        { name: t('monteCarlo.fan.p90'), value: (p) => p.outer[1], format: formatEstimate },
+      ])}
+    >
       <ComposedChart data={band} margin={MARGIN}>
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
@@ -510,7 +527,17 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
   const axis = useYearAxis(band[band.length - 1]?.year ?? 0);
 
   return (
-    <ChartFrame className="h-52" name={t('monteCarlo.ruin.title')}>
+    <ChartFrame
+      className="h-52"
+      name={t('monteCarlo.ruin.title')}
+      data={seriesData(band, axis.x, [
+        {
+          name: t('monteCarlo.ruin.series'),
+          value: (p) => p.ruined,
+          format: (v) => formatPercent(v * 100, 0),
+        },
+      ])}
+    >
       <AreaChart data={band} margin={MARGIN}>
         <defs>
           <linearGradient id="mcRuin" x1="0" y1="0" x2="0" y2="1">
@@ -546,7 +573,22 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
   const axis = useYearAxis(points[points.length - 1]?.year ?? 0);
 
   return (
-    <ChartFrame className="h-44" name={t('monteCarlo.ordering.title')}>
+    <ChartFrame
+      className="h-44"
+      name={t('monteCarlo.ordering.title')}
+      data={seriesData(points, axis.x, [
+        {
+          name: t('monteCarlo.ordering.worstFirst'),
+          value: (p) => p.worstFirst,
+          format: formatEstimate,
+        },
+        {
+          name: t('monteCarlo.ordering.bestFirst'),
+          value: (p) => p.bestFirst,
+          format: formatEstimate,
+        },
+      ])}
+    >
       <LineChart data={points} margin={MARGIN}>
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis {...eurAxis(pf, 52)} />

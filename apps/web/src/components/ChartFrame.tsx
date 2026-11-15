@@ -1,5 +1,8 @@
-import { cloneElement, type ComponentProps, type ReactElement } from 'react';
+import { cloneElement, useId, type ComponentProps, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ResponsiveContainer } from 'recharts';
+import { chartSummary, chartTable, type ChartData } from '../lib/chartData';
+import { useSpokenAmounts } from '../lib/privacy';
 import { useInGhost } from './ghost/GhostPage';
 
 /**
@@ -16,6 +19,12 @@ import { useInGhost } from './ghost/GhostPage';
  * reads as a native tooltip and the page then says twice. A chart hidden from assistive
  * technology takes `tabIndex={-1}` and no name instead, so the tab does not land on a
  * picture that announces nothing; the type enforces one or the other.
+ *
+ * A named chart also hands over `data`, what it plots, which a screen reader gets as a
+ * sentence (also the chart's description, for whoever tabs onto it) and a hidden table.
+ * The `<svg>` stays a named tab stop because its arrow keys move the hover bubble, and
+ * `role="application"` already keeps its drawing out of the reading. `typedInPage` is
+ * `TooltipCard`'s: a calculator's figures are not masked by the privacy switch.
  *
  * In a skeleton (`ghost/GhostPage.tsx`) the page renders a second time and recharts is
  * nearly all of that bill, enough on a modest phone to put the skeleton on screen after
@@ -39,19 +48,73 @@ const REDRAW_SETTLE_MS = 100;
 export function ChartFrame({
   children,
   name,
+  data,
+  typedInPage,
   ...box
-}: ChartBox & ({ name: string } | { name?: never; 'aria-hidden': true })) {
+}: ChartBox &
+  (
+    | { name: string; data: ChartData; typedInPage?: boolean }
+    | { name?: never; data?: never; typedInPage?: never; 'aria-hidden': true }
+  )) {
   const inGhost = useInGhost();
-  const hidden = box['aria-hidden'] !== undefined && box['aria-hidden'] !== false;
+  const id = useId();
   if (inGhost) return <div {...box} data-ghost-block />;
-  const chart = children as ReactElement<{ tabIndex?: number; 'aria-label'?: string }>;
+  const chart = children as ReactElement<{
+    tabIndex?: number;
+    'aria-label'?: string;
+    'aria-describedby'?: string;
+  }>;
   return (
     <div {...box}>
       <ResponsiveContainer width="100%" height="100%" debounce={REDRAW_SETTLE_MS}>
-        {hidden
-          ? cloneElement(chart, { tabIndex: -1 })
-          : cloneElement(chart, { 'aria-label': name })}
+        {data
+          ? cloneElement(chart, { 'aria-label': name, 'aria-describedby': id })
+          : cloneElement(chart, { tabIndex: -1 })}
       </ResponsiveContainer>
+      {data && <ChartText id={id} name={name} data={data} typedInPage={typedInPage} />}
+    </div>
+  );
+}
+
+function ChartText({
+  id,
+  name,
+  data,
+  typedInPage,
+}: {
+  id: string;
+  name: string;
+  data: ChartData;
+  typedInPage?: boolean;
+}) {
+  const { t } = useTranslation();
+  const say = useSpokenAmounts(typedInPage);
+  const { head, rows } = chartTable(t, data);
+  return (
+    <div className="sr-only">
+      <p id={id}>{say(chartSummary(t, data))}</p>
+      <table>
+        <caption>{t('chart.caption', { name })}</caption>
+        <thead>
+          <tr>
+            {head.map((h, i) => (
+              <th key={i} scope="col">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, ...cells], r) => (
+            <tr key={r}>
+              <th scope="row">{label}</th>
+              {cells.map((c, i) => (
+                <td key={i}>{say(c)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -330,7 +330,9 @@
       "outer": "Huit cas sur dix",
       "inner": "Un cas sur deux",
       "median": "La médiane",
-      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut, un sur dix plus bas."
+      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut, un sur dix plus bas.",
+      "p10": "Premier décile",
+      "p90": "Dernier décile"
     },
     "success": {
       "label": "Scénarios qui tiennent",

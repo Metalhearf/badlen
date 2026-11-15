@@ -83,6 +83,18 @@ export function usePrivacyFormat() {
 }
 
 /**
+ * Masks the amounts of a string that is only ever heard, in words: a masked amount's dots
+ * would be read out as a row of bullets. `plain` is `TooltipCard`'s `typedInPage`.
+ */
+export function useSpokenAmounts(plain = false) {
+  const masking = useMasking();
+  const { t } = useTranslation();
+  const word = t('privacy.maskedAmount').toLowerCase();
+  return (text: string) =>
+    masking && !plain ? maskAmounts(text).replaceAll(maskedEur(), word) : text;
+}
+
+/**
  * Masks every euro amount inside a subtree, string by string, leaving percentages and
  * words intact.
  *

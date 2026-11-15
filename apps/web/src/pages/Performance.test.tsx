@@ -525,7 +525,9 @@ describe('Performance', () => {
     expect(row.className).toContain('grid-cols-2');
     expect(row.className).toContain('max-lg:grid-cols-1');
     // Both cards in it, and nothing else.
-    expect(within(row as HTMLElement).getByText('Baisse depuis le sommet')).toBeTruthy();
+    expect(
+      within(row as HTMLElement).getByText('Baisse depuis le sommet', { ignore: '.sr-only *' }),
+    ).toBeTruthy();
     expect(row.children).toHaveLength(2);
   });
 
@@ -591,9 +593,11 @@ describe('Performance', () => {
     // No benchmark: a lone card in a two-column grid would sit in half a row for nothing.
     get.mockResolvedValue({ ...COVERED, benchmark: null });
     renderPage();
-    await screen.findByText('Baisse depuis le sommet');
+    await screen.findByText('Baisse depuis le sommet', { ignore: '.sr-only *' });
 
-    const row = screen.getByText('Baisse depuis le sommet').closest('div.grid')!;
+    const row = screen
+      .getByText('Baisse depuis le sommet', { ignore: '.sr-only *' })
+      .closest('div.grid')!;
     expect(row.className).not.toContain('grid-cols-2');
     expect(row.children).toHaveLength(1);
   });

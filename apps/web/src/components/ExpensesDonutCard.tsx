@@ -17,6 +17,7 @@ import { ChartFrame } from './ChartFrame';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 import { filtersToParams, NO_FILTERS } from '../lib/transactionFilters';
 import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthAddress';
+import { partsData } from '../lib/chartData';
 
 interface SummaryRow {
   categoryId: string | null;
@@ -259,6 +260,11 @@ export function ExpensesDonutCard({
             <ChartFrame
               className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto"
               name={t('expenses.title')}
+              data={partsData(
+                shares.map((s) => ({ label: s.label, value: s.value })),
+                [t('common:chart.category'), t('common:chart.amount')],
+                (v) => formatEur(v),
+              )}
             >
               <PieChart>
                 <Pie

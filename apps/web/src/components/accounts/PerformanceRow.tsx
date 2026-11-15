@@ -43,6 +43,7 @@ import {
 } from '../timeline/ChartMarkers';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { BY_DATE, seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * Which of the two readings of a *category's* curve the reader last chose.
@@ -385,7 +386,18 @@ function PerformanceBody({
             the box 700 x 224, the container inside it 700 x 0, no `<svg>` at all.
             `h-56 grow` keeps every measurement above (224 alone, 244 on the securities
             category at 1280) and draws the curve in both. */}
-          <ChartFrame className="mt-4 h-56 grow" name={t('accounts.perf.title')}>
+          <ChartFrame
+            className="mt-4 h-56 grow"
+            name={t('accounts.perf.title')}
+            data={seriesData(data.series, BY_DATE, [
+              {
+                name: t('accounts.perf.tooltipLabel'),
+                value: (p) => p.value,
+                format: wholeEur,
+                relative: true,
+              },
+            ])}
+          >
             <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">

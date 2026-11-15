@@ -7,6 +7,7 @@ import { AXIS, BAR_CURSOR, eurAxis, GRID } from '../../lib/chart';
 import { formatEur } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { PerformanceAnnual } from '../../lib/portfolioPerformance';
+import { seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * Four things have to be told apart here (money paid in, money taken out, a market gain,
@@ -71,7 +72,14 @@ export function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual
         title={t('evolution.contrib.title')}
         info={t('evolution.contrib.info')}
       />
-      <ChartFrame className="h-72" name={t('evolution.contrib.title')}>
+      <ChartFrame
+        className="h-72"
+        name={t('evolution.contrib.title')}
+        data={seriesData(rows, { name: t('common:chart.year'), label: (r) => String(r.year) }, [
+          { name: t('evolution.contrib.deposit'), value: (r) => r.apports, format: wholeEur },
+          { name: t('evolution.contrib.gain'), value: (r) => r.gainEur, format: wholeEur },
+        ])}
+      >
         <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <Hatch id={OUT_HATCH} color="var(--c-other)" />

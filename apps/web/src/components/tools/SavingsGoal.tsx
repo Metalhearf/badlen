@@ -5,11 +5,12 @@ import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEstimate, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { NumberField, Pill, ToolShell, TOOL_COLORS, yearsAhead } from './toolkit';
 import { fitFigure } from '../ui';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { InfoDot } from '../HoverCard';
+import { seriesData } from '../../lib/chartData';
 
 export function SavingsGoal() {
   const { t } = useTranslation('tools');
@@ -133,7 +134,18 @@ export function SavingsGoal() {
               value={formatEur(target, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-72" name={t('savings.resultTitle')}>
+          <ChartFrame
+            className="h-72"
+            name={t('savings.resultTitle')}
+            typedInPage
+            data={seriesData(data, yearsAhead(t), [
+              {
+                name: t('savings.tooltipCapital'),
+                value: (p) => p.capital,
+                format: formatEstimate,
+              },
+            ])}
+          >
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <defs>
                 <linearGradient id="goal-fill" x1="0" y1="0" x2="0" y2="1">

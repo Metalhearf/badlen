@@ -7,7 +7,6 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ResponsiveContainer,
   Sankey,
   Tooltip,
   XAxis,
@@ -23,7 +22,14 @@ import { IconClose } from '../components/icons';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
-import { chartNumber, formatEur, formatNumber, pctSign, signClass } from '../lib/format';
+import {
+  chartNumber,
+  formatEur,
+  formatNumber,
+  formatPercent,
+  pctSign,
+  signClass,
+} from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import {
   amountRatio,
@@ -42,6 +48,7 @@ import { WindowSelect } from '../components/WindowSelect';
 import { windowLabelsLong } from '../lib/windows';
 import type { Period } from '../lib/period';
 import { useUrlPeriod } from '../lib/urlState';
+import { flowsData, seriesData, wholeEur } from '../lib/chartData';
 
 /**
  * The periods this screen offers, and how many months each one spans.
@@ -375,6 +382,7 @@ function TrendsCard({
   const { t } = useTranslation('pages');
   const pf = usePrivacyFormat();
   const tick = useMonthTick();
+  const months = { name: t('common:chart.month'), label: (p: { month: string }) => tick(p.month) };
   return (
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
@@ -388,7 +396,14 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.flows')}
           </p>
-          <ChartFrame className="h-56" name={t('budget.trends.flows')}>
+          <ChartFrame
+            className="h-56"
+            name={t('budget.trends.flows')}
+            data={seriesData(series, months, [
+              { name: t('budget.trends.income'), value: (p) => p.income, format: wholeEur },
+              { name: t('budget.trends.expenses'), value: (p) => p.expenses, format: wholeEur },
+            ])}
+          >
             <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
@@ -441,7 +456,17 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.savingsRate')}
           </p>
-          <ChartFrame className="h-56" name={t('budget.trends.savingsRate')}>
+          <ChartFrame
+            className="h-56"
+            name={t('budget.trends.savingsRate')}
+            data={seriesData(series, months, [
+              {
+                name: t('budget.trends.savingsRate'),
+                value: (p) => p.savingsRate,
+                format: (v) => formatPercent(v),
+              },
+            ])}
+          >
             <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id="bd-sr" x1="0" y1="0" x2="0" y2="1">
@@ -560,29 +585,30 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
         role="region"
         aria-label={t('budget.cashflow')}
       >
-        <div className="h-96 min-w-[40rem] bg-surface">
-          {sankey.links.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <Sankey
-                aria-label={t('budget.cashflow')}
-                data={data}
-                nodePadding={24}
-                nodeWidth={12}
-                sort={false}
-                linkCurvature={0.5}
-                margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
-                node={<SankeyNode onBudget={showBudget} />}
-                link={<SankeyLink />}
-              >
-                <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
-              </Sankey>
-            </ResponsiveContainer>
-          ) : (
-            <p className="grid h-full place-items-center text-sm text-ink-faint">
-              {t('budget.notEnoughData')}
-            </p>
-          )}
-        </div>
+        {sankey.links.length > 0 ? (
+          <ChartFrame
+            className="h-96 min-w-[40rem] bg-surface"
+            name={t('budget.cashflow')}
+            data={flowsData(sankey.nodes, sankey.links, wholeEur)}
+          >
+            <Sankey
+              data={data}
+              nodePadding={24}
+              nodeWidth={12}
+              sort={false}
+              linkCurvature={0.5}
+              margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
+              node={<SankeyNode onBudget={showBudget} />}
+              link={<SankeyLink />}
+            >
+              <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
+            </Sankey>
+          </ChartFrame>
+        ) : (
+          <p className="grid h-96 min-w-[40rem] place-items-center bg-surface text-sm text-ink-faint">
+            {t('budget.notEnoughData')}
+          </p>
+        )}
       </div>
       {sankey.links.length > 0 && (
         <p className="mt-2 text-xs text-ink-faint @[40rem]:hidden">{t('budget.cashflowScroll')}</p>

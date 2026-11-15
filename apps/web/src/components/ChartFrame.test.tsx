@@ -1,8 +1,17 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { ChartFrame } from './ChartFrame';
+import { partsData, seriesData } from '../lib/chartData';
+import { formatEur } from '../lib/format';
+import { adoptServerPreferences } from '../lib/preferences';
+import { PrivacyProvider } from '../lib/privacy';
+import '../i18n';
+
+const data = seriesData([{ x: 1, value: 10 }], { name: 'x', label: String }, [
+  { name: 'value', value: (r) => r.value, format: String },
+]);
 
 const chart = (
   <AreaChart data={[{ x: 1, value: 10 }]} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -42,7 +51,7 @@ function frameOf(props: Parameters<typeof ChartFrame>[0]): ReactElement {
 describe('ChartFrame', () => {
   it('renders what the hand-written box rendered', () => {
     const framed = render(
-      <ChartFrame className="h-56" name="Patrimoine net">
+      <ChartFrame className="h-56" name="Patrimoine net" data={data}>
         {chart}
       </ChartFrame>,
     );
@@ -53,7 +62,9 @@ describe('ChartFrame', () => {
         </ResponsiveContainer>
       </div>,
     );
-    expect(framed.container.innerHTML).toBe(byHand.container.innerHTML);
+    expect(framed.container.firstElementChild!.firstElementChild!.outerHTML).toBe(
+      byHand.container.firstElementChild!.innerHTML,
+    );
   });
 
   it('passes the rest of the box through, as the aria-hidden ring needs', () => {
@@ -75,10 +86,11 @@ describe('ChartFrame', () => {
    * What it buys is measured in a browser, not here.
    */
   it('makes a chart wait for its box to settle before redrawing', () => {
-    const container = (frame: ReactElement) => (frame.props as { children: ReactElement }).children;
+    const container = (frame: ReactElement) =>
+      [(frame.props as { children: ReactElement }).children].flat()[0] as ReactElement;
 
     const shown = container(
-      frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }),
+      frameOf({ className: 'h-52', name: 'Patrimoine net', data, children: chart }),
     );
     const hidden = container(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
 
@@ -97,12 +109,14 @@ describe('ChartFrame', () => {
    */
   it('takes a hidden chart out of the tab order, and only a hidden one', () => {
     const chartOf = (frame: ReactElement) => {
-      const box = (frame.props as { children: ReactElement }).children;
+      const box = [(frame.props as { children: ReactElement }).children].flat()[0] as ReactElement;
       return (box.props as { children: ReactElement }).children;
     };
 
     const hidden = chartOf(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
-    const shown = chartOf(frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }));
+    const shown = chartOf(
+      frameOf({ className: 'h-52', name: 'Patrimoine net', data, children: chart }),
+    );
 
     expect((hidden.props as { tabIndex?: number }).tabIndex).toBe(-1);
     expect((shown.props as { tabIndex?: number }).tabIndex).toBeUndefined();
@@ -119,14 +133,121 @@ describe('ChartFrame', () => {
    */
   it('gives the chart the name it was handed, and no name to a hidden one', () => {
     const chartOf = (frame: ReactElement) => {
-      const box = (frame.props as { children: ReactElement }).children;
+      const box = [(frame.props as { children: ReactElement }).children].flat()[0] as ReactElement;
       return (box.props as { children: ReactElement }).children;
     };
 
-    const shown = chartOf(frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }));
+    const shown = chartOf(
+      frameOf({ className: 'h-52', name: 'Patrimoine net', data, children: chart }),
+    );
     const hidden = chartOf(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
 
     expect((shown.props as { 'aria-label'?: string })['aria-label']).toBe('Patrimoine net');
     expect((hidden.props as { 'aria-label'?: string })['aria-label']).toBeUndefined();
+  });
+});
+
+describe('what a screen reader gets from a chart', () => {
+  const eur = (v: number) => formatEur(v, { decimals: 0 });
+  const months = ['2025-01-31', '2025-02-28', '2025-03-31', '2025-04-30'];
+  const wealth = seriesData(
+    months.map((day, i) => ({ day, value: [220_000, 251_000, 230_000, 244_000][i] })),
+    { name: 'Date', label: (r) => r.day, day: (r) => r.day },
+    [{ name: 'Patrimoine', value: (r) => r.value, format: eur, relative: true }],
+  );
+  const read = (hidden: boolean, typedInPage?: boolean) => {
+    adoptServerPreferences({ amountsHidden: hidden });
+    render(
+      <PrivacyProvider>
+        <ChartFrame className="h-56" name="Patrimoine net" data={wealth} typedInPage={typedInPage}>
+          {chart}
+        </ChartFrame>
+      </PrivacyProvider>,
+    );
+    return screen.getByRole('table', { name: 'Patrimoine net, en chiffres' });
+  };
+
+  it('says the trend in one sentence, then lays every point out in a table', () => {
+    const table = read(false);
+    expect(table.previousElementSibling!.textContent).toBe(
+      `De ${eur(220_000)} (2025-01-31) à ${eur(244_000)} (2025-04-30), soit +10,9\u202f%. ` +
+        `Au plus haut\u202f: ${eur(251_000)} (2025-02-28).`,
+    );
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Date', 'Patrimoine']);
+    expect(within(table).getAllByRole('row')).toHaveLength(5);
+    expect(
+      within(table).getByRole('rowheader', { name: '2025-03-31' }).nextSibling!.textContent,
+    ).toBe(eur(230_000));
+  });
+
+  it('keeps the hidden amounts hidden, in words, and leaves the percentage', () => {
+    const table = read(true);
+    const said = table.parentElement!.textContent!;
+    expect(said).not.toContain(eur(244_000));
+    expect(said).not.toContain('•');
+    expect(said).toContain('montant masqué');
+    expect(said).toContain('+10,9');
+  });
+
+  it("does not mask what a calculator's reader has just typed", () => {
+    expect(read(true, true).parentElement!.textContent).toContain(eur(244_000));
+  });
+
+  it('names the parts of a whole by size', () => {
+    render(
+      <ChartFrame
+        className="h-56"
+        name="Dépenses"
+        data={partsData(
+          [
+            { label: 'Loisirs', value: 100 },
+            { label: 'Logement', value: 600 },
+            { label: 'Courses', value: 300 },
+            { label: 'Vide', value: 0 },
+          ],
+          ['Catégorie', 'Montant'],
+          eur,
+        )}
+      >
+        {chart}
+      </ChartFrame>,
+    );
+    const table = screen.getByRole('table', { name: 'Dépenses, en chiffres' });
+    expect(table.previousElementSibling!.textContent).toBe(
+      `Total\u202f: ${eur(1000)}. En tête\u202f: Logement (60\u202f%), Courses (30\u202f%), Loisirs (10\u202f%).`,
+    );
+    expect(
+      within(table)
+        .getAllByRole('rowheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Logement', 'Courses', 'Loisirs']);
+  });
+
+  it('thins a daily year to its month ends', () => {
+    const days = Array.from({ length: 365 }, (_, i) =>
+      new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10),
+    );
+    render(
+      <ChartFrame
+        className="h-56"
+        name="Année"
+        data={seriesData(days, { name: 'Date', label: (d) => d, day: (d) => d }, [
+          { name: 'Valeur', value: () => 1, format: String },
+        ])}
+      >
+        {chart}
+      </ChartFrame>,
+    );
+    const heads = within(screen.getByRole('table')).getAllByRole('rowheader');
+    expect(heads.map((h) => h.textContent)).toEqual([
+      '2025-01-01',
+      ...Array.from({ length: 12 }, (_, m) =>
+        new Date(Date.UTC(2025, m + 1, 0)).toISOString().slice(0, 10),
+      ),
+    ]);
   });
 });

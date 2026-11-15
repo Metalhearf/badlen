@@ -20,6 +20,7 @@ import { Chip, DecimalInput, LinkPill } from '../ui';
 import { PRICE_INDEX } from './priceIndex';
 import { salaryAgainstPrices, type SalaryLine } from './salaryInflation';
 import { MonthField, NumberField, SourceNote, ToolShell } from './toolkit';
+import { seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * What a salary still buys against Insee's consumer price index; the arithmetic is
@@ -356,6 +357,24 @@ export function SalaryInflation() {
                 from: name(read.from),
                 until: name(read.until),
               })}
+              data={seriesData(
+                read.series,
+                { name: t('common:chart.month'), label: (p) => name(p.month), day: (p) => p.month },
+                [
+                  {
+                    name: t('salaryInflation.chart.nominal'),
+                    value: (p) => p.nominal,
+                    format: wholeEur,
+                    relative: true,
+                  },
+                  {
+                    name: t('salaryInflation.chart.indexed'),
+                    value: (p) => p.indexed,
+                    format: wholeEur,
+                    relative: true,
+                  },
+                ],
+              )}
             >
               <ComposedChart data={read.series} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
                 <XAxis

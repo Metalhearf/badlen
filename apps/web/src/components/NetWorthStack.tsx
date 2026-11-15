@@ -10,6 +10,7 @@ import { ChartMarkers, MarkerTrack, type Markers } from './timeline/ChartMarkers
 import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
+import { BY_DATE, seriesData, wholeEur } from '../lib/chartData';
 import { Chip } from './ui';
 
 /**
@@ -226,7 +227,19 @@ export function NetWorthStack({
 
   return (
     <>
-      <ChartFrame className={chartHeightClass} name={name}>
+      <ChartFrame
+        className={chartHeightClass}
+        name={name}
+        data={seriesData(points, BY_DATE, [
+          { name: totalLabel, value: (p) => p.value, format: wholeEur, relative: true },
+          ...drawn.map((band) => ({
+            name: band.label,
+            value: (p: StackPoint) => p.parts[band.key] ?? 0,
+            format: wholeEur,
+            relative: true,
+          })),
+        ])}
+      >
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             {/* One gradient per band rather than one flat fill: the gradient box is the

@@ -16,6 +16,7 @@ import {
 import { ChartFrame } from '../../components/ChartFrame';
 import { ChartTooltip } from '../../components/ChartTooltip';
 import { formatThreshold, PROJECTION_HORIZON_YEARS, type Milestone } from './milestone';
+import { seriesData } from '../../lib/chartData';
 
 /** One year of the forward curve: the central line and the two dashed ones around it. */
 export interface ProjectedYear {
@@ -124,7 +125,24 @@ export function ForwardCurveCard({
         <MarkersToggle m={markers} id="pj-markers" />
       </div>
       <MarkersFilter m={markers} id="pj-markers" />
-      <ChartFrame className="h-72" name={t('projections.curveTitle')}>
+      <ChartFrame
+        className="h-72"
+        name={t('projections.curveTitle')}
+        data={seriesData(
+          projection,
+          { name: t('common:chart.year'), label: (p) => String(p.year) },
+          [
+            {
+              name: t('projections.scenarioMid'),
+              value: (p) => p.value,
+              format: formatEstimate,
+              relative: true,
+            },
+            { name: t('projections.scenarioLow'), value: (p) => p.low, format: formatEstimate },
+            { name: t('projections.scenarioHigh'), value: (p) => p.high, format: formatEstimate },
+          ],
+        )}
+      >
         <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">

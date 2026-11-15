@@ -330,7 +330,9 @@
       "outer": "Eight cases in ten",
       "inner": "One case in two",
       "median": "The median",
-      "edges": "Past the lighter area, one case in ten ends higher, one in ten lower."
+      "edges": "Past the lighter area, one case in ten ends higher, one in ten lower.",
+      "p10": "10th percentile",
+      "p90": "90th percentile"
     },
     "success": {
       "label": "Scenarios that hold",

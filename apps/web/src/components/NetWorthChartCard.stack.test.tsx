@@ -94,7 +94,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     expect(pressed(lineButton())).toBe(true);
     expect(pressed(stackButton())).toBe(false);
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
   });
 
   it('puts the line on the first button', () => {
@@ -121,11 +121,11 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     fireEvent.click(stackButton());
 
-    expect(screen.getByText('Immobilier')).toBeTruthy();
-    expect(screen.getByText(/285\s000\s€/)).toBeTruthy();
-    expect(screen.getByText('81,6 %')).toBeTruthy();
-    expect(screen.getByText('Comptes courants')).toBeTruthy();
-    expect(screen.getByText('0,7 %')).toBeTruthy();
+    expect(screen.getByText('Immobilier', { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText(/285\s000\s€/, { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('81,6 %', { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('Comptes courants', { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('0,7 %', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   it('draws the real estate net of the loans linked to it, and says what it took off', () => {
@@ -146,11 +146,13 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
       />,
     );
 
-    expect(screen.getByText('Immobilier net, SCPI comprises')).toBeTruthy();
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(
+      screen.getByText('Immobilier net, SCPI comprises', { ignore: '.sr-only *' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
     // 155 000 of the 219 069,33 the net bands add up to.
-    expect(screen.getByText(/^155\s000\s€$/)).toBeTruthy();
-    expect(screen.getByText('70,8 %')).toBeTruthy();
+    expect(screen.getByText(/^155\s000\s€$/, { ignore: '.sr-only *' })).toBeTruthy();
+    expect(screen.getByText('70,8 %', { ignore: '.sr-only *' })).toBeTruthy();
     expect(
       screen.getByText(
         /Valeur des biens et des SCPI 285\s000\s€, moins 130\s000\s€ de capital restant dû/,
@@ -181,8 +183,10 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
       />,
     );
 
-    expect(screen.getByText('Immobilier net, SCPI comprises')).toBeTruthy();
-    expect(screen.getAllByText('Patrimoine net')).toHaveLength(1);
+    expect(
+      screen.getByText('Immobilier net, SCPI comprises', { ignore: '.sr-only *' }),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Patrimoine net', { ignore: '.sr-only *' })).toHaveLength(1);
   });
 
   /**
@@ -213,7 +217,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
 
     render(card(['courant', 'investissement', 'immobilier']));
     expect(stackButton().getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Immobilier')).toBeTruthy();
+    expect(screen.getByText('Immobilier', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   /**
@@ -226,7 +230,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     render(card(null));
 
     expect(toggle()).toBeNull();
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
   });
 
   /**
@@ -238,7 +242,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     render(card(THREE, ['courant', 'livret']));
 
     expect(pressed(stackButton())).toBe(true);
-    expect(screen.getByText('Immobilier')).toBeTruthy();
+    expect(screen.getByText('Immobilier', { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   /**
@@ -267,7 +271,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
 
     render(card(THREE, ['livret']));
     expect(pressed(lineButton())).toBe(true);
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
   });
 
   it('gives it back as well when the reader goes back to every category', () => {
@@ -286,7 +290,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     fireEvent.click(lineButton());
     expect(pressed(lineButton())).toBe(true);
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
     unmount();
 
     // Same selection, drawn again: the answer holds rather than being re-imposed.
@@ -344,7 +348,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     render(card(['courant'], ['courant', 'livret']));
 
     expect(toggle()).toBeNull();
-    expect(screen.queryByText('Immobilier')).toBeNull();
+    expect(screen.queryByText('Immobilier', { ignore: '.sr-only *' })).toBeNull();
   });
 
   /**
@@ -407,13 +411,13 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     fireEvent.click(row('Immobilier'));
     expect(isPressed('Immobilier')).toBe(true);
     expect(isPressed('Comptes courants')).toBe(false);
-    expect(screen.getByText(/1 bande affichée sur 3/)).toBeTruthy();
+    expect(screen.getByText(/1 bande affichée sur 3/, { ignore: '.sr-only *' })).toBeTruthy();
 
     // "Livrets et/ou Crypto": more than one at a time is the point of the gesture.
     fireEvent.click(row('Comptes courants'));
     expect(isPressed('Immobilier')).toBe(true);
     expect(isPressed('Comptes courants')).toBe(true);
-    expect(screen.getByText(/2 bandes affichées sur 3/)).toBeTruthy();
+    expect(screen.getByText(/2 bandes affichées sur 3/, { ignore: '.sr-only *' })).toBeTruthy();
   });
 
   // The legend is the phone's tooltip before it is a filter, and it stays one.
@@ -439,12 +443,16 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     expect(named()).toBeTruthy();
 
     fireEvent.click(row('Comptes courants'));
-    expect(screen.getByText(/le montant en haut reste le total/)).toBeTruthy();
+    expect(
+      screen.getByText(/le montant en haut reste le total/, { ignore: '.sr-only *' }),
+    ).toBeTruthy();
     expect(named()).toBeUndefined();
 
     // And the amount itself never moved: it is the card's own headline, above the chart.
     // Twice on screen, the second copy being the invisible one that holds the cell's width.
-    expect(screen.getAllByText(/218\s669,67\s€/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/218\s669,67\s€/, { ignore: '.sr-only *' }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   // The line comes back with the bands, so the legend never names a stroke nobody draws.

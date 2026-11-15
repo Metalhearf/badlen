@@ -9,6 +9,7 @@ import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack'
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
 import { formatEur } from '../lib/format';
+import { BY_DATE, seriesData, wholeEur } from '../lib/chartData';
 import { SignedEur, SignedPct, signedEurText } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
@@ -473,7 +474,13 @@ export function NetWorthChartCard({
         </div>
       ) : (
         <>
-          <ChartFrame className={`mt-4 ${chartHeightClass}`} name={t('netWorth.view.line')}>
+          <ChartFrame
+            className={`mt-4 ${chartHeightClass}`}
+            name={t('netWorth.view.line')}
+            data={seriesData(chartData, BY_DATE, [
+              { name: modeLabel, value: (p) => p.value, format: wholeEur, relative: true },
+            ])}
+          >
             <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

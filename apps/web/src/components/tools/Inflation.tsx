@@ -5,10 +5,11 @@ import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { NumberField, Pill, ToolShell, TOOL_COLORS, yearsAhead } from './toolkit';
 import { fitFigure } from '../ui';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { seriesData } from '../../lib/chartData';
 
 export function Inflation() {
   const { t } = useTranslation('tools');
@@ -96,7 +97,24 @@ export function Inflation() {
               value={formatEur(lost, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-72" name={t('inflation.resultTitle')}>
+          <ChartFrame
+            className="h-72"
+            name={t('inflation.resultTitle')}
+            typedInPage
+            data={seriesData(data, yearsAhead(t), [
+              {
+                name: t('inflation.pill.power'),
+                value: (p) => p.pouvoir,
+                format: formatEstimate,
+                relative: true,
+              },
+              {
+                name: t('inflation.pill.nominal'),
+                value: (p) => p.nominal,
+                format: formatEstimate,
+              },
+            ])}
+          >
             {/* ComposedChart because this mixes an area with a line. It began as a
                 workaround for recharts 2, which dropped a Line placed inside an
                 AreaChart and so never drew the dashed nominal-value reference the

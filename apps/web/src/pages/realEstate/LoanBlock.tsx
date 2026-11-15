@@ -7,11 +7,11 @@ import {
   BarChart,
   CartesianGrid,
   ReferenceLine,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ChartFrame } from '../../components/ChartFrame';
 import { StatTile } from '../../components/ui';
 import { AXIS_TICK, GRID } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
@@ -19,6 +19,7 @@ import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { formatDate } from '../../lib/preferences';
 import type { LoanRow } from '../../lib/realEstate';
 import { ChartTooltip } from '../../components/ChartTooltip';
+import { BY_DATE, seriesData, wholeEur } from '../../lib/chartData';
 
 /**
  * A loan read the way the API answers it: what it OWES, and, when its terms can build one,
@@ -153,12 +154,19 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
               <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('loan.splitChart')}
               </p>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart
-                  aria-label={t('loan.splitChart')}
-                  data={yearly}
-                  margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
-                >
+              <ChartFrame
+                className="h-50"
+                name={t('loan.splitChart')}
+                data={seriesData(
+                  yearly,
+                  { name: t('common:chart.year'), label: (p) => year(p.date) },
+                  [
+                    { name: t('loan.capital'), value: (p) => p.capital, format: wholeEur },
+                    { name: t('loan.interest'), value: (p) => p.interest, format: wholeEur },
+                  ],
+                )}
+              >
+                <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                   <CartesianGrid {...GRID} />
                   <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} minTickGap={32} />
                   <YAxis
@@ -194,7 +202,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     isAnimationActive={false}
                   />
                 </BarChart>
-              </ResponsiveContainer>
+              </ChartFrame>
             </div>
 
             {/* Remaining balance over time */}
@@ -202,12 +210,14 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
               <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('loan.balanceChart')}
               </p>
-              <ResponsiveContainer width="100%" height={200}>
-                <AreaChart
-                  aria-label={t('loan.balanceChart')}
-                  data={sched.points}
-                  margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
-                >
+              <ChartFrame
+                className="h-50"
+                name={t('loan.balanceChart')}
+                data={seriesData(sched.points, BY_DATE, [
+                  { name: t('loan.modelled'), value: (p) => p.balance, format: wholeEur },
+                ])}
+              >
+                <AreaChart data={sched.points} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
                   <defs>
                     <linearGradient id="reBal" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--c-real-estate)" stopOpacity={0.35} />
@@ -247,7 +257,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     isAnimationActive={false}
                   />
                 </AreaChart>
-              </ResponsiveContainer>
+              </ChartFrame>
             </div>
           </div>
         </>

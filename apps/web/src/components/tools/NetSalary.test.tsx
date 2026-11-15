@@ -229,7 +229,8 @@ describe('NetSalary: the sentence that remains', () => {
   /** And the table itself is gone, along with the thirteen labels it was built of. */
   it('no longer redraws the payslip line by line', () => {
     render();
-    expect(document.querySelector('table')).toBeNull();
+    // The chart's own table is for screen readers and drawn nowhere.
+    expect(document.querySelector(':not(.sr-only) > table')).toBeNull();
     expect(screen.queryByText('CEG tranche 1')).toBeNull();
     expect(screen.queryByText(/Total des cotisations/)).toBeNull();
     expect(screen.queryByText(/Payé par l'employeur/)).toBeNull();

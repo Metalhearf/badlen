@@ -5,10 +5,11 @@ import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEstimate, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { TooltipCard } from '../analytics/chartKit';
-import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS, yearsAhead } from './toolkit';
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
 import { InfoDot } from '../HoverCard';
+import { seriesData } from '../../lib/chartData';
 
 interface Point {
   year: number;
@@ -112,7 +113,25 @@ export function CompoundInterest() {
               value={formatEur(last.contributions, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-52" name={t('compound.finalCapital')}>
+          <ChartFrame
+            className="h-52"
+            name={t('compound.finalCapital')}
+            typedInPage
+            data={seriesData(data, yearsAhead(t), [
+              {
+                name: t('compound.finalCapital'),
+                value: (p) => p.value,
+                format: formatEstimate,
+                relative: true,
+              },
+              {
+                name: t('common.contributions'),
+                value: (p) => p.contributions,
+                format: formatEstimate,
+              },
+              { name: t('common.interest'), value: (p) => p.interest, format: formatEstimate },
+            ])}
+          >
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="year"

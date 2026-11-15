@@ -8,6 +8,7 @@ import { PALETTE } from '../../lib/assetClasses';
 import { chartNumber, formatNumber, pctSign } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { partsData } from '../../lib/chartData';
 
 /** What GET /positions/:id/composition answers with, when a source has a breakdown. */
 interface Composition {
@@ -65,7 +66,14 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
 
       <div className="flex items-start gap-6 max-sm:flex-col">
         {pie.length > 0 && (
-          <ChartFrame className="h-36 w-36 shrink-0" name={t('positions.composition')}>
+          <ChartFrame
+            className="h-36 w-36 shrink-0"
+            name={t('positions.composition')}
+            data={partsData(
+              pie.map((s) => ({ label: s.name, value: s.pct })),
+              [t('positions.sectorsTitle')],
+            )}
+          >
             <PieChart>
               <Pie
                 data={pie}

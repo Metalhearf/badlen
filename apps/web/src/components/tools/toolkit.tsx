@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useId, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
 import { activeLocale } from '../../lib/format';
@@ -358,6 +359,13 @@ export function ToolShell({ inputs, result }: { inputs: ReactNode; result: React
     </Card>
   );
 }
+
+/** The x-axis of a projection counted in years from today, for `seriesData`. */
+export const yearsAhead = (t: TFunction<'tools'>) => ({
+  name: t('common:chart.horizon'),
+  label: ({ year }: { year: number }) =>
+    year === 0 ? t('common.today') : t('common.inYears', { count: year }),
+});
 
 // On-brand palette: pine green (the accent), terracotta and a neutral taupe.
 export const TOOL_COLORS = {

@@ -7,6 +7,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { seriesData } from '../../lib/chartData';
 
 // Durations offered on the chart (years), beside the one typed, which drives the headline.
 const DURATIONS = [10, 15, 20, 25, 30];
@@ -132,7 +133,25 @@ export function BorrowingCapacity() {
             </span>
           </p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('capacity.resultSubtitle')}</p>
-          <ChartFrame className="h-64" name={t('capacity.resultTitle', { years: selected })}>
+          <ChartFrame
+            className="h-64"
+            name={t('capacity.resultTitle', { years: selected })}
+            typedInPage
+            data={seriesData(
+              data,
+              {
+                name: t('capacity.field.years'),
+                label: (d) => t('common.yearsLabel', { years: d.years }),
+              },
+              [
+                {
+                  name: t('capacity.tooltipLabel'),
+                  value: (d) => d.amount,
+                  format: formatEstimate,
+                },
+              ],
+            )}
+          >
             <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="years"

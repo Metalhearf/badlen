@@ -610,7 +610,8 @@ describe('the calibration table on a screen too narrow for it', () => {
     mount(<MonteCarlo />);
     await settle();
 
-    expect(document.querySelector('table')).toBeNull();
+    // The charts' own tables are for screen readers and drawn nowhere.
+    expect(document.querySelector(':not(.sr-only) > table')).toBeNull();
     const rate = screen
       .getByRole('list', { name: 'Calibrer votre taux de retrait' })
       .querySelector('li')!;

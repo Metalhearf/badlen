@@ -187,6 +187,11 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // "Horizon" is the same word in both languages, and the two tool calculators
     // already carry it under their own keys just below.
     'goals:goal.form.horizon',
+    // The words a screen reader hears around a chart's figures: the same in both languages.
+    'common:chart.date',
+    'common:chart.horizon',
+    'common:chart.point',
+    'common:chart.part',
     // The frame around an account and its value: a name, an institution and an amount,
     // none of them words. The same three in the same order in both languages.
     'goals:picker.value',
