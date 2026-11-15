@@ -758,7 +758,7 @@ export function SectionTitle({
 }: {
   title: string;
   info?: string;
-  /** A few words kept visible opposite the title. */
+  /** A few words kept visible opposite the title, in sentence case. */
   aside?: string;
   level?: 2 | 3;
   /** `sm` for a heading inside a card that already has one of its own. */
@@ -780,7 +780,7 @@ export function SectionTitle({
         </Heading>
         {info && <InfoDot text={info} title={title} />}
       </span>
-      {aside && <span className="text-xs uppercase tracking-wider text-ink-faint">{aside}</span>}
+      {aside && <span className="text-xs text-ink-faint">{aside}</span>}
     </div>
   );
 }

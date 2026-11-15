@@ -104,7 +104,7 @@ export function YearFigures({
   const [open, setOpen] = useState(!folded);
   const id = useId();
   if (!keys.length) return null;
-  const heading = 'font-mono text-xs tracking-wide text-ink-faint uppercase';
+  const heading = 'font-medium text-xs tracking-wider text-ink-faint uppercase';
   return (
     <section
       aria-label={title}
@@ -314,7 +314,7 @@ function CoursePath({ chapters, progress }: { chapters: CourseChapter[]; progres
 
       <div className="flex items-center justify-between gap-4 rounded-[var(--radius-sm)] bg-surface-2 p-4 max-sm:flex-col max-sm:items-stretch">
         <div className="min-w-0">
-          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+          <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
             {t('chapterLabel', { n: shown.n })} · {t('minutes', { count: lessonMinutes(shown.l) })}
           </span>
           <p className="mt-0.5 font-display text-base tracking-tight text-ink">{shown.l.title}</p>
@@ -327,7 +327,7 @@ function CoursePath({ chapters, progress }: { chapters: CourseChapter[]; progres
 
       {ahead.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+          <h3 className="font-medium text-xs tracking-wider text-ink-faint uppercase">
             {t('path.ahead')}
           </h3>
           <ol className="flex flex-col">
@@ -375,7 +375,7 @@ export function CourseIndex() {
 
       <Card className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+          <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
             {t('progressLabel')}
           </span>
           <span className="tnum text-sm text-ink">{t('percent', { pct })}</span>
@@ -411,7 +411,7 @@ export function CourseIndex() {
               className="group rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <Card className="animate-rise flex h-full flex-col gap-2.5 transition-colors">
-                <div className="flex items-center justify-between gap-2 font-mono text-xs tracking-wide text-ink-faint uppercase">
+                <div className="flex items-center justify-between gap-2 font-medium text-xs tracking-wider text-ink-faint uppercase">
                   <span>{t('chapterLabel', { n: i + 1 })}</span>
                   {done === ids.length ? (
                     <span className="inline-flex items-center gap-1 text-brand">
@@ -508,7 +508,7 @@ export function CourseChapterView() {
       </Link>
 
       <header className="flex flex-col gap-2">
-        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+        <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
           {t('chapterLabel', { n: index + 1 })} · {t('lessonsLabel', { count: ids.length })}
         </span>
         <h1
@@ -571,7 +571,7 @@ export function CourseChapterView() {
       </Card>
 
       <Card className="flex flex-col gap-1.5">
-        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+        <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
           {t('takeawayLabel')}
         </span>
         <p className="text-[1.0625rem] leading-[1.75] text-ink">{chapter.takeaway}</p>

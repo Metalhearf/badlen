@@ -130,7 +130,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
           shared one, so a retitled tool fails `crossRefs.test.ts` rather than quietly
           pointing at nothing. */}
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3.5">
-        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+        <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
           {t('projections.fire.further')}
         </span>
         <Link

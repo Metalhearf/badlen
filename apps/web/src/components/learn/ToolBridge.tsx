@@ -23,7 +23,7 @@ export function ToolBridge({ bridge, className }: { bridge?: Bridge; className?:
         className,
       )}
     >
-      <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+      <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
         {t('learn:bridge.label')}
       </span>
       {tools.map((tool) => {

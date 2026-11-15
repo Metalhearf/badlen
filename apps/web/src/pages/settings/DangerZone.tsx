@@ -113,7 +113,7 @@ function ProgressRecap() {
         </span>
       </TierRing>
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase max-md:text-xs">
+        <p className="font-medium text-[0.7rem] tracking-wider text-ink-faint uppercase max-md:text-xs">
           {data.reachedTier > 0
             ? tp('currentTier', { name: tp(`tiers.${data.reachedTier}.name`) })
             : tp('noTierYet')}

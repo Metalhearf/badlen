@@ -98,7 +98,7 @@ export function LessonView() {
           </Link>
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="truncate font-mono text-xs tracking-wide text-ink-faint uppercase max-sm:hidden">
+              <span className="truncate font-medium text-xs tracking-wider text-ink-faint uppercase max-sm:hidden">
                 {t('chapterLabel', { n: ci + 1 })} · {chapter.title}
               </span>
               <span className="tnum shrink-0 text-xs text-ink-soft">
@@ -138,7 +138,7 @@ export function LessonView() {
 
       <article className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <header className="flex flex-col gap-1.5">
-          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+          <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
             {t('minutes', { count: lessonMinutes(lesson) })}
           </span>
           <h1
@@ -165,7 +165,7 @@ export function LessonView() {
 
         {lesson.figure && (
           <figure className="flex flex-col gap-1 rounded-card bg-brand-soft px-5 py-4">
-            <span className="font-mono text-xs tracking-wide text-brand uppercase">
+            <span className="font-medium text-xs tracking-wider text-brand uppercase">
               {t('figureLabel')}
             </span>
             <span className="tnum font-display text-3xl tracking-tight text-ink">
@@ -185,7 +185,7 @@ export function LessonView() {
           <section aria-labelledby="lesson-quiz" className="flex flex-col gap-5">
             <h2
               id="lesson-quiz"
-              className="font-mono text-xs tracking-wide text-ink-faint uppercase"
+              className="font-medium text-xs tracking-wider text-ink-faint uppercase"
             >
               {t('quizTitle')}
             </h2>

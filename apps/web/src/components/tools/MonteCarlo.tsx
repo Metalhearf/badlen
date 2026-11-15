@@ -412,7 +412,7 @@ function Sources() {
   const { t, i18n } = useTranslation('tools');
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+      <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
         {t('monteCarlo.sources.label')}
       </span>
       {MONTE_CARLO_SOURCES.map((reference: CrossRef) => {

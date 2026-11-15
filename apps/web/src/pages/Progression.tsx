@@ -183,7 +183,7 @@ function Tier({
                 as one more criterion below it. 24px puts the consequence back outside
                 the list it concludes, on one column as on two. */}
             <div className="mt-2 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
-              <span className="font-mono text-[0.7rem] max-md:text-xs tracking-wide text-ink-faint uppercase">
+              <span className="font-medium text-[0.7rem] max-md:text-xs tracking-wider text-ink-faint uppercase">
                 {t('capability')}
               </span>
               <p className="mt-1 text-sm text-ink-soft">{t(`tiers.${tier.tier}.capability`)}</p>
@@ -244,7 +244,7 @@ export function Progression() {
             <span className="tnum text-lg text-ink">{data.pct}%</span>
           </TierRing>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+            <p className="font-medium text-xs tracking-wider text-ink-faint uppercase">
               {data.reachedTier > 0
                 ? t('currentTier', { name: t(`tiers.${data.reachedTier}.name`) })
                 : t('noTierYet')}

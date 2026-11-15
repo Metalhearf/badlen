@@ -296,7 +296,7 @@ export function Advice() {
           {/* Portfolio-health score, when there is one to show */}
           {band && (
             <Card>
-              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+              <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('score.label')}
               </p>
               {/* The band beside the score it names, not at the far end of a wide card. */}

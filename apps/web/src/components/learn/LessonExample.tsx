@@ -32,7 +32,10 @@ export function LessonExample({ kind }: { kind: string }) {
       aria-labelledby={`${id}-title`}
       className="@container flex flex-col gap-4 rounded-card border border-line p-5 max-sm:p-4"
     >
-      <h2 id={`${id}-title`} className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+      <h2
+        id={`${id}-title`}
+        className="font-medium text-xs tracking-wider text-ink-faint uppercase"
+      >
         {t('exampleLabel')}
       </h2>
       <div className="grid gap-5 @lg:grid-cols-2">

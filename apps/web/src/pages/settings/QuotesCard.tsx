@@ -117,7 +117,7 @@ export function QuotesCard() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-sm">
           <thead>
-            <tr className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+            <tr className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wider text-ink-faint">
               <th className="px-5 py-2.5 font-medium">{t('admin.quotes.colSecurity')}</th>
               <th className="px-2.5 py-2.5 font-medium">{t('admin.quotes.colSource')}</th>
               <th className="px-2.5 py-2.5 font-medium">{t('admin.quotes.colLast')}</th>

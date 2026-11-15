@@ -219,7 +219,7 @@ export function InvestmentPyramid() {
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ background: COLOR[sel] }}
             />
-            <span className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+            <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t(`pyramid.levels.${sel}.tag`)}
             </span>
           </div>
@@ -272,7 +272,7 @@ export function InvestmentPyramid() {
               ] as const
             ).map(([labelKey, field]) => (
               <div key={field} className="flex flex-col gap-1">
-                <dt className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+                <dt className="font-medium text-xs tracking-wider text-ink-faint uppercase">
                   {t(`pyramid.${labelKey}`)}
                 </dt>
                 <dd className="text-sm leading-relaxed text-ink-soft">

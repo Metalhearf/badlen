@@ -31,7 +31,7 @@ export function CrossRefs({ refs, className }: { refs: CrossRef[]; className?: s
         className,
       )}
     >
-      <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+      <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
         {t('crossRef.label')}
       </span>
       {refs.map((ref) => {

@@ -146,7 +146,7 @@ export function AchievementToasts() {
         >
           <TierMark tier={tier} className="h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[0.7rem] max-md:text-xs tracking-wide text-brand uppercase">
+            <p className="font-medium text-[0.7rem] max-md:text-xs tracking-wider text-brand uppercase">
               {t('toast.title', { count: keys.length })}
             </p>
             {/* A single unlock is worth naming; several are only worth counting, and

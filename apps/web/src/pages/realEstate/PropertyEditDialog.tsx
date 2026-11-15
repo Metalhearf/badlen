@@ -271,7 +271,7 @@ export function PropertyEditDialog({
 
         {(isCreate || p?.loan) && (
           <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+            <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('edit.loanTitle')}
               {isCreate && (
                 <span className="ml-2 lowercase text-ink-faint">{t('create.loanOptional')}</span>

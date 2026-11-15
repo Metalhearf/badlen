@@ -105,7 +105,7 @@ export function ReviewView() {
       </header>
 
       <Card className="flex flex-col gap-4">
-        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+        <span className="font-medium text-xs tracking-wider text-ink-faint uppercase">
           {item.lesson.title}
         </span>
         <Question

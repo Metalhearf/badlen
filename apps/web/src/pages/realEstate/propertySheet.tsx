@@ -145,7 +145,7 @@ export function PropertySheet({
     <>
       {/* General */}
       <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.general')}
         </p>
         <TextField
@@ -184,7 +184,7 @@ export function PropertySheet({
 
       {/* Purchase & fees */}
       <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.purchase')}
         </p>
         <div className="grid grid-cols-2 gap-3">
@@ -228,7 +228,7 @@ export function PropertySheet({
 
       {/* Surface & rooms */}
       <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.surface')}
         </p>
         <div className="grid grid-cols-2 gap-3">
@@ -307,7 +307,7 @@ export function PropertySheet({
 
       {/* Options */}
       <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.options')}
         </p>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -343,7 +343,7 @@ export function PropertySheet({
 
       {/* Amenities matrix */}
       <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.amenities')}
         </p>
         <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-x-2 gap-y-2">

@@ -65,7 +65,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
             {t('totals.debt')}
           </p>
           <div className="font-display text-2xl tabular-nums">
@@ -150,7 +150,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Yearly principal vs interest: shows the shift from interest-heavy to principal-heavy */}
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('loan.splitChart')}
               </p>
               <ResponsiveContainer width="100%" height={200}>
@@ -199,7 +199,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
 
             {/* Remaining balance over time */}
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('loan.balanceChart')}
               </p>
               <ResponsiveContainer width="100%" height={200}>
