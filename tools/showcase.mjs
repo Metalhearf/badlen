@@ -492,8 +492,11 @@ const SHOTS = [
     // the interface and this runs in both languages.
     frame: {
       find: (page) => [
-        page.locator('table tbody tr').nth(1).locator('button').first(),
-        page.locator('table tbody tr').nth(2).locator('button:has(svg.lucide-pencil)'),
+        page.locator(':not(.sr-only) > table tbody tr').nth(1).locator('button').first(),
+        page
+          .locator(':not(.sr-only) > table tbody tr')
+          .nth(2)
+          .locator('button:has(svg.lucide-pencil)'),
       ],
       is: 333,
       pad: 10,
@@ -508,7 +511,11 @@ const SHOTS = [
       await page.waitForURL(/\/compte\//, { timeout: 30_000 });
     },
     frame: {
-      find: (page) => [page.locator('table thead'), page.locator('table tbody tr').last()],
+      // Charts carry a visually hidden table of their values; these are the holdings table.
+      find: (page) => [
+        page.locator(':not(.sr-only) > table thead'),
+        page.locator(':not(.sr-only) > table tbody tr').last(),
+      ],
       is: 1142,
     },
   },
