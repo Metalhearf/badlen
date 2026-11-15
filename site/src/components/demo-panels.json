@@ -1,5 +1,5 @@
 {
-  "anchor": "2026-11-14",
+  "anchor": "2026-11-15",
   "generator": "tools/demo-series.mjs",
   "bcp47": { "en": "en-GB", "fr": "fr-FR" },
   "wealth": {
@@ -1341,19 +1341,19 @@
         {
           "label": { "en": "Change", "fr": "Variation" },
           "color": null,
-          "value": { "en": "+€21,608.66", "fr": "+21 608,66 €" },
+          "value": { "en": "+€21,698.69", "fr": "+21 698,69 €" },
           "sign": true
         },
         {
           "label": { "en": "Net contributions", "fr": "Apports nets" },
           "color": "var(--c-other)",
-          "value": { "en": "+€18,092.76", "fr": "+18 092,76 €" },
+          "value": { "en": "+€18,061.18", "fr": "+18 061,18 €" },
           "sign": true
         },
         {
           "label": { "en": "Gains", "fr": "Gains" },
           "color": "var(--positive)",
-          "value": { "en": "+€3,515.90", "fr": "+3 515,90 €" },
+          "value": { "en": "+€3,637.51", "fr": "+3 637,51 €" },
           "sign": true
         }
       ]
