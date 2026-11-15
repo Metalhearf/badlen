@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { ReactNode } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -107,7 +107,7 @@ function NavList({
       ref={navRef}
       data-scroll-fade={fade}
       className={clsx(
-        'scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto',
+        'scrollbar-none flex min-h-0 flex-1 touch-pan-y touch-pinch-zoom flex-col overflow-y-auto',
         // The scroller runs the full width of the panel and gives the width back as
         // padding, so its bar lands in the panel's own gutter instead of on the list.
         //
@@ -478,6 +478,50 @@ export function AppLayout() {
   const drawer = useRef<HTMLDialogElement>(null);
   useEscapeLayer(drawerOpen, () => setDrawerOpen(false));
 
+  // The drawer follows a finger pushing it back to the left, once the push is plainly
+  // sideways, and goes past a third of its width or on a flick; anything less puts it back.
+  const swipe = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    at: number;
+    v: number;
+    on: boolean;
+  } | null>(null);
+  const flung = useRef({ speed: 0, at: 0 });
+  const follow = (e: PointerEvent<HTMLElement>) => {
+    const s = swipe.current;
+    if (!s) return;
+    const at = Math.min(0, e.clientX - s.x);
+    if (!s.on && at > -10) {
+      if (Math.abs(e.clientY - s.y) > 10) swipe.current = null;
+      return;
+    }
+    if (!s.on) e.currentTarget.setPointerCapture?.(e.pointerId);
+    s.on = true;
+    s.v = (at - s.at) / Math.max(1, e.timeStamp - s.t);
+    s.at = at;
+    s.t = e.timeStamp;
+    e.currentTarget.style.transition = 'none';
+    e.currentTarget.style.transform = `translateX(${at}px)`;
+  };
+  const letGo = (e: PointerEvent<HTMLElement>) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s?.on) return;
+    const panel = e.currentTarget;
+    panel.style.transition = '';
+    if (s.at < -panel.offsetWidth / 3 || s.v < -0.5) {
+      flung.current = { speed: Math.max(-s.v, 0.5), at: s.at };
+      setDrawerOpen(false);
+      return;
+    }
+    const back = [{ transform: panel.style.transform }, { transform: 'none' }];
+    panel.style.transform = '';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panel.animate?.(back, { duration: still ? 0 : 200, easing: 'ease-out' });
+  };
+
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     setDrawerOpen(false);
@@ -491,15 +535,24 @@ export function AppLayout() {
     }
     if (!node.open) return;
     const panel = node.firstElementChild as HTMLElement;
-    if (typeof panel.animate !== 'function') return node.close();
+    const shut = () => {
+      node.close();
+      panel.style.transform = '';
+    };
+    if (typeof panel.animate !== 'function') return shut();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timing = { duration: still ? 0 : 200, easing: 'ease-in', fill: 'forwards' } as const;
+    // Pushed away by a finger, it finishes the way at the finger's speed.
+    const { speed, at } = flung.current;
+    flung.current = { speed: 0, at: 0 };
+    const rest = panel.offsetWidth + at;
+    const duration = still ? 0 : speed ? Math.min(200, Math.max(80, rest / speed)) : 200;
+    const timing = { duration, easing: speed ? 'linear' : 'ease-in', fill: 'forwards' } as const;
     node.animate({ backgroundColor: 'transparent' }, timing);
     const out = panel.animate({ transform: 'translateX(-100%)' }, timing);
     // Rejected when reopening cancels the slide, which must not close it.
     out.finished.then(
       () => {
-        node.close();
+        shut();
         for (const a of node.getAnimations({ subtree: true })) a.cancel();
       },
       () => {},
@@ -625,7 +678,22 @@ export function AppLayout() {
           onClick={(e) => e.target === e.currentTarget && setDrawerOpen(false)}
           className="fixed inset-0 m-0 size-full max-h-none max-w-none bg-ink/40 p-0 transition-colors duration-200 backdrop:bg-transparent starting:bg-transparent md:hidden"
         >
-          <aside className="fixed inset-y-0 left-0 flex w-[80%] max-w-[300px] flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200 starting:-translate-x-full motion-reduce:transition-none">
+          <aside
+            onPointerDown={(e) => {
+              swipe.current = {
+                x: e.clientX,
+                y: e.clientY,
+                t: e.timeStamp,
+                at: 0,
+                v: 0,
+                on: false,
+              };
+            }}
+            onPointerMove={follow}
+            onPointerUp={letGo}
+            onPointerCancel={letGo}
+            className="fixed inset-y-0 left-0 flex w-[80%] max-w-[300px] touch-pan-y touch-pinch-zoom flex-col border-r border-line bg-surface px-4 py-6 shadow-[var(--shadow-card)] transition-transform duration-200 starting:-translate-x-full motion-reduce:transition-none"
+          >
             <div className="mb-1 flex items-center justify-between gap-2">
               <Link
                 to="/"

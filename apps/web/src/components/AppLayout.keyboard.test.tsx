@@ -74,4 +74,20 @@ describe('the navigation drawer', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
+
+  it('closes when a finger pushes it to the left, and stays for a scroll', async () => {
+    await mount();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Open menu' })));
+    const panel = screen.getByRole('dialog', { name: 'Menu' }).querySelector('aside')!;
+    const swipe = async (dx: number, dy: number) => {
+      fireEvent.pointerDown(panel, { clientX: 200, clientY: 300 });
+      fireEvent.pointerMove(panel, { clientX: 200 + dx, clientY: 300 + dy });
+      await act(async () => fireEvent.pointerUp(panel, { clientX: 200 + dx, clientY: 300 + dy }));
+    };
+
+    await swipe(-4, 60);
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy();
+    await swipe(-120, 0);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });
