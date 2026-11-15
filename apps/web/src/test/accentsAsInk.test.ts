@@ -1,10 +1,10 @@
 // @vitest-environment node
 // Nothing here renders: it reads index.css and does arithmetic on it.
 import { describe, expect, it } from 'vitest';
-import { contrast, PALETTES } from './paletteContrast';
+import { contrast, cvdDistance, oklabDistance, PALETTES } from './paletteContrast';
 
 /**
- * The four accents as ink, on the four grounds, on the twenty-four palettes.
+ * The accents as ink, on the four grounds, on the twenty-four palettes.
  *
  * `--ink`, `--ink-soft` and `--ink-faint` are held at the text floor by
  * `inkOnGrounds.test.ts`, and they are not the only things this app writes words in:
@@ -17,7 +17,7 @@ import { contrast, PALETTES } from './paletteContrast';
  * land on, and that is where the failures are.
  *
  * `--gold` is the fourth accent and is *only* ever ink, never a fill and never a chart
- * series. `--brand-soft` is the fourth ground, the highlight behind a selected row. On
+ * series. `--fee`, the fifth, is the colour of a cost, ink and bar alike. `--brand-soft` is the fourth ground, the highlight behind a selected row. On
  * the palettes where `--ink-faint` misses the floor there, the ground moves rather than
  * the ink, the ink already being at its own floor against `--surface-2`.
  *
@@ -30,7 +30,7 @@ import { contrast, PALETTES } from './paletteContrast';
  */
 const TEXT_MIN = 4.5;
 
-const ACCENTS = ['--brand', '--positive', '--negative', '--gold'] as const;
+const ACCENTS = ['--brand', '--positive', '--negative', '--gold', '--fee'] as const;
 const GROUNDS = ['--surface', '--surface-2', '--paper', '--brand-soft'] as const;
 
 describe('the accents as ink', () => {
@@ -43,7 +43,7 @@ describe('the accents as ink', () => {
     }
   });
 
-  it('holds 4.5:1 for the four accents on the four grounds', () => {
+  it('holds 4.5:1 for the accents on the four grounds', () => {
     for (const palette of PALETTES) {
       for (const accent of ACCENTS) {
         for (const ground of GROUNDS) {
@@ -86,6 +86,16 @@ describe('the accents as ink', () => {
         contrast(palette.tokens['--brand']!, palette.tokens['--paper']!),
         `${palette.name}: le libelle du bouton primaire`,
       ).toBeGreaterThanOrEqual(TEXT_MIN);
+    }
+  });
+
+  // A fee is a cost and not a loss, so it may never pass for the loss colour, under any vision.
+  it('keeps --fee apart from --negative, for every colour vision', () => {
+    for (const { name, tokens } of PALETTES) {
+      const [fee, loss] = [tokens['--fee']!, tokens['--negative']!];
+      expect(100 * oklabDistance(fee, loss), name).toBeGreaterThanOrEqual(8);
+      for (const kind of ['protan', 'deutan', 'tritan'] as const)
+        expect(cvdDistance(fee, loss, kind), `${name} ${kind}`).toBeGreaterThanOrEqual(6);
     }
   });
 });

@@ -209,7 +209,7 @@ export function Fees() {
                       cursor={BAR_CURSOR}
                     />
                     {/* On the series, so the tooltip has a swatch to draw. */}
-                    <Bar dataKey="fees" fill="var(--negative)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="fees" fill="var(--fee)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ChartFrame>
               )}
@@ -255,13 +255,13 @@ function ByAccountList({ rows }: { rows: FeesData['byAccount'] }) {
               {shares[i]}
               {pctSign()}
             </span>
-            <span className="whitespace-nowrap text-right tnum text-negative">
+            <span className="whitespace-nowrap text-right tnum text-fee">
               <Money>{formatEur(a.fees)}</Money>
             </span>
             <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-surface-2">
               <div
                 className="h-full rounded-full"
-                style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--negative)' }}
+                style={{ width: `${Math.max(shares[i]!, 1)}%`, background: 'var(--fee)' }}
               />
             </div>
           </li>
@@ -367,7 +367,7 @@ function PlatformRow({ account }: { account: FeesData['platform']['accounts'][nu
     ) : account.annual === 0 ? (
       <span className="text-ink-soft">{t('platform.free')}</span>
     ) : (
-      <span className="font-medium tnum text-negative">
+      <span className="font-medium tnum text-fee">
         <Money>{t('platform.perYear', { amount: formatEur(account.annual) })}</Money>
       </span>
     );

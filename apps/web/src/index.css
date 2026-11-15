@@ -15,6 +15,8 @@
  *   verdict, so it goes on gains and losses and on nothing that is merely a measurement.
  *   Both are text colours first, and every palette keeps them over 4.5:1 against
  *   `--surface`; `skinPreviewContrast.test.ts` holds that floor.
+ * - Cost, `--fee`: what a fee took, which is no loss. A muted warm text colour, held
+ *   apart from `--negative` under every colour vision by `accentsAsInk.test.ts`.
  * - Identity, `--brand`: the product speaking. Buttons, links, the headline curve, the
  *   focus ring. Never a series in a chart: a data node painted in the accent claims to be
  *   the interface.
@@ -59,6 +61,7 @@
   --brand-soft: #dde7fa;
   --positive: #4b672b;
   --negative: #bd0147;
+  --fee: #734f2b;
   --gold: #79592b;
 
   --c-cash: #2e7de9;
@@ -105,6 +108,7 @@
   --brand-soft: #24283b;
   --positive: #9ece6a;
   --negative: #f7768e;
+  --fee: #ae8862;
   --gold: #e0af68;
 
   --c-cash: #7aa2f7;
@@ -147,6 +151,7 @@
   --brand-soft: #f4f4f5;
   --positive: #028137;
   --negative: #d92224;
+  --fee: #8c6743;
   --gold: #a06106;
   --c-cash: #2563eb;
   --c-bonds: #d97706;
@@ -174,6 +179,7 @@
   --brand-soft: #18181c;
   --positive: #4ade80;
   --negative: #f87171;
+  --fee: #d6ae87;
   --gold: #d4b062;
   --c-cash: #3b82f6;
   --c-bonds: #fbbf24;
@@ -208,6 +214,7 @@
   --brand-soft: #e7efe9;
   --positive: #1f6f53;
   --negative: #b4462f;
+  --fee: #6a4723;
   --gold: #886627;
   /* Liabilities get a hue of their own rather than borrowing --negative, which is
      polarity and lands too close to crypto under simulated colour blindness. */
@@ -237,6 +244,7 @@
   --brand-soft: #172621;
   --positive: #57b394;
   --negative: #dd8368;
+  --fee: #d2a983;
   --gold: #cba968;
   --c-cash: #3987e5;
   --c-bonds: #c98500;
@@ -266,6 +274,7 @@
   --brand-soft: #e2e8ff;
   --positive: #176800;
   --negative: #b5022e;
+  --fee: #54320c;
   --gold: #8c4700;
   --c-cash: #1e66f5;
   --c-bonds: #df8e1d;
@@ -293,6 +302,7 @@
   --brand-soft: #24304a;
   --positive: #a6e3a1;
   --negative: #f38ba8;
+  --fee: #bb946e;
   --gold: #f9e2af;
   --c-cash: #89b4fa;
   --c-bonds: #f9e2af;
@@ -322,6 +332,7 @@
   --brand-soft: #ede4f9;
   --positive: #157730;
   --negative: #c23021;
+  --fee: #63401c;
   --gold: #836300;
   --c-cash: #1a8fb5;
   --c-bonds: #9a7a10;
@@ -349,6 +360,7 @@
   --brand-soft: #343746;
   --positive: #50fa7b;
   --negative: #ff9b94;
+  --fee: #f0c69f;
   --gold: #f1fa8c;
   --c-cash: #8be9fd;
   --c-bonds: #f1fa8c;
@@ -378,6 +390,7 @@
   --brand-soft: #ffffff;
   --positive: #506e41;
   --negative: #a64751;
+  --fee: #714d29;
   --gold: #826000;
   --c-cash: #608dc4;
   --c-bonds: #a3801f;
@@ -405,6 +418,7 @@
   --brand-soft: #3b4252;
   --positive: #a3be8c;
   --negative: #f59199;
+  --fee: #e5bc95;
   --gold: #ebcb8b;
   --c-cash: #81a1c1;
   --c-bonds: #ebcb8b;
@@ -439,6 +453,7 @@
   --brand-soft: #fbf7fe;
   --positive: #286983;
   --negative: #a05168;
+  --fee: #815d38;
   --gold: #9f5800;
   --c-cash: #4ca3b2;
   --c-bonds: #e07c78;
@@ -466,6 +481,7 @@
   --brand-soft: #302b48;
   --positive: #5babcd;
   --negative: #f6799b;
+  --fee: #d6ae87;
   --gold: #f6c177;
   --c-cash: #9ccfd8;
   --c-bonds: #ff8d8a;
@@ -496,6 +512,7 @@
   --brand-soft: #faf4c6;
   --positive: #686300;
   --negative: #9d0006;
+  --fee: #452500;
   --gold: #8f5200;
   --c-cash: #076678;
   --c-bonds: #d79921;
@@ -523,6 +540,7 @@
   --brand-soft: #34331a;
   --positive: #b8bb26;
   --negative: #ff7965;
+  --fee: #dab28b;
   --gold: #fabd2f;
   --c-cash: #458588;
   --c-bonds: #fabd2f;
@@ -555,6 +573,7 @@
   --brand-soft: #eff7ff;
   --positive: #5a6801;
   --negative: #c40e17;
+  --fee: #7c5834;
   --gold: #835a00;
   --c-cash: #268bd2;
   --c-bonds: #b58900;
@@ -582,6 +601,7 @@
   --brand-soft: #052f3c;
   --positive: #9fb333;
   --negative: #ff877b;
+  --fee: #e4bb94;
   --gold: #d0a333;
   --c-other: #657b83;
   --c-liability: #ff7968;
@@ -606,6 +626,7 @@
   --brand-soft: #ddf4ff;
   --positive: #157c34;
   --negative: #cf222e;
+  --fee: #63401c;
   --gold: #946100;
   --c-cash: #0969da;
   --c-bonds: #9a6700;
@@ -633,6 +654,7 @@
   --brand-soft: #121d2f;
   --positive: #3fb950;
   --negative: #f85149;
+  --fee: #c39c76;
   --gold: #d29922;
   --c-cash: #4493f8;
   --c-bonds: #d29922;
@@ -664,6 +686,7 @@
   --brand-soft: #fefbf9;
   --positive: #577600;
   --negative: #bc4146;
+  --fee: #6d4a26;
   --gold: #976000;
   --c-cash: #22a4e6;
   --c-bonds: #eba400;
@@ -691,6 +714,7 @@
   --brand-soft: #20190d;
   --positive: #aad94c;
   --negative: #f07178;
+  --fee: #d3ab84;
   --gold: #ffb454;
   --c-cash: #59c2ff;
   --c-bonds: #ffb454;
@@ -726,6 +750,7 @@
   --brand-soft: #dce6ff;
   --positive: #005c1f;
   --negative: #a4001c;
+  --fee: #492901;
   --gold: #6b4a00;
   --c-cash: #026fb9;
   --c-bonds: #6a4d01;
@@ -753,6 +778,7 @@
   --brand-soft: #0d1b33;
   --positive: #4ce06e;
   --negative: #ff8b82;
+  --fee: #a57f5a;
   --gold: #ffd75f;
   --c-cash: #0098f3;
   --c-bonds: #a27e03;
@@ -972,6 +998,7 @@
   --color-brand-soft: var(--brand-soft);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-fee: var(--fee);
   --color-gold: var(--gold);
 
   /* One sans for text and figures (hierarchy via weight/size/tracking); headings differ
@@ -1687,6 +1714,7 @@ body {
   --brand-soft: var(--skeleton-fill);
   --positive: var(--brand);
   --negative: var(--brand);
+  --fee: var(--brand);
   --gold: var(--brand);
   --c-cash: var(--brand);
   --c-bonds: var(--brand);
