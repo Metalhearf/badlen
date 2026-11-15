@@ -37,7 +37,22 @@ import {
   IconFunnel,
 } from './icons';
 import { InfoDot } from './HoverCard';
+import { ConfirmDialog } from './ConfirmDialog';
 import { useTranslation } from 'react-i18next';
+
+/** What the reader can change in a dialog, as one string to compare with what it was. */
+function formState(node: HTMLElement) {
+  const fields = node.querySelectorAll<HTMLElement>(
+    'input, select, textarea, [aria-haspopup=listbox], [aria-pressed], [aria-checked]',
+  );
+  return [...fields]
+    .map((el) => {
+      if (el instanceof HTMLInputElement) return `${el.value}${el.checked}`;
+      if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) return el.value;
+      return `${el.textContent}${el.getAttribute('aria-pressed')}${el.getAttribute('aria-checked')}`;
+    })
+    .join('\u0000');
+}
 
 /**
  * Every modal dialog: a native `<dialog>` shown with `showModal`, so the page behind is
@@ -46,8 +61,9 @@ import { useTranslation } from 'react-i18next';
  * a centred item taller than its scroller overflows above the top. Name it with
  * `aria-labelledby` or `aria-label`.
  *
- * `Escape`, a press beside the panel and the system's back gesture dismiss it until a field
- * has been changed: from then on only the dialog's own buttons may throw the form away.
+ * `Escape`, a press beside the panel, a `data-dismiss` button and the system's back gesture
+ * dismiss it, after a confirmation once a field differs from what it held at the reader's
+ * first touch.
  */
 export function DialogShell({
   onClose,
@@ -59,10 +75,15 @@ export function DialogShell({
   'aria-labelledby'?: string;
   'aria-label'?: string;
 }) {
+  const { t } = useTranslation('common');
   const shell = useRef<HTMLDialogElement>(null);
+  const before = useRef<string | null>(null);
   const pressed = useRef<EventTarget | null>(null);
+  const [asking, setAsking] = useState(false);
   const dismiss = () => {
-    if (!shell.current?.hasAttribute('data-typed')) onClose();
+    const node = shell.current;
+    if (node && before.current !== null && formState(node) !== before.current) setAsking(true);
+    else onClose();
   };
   useEscapeLayer(true, dismiss);
   useLayoutEffect(() => {
@@ -73,6 +94,8 @@ export function DialogShell({
     return () => {
       const scrolled = [node.scrollTop, node.firstElementChild?.firstElementChild?.scrollTop ?? 0];
       const panel = node.firstElementChild?.firstElementChild?.getBoundingClientRect();
+      // The confirmation inside first: while it is modal, the opener is inert and refuses the focus.
+      for (const inner of node.querySelectorAll('dialog')) inner.close();
       node.close();
       if (typeof node.showPopover !== 'function' || !panel) return;
       // Still in the page after the commit: StrictMode's rehearsal, not a close. Otherwise a
@@ -108,15 +131,33 @@ export function DialogShell({
         e.preventDefault();
         dismiss();
       }}
-      onPointerDownCapture={(e) => (pressed.current = e.target)}
-      onChange={(e) => e.currentTarget.setAttribute('data-typed', '')}
+      onKeyDownCapture={() => (before.current ??= formState(shell.current!))}
+      onPointerDownCapture={(e) => {
+        before.current ??= formState(shell.current!);
+        pressed.current = e.target;
+      }}
+      // A change with no key or press before it (autofill, a test) counts as a change.
+      onChange={() => (before.current ??= '')}
       onClick={(e) => {
         const beside = (el: EventTarget | null) =>
           el === e.currentTarget || el === e.currentTarget.firstElementChild;
         if (beside(e.target) && beside(pressed.current)) dismiss();
+        // A close button asks too; only a Cancel discards without a word.
+        else if ((e.target as Element).closest('[data-dismiss]')) dismiss();
       }}
     >
       <div className="flex min-h-full items-center justify-center p-4">{children}</div>
+      {asking && (
+        <ConfirmDialog
+          title={t('discard.title')}
+          body={t('discard.body')}
+          confirmLabel={t('discard.confirm')}
+          cancelLabel={t('discard.keep')}
+          busy={false}
+          onConfirm={onClose}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </dialog>
   );
 }

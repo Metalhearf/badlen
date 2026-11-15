@@ -12,7 +12,7 @@ import { IconEdit, IconShieldCheck, IconTrash } from '../icons';
 import { CUSHION_RESERVE } from '../learn/crossRefs';
 import { accountNames } from './accountLabel';
 import { LearnLink } from './LearnLink';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 /**
  * The cushion once it has been stated: what it covers, and what that leaves.

@@ -1,8 +1,8 @@
 import { useId } from 'react';
-import { Button, DialogShell } from '../ui';
+import { Button, DialogShell } from './ui';
 
 /**
- * The one gesture on this page that destroys something, asked before it happens.
+ * A question asked before something is lost: a goal, the cushion, or a form's typing.
  *
  * Both deletions (the cushion, a goal) say the same two things, so they share a dialog:
  * what goes, and what does not. "Your accounts and their balances do not move" is the

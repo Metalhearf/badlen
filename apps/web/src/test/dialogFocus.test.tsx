@@ -9,7 +9,7 @@ import { DialogShell, Select } from '../components/ui';
  *
  * The `<dialog>` keeps `Tab` inside and the page inert on its own, which jsdom cannot
  * show; what the shell adds on top is asserted here: where the focus goes, which layer
- * `Escape` closes, and what it keeps once something has been typed.
+ * `Escape` closes, and the question asked before typing is thrown away.
  */
 function Fixture() {
   const [open, setOpen] = useState(false);
@@ -32,6 +32,7 @@ function Fixture() {
               ]}
             />
             <button onClick={close}>Annuler</button>
+            <button data-dismiss>Fermer</button>
           </div>
         </DialogShell>
       )}
@@ -99,12 +100,61 @@ describe('a modal dialog', () => {
   });
 
   describe('once something has been typed', () => {
-    it('stays open on Escape and on a press beside it, with the text kept', () => {
+    const discard = () => screen.queryByRole('dialog', { name: 'Abandonner la saisie ?' });
+
+    it('asks before Escape throws it away, and keeps it on Reprendre', () => {
       openIt();
       fill();
       escape();
-      clickBeside();
+      expect(discard()).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Reprendre la saisie' }));
+      expect(discard()).toBeNull();
       expect(screen.getByLabelText('Un champ')).toHaveProperty('value', 'Loyer');
+    });
+
+    it('closes the question alone on a second Escape', () => {
+      openIt();
+      fill();
+      escape();
+      escape();
+      expect(discard()).toBeNull();
+      expect(dialog()).not.toBeNull();
+    });
+
+    it('asks before a press beside it, and closes everything on Abandonner', () => {
+      const trigger = openIt();
+      fill();
+      clickBeside();
+      fireEvent.click(screen.getByRole('button', { name: 'Abandonner' }));
+      expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('counts a choice in a list as typing', () => {
+      openIt();
+      // The first touch is what the form is compared against.
+      fireEvent.pointerDown(screen.getByRole('button', { name: /, Catégorie$/ }));
+      openTheList();
+      fireEvent.click(screen.getByRole('option', { name: 'Bricolage' }));
+      escape();
+      expect(discard()).not.toBeNull();
+    });
+
+    it('does not ask once the field holds what it held at first', () => {
+      openIt();
+      const field = screen.getByLabelText('Un champ');
+      fireEvent.keyDown(field, { key: 'L' });
+      fireEvent.change(field, { target: { value: 'L' } });
+      fireEvent.change(field, { target: { value: '' } });
+      escape();
+      expect(dialog()).toBeNull();
+    });
+
+    it('asks before its close button throws it away', () => {
+      openIt();
+      fill();
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      expect(discard()).not.toBeNull();
     });
 
     it('still discards on its own Cancel', () => {

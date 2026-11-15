@@ -145,7 +145,7 @@ function ReviewDialog({
           <button
             type="button"
             aria-label={t('common:close')}
-            onClick={onClose}
+            data-dismiss
             className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconClose width={18} height={18} aria-hidden />

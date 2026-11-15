@@ -17,7 +17,7 @@ import { Button } from '../ui';
 import { IconEdit, IconMore, IconTrash } from '../icons';
 import { accountNames } from './accountLabel';
 import { GoalBubble } from './goalIcons';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 /** The tone each standing is drawn in. Past its date wears the colour of a goal behind its
  * target: a date already missed is never less urgent than one about to be. */

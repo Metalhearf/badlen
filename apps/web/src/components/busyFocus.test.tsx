@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { LoadError } from './LoadError';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
-import { ConfirmDialog } from './goals/ConfirmDialog';
+import { ConfirmDialog } from './ConfirmDialog';
 import { LoadMore } from './ui';
 import { RowIconButton } from './RowIconButton';
 import { QualifyButtons, type RowActions } from './accounts/movements/movementRow';

@@ -59,7 +59,7 @@ export function LineRepairDialog({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            data-dismiss
             aria-label={t('common:close')}
             className="-mr-1 inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
