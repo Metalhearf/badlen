@@ -1928,3 +1928,25 @@ body::before {
     background-image: linear-gradient(125deg, var(--surface), var(--paper) 65%);
   }
 }
+
+/* A list or menu hung off its trigger (`lib/useAnchoredPopover.ts`): under it, or above when
+   there is more room there, from its start edge, or its end edge or its middle (`data-align`).
+   Layered, so a panel can be placed otherwise; `--area: none` says so to the fallback too. */
+@layer components {
+  .anchored {
+    inset: auto;
+    margin: 4px 0;
+    color: inherit;
+    position-area: var(--area, block-end span-inline-end);
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+  }
+  .anchored[data-align='end'] {
+    position-area: var(--area, block-end span-inline-start);
+  }
+  .anchored[data-align='center'] {
+    position-area: var(--area, block-end);
+  }
+}

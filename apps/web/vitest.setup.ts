@@ -50,6 +50,16 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+// Nor a popover, which its stylesheet hides for good: shown, it is put back in the flow.
+if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.showPopover) {
+  HTMLElement.prototype.showPopover = function (this: HTMLElement) {
+    this.style.display = 'block';
+  };
+  HTMLElement.prototype.hidePopover = function (this: HTMLElement) {
+    this.style.display = '';
+  };
+}
+
 /**
  * The timers a test leaves running: `lib/courseProgress` debounces a write by 800 ms, which
  * would land in whichever file runs next. Every handle left at the end of a test is

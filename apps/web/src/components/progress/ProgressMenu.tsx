@@ -34,7 +34,7 @@ export function ProgressMenu({ buttonClassName }: { buttonClassName: string }) {
     <Dropdown
       ariaLabel={t('ringLabel', { name, percent })}
       buttonClassName={(open) => clsx(buttonClassName, open && 'bg-surface-2 text-ink')}
-      panelClassName="max-md:fixed max-md:inset-x-4 max-md:top-16 md:absolute md:right-0 md:top-full md:mt-1.5 md:w-80"
+      panelClassName="max-md:inset-x-4 max-md:top-16 max-md:w-auto max-md:[--area:none] md:w-80"
       label={() => (
         <TierRing pct={pct} size={28} stroke={3}>
           <TierMark tier={tier.tier} className="h-3.5 w-3.5" />

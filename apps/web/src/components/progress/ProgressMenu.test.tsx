@@ -97,11 +97,12 @@ describe('ProgressMenu', () => {
     expect(document.activeElement).toBe(ring());
   });
 
-  it('closes on a press outside it, and on following one of its links', async () => {
+  it('closes when the browser dismisses it, and on following one of its links', async () => {
     mount();
     await open();
+    const panel = document.querySelector('[popover="auto"]')!;
     await act(async () => {
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'before' }));
+      panel.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
     });
     expect(ring().getAttribute('aria-expanded')).toBe('false');
     await open();

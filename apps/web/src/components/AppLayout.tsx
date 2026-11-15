@@ -55,7 +55,6 @@ function DemoBadge() {
       title={t('demo.badgeTitle')}
       body={t('demo.badgeLocal')}
       align="center"
-      detached
       className="shrink-0"
     >
       <span
@@ -229,7 +228,7 @@ function OffsiteItem({
   return collapsed ? (
     <RailTip label={text}>{link}</RailTip>
   ) : (
-    <HoverCard body={text} detached cardClassName="w-auto">
+    <HoverCard body={text} cardClassName="w-auto">
       {link}
     </HoverCard>
   );
@@ -355,7 +354,7 @@ function UserMenu() {
   return (
     <Dropdown
       // Wider on a phone, where its two switches need a line each.
-      panelClassName="absolute right-0 top-full mt-1.5 w-56 max-md:w-64"
+      panelClassName="w-56 max-md:w-64"
       buttonClassName={(open) =>
         clsx(
           // No gap below `md`: the name is sr-only there, and the gap alone pushed the chip 4px left.
@@ -430,7 +429,7 @@ function UserMenu() {
 /** The name of a control of the bar reduced to its icon, drawn under it on hover and focus. */
 function BarTip({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <HoverCard body={label} align="center" detached cardClassName="w-auto whitespace-nowrap">
+    <HoverCard body={label} align="center" cardClassName="w-auto whitespace-nowrap">
       {children}
     </HoverCard>
   );

@@ -129,14 +129,12 @@ describe('the names of the folded sidebar', () => {
     expect(card()).toBeNull();
   });
 
-  it('takes the card out of the sidebar scroller, which would have clipped it', async () => {
+  it('puts the card in the top layer, where the sidebar scroller cannot clip it', async () => {
     const aside = await mount(true);
     await act(async () => {
       (aside.querySelector('nav a') as HTMLAnchorElement).focus();
     });
-    const tip = card()!;
-    expect(tip.parentElement).toBe(document.body);
-    expect(tip.closest('aside')).toBeNull();
+    expect(card()!.getAttribute('popover')).toBe('manual');
   });
 
   it('says nothing more when unfolded: the name is written and there is no card', async () => {

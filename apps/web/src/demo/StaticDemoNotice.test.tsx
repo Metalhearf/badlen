@@ -20,15 +20,14 @@ describe('the static demo notice in the top bar', () => {
   it('opens on a press, closes on Escape, and carries the audience opt-out', async () => {
     render(<StaticDemoNotice />);
     const button = screen.getByRole('button', { name: /^Démo/ });
-    const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
-    expect(panel.hidden).toBe(true);
+    const panel = () => document.getElementById(button.getAttribute('aria-controls')!);
+    expect(panel()).toBeNull();
 
     await act(async () => {
       fireEvent.click(button);
     });
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(panel.hidden).toBe(false);
-    expect(panel.textContent).toContain(i18n.t('demo.localTitle'));
+    expect(panel()!.textContent).toContain(i18n.t('demo.localTitle'));
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('demo.countStop') }));
@@ -40,7 +39,7 @@ describe('the static demo notice in the top bar', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
     });
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.hidden).toBe(true);
+    expect(panel()).toBeNull();
   });
 
   it('keeps open on a click the panel a mouse hover has already opened', async () => {

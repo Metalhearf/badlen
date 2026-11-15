@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { IconInfo } from '../components/icons';
 import { useEscapeLayer } from '../lib/useEscapeLayer';
+import { useAnchoredPopover } from '../lib/useAnchoredPopover';
 import { isCountingOff, resetDemo, setCountingOff } from './staticDemo';
 
 /**
@@ -15,7 +16,7 @@ export function StaticDemoNotice() {
   const [peek, setPeek] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [countOff, setCountOff] = useState(isCountingOff);
-  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
   const open = peek || pinned;
   const close = () => {
@@ -24,18 +25,10 @@ export function StaticDemoNotice() {
   };
 
   useEscapeLayer(open, close);
-  useEffect(() => {
-    if (!pinned) return;
-    const outside = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) close();
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [pinned]);
+  const popover = useAnchoredPopover(trigger, close);
 
   return (
     <div
-      ref={wrap}
       className="relative min-w-0"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setPeek(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setPeek(false)}
@@ -44,7 +37,9 @@ export function StaticDemoNotice() {
       }}
     >
       <button
+        ref={trigger}
         type="button"
+        style={popover.anchor}
         aria-expanded={open}
         aria-controls={id}
         // Keyboard focus only: a click focuses the button too, and then toggles it.
@@ -66,41 +61,44 @@ export function StaticDemoNotice() {
         </span>
         <span className="hidden truncate @md:inline">{t('demo.localLine')}</span>
       </button>
-      {/* Padded rather than offset, so a pointer crossing to the panel never leaves `wrap`. */}
-      <div
-        id={id}
-        hidden={!open}
-        className="z-40 max-md:fixed max-md:inset-x-4 max-md:top-16 md:absolute md:left-1/2 md:top-full md:w-80 md:-translate-x-1/2 md:pt-1.5"
-      >
-        <div className="space-y-2 rounded-card border border-line bg-surface p-3 text-sm shadow-[var(--shadow-card)]">
-          <p>
-            <span className="font-medium text-ink">{t('demo.localTitle')}</span>{' '}
-            <span className="text-ink-soft">{t('demo.localBody')}</span>
-          </p>
-          <p>
-            <button
-              type="button"
-              onClick={() => void resetDemo()}
-              className="text-accent underline pointer-coarse:min-h-11"
-            >
-              {t('demo.reset')}
-            </button>
-          </p>
-          <p className="text-ink-soft">
-            {countOff ? `${t('demo.countStopped')} ` : null}
-            <button
-              type="button"
-              onClick={() => {
-                setCountingOff(!countOff);
-                setCountOff(!countOff);
-              }}
-              className="text-accent underline pointer-coarse:min-h-11"
-            >
-              {t(countOff ? 'demo.countUndo' : 'demo.countStop')}
-            </button>
-          </p>
+      {/* Padded rather than offset, so a pointer crossing to the panel never leaves the wrapper. */}
+      {open && (
+        <div
+          {...popover.panel}
+          id={id}
+          data-align="center"
+          className="anchored m-0 bg-transparent max-md:inset-x-4 max-md:top-16 max-md:w-auto max-md:[--area:none] md:w-80 md:pt-1.5"
+        >
+          <div className="space-y-2 rounded-card border border-line bg-surface p-3 text-sm shadow-[var(--shadow-card)]">
+            <p>
+              <span className="font-medium text-ink">{t('demo.localTitle')}</span>{' '}
+              <span className="text-ink-soft">{t('demo.localBody')}</span>
+            </p>
+            <p>
+              <button
+                type="button"
+                onClick={() => void resetDemo()}
+                className="text-accent underline pointer-coarse:min-h-11"
+              >
+                {t('demo.reset')}
+              </button>
+            </p>
+            <p className="text-ink-soft">
+              {countOff ? `${t('demo.countStopped')} ` : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setCountingOff(!countOff);
+                  setCountOff(!countOff);
+                }}
+                className="text-accent underline pointer-coarse:min-h-11"
+              >
+                {t(countOff ? 'demo.countUndo' : 'demo.countStop')}
+              </button>
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

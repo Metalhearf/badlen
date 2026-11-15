@@ -46,7 +46,7 @@ describe('a field focused under a coarse pointer', () => {
  * purpose, so it is left out rather than exempted.
  */
 describe('a scroll that reaches the end of an overlay', () => {
-  const OVERLAY = /\b(?:fixed|absolute)\b/;
+  const OVERLAY = /\b(?:fixed|absolute|anchored)\b/;
   const PANEL = /max-h-\[90vh\]/;
   const SCROLLS = /\boverflow-(?:[xy]-)?auto\b/;
 

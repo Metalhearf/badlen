@@ -207,7 +207,6 @@ export function ChartMarkers({
             onBlur={() => m.setActive(null)}
           >
             <HoverCard
-              detached
               cardClassName="w-72"
               title={
                 g.marks.length > 1 ? t('band.cluster', { date: when, count: g.marks.length }) : when

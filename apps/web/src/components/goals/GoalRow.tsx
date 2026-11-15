@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { horizonDate } from '@badlen/shared';
@@ -18,6 +18,7 @@ import { IconEdit, IconMore, IconTrash } from '../icons';
 import { accountNames } from './accountLabel';
 import { GoalBubble } from './goalIcons';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { useAnchoredPopover } from '../../lib/useAnchoredPopover';
 
 /** The tone each standing is drawn in. Past its date wears the colour of a goal behind its
  * target: a date already missed is never less urgent than one about to be. */
@@ -102,6 +103,8 @@ export function GoalRow({
   const { t } = useTranslation('goals');
   const [confirm, setConfirm] = useState(false);
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const popover = useAnchoredPopover(menuButton, () => setMenu(false));
   const today = new Date();
   const standing = standingOf(goal, funding, today);
   const trajectory = trajectoryOf(goal, funding, today);
@@ -231,6 +234,8 @@ export function GoalRow({
           }}
         >
           <Button
+            ref={menuButton}
+            style={popover.anchor}
             variant="ghost"
             className="px-2 pointer-coarse:min-w-9"
             onClick={() => setMenu((v) => !v)}
@@ -240,33 +245,34 @@ export function GoalRow({
             <IconMore width={16} height={16} />
           </Button>
           {menu && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute top-full right-0 z-20 mt-1 w-40 rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenu(false);
-                    onEdit();
-                  }}
-                  className={MENU_ITEM}
-                >
-                  <IconEdit width={16} height={16} />
-                  {t('goal.card.edit')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenu(false);
-                    setConfirm(true);
-                  }}
-                  className={clsx(MENU_ITEM, 'hover:text-negative')}
-                >
-                  <IconTrash width={16} height={16} />
-                  {t('goal.card.delete')}
-                </button>
-              </div>
-            </>
+            <div
+              {...popover.panel}
+              data-align="end"
+              className="anchored w-40 rounded-card border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  onEdit();
+                }}
+                className={MENU_ITEM}
+              >
+                <IconEdit width={16} height={16} />
+                {t('goal.card.edit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  setConfirm(true);
+                }}
+                className={clsx(MENU_ITEM, 'hover:text-negative')}
+              >
+                <IconTrash width={16} height={16} />
+                {t('goal.card.delete')}
+              </button>
+            </div>
           )}
         </div>
       </div>

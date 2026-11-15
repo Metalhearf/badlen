@@ -311,7 +311,7 @@ function Point({ group, left, today }: { group: TimelineItem[]; left: number; to
         : t('band.clusterSpan', { from, to, count: group.length });
   return (
     <div className="absolute top-1 -translate-x-1/2" style={{ left: `${left}%` }}>
-      <HoverCard body={<ItemSummary items={group} />} detached cardClassName="w-64">
+      <HoverCard body={<ItemSummary items={group} />} cardClassName="w-64">
         <button
           type="button"
           aria-label={label}
@@ -352,12 +352,7 @@ function Bar({
   const solid = end <= todayPct ? 100 : ((pastEnd - start) / width) * 100;
   return (
     <div className="absolute" style={{ left: `${start}%`, width: `${width}%`, top }}>
-      <HoverCard
-        body={<ItemSummary items={[item]} />}
-        detached
-        cardClassName="w-64"
-        className="w-full"
-      >
+      <HoverCard body={<ItemSummary items={[item]} />} cardClassName="w-64" className="w-full">
         <button
           type="button"
           aria-label={`${whenText(t, item)}, ${label}`}

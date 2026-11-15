@@ -118,7 +118,7 @@ describe('the controls reduced to their icon', () => {
     });
     const card = document.body.querySelector('[role="tooltip"]')!;
     expect(card.textContent).toBe(i18n.t('menu.hideAmounts'));
-    expect(card.parentElement).toBe(document.body);
+    expect(card.getAttribute('popover')).toBe('manual');
 
     await act(async () => {
       eye.blur();
@@ -221,12 +221,14 @@ describe('the account menu', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('closes on a press outside it, and on following one of its links', async () => {
+  it('closes when the browser dismisses it, and on following one of its links', async () => {
     const bar = await open();
     const button = bar.getByRole('button', { name: 'lecteur' });
 
+    // A press outside is the browser's to read on a `popover="auto"`; it says so with `toggle`.
+    const panel = document.querySelector('[popover="auto"]')!;
     await act(async () => {
-      fireEvent.pointerDown(document.body);
+      panel.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
     });
     expect(button.getAttribute('aria-expanded')).toBe('false');
 

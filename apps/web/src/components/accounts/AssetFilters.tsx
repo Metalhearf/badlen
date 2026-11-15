@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { IconClose, IconPlus, IconSearch } from '../icons';
+import { useAnchoredPopover } from '../../lib/useAnchoredPopover';
 
 /** One thing a filter can be narrowed to, and how many rows carry it. */
 export interface FilterChoice {
@@ -35,6 +36,8 @@ export function FilterChip({
   const { t } = useTranslation('wealth');
   const [open, setOpen] = useState(false);
   const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const popover = useAnchoredPopover(trigger, () => setOpen(false));
   if (choices.length < 2) return null;
 
   const active = selected.length > 0;
@@ -42,9 +45,7 @@ export function FilterChip({
     onChange(selected.includes(key) ? selected.filter((it) => it !== key) : [...selected, key]);
 
   return (
-    // Escape closes it, from anywhere inside. Without that the only way out is a click on
-    // the sheet behind it, which a reader on the keyboard cannot make and which leaves an
-    // invisible overlay swallowing every other control on the bar.
+    // Escape closes it, from anywhere inside.
     <div
       className="relative inline-block"
       onKeyDown={(e) => {
@@ -62,7 +63,9 @@ export function FilterChip({
         )}
       >
         <button
+          ref={trigger}
           type="button"
+          style={popover.anchor}
           // Named "Filtrer par Type" and not "Type": the column header of the table
           // below is also a button called Type, and two controls of the same name doing
           // different things is one control a reader working by ear cannot pick.
@@ -91,29 +94,27 @@ export function FilterChip({
       </span>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
-            id={id}
-            className="absolute left-0 z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
-          >
-            {choices.map((choice) => (
-              <label
-                key={choice.key}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
-              >
-                <input
-                  type="checkbox"
-                  checked={selected.includes(choice.key)}
-                  onChange={() => toggle(choice.key)}
-                  className="h-4 w-4 shrink-0 accent-[var(--brand)]"
-                />
-                <span className="min-w-0 flex-1 break-words">{choice.label}</span>
-                <span className="shrink-0 tnum text-xs text-ink-faint">{choice.count}</span>
-              </label>
-            ))}
-          </div>
-        </>
+        <div
+          {...popover.panel}
+          id={id}
+          className="anchored max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+        >
+          {choices.map((choice) => (
+            <label
+              key={choice.key}
+              className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(choice.key)}
+                onChange={() => toggle(choice.key)}
+                className="h-4 w-4 shrink-0 accent-[var(--brand)]"
+              />
+              <span className="min-w-0 flex-1 break-words">{choice.label}</span>
+              <span className="shrink-0 tnum text-xs text-ink-faint">{choice.count}</span>
+            </label>
+          ))}
+        </div>
       )}
     </div>
   );

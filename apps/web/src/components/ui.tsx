@@ -27,6 +27,7 @@ import { activeLocale, formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useScrollFade } from '../lib/useScrollFade';
 import { useEscapeLayer } from '../lib/useEscapeLayer';
+import { useAnchoredPopover } from '../lib/useAnchoredPopover';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -97,7 +98,7 @@ export function DialogShell({
       // The confirmation inside first: while it is modal, the opener is inert and refuses the focus.
       for (const inner of node.querySelectorAll('dialog')) inner.close();
       node.close();
-      if (typeof node.showPopover !== 'function' || !panel) return;
+      if (typeof node.animate !== 'function' || !panel) return;
       // Still in the page after the commit: StrictMode's rehearsal, not a close. Otherwise a
       // copy walks the way in backwards, in the top layer over whatever dialog is left.
       queueMicrotask(() => {
@@ -1050,22 +1051,7 @@ export function Select<T extends string>({
   const firstOffered = options.findIndex((o) => !o.disabled);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const triggerId = useId();
-  const [list, setList] = useState<HTMLDivElement | null>(null);
-  const [shift, setShift] = useState(0);
-  const [tallest, setTallest] = useState<number>();
-  // Pull the list back inside the window and the card: each Card is a stacking context,
-  // so a list spilling past its edge paints under the next card. Added to the shift in
-  // force, so reopening measures the list where it is.
-  useLayoutEffect(() => {
-    if (!list) return;
-    const r = list.getBoundingClientRect();
-    const card = list.closest('.rounded-card')?.getBoundingClientRect();
-    const right = Math.min(window.innerWidth - 8, card ? card.right - 4 : Infinity);
-    const left = Math.max(8, card ? card.left + 4 : -Infinity);
-    const delta = Math.round(Math.max(left - r.left, Math.min(0, right - r.right)));
-    if (delta) setShift((s) => s + delta);
-    setTallest(Math.max(200, Math.round(window.innerHeight - r.top - 8)));
-  }, [list]);
+  const popover = useAnchoredPopover(trigger, () => setOpen(false));
   const close = (giveFocusBack: boolean) => {
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
@@ -1083,6 +1069,7 @@ export function Select<T extends string>({
         type="button"
         ref={trigger}
         id={triggerId}
+        style={popover.anchor}
         // The words on screen first: a voice-control user says what they see (WCAG 2.5.3).
         aria-label={ariaLabel && `${current?.label ?? (placeholder || value)}, ${ariaLabel}`}
         aria-haspopup="listbox"
@@ -1114,101 +1101,95 @@ export function Select<T extends string>({
         />
       </button>
       {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
-            ref={setList}
-            style={{ transform: `translateX(${shift}px)`, maxHeight: tallest }}
-            className={clsx(
-              'absolute z-20 mt-1 max-h-72 overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
-              described ? 'min-w-[17rem]' : 'min-w-[11rem]',
-              align === 'right' ? 'right-0' : 'left-0',
-            )}
-          >
-            {onMore && more ? (
-              <div role="group" aria-label={more.label}>
-                {/* Says the list was replaced; the focus moving says nothing of it. */}
-                <span role="status" className="sr-only">
-                  {more.label}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setOnMore(false)}
-                  className="pointer-coarse:min-h-9 mb-1 flex w-full items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-                >
-                  <IconArrowLeft width={13} height={13} className="shrink-0" />
-                  {more.back}
-                </button>
-                {more.panel(() => close(true))}
+        <div
+          {...popover.panel}
+          data-align={align === 'right' ? 'end' : undefined}
+          className={clsx(
+            'anchored max-h-72 overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+            described ? 'min-w-[17rem]' : 'min-w-[11rem]',
+          )}
+        >
+          {onMore && more ? (
+            <div role="group" aria-label={more.label}>
+              {/* Says the list was replaced; the focus moving says nothing of it. */}
+              <span role="status" className="sr-only">
+                {more.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOnMore(false)}
+                className="pointer-coarse:min-h-9 mb-1 flex w-full items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+              >
+                <IconArrowLeft width={13} height={13} className="shrink-0" />
+                {more.back}
+              </button>
+              {more.panel(() => close(true))}
+            </div>
+          ) : (
+            <>
+              <div
+                role="listbox"
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabel ? undefined : triggerId}
+                onKeyDown={(e) =>
+                  moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
+                }
+              >
+                {options.map((o, i) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="option"
+                    aria-selected={o.value === value}
+                    aria-disabled={o.disabled || undefined}
+                    data-autofocus={(current ? o.value === value : i === firstOffered) || undefined}
+                    onClick={() => {
+                      if (o.disabled) return;
+                      onChange(o.value);
+                      close(true);
+                    }}
+                    className={clsx(
+                      'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-9',
+                      o.hint && !hintBeside
+                        ? 'flex-col items-start gap-0.5 py-2'
+                        : 'items-center gap-4 py-1.5',
+                      o.hint && hintBeside && 'justify-between',
+                      o.disabled
+                        ? 'cursor-not-allowed text-ink-faint'
+                        : o.value === value
+                          ? 'bg-surface-2 font-medium text-ink'
+                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                    )}
+                  >
+                    <span>{o.label}</span>
+                    {o.hint && (
+                      <span
+                        className={clsx(
+                          'text-xs font-normal text-ink-faint',
+                          hintBeside && 'whitespace-nowrap',
+                        )}
+                      >
+                        {o.hint}
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <>
-                <div
-                  role="listbox"
-                  aria-label={ariaLabel}
-                  aria-labelledby={ariaLabel ? undefined : triggerId}
-                  onKeyDown={(e) =>
-                    moveAmong(e, [
-                      ...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]'),
-                    ])
-                  }
-                >
-                  {options.map((o, i) => (
-                    <button
-                      key={o.value}
-                      type="button"
-                      role="option"
-                      aria-selected={o.value === value}
-                      aria-disabled={o.disabled || undefined}
-                      autoFocus={current ? o.value === value : i === firstOffered}
-                      onClick={() => {
-                        if (o.disabled) return;
-                        onChange(o.value);
-                        close(true);
-                      }}
-                      className={clsx(
-                        'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-9',
-                        o.hint && !hintBeside
-                          ? 'flex-col items-start gap-0.5 py-2'
-                          : 'items-center gap-4 py-1.5',
-                        o.hint && hintBeside && 'justify-between',
-                        o.disabled
-                          ? 'cursor-not-allowed text-ink-faint'
-                          : o.value === value
-                            ? 'bg-surface-2 font-medium text-ink'
-                            : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                      )}
-                    >
-                      <span>{o.label}</span>
-                      {o.hint && (
-                        <span
-                          className={clsx(
-                            'text-xs font-normal text-ink-faint',
-                            hintBeside && 'whitespace-nowrap',
-                          )}
-                        >
-                          {o.hint}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                {more && (
-                  <>
-                    <div role="separator" className="my-1 h-px bg-line" />
-                    <button
-                      type="button"
-                      onClick={() => setOnMore(true)}
-                      className="pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-                    >
-                      {more.label}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </>
+              {more && (
+                <>
+                  <div role="separator" className="my-1 h-px bg-line" />
+                  <button
+                    type="button"
+                    onClick={() => setOnMore(true)}
+                    className="pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                  >
+                    {more.label}
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </div>
       )}
       {error && (
         // A span: this control often sits inside a `<label>`, which cannot hold a `<p>`.
@@ -1254,6 +1235,7 @@ export function MultiSelect<T extends string>({
     setOpen(false);
     trigger.current?.focus();
   });
+  const popover = useAnchoredPopover(trigger, () => setOpen(false));
   return (
     <div
       className="relative inline-block min-w-0"
@@ -1265,6 +1247,7 @@ export function MultiSelect<T extends string>({
         type="button"
         ref={trigger}
         id={triggerId}
+        style={popover.anchor}
         aria-label={name}
         title={name}
         aria-haspopup="listbox"
@@ -1291,69 +1274,65 @@ export function MultiSelect<T extends string>({
         />
       </button>
       {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
-            role="listbox"
-            aria-multiselectable
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabel ? undefined : triggerId}
-            onKeyDown={(e) =>
-              moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
-            }
+        <div
+          {...popover.panel}
+          role="listbox"
+          aria-multiselectable
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel ? undefined : triggerId}
+          onKeyDown={(e) =>
+            moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
+          }
+          data-align={align === 'right' ? 'end' : undefined}
+          className="anchored max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={picked.length === 0}
+            data-autofocus
+            onClick={() => onChange([])}
             className={clsx(
-              'absolute z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
-              align === 'right' ? 'right-0' : 'left-0',
+              'pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+              picked.length === 0
+                ? 'bg-surface-2 font-medium text-ink'
+                : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
             )}
           >
-            <button
-              type="button"
-              role="option"
-              aria-selected={picked.length === 0}
-              autoFocus
-              onClick={() => onChange([])}
-              className={clsx(
-                'pointer-coarse:min-h-9 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
-                picked.length === 0
-                  ? 'bg-surface-2 font-medium text-ink'
-                  : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-              )}
-            >
-              {emptyLabel}
-            </button>
-            <div className="my-1 h-px bg-line" />
-            {options.map((o) => {
-              const on = value.includes(o.value);
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  role="option"
-                  aria-selected={on}
-                  onClick={() => toggle(o.value)}
+            {emptyLabel}
+          </button>
+          <div className="my-1 h-px bg-line" />
+          {options.map((o) => {
+            const on = value.includes(o.value);
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={on}
+                onClick={() => toggle(o.value)}
+                className={clsx(
+                  'pointer-coarse:min-h-9 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                  on
+                    ? 'bg-surface-2 font-medium text-ink'
+                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                )}
+              >
+                {/* Drawn: a real checkbox would repeat `aria-selected` and take a tab stop. */}
+                <span
+                  aria-hidden
                   className={clsx(
-                    'pointer-coarse:min-h-9 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
-                    on
-                      ? 'bg-surface-2 font-medium text-ink'
-                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                    'flex size-4 shrink-0 items-center justify-center rounded-[3px]',
+                    on ? 'bg-brand text-paper' : 'shadow-[inset_0_0_0_1px_var(--line-strong)]',
                   )}
                 >
-                  {/* Drawn: a real checkbox would repeat `aria-selected` and take a tab stop. */}
-                  <span
-                    aria-hidden
-                    className={clsx(
-                      'flex size-4 shrink-0 items-center justify-center rounded-[3px]',
-                      on ? 'bg-brand text-paper' : 'shadow-[inset_0_0_0_1px_var(--line-strong)]',
-                    )}
-                  >
-                    {on && <IconCheck width={11} height={11} />}
-                  </span>
-                  <span className="min-w-0 truncate">{o.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
+                  {on && <IconCheck width={11} height={11} />}
+                </span>
+                <span className="min-w-0 truncate">{o.label}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );
