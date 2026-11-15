@@ -36,6 +36,16 @@ those panels to ask whether focus goes in, stays in, leaves by a key and comes b
 what each one measures, what it leaves out, and the measurement errors each has already paid
 for.
 
+## Charts and screen readers
+
+Every chart is followed by a sentence and a table that only a screen reader reaches. The
+sentence says where the curve starts and ends and its peak or trough, or the largest parts
+of a whole; the table lists the plotted values, a long history kept to its month or year
+ends. The chart itself is announced by its name, with the sentence as its description, and
+keeps its arrow keys for moving the bubble. With amounts hidden, the sentence and the table
+hide the figures the screen hides, say "hidden amount" in their place, and keep the
+percentages.
+
 ## Not covered by these four
 
 Magnification to 400 % and reflow, cognitive load, error prevention, plain language, and

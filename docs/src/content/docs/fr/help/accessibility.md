@@ -38,6 +38,16 @@ le focus y entre, y reste, en sort par une touche et revient ensuite à sa place
 [tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md) détaille ce
 que mesure chaque outil, ce qu'il laisse de côté, et les erreurs de mesure déjà corrigées.
 
+## Les graphiques et les lecteurs d'écran
+
+Chaque graphique est suivi d'une phrase et d'un tableau que seul un lecteur d'écran
+atteint. La phrase dit où la courbe commence et finit, son plus haut ou son plus bas, ou
+les plus grosses parts d'un tout ; le tableau donne les valeurs tracées, ramenées aux fins
+de mois ou d'année sur un long historique. Le graphique lui-même est annoncé par son nom,
+avec la phrase pour description, et garde ses flèches pour déplacer la bulle. Quand les
+montants sont masqués, la phrase et le tableau cachent les chiffres que l'écran cache,
+disent « montant masqué » à leur place et gardent les pourcentages.
+
 ## Hors du champ de ces mesures
 
 L'agrandissement à 400 % et la redistribution du contenu, la charge cognitive, la
