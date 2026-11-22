@@ -19,6 +19,31 @@ const stated = (v: string, date = '2026-06-30') => ({
 });
 
 describe('RealEstateService.computeForUser', () => {
+  it('pairs 1 000 properties with their loans in linear time, where they took 12 s', async () => {
+    const n = 1_000;
+    const svc = makeService([
+      ...[...Array(n).keys()].map((i) => ({
+        id: `p${i}`,
+        type: 'real_estate',
+        name: 'Bien',
+        linkedAccountId: null,
+        manualBalances: [stated('1000')],
+      })),
+      ...[...Array(n).keys()].map((i) => ({
+        id: `l${i}`,
+        type: 'loan',
+        name: 'Prêt',
+        linkedAccountId: `p${i % 2 ? i - 1 : i}`,
+        manualBalances: [stated('400')],
+      })),
+    ]);
+    const t0 = performance.now();
+    const res = await svc.computeForUser('u1');
+    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(res.properties[0]!.equity).toBe(200);
+    expect(res.properties[1]!.equity).toBe(1000);
+  });
+
   it('amortizes a fixed-rate loan (payment, total interest, payoff, zero balance)', async () => {
     const svc = makeService([
       {

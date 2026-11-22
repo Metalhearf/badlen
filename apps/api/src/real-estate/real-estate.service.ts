@@ -79,14 +79,14 @@ export class RealEstateService {
       include: { manualBalances: { orderBy: { date: 'desc' }, take: 1 } },
     });
 
+    const byId = new Map(accounts.map((a) => [a.id, a]));
     const latestBalance = (id: string): number => {
-      const acc = accounts.find((a) => a.id === id);
-      const b = acc?.manualBalances[0];
+      const b = byId.get(id)?.manualBalances[0];
       return b ? Number(b.balance.toString()) : 0;
     };
     /** The day that balance was stated, which is how old the value below is. */
     const latestBalanceDay = (id: string): string | null => {
-      const b = accounts.find((a) => a.id === id)?.manualBalances[0];
+      const b = byId.get(id)?.manualBalances[0];
       return b ? ymd(b.date) : null;
     };
 
@@ -114,14 +114,19 @@ export class RealEstateService {
         };
       });
 
+    // A loan links to the property it funds via linkedAccountId.
+    const fundingOf = new Map<string | null | undefined, LoanRow[]>();
+    for (const ln of loans) {
+      const property = byId.get(ln.accountId)?.linkedAccountId;
+      const funding = fundingOf.get(property);
+      if (funding) funding.push(ln);
+      else fundingOf.set(property, [ln]);
+    }
     const properties: PropertyRow[] = accounts
       .filter((a) => a.type === 'real_estate')
       .map((p) => {
         const value = latestBalance(p.id);
-        // A loan links to the property it funds via linkedAccountId.
-        const funding = loans.filter(
-          (ln) => accounts.find((la) => la.id === ln.accountId)?.linkedAccountId === p.id,
-        );
+        const funding = fundingOf.get(p.id) ?? [];
         const loan = funding[0] ?? null;
         // What those loans owe, which is the reader's figure and not the schedule's.
         const outstanding = funding.reduce((s, ln) => s + ln.remainingBalance, 0);
