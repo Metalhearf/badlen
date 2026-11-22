@@ -14,10 +14,6 @@ entrée renvoie au fil de discussion.
 ## À l'étude
 
 - Une présentation vidéo du produit, pour ceux qui préfèrent regarder plutôt que lire.
-- Lire depuis l'interface le relevé que votre banque vous fournit, sans passer par le serveur
-  MCP. [Comment tout reste à jour](/fr/how-it-works/limits/#pas-encore) explique ce qui
-  manque aujourd'hui.
-- Une première version étiquetée.
 
 ## Écarté, et pourquoi
 

@@ -14,9 +14,6 @@ entry ends with a link to the thread.
 ## Under consideration
 
 - A video presentation of the product, for people who would rather watch than read.
-- Reading the statement your bank gives you from the interface, without going through the MCP
-  server. [How it stays current](/how-it-works/limits/#not-yet) describes the gap.
-- A first tagged release.
 
 ## Decided against, and why
 
