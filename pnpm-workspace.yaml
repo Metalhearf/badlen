@@ -52,3 +52,7 @@ overrides:
   # parents ask for the new major.
   'minimatch@10': '^11.0.4'
   'glob@11': '^14.0.3'
+  # @astrojs/compiler-binding 0.5.3 dies on "Illegal instruction" on an x86-64
+  # without AVX, where 0.5.2 runs; 0.5.3 only fixes scopedStyleStrategy
+  # 'attribute', which neither site uses. Drop once a later binding loads there.
+  '@astrojs/compiler-rs': '0.5.2'
