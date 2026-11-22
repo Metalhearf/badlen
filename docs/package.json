@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.8",
+    "@astrojs/starlight": "^0.42.10",
     "@badlen/brand": "workspace:*",
-    "astro": "^7.4.5",
+    "astro": "^7.4.10",
     "sharp": "^0.35.3",
-    "wrangler": "4.157.0"
+    "wrangler": "4.160.0"
   }
 }
