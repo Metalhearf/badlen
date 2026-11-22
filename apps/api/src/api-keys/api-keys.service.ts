@@ -28,6 +28,14 @@ export interface VerifiedApiKey {
   scopes: ApiKeyScope[];
 }
 
+/** Every key of the reader at once, for the remedies that end a stolen session. */
+export async function revokeEveryKey(prisma: PrismaService, userId: string): Promise<void> {
+  await prisma.apiKey.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
 @Injectable()
 export class ApiKeysService {
   constructor(private readonly prisma: PrismaService) {}

@@ -93,6 +93,14 @@ partie, ce qui arrête le relais et vous en prévient ; une fois l'adresse conf
 ne sert plus qu'à refuser. Ce message ne vous nomme que dans son texte,
 et il en part au plus trois par jour vers de nouvelles adresses.
 
+Chaque message que le relais vous adresse donne l'adresse de votre proche à côté de son nom :
+un relais que quelqu'un d'autre aurait dirigé vers une autre adresse, sous le même nom, ne se
+confond donc pas avec le vôtre. Et changer de mot de passe, le réinitialiser ou **Déconnecter les
+autres** met en pause un relais dont la lettre n'est pas encore partie, puisque celui qui tenait
+votre session a pu le régler. Vous recevez un e-mail qui nomme l'adresse, la carte indique _en
+pause_, et rien ne part tant que vous n'avez pas appuyé sur **Modifier**, vérifié l'adresse et
+**Enregistré** de nouveau. Si l'adresse n'est pas celle de votre proche, arrêtez plutôt le relais.
+
 **Le code d'ouverture** est facultatif. Cochez-le et Badlen tire vingt caractères, en cinq
 groupes de quatre, sans aucune lettre ni aucun chiffre que l'on confond (ni I, ni L, ni O, ni 0,
 ni 1). Le PDF que reçoit votre proche et sa copie en ligne ne s'ouvrent alors qu'avec ce code :

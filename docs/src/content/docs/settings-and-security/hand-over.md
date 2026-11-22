@@ -89,6 +89,13 @@ lets your relative decline the role until the letter leaves, which stops the rel
 once they have confirmed, the link in that message is good for declining and nothing else.
 That message names you in its body only, and three of them a day at most leave for new addresses.
 
+Every message the relay sends you names your relative's address beside their name, so a relay
+someone else pointed at another address under the same name does not read like your own. And
+changing your password, resetting it or **Sign out the others** pauses a relay whose letter has
+not left: whoever held your session could have set it. You receive one email naming the address,
+the card says _paused_, and nothing leaves until you press **Change**, check the address and
+**Save** again. If the address is not your relative's, stop the relay instead.
+
 **The opening code** is optional. Tick it and Badlen draws twenty characters, in five groups of
 four, with no letter or digit that reads as another (no I, L, O, 0 or 1). The PDF your relative
 receives and their online copy then open with that code alone, so someone reading their mailbox

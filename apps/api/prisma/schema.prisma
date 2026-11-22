@@ -191,6 +191,9 @@ model Relay {
   dossierTokenHash String?
   // The last night run that looked at this relay, so a stopped instance shows.
   checkedAt       DateTime?
+  // Set when the password changes or the other sessions end: nothing leaves until the reader
+  // saves the relay again from their own session, since whoever held the old one could have set it.
+  heldAt          DateTime?
   createdAt       DateTime  @default(now())
 }
 

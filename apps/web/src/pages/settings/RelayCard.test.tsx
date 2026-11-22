@@ -112,6 +112,13 @@ describe('the relay card', () => {
     expect(root.textContent).not.toContain('ABCD-EFGH-JKMN-PQRS-TUVW');
   });
 
+  it('says a held relay sends nothing, and names the address to check', async () => {
+    get.mockResolvedValue({ ...ARMED, relay: { ...ARMED.relay, phase: 'held', sendOn: null } });
+    await mount();
+    expect(root.textContent).toContain(label('relay.state.held'));
+    expect(root.textContent).toContain(label('relay.nextHeld', { email: 'claire@example.test' }));
+  });
+
   it('names the relative, the day the letter would leave, and the journal', async () => {
     get.mockResolvedValue(ARMED);
     await mount();

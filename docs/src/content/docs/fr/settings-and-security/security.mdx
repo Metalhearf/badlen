@@ -24,7 +24,9 @@ un mot courant, une suite de touches du clavier, une date, un motif répété.
 
 Changer de mot de passe **ferme toutes les autres sessions**, sur tous les appareils, et
 garde celle que vous utilisez. Il révoque aussi toutes vos [clés API](/fr/automation/api-keys/) :
-sans cela, une clé créée depuis une session volée lui survivrait. Si vous pensez que quelqu'un
+sans cela, une clé créée depuis une session volée lui survivrait. Il met aussi en pause un
+[relais](/fr/settings-and-security/hand-over/) dont la lettre n'est pas partie, jusqu'à ce que vous
+en confirmiez l'adresse. Si vous pensez que quelqu'un
 d'autre connaît votre mot de passe, c'est ce changement qu'il faut faire : il le déconnecte du
 même coup. Créez ensuite de nouvelles clés pour les scripts qui en ont encore besoin.
 
@@ -124,8 +126,8 @@ sept jours après la dernière utilisation, sauf si l'instance est configurée a
 Votre session est signalée par *session actuelle*.
 
 **Révoquer** ferme l'une d'elles. **Déconnecter les autres** les ferme toutes, sauf la
-vôtre, d'un seul clic, et révoque avec elles toutes les clés API, comme un changement de mot de
-passe. Aucune de ces actions ne demande de mot de passe, puisqu'elles ne
+vôtre, d'un seul clic, révoque avec elles toutes les clés API et met le relais en pause, comme un
+changement de mot de passe. Aucune de ces actions ne demande de mot de passe, puisqu'elles ne
 sont accessibles que depuis votre propre session.
 
 Une session ouverte sans cocher **Se souvenir de moi** reste une session de navigateur à

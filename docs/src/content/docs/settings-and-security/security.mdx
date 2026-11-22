@@ -24,7 +24,8 @@ turned down.
 
 Changing the password **revokes every other session**, on every device, and keeps the one you
 are using. It also revokes every [API key](/automation/api-keys/), since a key minted from a stolen
-session would otherwise outlive it. If you think someone else knows your password, this is the
+session would otherwise outlive it, and pauses a [relay](/settings-and-security/hand-over/) whose
+letter has not left until you confirm its address. If you think someone else knows your password, this is the
 change to make: it signs them out as well. Then issue new keys for the scripts that still need one.
 
 ## Two-factor authentication
@@ -108,9 +109,9 @@ it was last used and the day it expires. A session renews itself about every qua
 while it is being used, and the expiry moves with it: seven days after the last use, unless the
 instance was configured otherwise. Your own is marked *current session*.
 
-**Revoke** ends one of them. **Sign out the others** ends all but yours in one press, and revokes
-every API key with them, as a password change does. Neither asks for a password, because both are
-reachable only from inside your own session.
+**Revoke** ends one of them. **Sign out the others** ends all but yours in one press, revokes
+every API key and pauses the relay with them, as a password change does. Neither asks for a
+password, because both are reachable only from inside your own session.
 
 A session opened with **Remember me** unticked stays a browser session through every renewal and
 a password change: closing the browser ends it. And a code never passes twice, even sent twice at

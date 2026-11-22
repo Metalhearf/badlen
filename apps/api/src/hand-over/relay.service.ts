@@ -67,6 +67,9 @@ const sendOn = (r: { stage: number; stageAt: Date; silenceDays: number }) =>
       .slice(r.stage, SENT)
       .reduce((a, b) => a + b, 0),
   );
+// The address too: a relay redirected under the same name must not read like the owner's own.
+const named = (r: { relativeName: string; relativeEmail: string }) =>
+  `${r.relativeName} (${r.relativeEmail})`;
 const token = () => randomBytes(32).toString('base64url');
 const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -125,9 +128,11 @@ export class RelayService implements OnModuleInit {
         ? 'closed'
         : relay.stage >= SENT
           ? 'sent'
-          : relay.confirmedAt
-            ? 'armed'
-            : 'waiting';
+          : relay.heldAt
+            ? 'held'
+            : relay.confirmedAt
+              ? 'armed'
+              : 'waiting';
     return {
       available: { mail: mail.source !== null, link: readerCanOpen(this.origin) },
       relay: relay && {
@@ -197,6 +202,7 @@ export class RelayService implements OnModuleInit {
       lastAliveAt: now,
       aliveTokenHash: null,
       dossierTokenHash: null,
+      heldAt: null,
       ...(invite && { confirmedAt: null, inviteTokenHash: hashToken(invite) }),
     };
     await underRelayLock(this.prisma, userId, async (tx) => {
@@ -236,7 +242,7 @@ export class RelayService implements OnModuleInit {
         ),
       );
     await this.tell(user, msg('relay.changedSubject', locale), [
-      msgWith('relay.armedBody', fields.relativeName, locale),
+      msgWith('relay.armedBody', named(fields), locale),
     ]);
     return { code };
   }
@@ -395,7 +401,7 @@ export class RelayService implements OnModuleInit {
    */
   async run(now: Date = new Date()): Promise<void> {
     const relays = await this.prisma.relay.findMany({
-      where: { confirmedAt: { not: null }, stage: { lt: CLOSED } },
+      where: { confirmedAt: { not: null }, heldAt: null, stage: { lt: CLOSED } },
     });
     for (const relay of relays) {
       if (now < after(relay.stageAt, waits(relay)[relay.stage]!)) continue;
@@ -472,10 +478,10 @@ export class RelayService implements OnModuleInit {
             : msg('relay.remindSubject', locale),
           [
             last
-              ? msgWith('relay.lastBody', [relay.relativeName, day(sendOn(relay))], locale)
+              ? msgWith('relay.lastBody', [named(relay), day(sendOn(relay))], locale)
               : msgWith(
                   'relay.remindBody',
-                  [day(relay.lastAliveAt), relay.relativeName, day(sendOn(relay))],
+                  [day(relay.lastAliveAt), named(relay), day(sendOn(relay))],
                   locale,
                 ),
           ],
@@ -488,7 +494,7 @@ export class RelayService implements OnModuleInit {
     await this.sendOrFail(await this.dossierMail(relay, user, link, false));
     const until = day(after(relay.stageAt, ONLINE_DAYS));
     await this.tell(user, msgWith('relay.openedSubject', relay.relativeName, locale), [
-      msgWith('relay.openedBody', [relay.relativeName, until], locale),
+      msgWith('relay.openedBody', [named(relay), until], locale),
     ]);
   }
 

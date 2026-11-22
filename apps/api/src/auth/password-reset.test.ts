@@ -33,6 +33,11 @@ function makeMail(mode: 'none' | 'sends' | 'refuses') {
   const sent: MailMessage[] = [];
   const mail = {
     resetMessage: (to: string, url: string) => ({ to, subject: 'reset', text: `link: ${url}` }),
+    compose: (to: string, _locale: string, subject: string, paragraphs: string[]) => ({
+      to,
+      subject,
+      text: paragraphs.join(' '),
+    }),
     send: (message: MailMessage) => {
       if (mode === 'none') return Promise.resolve(false);
       if (mode === 'refuses') {
@@ -64,6 +69,7 @@ function makeService(
   mail?: MailService,
   origin = 'https://wealth.example',
   keys: Refresh[] = [],
+  relay: { id: string; relativeName: string; relativeEmail: string; heldAt?: Date } | null = null,
 ) {
   const prisma = {
     user: {
@@ -99,6 +105,17 @@ function makeService(
     },
     refreshToken: { updateMany: revokeIn(refresh) },
     apiKey: { updateMany: revokeIn(keys) },
+    relay: {
+      findUnique: () => Promise.resolve(relay),
+      updateMany: ({ data }: { data: { heldAt: Date } }) => {
+        Object.assign(relay!, data);
+        return Promise.resolve({ count: 1 });
+      },
+    },
+    relayEvent: {
+      create: () => Promise.resolve({}),
+      findMany: () => Promise.resolve([]),
+    },
   };
   const config = { get: () => origin };
   // jwt and secrets are unused by the reset paths.
@@ -237,6 +254,16 @@ describe('password reset', () => {
     keys.push({ id: 'k2', userId: 'u1', revokedAt: null });
     await service.revokeOtherSessions('u1');
     expect(keys[1]!.revokedAt).not.toBeNull();
+  });
+
+  it('holds the relay a stolen session could have redirected, and names its address to the holder', async () => {
+    const { mail, sent } = makeMail('sends');
+    const relay = { id: 'r1', relativeName: 'Claire', relativeEmail: 'someone@example.net' };
+    const service = makeService([makeUser()], [], mail, undefined, [], relay);
+    await service.revokeOtherSessions('u1');
+    expect((relay as { heldAt?: Date }).heldAt).toBeInstanceOf(Date);
+    expect(sent.map((m) => m.to)).toEqual(['bill@example.com']);
+    expect(sent[0]!.text).toContain('someone@example.net');
   });
 
   /**

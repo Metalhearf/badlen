@@ -23,7 +23,7 @@ export interface RelayStatus {
     withExport: boolean;
     silenceDays: number;
     codeReadable: boolean;
-    phase: 'waiting' | 'armed' | 'sent' | 'closed';
+    phase: 'waiting' | 'held' | 'armed' | 'sent' | 'closed';
     lastAliveAt: string;
     checkedAt: string | null;
     sendOn: string | null;
@@ -114,11 +114,13 @@ export function RelayCard() {
           <dd>
             {relay.phase === 'waiting'
               ? t('relay.nextWaiting', { name: relay.relativeName })
-              : relay.sendOn
-                ? t('relay.sendOn', { date: spellDate(relay.sendOn), name: relay.relativeName })
-                : relay.onlineUntil
-                  ? t('relay.sent', { date: spellDate(relay.onlineUntil) })
-                  : t('relay.closed')}
+              : relay.phase === 'held'
+                ? t('relay.nextHeld', { email: relay.relativeEmail })
+                : relay.sendOn
+                  ? t('relay.sendOn', { date: spellDate(relay.sendOn), name: relay.relativeName })
+                  : relay.onlineUntil
+                    ? t('relay.sent', { date: spellDate(relay.onlineUntil) })
+                    : t('relay.closed')}
           </dd>
           <dt className="text-ink-faint">{t('relay.code')}</dt>
           <dd>
@@ -371,7 +373,7 @@ function RelayForm({
       ) : mode === 'paper' ? (
         <>
           <p className="text-sm text-ink-soft">{t('relay.paperWhy')}</p>
-          {(relay?.phase === 'waiting' || relay?.phase === 'armed') && (
+          {(relay?.phase === 'waiting' || relay?.phase === 'held' || relay?.phase === 'armed') && (
             <label className="flex cursor-pointer items-start gap-2.5 text-sm has-disabled:cursor-default pointer-coarse:min-h-11">
               <input
                 type="checkbox"

@@ -25,7 +25,8 @@ import {
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
-import { recordLifeSign } from '../hand-over/life-sign';
+import { holdRelay, recordLifeSign } from '../hand-over/life-sign';
+import { revokeEveryKey } from '../api-keys/api-keys.service';
 import { formatRetryDelay, msg, msgWith } from '../common/errors';
 import { currentLocale, storedLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
@@ -320,16 +321,38 @@ export class AuthService implements OnApplicationBootstrap {
       },
       data: { revokedAt: new Date() },
     });
-    await this.revokeApiKeys(userId);
+    await this.endWhatASessionLeft(userId);
     await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
   }
 
-  // A key minted from a stolen session would outlive every remedy that ends sessions.
-  private async revokeApiKeys(userId: string): Promise<void> {
-    await this.prisma.apiKey.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+  /**
+   * What a stolen session could leave behind and outlive the remedy that ends it: an API key,
+   * and a relay pointed at another address. The keys go; the relay waits for its owner.
+   */
+  private async endWhatASessionLeft(userId: string): Promise<void> {
+    await revokeEveryKey(this.prisma, userId);
+    const relay = await holdRelay(this.prisma, userId);
+    if (!relay) return;
+    const user = await this.requireUser(userId);
+    const locale = storedLocale(user);
+    await this.mail
+      .send(
+        this.mail.compose(
+          user.email,
+          locale,
+          msg('relay.heldSubject', locale),
+          [msgWith('relay.heldBody', [relay.relativeName, relay.relativeEmail], locale)],
+          {
+            label: msg('relay.openApp', locale),
+            url: `${this.config.get('WEB_ORIGIN', { infer: true })}/reglages/transmission`,
+          },
+        ),
+      )
+      .catch((err: unknown) => {
+        this.logger.error(
+          `Held relay notice for user ${userId} failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
   }
 
   // The demonstration's password is published, so its account opens only while the switch is on.
@@ -885,7 +908,7 @@ export class AuthService implements OnApplicationBootstrap {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    await this.revokeApiKeys(userId);
+    await this.endWhatASessionLeft(userId);
     return session?.persistent ?? false;
   }
 
@@ -961,7 +984,7 @@ export class AuthService implements OnApplicationBootstrap {
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    await this.revokeApiKeys(user.id);
+    await this.endWhatASessionLeft(user.id);
   }
 
   async findDemoUser(): Promise<PublicUser | null> {

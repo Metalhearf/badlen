@@ -97,6 +97,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       aliveTokenHash: RELAY,
       dossierTokenHash: RELAY,
       checkedAt: RELAY,
+      heldAt: RELAY,
       createdAt: CLOCK,
     },
   },

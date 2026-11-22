@@ -16,7 +16,7 @@ import { DataIoService } from '../data-io/data-io.service';
 import type { AuthService } from '../auth/auth.service';
 import { HandOverService } from './hand-over.service';
 import { RelayService } from './relay.service';
-import { recordLifeSign } from './life-sign';
+import { holdRelay, recordLifeSign } from './life-sign';
 import { HandOverController } from './hand-over.controller';
 import type { AuthUser } from '../auth/decorators';
 
@@ -254,6 +254,53 @@ describe('setting up the relay', () => {
     await w.relay.decline(link);
     expect(w.db.rows('relay')).toEqual([]);
     expect(w.events()).toEqual(['armed', 'confirmed', 'declined']);
+  });
+});
+
+describe('a relay someone else may have set', () => {
+  it('names the address in every notice to its owner, not only the name', async () => {
+    const w = world();
+    await w.relay.setUp('u1', SETUP, {});
+    expect(w.sent[1]!.to).toBe('bill@example.test');
+    expect(w.sent[1]!.text).toContain('claire@example.test');
+    await w.relay.confirm(w.linkIn(w.sent[0]!));
+    w.sent.length = 0;
+    await w.at(90);
+    await w.at(104);
+    await w.at(111);
+    const notices = w.sent.filter((m) => m.to === 'bill@example.test');
+    expect(notices).toHaveLength(3);
+    for (const m of notices) expect(m.text).toContain('claire@example.test');
+  });
+
+  it('sends nothing once held by a recovery, until its owner saves it again', async () => {
+    const w = await armed();
+    expect(await holdRelay(w.prisma, 'u1')).toMatchObject({
+      relativeEmail: 'claire@example.test',
+    });
+    expect(w.events().at(-1)).toBe('held');
+    expect((await w.relay.status('u1')).relay).toMatchObject({ phase: 'held', sendOn: null });
+    await w.at(300);
+    expect(w.sent).toEqual([]);
+
+    // The same address, saved again from the owner's session: armed, the relative not asked again.
+    vi.setSystemTime(day(301));
+    await w.relay.setUp('u1', SETUP, {});
+    expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
+    expect((await w.relay.status('u1')).relay).toMatchObject({ phase: 'armed' });
+    for (const n of [90, 93, 97, 104, 111]) await w.at(301 + n);
+    expect(w.sent.some((m) => m.to === 'claire@example.test')).toBe(true);
+  });
+
+  it('holds nothing once the letter has left', async () => {
+    const w = await armed();
+    await w.at(90);
+    await w.at(93);
+    await w.at(97);
+    await w.at(104);
+    await w.at(111);
+    expect(await holdRelay(w.prisma, 'u1')).toBeNull();
+    expect((await w.relay.status('u1')).relay!.phase).toBe('sent');
   });
 });
 

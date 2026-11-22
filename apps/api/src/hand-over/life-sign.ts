@@ -29,6 +29,25 @@ export async function recordLifeSign(
   else await prisma.relay.updateMany({ where: { userId }, data: { lastAliveAt: now } });
 }
 
+/**
+ * After a password change or a sign-out of the others: a relay not yet sent waits for its
+ * owner, who may not be the one who last set it. Answers the relay held, to name its address.
+ */
+export async function holdRelay(
+  prisma: PrismaService,
+  userId: string,
+): Promise<{ relativeName: string; relativeEmail: string } | null> {
+  const relay = await prisma.relay.findUnique({ where: { userId } });
+  if (!relay) return null;
+  const { count } = await prisma.relay.updateMany({
+    where: { id: relay.id, stage: { lt: SENT } },
+    data: { heldAt: new Date() },
+  });
+  if (!count) return null;
+  await journal(prisma, userId, 'held', relay.relativeEmail);
+  return relay;
+}
+
 /** A cap's count and the event it lets through, one reader at a time. */
 export function underRelayLock<T>(
   prisma: PrismaService,

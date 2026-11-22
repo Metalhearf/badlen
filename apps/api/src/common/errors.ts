@@ -551,6 +551,7 @@ const FR = {
   'relay.aliveButton': 'Je suis là',
   'relay.openApp': 'Ouvrir Badlen',
   'relay.changedSubject': 'Badlen\u202f: votre relais a changé',
+  'relay.heldSubject': 'Badlen\u202f: votre relais attend votre confirmation',
   'relay.letterSubject': 'Badlen\u202f: votre lettre à vos proches a changé',
   'relay.letterBody':
     "Votre lettre à vos proches vient d'être modifiée. Si ce n'est pas vous, changez votre mot de passe et relisez-la dans Réglages, Transmission.",
@@ -1074,6 +1075,7 @@ const EN: Record<keyof typeof FR, string> = {
   'relay.aliveButton': 'I am here',
   'relay.openApp': 'Open Badlen',
   'relay.changedSubject': 'Badlen: your relay has changed',
+  'relay.heldSubject': 'Badlen: your relay is waiting for you',
   'relay.letterSubject': 'Badlen: your letter to your relatives has changed',
   'relay.letterBody':
     'Your letter to your relatives has just been changed. If this was not you, change your password and read it again under Settings, Hand-over.',
@@ -1906,6 +1908,13 @@ const PARAMETERIZED = {
       `Badlen est resté sans nouvelles de vous et a envoyé votre lettre à ${relative}, consultable en ligne jusqu'au ${until}. Si c'est une erreur, connectez-vous et arrêtez le relais\u202f: l'accès en ligne se ferme aussitôt. Le PDF déjà envoyé ne se reprend pas.`,
     en: (relative: string, until: string) =>
       `Badlen heard nothing from you and sent your letter to ${relative}, who can read it online until ${until}. If this is a mistake, sign in and stop the relay: the online access closes at once. The PDF already sent cannot be taken back.`,
+  },
+  // After a password change, a reset or a sign-out of the others: nothing leaves until confirmed.
+  'relay.heldBody': {
+    fr: (relative: string, email: string) =>
+      `Votre mot de passe a changé ou vos autres sessions ont été fermées\u202f: le relais vers ${relative} est donc suspendu, et rien ne partira vers ${email} tant que vous ne l'aurez pas confirmé. Si c'est bien l'adresse de votre proche, enregistrez de nouveau le relais dans Réglages, Transmission. Sinon, quelqu'un d'autre l'a mis en place\u202f: arrêtez-le depuis le même écran.`,
+    en: (relative: string, email: string) =>
+      `Your password changed or your other sessions were signed out, so the relay to ${relative} is paused, and nothing will go to ${email} until you confirm it. If that is your relative's address, save the relay again under Settings, Hand-over. If it is not, someone else set it: stop the relay from the same screen.`,
   },
   'relay.armedBody': {
     fr: (relative: string) =>
