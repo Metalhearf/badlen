@@ -13,6 +13,29 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 export const SESSION_401 = 'session';
 
+/**
+ * Whether the session a token was minted beside still stands. Every way a session
+ * ends only writes `revokedAt` on its refresh row, so without this an ended session
+ * kept working until the access token expired. No `sid`, or a purged row: over.
+ */
+export async function sessionIsLive(
+  prisma: PrismaService,
+  userId: string,
+  sessionId?: string,
+): Promise<boolean> {
+  if (!sessionId) return false;
+  const session = await prisma.refreshToken.findUnique({
+    where: { id: sessionId },
+    select: { userId: true, revokedAt: true, expiresAt: true },
+  });
+  return (
+    session !== null &&
+    session.userId === userId &&
+    session.revokedAt === null &&
+    session.expiresAt > new Date()
+  );
+}
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -38,7 +61,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const { sub, sid } = await this.jwt.verifyAsync<{ sub: string; sid?: string }>(token);
-      if (!(await this.sessionIsLive(sub, sid))) throw new Error('session ended');
+      if (!(await sessionIsLive(this.prisma, sub, sid))) throw new Error('session ended');
       (req as Request & { user: { id: string } }).user = { id: sub };
       return true;
     } catch {
@@ -47,25 +70,6 @@ export class JwtAuthGuard implements CanActivate {
         code: SESSION_401,
       });
     }
-  }
-
-  /**
-   * Whether the session this token was minted beside still stands. Every way a session
-   * ends only writes `revokedAt` on its refresh row, so without this an ended session
-   * kept working until the access token expired. No `sid`, or a purged row: over.
-   */
-  private async sessionIsLive(userId: string, sessionId?: string): Promise<boolean> {
-    if (!sessionId) return false;
-    const session = await this.prisma.refreshToken.findUnique({
-      where: { id: sessionId },
-      select: { userId: true, revokedAt: true, expiresAt: true },
-    });
-    return (
-      session !== null &&
-      session.userId === userId &&
-      session.revokedAt === null &&
-      session.expiresAt > new Date()
-    );
   }
 
   private extractToken(req: Request): string | undefined {

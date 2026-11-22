@@ -16,6 +16,7 @@ import { msg, msgWith } from './errors';
 import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
 import { ApiKeysService } from '../api-keys/api-keys.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 const WEB_ORIGIN = 'https://wealth.example';
 
@@ -49,6 +50,22 @@ const API_KEY = 'sk_probe';
     {
       provide: ApiKeysService,
       useValue: { verify: async (key: string) => (key === API_KEY ? { userId: 'u1' } : null) },
+    },
+    {
+      provide: PrismaService,
+      useValue: {
+        refreshToken: {
+          findUnique: async ({ where }: { where: { id: string } }) =>
+            ({
+              s1: { userId: 'u1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) },
+              ended: {
+                userId: 'u1',
+                revokedAt: new Date(),
+                expiresAt: new Date(Date.now() + 60_000),
+              },
+            })[where.id] ?? null,
+        },
+      },
     },
     { provide: APP_GUARD, useClass: CrossSiteWritesGuard },
   ],
@@ -113,11 +130,17 @@ describe('the request body', () => {
     const large = JSON.stringify({ blob: 'x'.repeat(200_000) });
     const forged = await new JwtService({ secret: 'another-secret' }).signAsync({ sub: 'u1' });
     const expired = await app.get(JwtService).signAsync({ sub: 'u1' }, { expiresIn: -1 });
+    const signedOut = await app.get(JwtService).signAsync({ sub: 'u1', sid: 'ended' });
+    const deleted = await app.get(JwtService).signAsync({ sub: 'u1', sid: 'purged' });
+    const sessionless = await app.get(JwtService).signAsync({ sub: 'u1' });
     const strangers: Record<string, string>[] = [
       {},
       { cookie: 'access_token=anything' },
       { cookie: `access_token=${forged}` },
       { cookie: `access_token=${expired}` },
+      { cookie: `access_token=${signedOut}` },
+      { cookie: `access_token=${deleted}` },
+      { authorization: `Bearer ${sessionless}` },
       { authorization: `Bearer ${API_KEY}` },
     ];
     for (const headers of strangers) {
