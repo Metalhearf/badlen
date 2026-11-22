@@ -61,7 +61,8 @@ COPY packages/brand/markTilt.css packages/brand/
 # Compiled into the app shell by vite.config.ts, so the page in a reader's browser knows
 # which build it is. Copied here rather than into `deps`, where it would cost the install
 # layer every time a release is cut.
-COPY VERSION THIRD_PARTY_LICENSES.txt ./
+COPY VERSION ./
+COPY packages/brand/THIRD_PARTY_LICENSES.txt packages/brand/
 RUN pnpm --filter @badlen/web build
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime

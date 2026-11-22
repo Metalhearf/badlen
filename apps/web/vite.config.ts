@@ -72,7 +72,7 @@ function thirdPartyLicenses(): Plugin {
     name: 'badlen:third-party-licenses',
     generateBundle() {
       const source = readFileSync(
-        fileURLToPath(new URL('../../THIRD_PARTY_LICENSES.txt', import.meta.url)),
+        fileURLToPath(new URL('../../packages/brand/THIRD_PARTY_LICENSES.txt', import.meta.url)),
       );
       this.emitFile({ type: 'asset', fileName: 'THIRD_PARTY_LICENSES.txt', source });
     },

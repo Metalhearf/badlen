@@ -217,7 +217,7 @@ trademark notice sit beside the files, in `LICENSE`.
 ## `third-party-licenses.mjs` — the licences of what Badlen ships
 
 ```sh
-pnpm licenses:write   # rewrite THIRD_PARTY_LICENSES.txt at the root
+pnpm licenses:write   # rewrite packages/brand/THIRD_PARTY_LICENSES.txt
 pnpm licenses:check   # CI: the committed file is current, every licence is on the list
 ```
 

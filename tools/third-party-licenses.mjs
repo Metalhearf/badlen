@@ -141,7 +141,7 @@ const fail = (msg) => {
 if (refused.length) fail(`licence not on the allowed list:\n  ${refused.join('\n  ')}`);
 if (bare.length) console.warn(`no licence file, declared only:\n  ${bare.join('\n  ')}`);
 
-const file = join(REPO, NAME);
+const file = join(REPO, 'packages/brand', NAME);
 if (check) {
   let current = '';
   try {
