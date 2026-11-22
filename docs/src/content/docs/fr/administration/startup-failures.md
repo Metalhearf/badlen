@@ -47,7 +47,7 @@ Le conteneur de l'application subsiste lui aussi, sans réseau : il a été cr�
 démarré, car c'est son raccordement au réseau par Docker qui a échoué. Compose démarre un
 conteneur existant plutôt que d'en créer un nouveau : si vous libérez le port à la main
 et relancez le même `up`, c'est ce conteneur-là qui démarre. Il n'a aucun accès à la base
-et boucle sur `P1001: Can't reach database server at db:5432`, alors que la base tourne
+et boucle sur `getaddrinfo EAI_AGAIN db`, alors que la base tourne
 juste à côté.
 
 Changer `WEB_PORT` et `PUBLIC_URL` évite ce piège, car c'est une modification du `.env`
@@ -67,15 +67,14 @@ Seul `down -v` efface les données de la base.
 | `Invalid environment configuration:`                     | une variable manque ou est mal formée ; la ligne suivante indique laquelle et la commande à lancer                                |
 | `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` donne 48 octets une fois décodé, pas 32 ; il faut `openssl rand -base64 32` pour cette clé                 |
 | `DATABASE_URL: is not a valid connection URL`            | `POSTGRES_PASSWORD` contient un `/`, un `?` ou un `#`, que l'URL de connexion prend pour ses propres séparateurs                  |
-| `P1001: Can't reach database server`                     | la base n'avait pas encore démarré, en général après un redémarrage de la machine ; tout rentre dans l'ordre en quelques secondes |
-| `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` a été modifié après le premier démarrage ; la base attend toujours l'ancien                                   |
+| `connect ECONNREFUSED`                                   | la base n'avait pas encore démarré, en général après un redémarrage de la machine ; tout rentre dans l'ordre en quelques secondes |
+| `password authentication failed for user "badlen"`       | `POSTGRES_PASSWORD` a été modifié après le premier démarrage ; la base attend toujours l'ancien                                   |
 
 Dans ce dernier cas, remettez l'ancien mot de passe.
 
 Une ligne qui nomme une migration plutôt qu'une variable vient d'une mise à jour, ou d'un
-dump plus ancien que la version installée : [Une base que la nouvelle version
-refuse](/fr/administration/updating/) donne ces trois messages et la marche à suivre pour
-chacun.
+dump plus récent que la version installée : [Une base que la nouvelle version
+refuse](/fr/administration/updating/) indique quoi faire.
 
 :::danger
 Repartir d'une base vide revient à lancer `docker compose down -v`, qui efface toutes ses

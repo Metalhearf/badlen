@@ -43,7 +43,7 @@ The application container survives too, attached to no network: it was created a
 because Docker failed to attach it to the network. Compose starts a container it has already
 created rather than building it again, so freeing the port by hand and repeating the same `up`
 starts that one: it comes up with no route to the database and loops on
-`P1001: Can't reach database server at db:5432` while the database is running beside it.
+`getaddrinfo EAI_AGAIN db` while the database is running beside it.
 
 Changing `WEB_PORT` and `PUBLIC_URL` avoids that, because an edit to `.env` is what makes compose
 replace the container. If you free the port instead, clear the half-started stack first:
@@ -61,14 +61,13 @@ Only `down -v` deletes what the database holds.
 | `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one and what to run        |
 | `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` decodes to 48 bytes, not 32; that key wants `openssl rand -base64 32` |
 | `DATABASE_URL: is not a valid connection URL`            | `POSTGRES_PASSWORD` holds a `/`, a `?` or a `#`, which the connection URL reads as its own   |
-| `P1001: Can't reach database server`                     | the database was not up yet, usually after a reboot; the restart clears it within seconds    |
-| `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
+| `connect ECONNREFUSED`                                   | the database was not up yet, usually after a reboot; the restart clears it within seconds    |
+| `password authentication failed for user "badlen"`       | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
 
 For that last one, put the old password back.
 
-A line that names a migration rather than a variable comes after an update, or from a dump older
-than the build: [A database the new build refuses](/administration/updating/) lists those three
-messages and the way through each.
+A line that names a migration rather than a variable comes after an update, or from a dump newer
+than the build: [A database the new build refuses](/administration/updating/) says what to do.
 
 :::danger
 Starting from an empty database instead is `docker compose down -v`, which deletes everything it

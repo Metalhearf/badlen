@@ -45,11 +45,6 @@ signifient que rien n'a été restauré. Il se fait avant de démarrer l'applica
 application démarrée sur une base vide applique les migrations et affiche une page
 d'inscription, exactement comme lors d'une première installation.
 
-Un dump pris avant le 4 novembre 2026 porte l'ancienne liste de migrations : l'application
-l'adopte d'elle-même au démarrage. Un dump pris avant le 17 août 2026 demande d'abord une
-version intermédiaire : [Une base que la nouvelle version refuse](/fr/administration/updating/)
-donne les commandes.
-
 :::caution
 Une fois le volume supprimé, le fichier de dump est la seule copie. Gardez-le tant que
 vous ne vous êtes pas connecté pour vérifier vos chiffres.

@@ -42,10 +42,6 @@ operations. Three zeroes, or an error naming a relation that does not exist, mea
 restored. It runs before the app starts because an app brought up on an empty database applies the
 migrations and serves a sign-up page, exactly like a first install.
 
-A dump taken before 2026-11-04 carries the earlier list of migrations, and the app adopts it by
-itself as it starts. One taken before 2026-08-17 needs an intermediate build first:
-[A database the new build refuses](/administration/updating/) gives the commands.
-
 :::caution
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and checked
 your figures.

@@ -17,9 +17,8 @@ git pull
 docker compose up -d --build
 ```
 
-L'application applique d'elle-même ses nouvelles migrations avant de répondre. Une
-instance installée avant le 4 novembre 2026 adopte aussi d'elle-même la migration unique qui a
-remplacé les précédentes, et l'annonce par une ligne dans `docker compose logs app`.
+L'application applique d'elle-même ses nouvelles migrations avant de répondre, et cite
+chacune d'elles dans `docker compose logs app`.
 
 L'installation ne se fait qu'une fois, comme l'explique [Premier
 démarrage](/fr/install/first-start/). Cette page décrit ce qui se répète.
@@ -40,14 +39,13 @@ nouveau conteneur démarre et applique les nouvelles migrations.
 Avant d'appliquer quoi que ce soit, l'application lit les migrations que la base porte
 déjà, et s'arrête plutôt que de toucher un historique qu'elle ne reconnaît pas. Le
 conteneur redémarre alors en boucle, comme le décrit [Échecs au
-démarrage](/fr/administration/startup-failures/), et `docker compose logs app` nomme le cas.
-Ces messages sont en anglais :
+démarrage](/fr/administration/startup-failures/), et `docker compose logs app` nomme le cas,
+en anglais.
 
-| Le journal dit                                                                 | Que faire                                                                                                                       |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `The database carries the migration …, from before the baseline of 2026-08-17` | passez d'abord par une version construite entre le 17 août et le 4 novembre 2026, démarrez-la une fois, puis revenez à celle-ci |
-| `The database stopped part-way through the migrations replaced by 0_init`      | même remède : laissez une version antérieure au 4 novembre 2026 les terminer, puis redémarrez celle-ci                          |
-| `The database carries the migration …, which this build does not`              | cette version est plus ancienne que la base : revenez aux sources plus récentes au lieu de rétrograder                          |
+`The database carries the migration …, which this build does not` signifie que cette version
+est plus ancienne que la base : revenez aux sources plus récentes au lieu de rétrograder. Une
+migration ne s'annule pas : le seul chemin vers une version antérieure est une sauvegarde
+faite avant la mise à jour.
 
 Depuis le 12 novembre 2026, l'instance compare les adresses e-mail en minuscules, et la mise
 à jour qui l'apporte passe en minuscules celles qui sont enregistrées. Deux comptes dont les
@@ -62,21 +60,6 @@ docker compose exec db psql -U badlen -d badlen -c \
   "UPDATE \"User\" SET email = 'alice.ancienne@example.org' WHERE username = 'alice-ancienne'"
 docker compose up -d
 ```
-
-Aucune étiquette n'existe encore : la version intermédiaire est un commit choisi par sa
-date. Construisez-la, attendez que `docker compose ps` affiche l'application en `healthy`,
-puis revenez à `main` :
-
-```bash
-git checkout "$(git rev-list -1 --before=2026-11-03 main)"
-docker compose up -d --build
-git checkout main
-docker compose up -d --build
-```
-
-La dernière ligne du tableau est ce que produit un retour à une version plus ancienne après
-une mise à jour. Une migration ne s'annule pas : le seul chemin vers une version antérieure
-est une sauvegarde faite avant la mise à jour.
 
 ## L'onglet qui a une visite de retard
 

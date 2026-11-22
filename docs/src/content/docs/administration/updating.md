@@ -16,9 +16,8 @@ git pull
 docker compose up -d --build
 ```
 
-The application applies its own new migrations before it serves. An instance installed before
-2026-11-04 also adopts by itself the single migration that replaced the earlier ones, and says so
-in one line of `docker compose logs app`.
+The application applies its own new migrations before it serves, and names each one in
+`docker compose logs app`.
 
 Installing happens once, at [First start](/install/first-start/). This is the part that repeats.
 
@@ -37,13 +36,11 @@ new container starts and applies the new migrations.
 The application checks the migrations the database already carries before it applies any, and stops
 rather than touch a history it does not recognise. The container then restarts in a loop, as
 [Startup failures](/administration/startup-failures/) describes, and `docker compose logs app`
-names the case:
+names the case.
 
-| The log says                                                                   | What to do                                                                                      |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `The database carries the migration …, from before the baseline of 2026-08-17` | update first to a build made between 2026-08-17 and 2026-11-04, start it once, then to this one |
-| `The database stopped part-way through the migrations replaced by 0_init`      | the same: let a build from before 2026-11-04 finish them, then start this one again             |
-| `The database carries the migration …, which this build does not`              | this build is older than the database: go back to the newer sources rather than downgrade       |
+`The database carries the migration …, which this build does not` means this build is older than
+the database: go back to the newer sources rather than downgrade. A migration cannot be undone, so
+the way back to an older version is a backup taken before the update.
 
 Since 2026-11-12 the instance compares email addresses in lower case, and the update that brings
 this lowercases the stored ones. Two accounts whose addresses differ only by case would then be
@@ -57,19 +54,6 @@ docker compose exec db psql -U badlen -d badlen -c \
   "UPDATE \"User\" SET email = 'alice.old@example.org' WHERE username = 'alice-old'"
 docker compose up -d
 ```
-
-Nothing is tagged yet, so the intermediate build is a commit picked by date. Build it, wait until
-`docker compose ps` shows the app `healthy`, then come back to `main`:
-
-```bash
-git checkout "$(git rev-list -1 --before=2026-11-03 main)"
-docker compose up -d --build
-git checkout main
-docker compose up -d --build
-```
-
-The last line of the table is what going back to an older build after an update looks like. A migration cannot be
-undone, so the way back to an older version is a backup taken before the update.
 
 ## The tab that is one visit behind
 
