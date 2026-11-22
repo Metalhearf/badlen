@@ -180,6 +180,14 @@ the relay is then not offered at all.
 | `SMTP_PASSWORD`    | empty   | that account's password                                                                           |
 | `SMTP_FROM`        | empty   | the address messages leave from; falls back to `SMTP_USER`                                        |
 
+The server can also be set under **Settings → Administration**, without a restart, as long as
+`SMTP_HOST` is empty. Once it is set, the environment wins: the card only shows its values, never
+the password, and refuses to save, while a server saved there earlier is kept and comes back if you
+remove the variables. Whoever sets the server decides where the instance's mail goes, reset links
+included, so an administrator who sets it on that screen could send those links to a server of
+their own and open another reader's account. To keep the server out of administrators' hands,
+set it in the environment.
+
 `SMTP_REQUIRE_TLS` is read from the environment only, and holds for a server saved in
 **Settings → Administration** as well: a relay on your own network that cannot encrypt needs it
 set to `false` here before it can send anything.

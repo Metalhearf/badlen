@@ -189,6 +189,15 @@ l'explique [Premier démarrage](/fr/install/first-start/), et le relais n'est pa
 | `SMTP_PASSWORD`    | vide    | le mot de passe de ce compte                                                                                 |
 | `SMTP_FROM`        | vide    | l'adresse d'expédition ; à défaut, `SMTP_USER`                                                               |
 
+Le serveur peut aussi se régler dans **Réglages → Administration**, sans redémarrage, tant que
+`SMTP_HOST` est vide. Dès que cette variable est renseignée, l'environnement l'emporte : la carte
+se contente d'afficher ses valeurs, jamais le mot de passe, et refuse d'enregistrer. Un serveur
+enregistré auparavant depuis l'écran est conservé et reprend la main si vous retirez les variables.
+Celui qui règle le serveur décide où partent les courriels de l'instance, liens de réinitialisation
+compris : un administrateur qui le règle depuis l'écran pourrait faire passer ces liens par un
+serveur à lui et ouvrir le compte d'un autre utilisateur. Pour que les administrateurs ne puissent
+pas y toucher, réglez-le dans l'environnement.
+
 `SMTP_REQUIRE_TLS` ne se règle que dans l'environnement et vaut aussi pour un serveur enregistré
 dans **Réglages → Administration** : un relais de votre réseau incapable de chiffrer n'enverra rien
 tant qu'elle ne vaut pas `false` ici.

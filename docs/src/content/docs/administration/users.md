@@ -78,8 +78,8 @@ not up yet, the check is skipped rather than fatal, and runs again at the next s
 | `DELETE /api/admin/users/:id`    | one deletion, with the two refusals                                        |
 | `GET /api/admin/settings`        | the registration and bank connection switches, and the mail server's state |
 | `PUT /api/admin/settings`        | moves whichever switch was sent                                            |
-| `PUT /api/admin/smtp`            | saves the mail server, which then takes over from `.env`                   |
-| `DELETE /api/admin/smtp`         | drops the saved mail server, back to `.env`                                |
+| `PUT /api/admin/smtp`            | saves the mail server; refused while `SMTP_HOST` is set                    |
+| `DELETE /api/admin/smtp`         | drops the saved mail server; refused while `SMTP_HOST` is set              |
 | `POST /api/admin/smtp/test`      | **Send a trial**, to your own address                                      |
 | `GET /api/admin/quotes`          | the [Prices and sources](/administration/prices-and-sources/) table        |
 | `POST /api/admin/quotes/refresh` | **Fetch again** on one security                                            |
