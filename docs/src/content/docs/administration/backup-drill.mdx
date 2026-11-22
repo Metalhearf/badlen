@@ -28,7 +28,7 @@ instead of starting a copy beside it.
 
      ```bash
      docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
-     docker run -d --name badlen-restore-app --network badlen-restore-test -p 8099:3001 \
+     docker run -d --name badlen-restore-app --network badlen-restore-test -p 127.0.0.1:8099:3001 \
        -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
        -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
        -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \

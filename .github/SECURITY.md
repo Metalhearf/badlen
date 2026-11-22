@@ -50,7 +50,8 @@ Out of scope:
   from one signed-in reader that slows or stalls the instance for its other readers is in scope, at
   low severity, since an instance is shared by a household of a few readers);
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
-  or with the development compose file, which publishes Postgres, reachable from the internet.
+  or with the development compose file, whose Postgres `DEV_DB_BIND` opened beyond loopback,
+  reachable from the internet.
 
 ## Notes for operators
 
@@ -77,8 +78,9 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   self-hosting usually means reaching the instance from another device on the network. Set
   `BIND_ADDRESS=127.0.0.1` if it should only be reachable through a tunnel or a reverse proxy on the
   same host, and remember that a published Docker port is inserted ahead of most host firewalls;
-- keep it off the public internet if you can (VPN or private network), and never publish
-  `docker-compose.dev.yml`, which exposes Postgres on :5432 with development credentials;
+- keep it off the public internet if you can (VPN or private network), and never run
+  `docker-compose.dev.yml` as an instance: its Postgres answers to development credentials, on
+  loopback only unless `DEV_DB_BIND` opens it wider;
 - back up the Postgres volume: losing `SECRET_ENCRYPTION_KEY` makes the stored provider keys and
   TOTP secrets unrecoverable. A JSON export taken with a passphrase carries those provider keys
   independently of that key, since it is sealed with a key derived from the passphrase alone; the
