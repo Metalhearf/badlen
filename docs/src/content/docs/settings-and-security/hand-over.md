@@ -64,6 +64,8 @@ due for another read.
 
 Every save of the letter is also emailed to you, when the instance has a mail server: changing it
 takes nothing more than a signed-in session, so a change you did not make should not go unseen.
+One email an hour at most: the saves made within an hour of one share a second email, sent when
+that hour is up.
 
 The letter is part of your [export](/settings-and-security/export-your-data/), and so is
 which accounts it leaves out: a restore puts both back.

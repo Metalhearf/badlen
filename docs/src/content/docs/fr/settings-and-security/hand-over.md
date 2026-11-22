@@ -66,7 +66,8 @@ carte dit quand vous l'avez enregistrée pour la dernière fois, de quoi savoir 
 
 Chaque enregistrement de la lettre vous est aussi signalé par e-mail, si l'instance dispose d'un
 serveur de messagerie : une session ouverte suffit pour la modifier, et une modification qui ne
-vient pas de vous ne doit pas passer inaperçue.
+vient pas de vous ne doit pas passer inaperçue. Un e-mail par heure au plus : les enregistrements
+faits dans l'heure qui suit un e-mail sont signalés ensemble par un second, à la fin de cette heure.
 
 La lettre fait partie de votre [export](/fr/settings-and-security/export-your-data/), tout
 comme les comptes qu'elle écarte : une restauration remet l'une et les autres en place.

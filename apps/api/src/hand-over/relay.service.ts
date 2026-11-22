@@ -45,6 +45,7 @@ const CLOSED = 6;
 // The banner asks in the app a week before the first message does.
 const BANNER_DAYS = 7;
 const DAY = 86_400_000;
+const LETTER_NOTICE_GAP_MS = 3_600_000;
 const TRIES_PER_DAY = 5;
 const TRIALS_PER_DAY = 3;
 const INVITES_PER_DAY = 3;
@@ -78,6 +79,8 @@ function newOpeningCode(): string {
 @Injectable()
 export class RelayService implements OnModuleInit {
   private readonly logger = new Logger(RelayService.name);
+  /** By reader: when the last letter notice left, and the one held back for the end of its hour. */
+  private readonly letterNotices = new Map<string, { at: number; held?: NodeJS.Timeout }>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -578,8 +581,26 @@ export class RelayService implements OnModuleInit {
     if (!(await this.mail.send(message))) throw new BadRequestException(msg('relay.noMail'));
   }
 
-  /** Said on every save, since the letter is edited with the session alone. */
+  /**
+   * Said of every save, since the letter is edited with the session alone, but once an hour
+   * at most: the saves within an hour of a notice share one more, sent when that hour ends.
+   */
   async letterChanged(userId: string): Promise<void> {
+    const last = this.letterNotices.get(userId);
+    const wait = last ? last.at + LETTER_NOTICE_GAP_MS - Date.now() : 0;
+    if (last && wait > 0) {
+      last.held ??= setTimeout(() => {
+        this.letterNotice(userId).catch((err: unknown) =>
+          this.logger.warn(`Held letter notice failed: ${failureLine(err)}`),
+        );
+      }, wait).unref();
+      return;
+    }
+    await this.letterNotice(userId);
+  }
+
+  private async letterNotice(userId: string): Promise<void> {
+    this.letterNotices.set(userId, { at: Date.now() });
     const user = await this.auth.requireUser(userId);
     const locale = storedLocale(user);
     await this.tell(user, msg('relay.letterSubject', locale), [msg('relay.letterBody', locale)]);

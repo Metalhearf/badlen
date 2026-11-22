@@ -224,20 +224,25 @@ describe('setting up the relay', () => {
     expect(w.events()).toEqual(['armed', 'declined']);
   });
 
-  it('tells the reader every time their letter is saved, relay or not', async () => {
+  it('tells the reader their letter was saved, relay or not, once an hour at most', async () => {
     const w = world();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(START);
     const controller = new HandOverController(w.handOver, w.relay);
     const letter = { note: 'Rien ne presse.', contacts: '', papers: '', untracked: '' };
-    await controller.save({ id: 'u1' } as AuthUser, { ...letter, showAmounts: true, excluded: [] });
-    await controller.save({ id: 'u1' } as AuthUser, {
-      ...letter,
-      showAmounts: false,
-      excluded: [],
-    });
+    const save = (showAmounts: boolean) =>
+      controller.save({ id: 'u1' } as AuthUser, { ...letter, showAmounts, excluded: [] });
+    const notices = () => w.sent.filter((m) => m.subject.includes('votre lettre')).length;
+    await save(true);
+    for (let i = 0; i < 20; i++) await save(i % 2 === 0);
     expect(w.sent.map((m) => [m.to, m.subject])).toEqual([
       ['bill@example.test', 'Badlen\u202f: votre lettre à vos proches a changé'],
-      ['bill@example.test', 'Badlen\u202f: votre lettre à vos proches a changé'],
     ]);
+    // The saves held back are still told, once, when the hour ends.
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(notices()).toBe(2);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(notices()).toBe(2);
   });
 
   it('keeps the invitation, once confirmed, for declining and nothing else', async () => {
