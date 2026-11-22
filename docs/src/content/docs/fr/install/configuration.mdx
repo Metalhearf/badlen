@@ -98,6 +98,7 @@ que l'application perd l'accès à sa propre base.
 | `COOKIE_SECURE`                          | `false`                          | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                                            |
 | `TRUSTED_PROXY_HOPS`                     | `0`                              | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/))                        |
 | `TRUSTED_PROXY_ADDRESSES`                | (vide)                           | avec deux proxies ou plus, tous, par adresse ou plage CIDR                                                                    |
+| `APP_MEMORY_LIMIT`, `DB_MEMORY_LIMIT`    | `1g`, `512m`                     | la mémoire maximale du conteneur de l'application et de celui de la base                                                      |
 | `REGISTRATION_ENABLED`                   | `true`                           | ouvre ou non l'inscription publique (valeur par défaut seulement)                                                             |
 | `ACCESS_TOKEN_TTL`                       | `15m`                            | la durée de vie d'un jeton de session avant son renouvellement                                                                |
 | `REFRESH_TOKEN_TTL_DAYS`                 | `7`                              | la durée de vie d'une session inutilisée                                                                                      |
@@ -113,6 +114,13 @@ aucun lecteur ne se voit proposer de lien bancaire et cet écran n'a rien à bas
 interrupteur **Connexion bancaire** y apparaît, et un administrateur peut couper les liens bancaires
 sans redémarrer. Les deux clés d'intégration ne se règlent qu'ici : l'écran des réglages n'a de
 champ pour aucune des deux.
+
+Les deux plafonds de mémoire évitent qu'une requête qui s'emballe n'emporte toute la machine avec
+elle. Un conteneur qui dépasse le sien est arrêté net puis relancé par sa politique de redémarrage :
+les requêtes en cours échouent et l'application revient en quelques secondes. Les valeurs par défaut
+laissent environ deux fois la place qu'a prise l'application pendant plusieurs imports, recalculs
+d'historique et exports simultanés ; sur un très gros compte, relevez-les si le journal montre
+l'application qui redémarre sans raison apparente.
 
 `ALLOWED_HOSTS` empêche une page d'un autre site de piloter une instance de votre réseau sous un nom
 DNS qui lui appartient (le « DNS rebinding »). L'application répond au nom de `PUBLIC_URL`, à ceux

@@ -94,6 +94,7 @@ application loses access to its own database.
 | `COOKIE_SECURE`                          | `false`                          | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                                 |
 | `TRUSTED_PROXY_HOPS`                     | `0`                              | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/))          |
 | `TRUSTED_PROXY_ADDRESSES`                | (empty)                          | with two proxies or more, all of them, by address or CIDR range                                            |
+| `APP_MEMORY_LIMIT`, `DB_MEMORY_LIMIT`    | `1g`, `512m`                     | the memory ceiling of the application and of the database containers                                       |
 | `REGISTRATION_ENABLED`                   | `true`                           | whether public sign-up is open, as a fallback only                                                         |
 | `ACCESS_TOKEN_TTL`                       | `15m`                            | how long a session token lives before it is refreshed                                                      |
 | `REFRESH_TOKEN_TTL_DAYS`                 | `7`                              | how long a session survives without being used                                                             |
@@ -108,6 +109,12 @@ is the operator's master switch instead. Left at `false`, no reader is offered a
 screen has nothing to switch; at `true`, a **Bank connection** toggle appears there, and an
 administrator can turn bank links off again without a restart. The two integration keys are set here
 only: the settings screen has no field for either.
+
+The two memory ceilings keep a runaway request from taking the whole host down with it. A container
+that goes over its own is killed and started again by its restart policy, so the requests it was
+serving fail and the application is back within seconds. The defaults leave about twice the room the
+application took under several imports, backfills and exports at once; on a very large account,
+raise them if the log shows the application starting again for no reason.
 
 `ALLOWED_HOSTS` keeps a page on another site from driving an instance on your network under a DNS
 name of its own (DNS rebinding). The app answers under `PUBLIC_URL`'s name, the names listed there,

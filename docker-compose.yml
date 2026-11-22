@@ -9,6 +9,7 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    mem_limit: ${DB_MEMORY_LIMIT:-512m}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-badlen}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?empty in .env; fill it with openssl rand -hex 24}
@@ -31,6 +32,9 @@ services:
       dockerfile: Dockerfile.api
       target: runtime
     restart: unless-stopped
+    # Measured at 530 MB under concurrent imports, backfills and exports; over the limit the
+    # container is killed and restarted.
+    mem_limit: ${APP_MEMORY_LIMIT:-1g}
     # WEB_PORT is the port you reach the app on, BIND_ADDRESS which host interfaces it is
     # published on. Set BIND_ADDRESS=127.0.0.1 when only a local reverse proxy should reach it.
     ports:
