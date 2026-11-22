@@ -311,6 +311,8 @@ const FR = {
     "Ce lien est valable une heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : l'adresse du compte ne change pas.",
   'mail.emailButton': 'Confirmer cette adresse',
   'mail.emailChangedSubject': "L'adresse de votre compte Badlen a changé",
+  'mail.secondFactorGuessesSubject':
+    'Des codes de double authentification erronés sur votre compte Badlen',
   'mail.resetFallback':
     "Si le bouton ne s'ouvre pas, copiez ce lien dans la barre d'adresse de votre navigateur :",
   'mail.testSubject': 'Badlen : essai du serveur de messagerie',
@@ -867,6 +869,7 @@ const EN: Record<keyof typeof FR, string> = {
     'The link is valid for one hour and works once. If you asked for nothing, ignore this message: the account address stays as it is.',
   'mail.emailButton': 'Confirm this address',
   'mail.emailChangedSubject': 'Your Badlen account address has changed',
+  'mail.secondFactorGuessesSubject': 'Wrong two-factor codes on your Badlen account',
   'mail.resetFallback':
     "If the button does not open, copy this link into your browser's address bar:",
   'mail.testSubject': 'Badlen: mail server trial',
@@ -2085,6 +2088,13 @@ const PARAMETERIZED = {
       `Votre compte Badlen se connecte désormais avec l'adresse ${address}, et c'est là que partira un lien de réinitialisation. Si vous n'êtes pas à l'origine de ce changement, quelqu'un d'autre connaît votre mot de passe\u202f: prévenez sans attendre l'administrateur de cette instance.`,
     en: (address: string) =>
       `Your Badlen account now signs in with the address ${address}, and a reset link would go there. If you did not make this change, someone else knows your password: tell the administrator of this instance at once.`,
+  },
+  // Sent once per burst of wrong second-factor codes, all of them after the right password.
+  'mail.secondFactorGuessesBody': {
+    fr: (count: string) =>
+      `Quelqu'un a saisi ${count} codes de double authentification erronés sur votre compte Badlen en moins d'un quart d'heure, après avoir donné le bon mot de passe. Les essais suivants sont désormais freinés. Si ce n'était pas vous, quelqu'un d'autre connaît votre mot de passe\u202f: changez-le sans attendre.`,
+    en: (count: string) =>
+      `Someone typed ${count} wrong two-factor codes on your Badlen account within a quarter of an hour, after giving the right password. Further attempts are now slowed down. If this was not you, someone else knows your password: change it at once.`,
   },
   'mail.instance': {
     fr: (host: string) => `Envoyé par l'instance ${host}`,

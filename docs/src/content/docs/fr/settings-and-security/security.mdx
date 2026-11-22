@@ -63,6 +63,12 @@ Un code de l'application ne sert qu'une fois, lui aussi : si vous vous reconnec
 trente secondes où il reste affiché, la connexion vous dit qu'il vient d'être utilisé et attend le
 suivant.
 
+Les codes erronés sont comptés par compte, d'où qu'ils viennent. Après dix en un quart d'heure,
+chaque nouveau code doit attendre, même le bon : une minute d'abord, puis deux fois plus après
+chaque nouvel échec, jusqu'à une heure. Un bon code remet le compte à zéro. Seul quelqu'un qui a
+déjà saisi votre mot de passe arrive jusqu'au code : l'adresse du compte reçoit donc un e-mail
+quand cela se produit. Si ce n'était pas vous, changez votre mot de passe.
+
 Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un code de
 l'application ; un code de récupération n'est pas accepté ici. Le secret enregistré et les codes
 de récupération restants sont effacés en même temps.

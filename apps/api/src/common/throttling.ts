@@ -9,7 +9,8 @@ import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
 // Rate limiting in three tiers, per route per address, counted in memory. No per-account
-// lockout: it would hand an attacker a denial of service against the owner.
+// lockout on the password: it would hand an attacker a denial of service against the owner.
+// The second factor, reached only past the password, is counted per account in AuthService.
 
 /** Generous: a cold dashboard fires many requests at once. */
 export const GLOBAL_TTL_MS = 60_000;

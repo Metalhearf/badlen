@@ -36,7 +36,7 @@ one device or all the others, when you turn two-factor authentication on and whe
 recovery codes: someone who asked for it with your password loses it along with their session.
 Once the new address is confirmed, the old one receives a message saying so.
 
-The address is also where the [relay](/settings-and-security/hand-over/) writes to you, when you set one up. Badlen sends it nothing else.
+The address is also where the [relay](/settings-and-security/hand-over/) writes to you, when you set one up, and where a run of [wrong two-factor codes](/settings-and-security/security/#two-factor-authentication) is reported. Badlen sends it nothing else.
 
 ## My situation
 

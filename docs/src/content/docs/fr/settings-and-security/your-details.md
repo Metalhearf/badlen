@@ -40,7 +40,7 @@ authentification et quand vous tirez de nouveaux codes de récupération : celu
 avec votre mot de passe le perd en même temps que sa session. Une fois la nouvelle adresse confirmée,
 l'ancienne reçoit un message qui le dit.
 
-C'est aussi l'adresse où vous écrit le [relais](/fr/settings-and-security/hand-over/), si vous en mettez un en place. Badlen n'y envoie rien d'autre.
+C'est aussi l'adresse où vous écrit le [relais](/fr/settings-and-security/hand-over/), si vous en mettez un en place, et celle qui vous signale une série de [codes de double authentification erronés](/fr/settings-and-security/security/#double-authentification). Badlen n'y envoie rien d'autre.
 
 ## Ma situation
 

@@ -3,6 +3,8 @@ import {
   ConflictException,
   ForbiddenException,
   GoneException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   type OnApplicationBootstrap,
@@ -24,7 +26,7 @@ import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
 import { recordLifeSign } from '../hand-over/life-sign';
-import { msg, msgWith } from '../common/errors';
+import { formatRetryDelay, msg, msgWith } from '../common/errors';
 import { currentLocale, storedLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
 import { SESSION_401 } from './jwt-auth.guard';
@@ -120,9 +122,19 @@ export interface TotpStatus {
   secretReadable: boolean;
 }
 
+/** Wrong second-factor proofs an account may make before every further check waits. */
+const SECOND_FACTOR_FREE_FAILURES = 10;
+const SECOND_FACTOR_WINDOW_MS = 15 * 60_000;
+const SECOND_FACTOR_MAX_WAIT_MS = 60 * 60_000;
+
 @Injectable()
 export class AuthService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AuthService.name);
+  // Per account, whatever the address: only a caller who proved the password gets this far.
+  private readonly secondFactorFailures = new Map<
+    string,
+    { count: number; lastAt: number; until: number; warned: boolean }
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -202,6 +214,8 @@ export class AuthService implements OnApplicationBootstrap {
 
     // Never tokens on the password alone; a missing and an invalid code answer alike.
     if (user.totpEnabled) {
+      const offered = Boolean(dto.code || dto.recoveryCode);
+      if (offered) this.countSecondFactorAttempt(user.id);
       const verdict = dto.code ? await this.checkUserTotp(user, dto.code) : 'wrong';
       const totpOk = verdict === 'ok';
       const recoveryOk =
@@ -209,6 +223,7 @@ export class AuthService implements OnApplicationBootstrap {
           ? await this.consumeRecoveryCode(user.id, dto.recoveryCode)
           : false;
       if (!totpOk && !recoveryOk) {
+        if (offered) this.settleSecondFactor(user.id, false);
         // A spent code is told apart (the password is already proven), or a reader signing
         // in within the step of the code that enabled 2FA would think the app is set wrong.
         throw new UnauthorizedException(
@@ -217,6 +232,7 @@ export class AuthService implements OnApplicationBootstrap {
             : { totpRequired: true, message: msg('auth.codeRequired') },
         );
       }
+      this.settleSecondFactor(user.id, true);
     }
     // A person typed the password, and the code when there is one: the relay's sign of life.
     await recordLifeSign(this.prisma, user.id, 'login');
@@ -430,7 +446,9 @@ export class AuthService implements OnApplicationBootstrap {
       const ok = await argon2.verify(user.passwordHash, proof.password).catch(() => false);
       if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     } else {
+      if (proof.code) this.countSecondFactorAttempt(user.id);
       const verdict = proof.code ? await this.checkUserTotp(user, proof.code) : 'wrong';
+      if (proof.code) this.settleSecondFactor(user.id, verdict === 'ok');
       if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     }
 
@@ -512,20 +530,83 @@ export class AuthService implements OnApplicationBootstrap {
     proof: SecondFactorProof,
   ): Promise<void> {
     if (!user.totpEnabled) return;
-
-    if (proof.code) {
-      const verdict = await this.checkUserTotp(user, proof.code);
-      if (verdict === 'ok') return;
-      throw new UnauthorizedException(codeRefusal(verdict));
+    if (!proof.code && !proof.recoveryCode) {
+      throw new UnauthorizedException(msg('auth.codeRequired'));
     }
+    this.countSecondFactorAttempt(user.id);
 
-    if (proof.recoveryCode) {
-      if (await this.consumeRecoveryCode(user.id, proof.recoveryCode)) return;
-      // Spent and never-issued read alike: a used code leaves no hash to recognise.
-      throw new UnauthorizedException(msg('auth.recoveryCodeSpent'));
+    const verdict = proof.code
+      ? await this.checkUserTotp(user, proof.code)
+      : (await this.consumeRecoveryCode(user.id, proof.recoveryCode!))
+        ? 'ok'
+        : 'recoveryRefused';
+    this.settleSecondFactor(user.id, verdict === 'ok');
+    if (verdict === 'ok') return;
+    // Spent and never-issued recovery codes read alike: a used code leaves no hash to recognise.
+    throw new UnauthorizedException(
+      verdict === 'recoveryRefused' ? msg('auth.recoveryCodeSpent') : codeRefusal(verdict),
+    );
+  }
+
+  /** The account's failures, forgotten once it has been quiet for a whole window. */
+  private secondFactorHold(userId: string) {
+    const held = this.secondFactorFailures.get(userId);
+    if (held && Date.now() - Math.max(held.lastAt, held.until) > SECOND_FACTOR_WINDOW_MS) {
+      this.secondFactorFailures.delete(userId);
+      return undefined;
     }
+    return held;
+  }
 
-    throw new UnauthorizedException(msg('auth.codeRequired'));
+  /**
+   * Counted before the code is checked, so guesses sent together cannot outrun the count.
+   * Past the free ones, each attempt doubles the wait, from a minute up to an hour.
+   */
+  private countSecondFactorAttempt(userId: string): void {
+    const now = Date.now();
+    const held = this.secondFactorHold(userId) ?? { count: 0, lastAt: 0, until: 0, warned: false };
+    if (held.until > now) {
+      const wait = formatRetryDelay(Math.ceil((held.until - now) / 1000));
+      throw new HttpException(
+        msgWith('throttle.tooManyAttempts', wait),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    held.count += 1;
+    held.lastAt = now;
+    const over = held.count - SECOND_FACTOR_FREE_FAILURES;
+    if (over >= 0) held.until = now + Math.min(60_000 * 2 ** over, SECOND_FACTOR_MAX_WAIT_MS);
+    this.secondFactorFailures.set(userId, held);
+  }
+
+  private settleSecondFactor(userId: string, ok: boolean): void {
+    const held = this.secondFactorFailures.get(userId);
+    if (ok) this.secondFactorFailures.delete(userId);
+    else if (held && !held.warned && held.count >= SECOND_FACTOR_FREE_FAILURES) {
+      held.warned = true;
+      void this.warnOfSecondFactorGuesses(userId);
+    }
+  }
+
+  /** Once a burst: the holder learns that someone who knows the password is guessing codes. */
+  private async warnOfSecondFactorGuesses(userId: string): Promise<void> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, preferences: true },
+      });
+      if (!user) return;
+      const locale = storedLocale(user);
+      await this.mail.send(
+        this.mail.compose(user.email, locale, msg('mail.secondFactorGuessesSubject', locale), [
+          msgWith('mail.secondFactorGuessesBody', String(SECOND_FACTOR_FREE_FAILURES), locale),
+        ]),
+      );
+    } catch (err) {
+      this.logger.error(
+        `Second-factor guess notice for user ${userId} failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   /**

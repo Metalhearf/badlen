@@ -57,6 +57,12 @@ Each recovery code works once, in place of the app, and the card says how many a
 A code from the app works once too: signing in again within the thirty seconds it stays on screen,
 the sign-in says it has just been used and waits for the next one.
 
+Wrong codes are counted against the account, wherever they are typed from. After ten in a quarter
+of an hour, every further code waits, the right one included: a minute at first, then twice as
+long after each new miss, up to an hour. A right code clears the count. Only someone who has
+already typed your password gets as far as the code, so the account's address receives one email
+when this happens: if it was not you, change your password.
+
 To turn 2FA off, press **Disable** and enter a current code from the app; a recovery code is not
 accepted there. The stored secret and any unused recovery codes are erased with it.
 
