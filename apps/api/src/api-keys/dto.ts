@@ -12,8 +12,13 @@ import {
 import { API_KEY_SCOPES, type ApiKeyScope, type CanonicalTransactionInput } from '@badlen/shared';
 import { ArrayUniqueBy } from '../common/array-input';
 import { says, saysLimit } from '../common/dto-message';
+import { IsPasswordProof, SecondFactorDto } from '../auth/dto';
 
-export class CreateApiKeyDto {
+/** A key outlives the session that minted it, so minting one takes the password and second factor. */
+export class CreateApiKeyDto extends SecondFactorDto {
+  @IsPasswordProof()
+  password!: string;
+
   @IsString(says('apiKey.nameNotText'))
   @MinLength(1, saysLimit('apiKey.nameTooShort'))
   @MaxLength(80, saysLimit('apiKey.nameTooLong'))

@@ -5,6 +5,7 @@ import { TransactionsModule } from '../transactions/transactions.module';
 import { PositionsModule } from '../positions/positions.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { ImportModule } from '../import/import.module';
+import { AuthModule } from '../auth/auth.module';
 import { ApiKeysService } from './api-keys.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { ApiKeysController } from './api-keys.controller';
@@ -18,6 +19,7 @@ import { PublicApiController } from './public-api.controller';
     PositionsModule,
     AnalyticsModule,
     ImportModule,
+    AuthModule,
   ],
   controllers: [ApiKeysController, PublicApiController],
   providers: [ApiKeysService, ApiKeyGuard],

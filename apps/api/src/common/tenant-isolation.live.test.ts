@@ -349,7 +349,7 @@ async function world() {
     categories: new CategoriesController(new CategoriesService(db)),
     goals: new GoalsController(new GoalsService(db)),
     timeline: new TimelineController(new TimelineService(db)),
-    apiKeys: new ApiKeysController(new ApiKeysService(db)),
+    apiKeys: new ApiKeysController(new ApiKeysService(db), {} as never),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     bankSync: new BankSyncController(
       new BankSyncService(db, secrets, unreachable, unreachable, unreachable, unreachable),

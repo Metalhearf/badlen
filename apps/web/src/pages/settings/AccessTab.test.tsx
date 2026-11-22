@@ -134,6 +134,7 @@ describe('the access tab', () => {
     // reader can actually make here.
     await click(scopeBox('accounts:read'));
     await click(scopeBox('transactions:write'));
+    await type(root.querySelector('#apikey-password')!, 'my password');
 
     post.mockImplementation(() => {
       const made = { ...WRITER, id: 'k3', name: 'Import', key: SECRET };
@@ -143,6 +144,11 @@ describe('the access tab', () => {
     await click(buttonSaying(label('apiKeys.create')));
     await settle();
 
+    // A key outlives the session, so the password goes with the request.
+    expect(post).toHaveBeenCalledWith(
+      '/api-keys',
+      expect.objectContaining({ name: 'Import', password: 'my password' }),
+    );
     expect(says(SECRET)).toBe(true);
     expect(says(label('apiKeys.copyNow'))).toBe(true);
 

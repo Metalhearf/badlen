@@ -45,11 +45,25 @@ function makeMail(mode: 'none' | 'sends' | 'refuses') {
   return { mail: mail as unknown as MailService, sent };
 }
 
+const revokeIn =
+  (rows: Refresh[]) =>
+  ({ where, data }: { where: { userId: string; revokedAt: null }; data: { revokedAt: Date } }) => {
+    let count = 0;
+    for (const r of rows) {
+      if (r.userId === where.userId && r.revokedAt === null) {
+        r.revokedAt = data.revokedAt;
+        count++;
+      }
+    }
+    return Promise.resolve({ count });
+  };
+
 function makeService(
   users: User[],
   refresh: Refresh[] = [],
   mail?: MailService,
   origin = 'https://wealth.example',
+  keys: Refresh[] = [],
 ) {
   const prisma = {
     user: {
@@ -83,24 +97,8 @@ function makeService(
         return Promise.resolve(u);
       },
     },
-    refreshToken: {
-      updateMany: ({
-        where,
-        data,
-      }: {
-        where: { userId: string; revokedAt: null };
-        data: { revokedAt: Date };
-      }) => {
-        let count = 0;
-        for (const r of refresh) {
-          if (r.userId === where.userId && r.revokedAt === null) {
-            r.revokedAt = data.revokedAt;
-            count++;
-          }
-        }
-        return Promise.resolve({ count });
-      },
-    },
+    refreshToken: { updateMany: revokeIn(refresh) },
+    apiKey: { updateMany: revokeIn(keys) },
   };
   const config = { get: () => origin };
   // jwt and secrets are unused by the reset paths.
@@ -188,12 +186,15 @@ describe('password reset', () => {
       { id: 'r1', userId: 'u1', revokedAt: null },
       { id: 'r2', userId: 'u1', revokedAt: null },
     ];
-    const service = makeService(users, refresh);
+    const keys: Refresh[] = [{ id: 'k1', userId: 'u1', revokedAt: null }];
+    const service = makeService(users, refresh, undefined, undefined, keys);
     const token = await requestAndCaptureToken(service, 'bill');
     await service.resetPassword(token!, 'a-brand-new-password');
     expect(await argon2.verify(users[0]!.passwordHash, 'a-brand-new-password')).toBe(true);
     expect(users[0]!.resetTokenHash).toBeNull();
     expect(refresh.every((r) => r.revokedAt !== null)).toBe(true);
+    // A key minted from a stolen session is a credential like a session.
+    expect(keys[0]!.revokedAt).not.toBeNull();
   });
 
   /**
@@ -224,6 +225,18 @@ describe('password reset', () => {
     );
     // And the password the owner chose is the one still standing.
     expect(await argon2.verify(users[0]!.passwordHash, 'a-brand-new-password')).toBe(true);
+  });
+
+  it('revokes every API key with the sessions, on a password change and on signing out the others', async () => {
+    const users = [makeUser({ passwordHash: await cheapHash('le-mot-de-passe-actuel') })];
+    const keys: Refresh[] = [{ id: 'k1', userId: 'u1', revokedAt: null }];
+    const service = makeService(users, [], undefined, undefined, keys);
+    await service.changePassword('u1', 'le-mot-de-passe-actuel', 'a-brand-new-password');
+    expect(keys[0]!.revokedAt).not.toBeNull();
+
+    keys.push({ id: 'k2', userId: 'u1', revokedAt: null });
+    await service.revokeOtherSessions('u1');
+    expect(keys[1]!.revokedAt).not.toBeNull();
   });
 
   /**

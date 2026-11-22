@@ -1122,7 +1122,7 @@ describe('Tenant isolation: /categories', () => {
 
 describe('Tenant isolation: /api-keys', () => {
   function controller(db: FakePrisma) {
-    return new ApiKeysController(new ApiKeysService(db.client()));
+    return new ApiKeysController(new ApiKeysService(db.client()), {} as never);
   }
 
   proves(

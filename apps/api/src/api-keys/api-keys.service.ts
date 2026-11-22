@@ -40,7 +40,10 @@ export class ApiKeysService {
     return rows.map((r) => this.toInfo(r));
   }
 
-  async create(userId: string, dto: CreateApiKeyDto): Promise<CreatedApiKey> {
+  async create(
+    userId: string,
+    dto: Pick<CreateApiKeyDto, 'name' | 'scopes' | 'expiresAt'>,
+  ): Promise<CreatedApiKey> {
     const scopes = [...new Set(dto.scopes)];
     if (scopes.length === 0) throw new BadRequestException(msg('apiKey.scopeRequired'));
     for (const s of scopes) {

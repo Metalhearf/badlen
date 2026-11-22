@@ -320,7 +320,16 @@ export class AuthService implements OnApplicationBootstrap {
       },
       data: { revokedAt: new Date() },
     });
+    await this.revokeApiKeys(userId);
     await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
+  }
+
+  // A key minted from a stolen session would outlive every remedy that ends sessions.
+  private async revokeApiKeys(userId: string): Promise<void> {
+    await this.prisma.apiKey.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   // The demonstration's password is published, so its account opens only while the switch is on.
@@ -876,6 +885,7 @@ export class AuthService implements OnApplicationBootstrap {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    await this.revokeApiKeys(userId);
     return session?.persistent ?? false;
   }
 
@@ -951,6 +961,7 @@ export class AuthService implements OnApplicationBootstrap {
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    await this.revokeApiKeys(user.id);
   }
 
   async findDemoUser(): Promise<PublicUser | null> {

@@ -183,6 +183,8 @@
   "apiKeys.revokeBody": "stops working at once: whatever uses it can no longer read or write anything, and it cannot be recovered. You will have to create a new one.",
   "apiKeys.revoking": "Revoking…",
   "apiKeys.expiryLabel": "Expiration (optional)",
+  "apiKeys.password": "Your password",
+  "apiKeys.secondFactor": "A key outlives this session, so your two-factor code is asked for as well.",
   "apiKeys.create": "Create the key",
   "apiKeys.cancel": "Cancel",
   "apiKeys.lastUsed": "Last used on {{date}}",

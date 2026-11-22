@@ -15,6 +15,7 @@ import { LoadError } from '../../components/LoadError';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 /**
  * "Access": what may reach this instance's figures from outside, which is the API keys a
@@ -98,6 +99,8 @@ function ApiKeysCard() {
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<ApiKeyScope[]>([]);
   const [expiresAt, setExpiresAt] = useState('');
+  const [password, setPassword] = useState('');
+  const factor = useSecondFactor(creating);
   const [error, setError] = useState<string | null>(null);
   const [scopesMissing, setScopesMissing] = useState(false);
   const [form, refused] = useRefusalFocus();
@@ -115,6 +118,8 @@ function ApiKeysCard() {
         name: name.trim(),
         scopes,
         ...(expiresAt ? { expiresAt: new Date(expiresAt).toISOString() } : {}),
+        password,
+        ...factor.proof,
       }),
     onSuccess: (k) => {
       setFresh(k);
@@ -122,6 +127,8 @@ function ApiKeysCard() {
       setName('');
       setScopes([]);
       setExpiresAt('');
+      setPassword('');
+      factor.reset();
       setError(null);
       setCopied(false);
       void invalidate();
@@ -300,6 +307,19 @@ function ApiKeysCard() {
                 onChange={setExpiresAt}
               />
             </div>
+            <div>
+              <div className="sm:max-w-xs">
+                <TextField
+                  id="apikey-password"
+                  type="password"
+                  label={t('apiKeys.password')}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+              <SecondFactorFields id="apikey" state={factor} why={t('apiKeys.secondFactor')} />
+            </div>
             {/* Cancel then create, at the right edge of the card like every other action
               row in the settings, and the refusal to their left rather than past them. */}
             <div className="flex flex-wrap items-center justify-end gap-3">
@@ -309,6 +329,8 @@ function ApiKeysCard() {
                 onClick={() => {
                   setCreating(false);
                   setError(null);
+                  setPassword('');
+                  factor.reset();
                 }}
               >
                 {t('apiKeys.cancel')}

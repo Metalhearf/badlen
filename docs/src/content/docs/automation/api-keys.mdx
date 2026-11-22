@@ -29,7 +29,10 @@ from](/how-it-works/data-sources/#the-keys) explains. No API key can read them.
   4. Set an expiry date, or leave it empty for a key that never expires. A date already past
      is refused.
 
-  5. Press **Create the key**.
+  5. Type your password, and a code from your authenticator when two-factor authentication is
+     on. A key outlives the session that creates it, so a session alone cannot make one.
+
+  6. Press **Create the key**.
 </Steps>
 
 <Aside type="caution" title="The key is shown once">
@@ -76,6 +79,10 @@ expires. That is enough to tell a key still in service from one nobody calls any
 
 **Revoke** asks you to confirm, naming the key, then takes effect at once and cannot be undone. A revoked key answers `401` on every
 route from that moment.
+
+Changing your password, resetting it and **Sign out the others** revoke every key at once, as
+they end every other session: someone who held your session could have made one. Issue new keys
+for the scripts that still need one.
 
 In the [demo](/start-here/demo/) the card is locked: a key issued there would
 open an API that lives in your browser tab and nowhere else.

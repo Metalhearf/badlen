@@ -23,8 +23,10 @@ un mot courant, une suite de touches du clavier, une date, un motif répété.
 `motdepasse12345` fait quinze caractères et sera refusé.
 
 Changer de mot de passe **ferme toutes les autres sessions**, sur tous les appareils, et
-garde celle que vous utilisez. Si vous pensez que quelqu'un d'autre connaît votre mot de passe,
-c'est ce changement qu'il faut faire : il le déconnecte du même coup.
+garde celle que vous utilisez. Il révoque aussi toutes vos [clés API](/fr/automation/api-keys/) :
+sans cela, une clé créée depuis une session volée lui survivrait. Si vous pensez que quelqu'un
+d'autre connaît votre mot de passe, c'est ce changement qu'il faut faire : il le déconnecte du
+même coup. Créez ensuite de nouvelles clés pour les scripts qui en ont encore besoin.
 
 ## Double authentification
 
@@ -64,9 +66,9 @@ trente secondes où il reste affiché, la connexion vous dit qu'il vient d'être
 suivant.
 
 Les codes erronés sont comptés par compte, d'où qu'ils viennent. Après dix en un quart d'heure,
-chaque nouveau code doit attendre, même le bon : une minute d'abord, puis deux fois plus après
+chaque nouveau code doit attendre, même le bon : une minute d'abord, puis deux fois plus après
 chaque nouvel échec, jusqu'à une heure. Un bon code remet le compte à zéro. Seul quelqu'un qui a
-déjà saisi votre mot de passe arrive jusqu'au code : l'adresse du compte reçoit donc un e-mail
+déjà saisi votre mot de passe arrive jusqu'au code : l'adresse du compte reçoit donc un e-mail
 quand cela se produit. Si ce n'était pas vous, changez votre mot de passe.
 
 Pour désactiver la double authentification, appuyez sur **Désactiver** et saisissez un code de
@@ -122,7 +124,8 @@ sept jours après la dernière utilisation, sauf si l'instance est configurée a
 Votre session est signalée par *session actuelle*.
 
 **Révoquer** ferme l'une d'elles. **Déconnecter les autres** les ferme toutes, sauf la
-vôtre, d'un seul clic. Aucune de ces actions ne demande de mot de passe, puisqu'elles ne
+vôtre, d'un seul clic, et révoque avec elles toutes les clés API, comme un changement de mot de
+passe. Aucune de ces actions ne demande de mot de passe, puisqu'elles ne
 sont accessibles que depuis votre propre session.
 
 Une session ouverte sans cocher **Se souvenir de moi** reste une session de navigateur à

@@ -183,6 +183,8 @@
   "apiKeys.revokeBody": "cessera immédiatement de fonctionner : les outils qui l'utilisent ne pourront plus rien lire ni écrire, et elle ne pourra pas être récupérée. Il faudra en créer une nouvelle.",
   "apiKeys.revoking": "Révocation…",
   "apiKeys.expiryLabel": "Expiration (facultatif)",
+  "apiKeys.password": "Votre mot de passe",
+  "apiKeys.secondFactor": "Une clé survit à cette session : votre code de double authentification vous est donc aussi demandé.",
   "apiKeys.create": "Créer la clé",
   "apiKeys.cancel": "Annuler",
   "apiKeys.lastUsed": "Dernière utilisation le {{date}}",
