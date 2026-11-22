@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap';
+import { cspHashes } from '@badlen/brand/cspHashes';
 import { errorPages } from '@badlen/brand/errorPages';
 import { fonts } from '@badlen/brand/fonts';
 import { sitemapRoot } from '@badlen/brand/sitemapRoot';
@@ -307,6 +308,7 @@ export default defineConfig({
     thirdPartyLicenses(),
     // After the sitemap it is written from (`src/llmsTxt.ts`).
     llmsTxt(),
+    cspHashes(),
   ],
 
   vite: {

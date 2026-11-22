@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { cspHashes } from '@badlen/brand/cspHashes';
 import { errorPages } from '@badlen/brand/errorPages';
 import { fonts } from '@badlen/brand/fonts';
 import { sitemapRoot } from '@badlen/brand/sitemapRoot';
@@ -38,6 +39,7 @@ export default defineConfig({
     shareCards(),
     // After the sitemap it is written from (`src/llmsTxt.ts`).
     llmsTxt(),
+    cspHashes(),
   ],
   // Tailwind 4 as a Vite plugin, as `astro add tailwind` wires it. Only
   // `src/styles/glass.css` asks for it.

@@ -7,6 +7,7 @@
   "exports": {
     "./errorPages": "./errorPages.ts",
     "./builtPages": "./builtPages.ts",
+    "./cspHashes": "./cspHashes.ts",
     "./fonts": "./fonts.ts",
     "./share": "./share.ts",
     "./sitemapRoot": "./sitemapRoot.ts",

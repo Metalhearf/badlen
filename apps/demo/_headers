@@ -6,3 +6,11 @@
 # Never cached, so a browser still holding the old hosted build's worker fetches the one retiring it.
 /sw.js
   Cache-Control: no-store
+
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://umami.metalhearf.fr; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://umami.metalhearf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

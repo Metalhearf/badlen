@@ -1,3 +1,4 @@
+# script-src gains the hash of every inline script at build (@badlen/brand/cspHashes.ts).
 /*
   Link: </llms.txt>; rel="describedby"
   Strict-Transport-Security: max-age=63072000; includeSubDomains
@@ -5,6 +6,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://umami.metalhearf.fr; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://umami.metalhearf.fr; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /
   Link: <https://docs.badlen.fr/>; rel="service-doc"
