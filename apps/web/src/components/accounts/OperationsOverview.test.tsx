@@ -11,6 +11,7 @@ const { get, post, patch, del, ApiError } = await import('../../test/doubles/api
 
 const { OperationsOverview } = await import('./OperationsOverview');
 const { renderDateInput } = await import('../../lib/date');
+const { formatDate } = await import('../../lib/preferences');
 const i18n = (await import('../../i18n')).default;
 
 /**
@@ -1393,7 +1394,7 @@ describe('what the next entry opens on', () => {
     answer(3);
     await renderPage();
     await openNew();
-    expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
+    expect(field('Date').value).toBe(renderDateInput(formatDate(new Date(), 'iso')));
     expect(chosen('Compte')).toBe('Choisir…');
   });
 
@@ -1471,7 +1472,28 @@ describe('what the next entry opens on', () => {
     cleanup();
     await renderPage();
     await openNew();
-    expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
+    expect(field('Date').value).toBe(renderDateInput(formatDate(new Date(), 'iso')));
     expect(chosen('Compte')).toBe('Choisir…');
+  });
+
+  // The reader's own day, on either side of Greenwich, in the hour where UTC already says another.
+  it.each([
+    ['Europe/Paris', '2026-11-22T23:30:00Z'],
+    ['America/New_York', '2026-11-24T04:30:00Z'],
+  ])('opens on the local day in %s at %s', async (zone, instant) => {
+    const saved = process.env.TZ;
+    process.env.TZ = zone;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    try {
+      answer(3);
+      await renderPage();
+      await openNew();
+      expect(field('Date').value).toBe(renderDateInput('2026-11-23'));
+    } finally {
+      vi.useRealTimers();
+      if (saved === undefined) delete process.env.TZ;
+      else process.env.TZ = saved;
+    }
   });
 });
