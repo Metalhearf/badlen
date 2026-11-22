@@ -352,7 +352,7 @@ async function main() {
   const started = run('docker', [
     'run', '-d', '--name', pgName,
     '-e', 'POSTGRES_USER=ghost', '-e', 'POSTGRES_PASSWORD=ghost', '-e', 'POSTGRES_DB=ghost',
-    '-p', `${pgPort}:5432`, 'postgres:18-alpine',
+    '-p', `127.0.0.1:${pgPort}:5432`, 'postgres:18-alpine',
   ], { quiet: true }); // prettier-ignore
   if (!started) die(`the container did not start; ${pgName} or ${pgPort} may already be taken`);
 
