@@ -1276,30 +1276,61 @@ export class DataIoService {
     const lines: { h: (typeof wanted)[number]; assetId: string }[] = [];
     for (const h of wanted) lines.push({ h, assetId: (await asset(h.asset)).id });
     const free = await this.prisma.holding.findMany({ where: { accountId } });
-    const take = (fits: (r: (typeof free)[number]) => boolean) => {
-      const at = free.findIndex(fits);
-      return at < 0 ? undefined : free.splice(at, 1)[0];
-    };
     const day = (d: Date | string | null | undefined) =>
       d ? (typeof d === 'string' ? d.slice(0, 10) : ymd(d)) : '';
+    const FIGURES = ['quantity', 'costBasis', 'feesTotal', 'entryDate'] as const;
+    const held = free.map((r) => ({
+      r,
+      figures: {
+        quantity: amountKey(r.quantity.toString()),
+        costBasis: amountKey(r.costBasis?.toString()),
+        feesTotal: amountKey(r.feesTotal?.toString()),
+        entryDate: day(r.entryDate),
+      },
+    }));
+    // One index per set of columns a line names, each list reversed so pop() is the first left.
+    const indexes = new Map<string, Map<string, (typeof free)[number][]>>();
+    const taken = new Set<string>();
+    const keyOf = (assetId: string, figures: Record<string, string>, named: readonly string[]) =>
+      JSON.stringify([assetId, ...named.map((c) => figures[c])]);
+    const take = (assetId: string, figures: Record<string, string>, named: readonly string[]) => {
+      let index = indexes.get(named.join());
+      if (!index) {
+        index = new Map();
+        for (const row of [...held].reverse()) {
+          const key = keyOf(row.r.assetId, row.figures, named);
+          const rows = index.get(key);
+          if (rows) rows.push(row.r);
+          else index.set(key, [row.r]);
+        }
+        indexes.set(named.join(), index);
+      }
+      const rows = index.get(keyOf(assetId, figures, named));
+      for (let row = rows?.pop(); row; row = rows!.pop()) {
+        if (taken.has(row.id)) continue;
+        taken.add(row.id);
+        return row;
+      }
+      return undefined;
+    };
     // A fund may hold several lines in one account: each first takes the line with its exact
     // figures, so none is overwritten by another, and what is left pairs in order, so a
     // figure corrected in the file updates its line. A column the file leaves out matches.
-    const exact = lines.map(({ h, assetId }) =>
-      take(
-        (r) =>
-          r.assetId === assetId &&
-          (h.quantity === undefined ||
-            amountKey(h.quantity) === amountKey(r.quantity.toString())) &&
-          (h.costBasis === undefined ||
-            amountKey(h.costBasis) === amountKey(r.costBasis?.toString())) &&
-          (h.feesTotal === undefined ||
-            amountKey(h.feesTotal) === amountKey(r.feesTotal?.toString())) &&
-          (h.entryDate === undefined || day(h.entryDate) === day(r.entryDate)),
-      ),
-    );
+    const exact = lines.map(({ h, assetId }) => {
+      const figures = {
+        quantity: amountKey(h.quantity),
+        costBasis: amountKey(h.costBasis),
+        feesTotal: amountKey(h.feesTotal),
+        entryDate: day(h.entryDate),
+      };
+      return take(
+        assetId,
+        figures,
+        FIGURES.filter((c) => h[c] !== undefined),
+      );
+    });
     for (const [i, { h, assetId }] of lines.entries()) {
-      const row = exact[i] ?? take((r) => r.assetId === assetId);
+      const row = exact[i] ?? take(assetId, {}, []);
       // Absent means leave alone: an older file says nothing, and reading it as "alive" or
       // "entered today" would rewrite the line.
       const columns = present({

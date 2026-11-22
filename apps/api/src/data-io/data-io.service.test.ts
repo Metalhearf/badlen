@@ -2112,6 +2112,43 @@ describe('DataIoService.import, twice', () => {
     expect(lines()).toEqual(['12.5 @ 1234.56', '6 @ 500']);
   });
 
+  it('pairs 3 000 lines of one fund in linear time on a second restore, where it took 10 s', async () => {
+    const held = [...Array(3_000).keys()].map((i) => ({
+      id: `h${i}`,
+      assetId: 'fund',
+      quantity: new Decimal(i + 1),
+      costBasis: null,
+      feesTotal: null,
+      entryDate: null,
+    }));
+    const updated: string[] = [];
+    const prisma = {
+      holding: {
+        findMany: async () => held,
+        update: async ({ where, data }: { where: { id: string }; data: { quantity: string } }) =>
+          void updated.push(`${where.id}=${data.quantity}`),
+      },
+    };
+    const service = new DataIoService(prisma as never, columnCipher, null as never);
+    const holdings = held.map((_, i) => ({
+      asset: {},
+      quantity: String(i + 1.5),
+      costBasis: null,
+    }));
+    const t0 = performance.now();
+    await (
+      service as never as { restoreHoldings: (...a: unknown[]) => Promise<void> }
+    ).restoreHoldings(
+      async () => ({ id: 'fund' }),
+      'acc',
+      { holdings },
+      { restored: { holdings: 0 } },
+    );
+    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(updated.slice(0, 2)).toEqual(['h0=1.5', 'h1=2.5']);
+    expect(updated).toHaveLength(3_000);
+  });
+
   /**
    * The other half of what `Trade.source` really carries, the first being in
    * demo/demo-seed.test.ts: the restore is the only writer besides the demo seeding, it
