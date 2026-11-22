@@ -86,7 +86,8 @@ Un changement de schéma s'accompagne de sa migration générée, dans
 `apps/api/prisma/migrations` ; toute nouvelle chaîne visible par l'utilisateur doit
 exister à la fois dans `locales/fr` et dans `locales/en`, avec les mêmes clés ; et aucun
 vrai chiffre, numéro de compte ou secret ne doit figurer dans le diff. Les messages de
-commit sont courts et à l'impératif, par exemple *Add cost basis to positions view*.
+commit suivent Conventional Commits, par exemple `feat: add cost basis to positions view` ; le
+journal des versions est généré à partir de leurs types.
 Rédigez en anglais, sans tirets, et n'ajoutez aucune ligne de co-auteur.
 
 Les contributions sont acceptées sous le

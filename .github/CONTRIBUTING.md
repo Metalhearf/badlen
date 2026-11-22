@@ -281,27 +281,26 @@ answers nothing in both cases. Both halves of the app read that one file. `apps/
 compiles it into the app shell, which is what Settings > About shows; `apps/api/src/version` serves
 it at `GET /version`, which is what a browser left open across an update compares itself against.
 
-So cutting a release is three gestures, in this order:
+Releases start once the repository is public. The maintainer cuts each one from `main`:
 
 ```bash
-# 1. the number, with no -dev suffix: this commit is the release
+# the number, with no -dev suffix: this commit is the release
 printf '0.2.0\n' > VERSION
-git commit -am 'Release 0.2.0'
+git commit -am 'chore: release 0.2.0'
 git tag v0.2.0
+git push origin main v0.2.0
 
-# 2. back to a pre-release number on main, so nothing built afterwards
-#    claims to be the release
+# back to a pre-release number, so nothing built afterwards claims to be the release
 printf '0.3.0-dev\n' > VERSION
-git commit -am 'Back to a pre-release version on main'
+git commit -am 'chore: start 0.3.0'
 ```
 
-The second one is what keeps the file from lying between two releases: `main` says `0.3.0-dev`, an
-instance built from it says so too, and nobody reads it as 0.2.0.
+Between two releases `main` says `0.3.0-dev`, an instance built from it says so too, and nobody
+reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `check` refuses a tag whose name
+does not match `VERSION`.
 
-CI catches a forgotten first gesture. Pushing a `v*` tag runs the whole of CI, end to end tests
-and production image included, and `check` has a step that refuses a tag whose name does not match
-`VERSION`. The tag is therefore the enforcement point, and the file cannot drift from it unnoticed. What no machine can catch is a release cut without a tag, which is why the tag is the
-gesture the paragraph above puts in the middle.
+The release notes are an English changelog generated from the commit types since the previous tag
+(see [Commit conventions](#commit-conventions)).
 
 The format is asserted too, by `apps/api/src/version/version.test.ts`: one line, semantic versioning,
 optionally with a pre-release suffix. That test runs on every commit, so a `VERSION` file emptied or
@@ -638,7 +637,13 @@ says what it starts and why.
 ## Commit conventions
 
 - Commits and pull requests are authored solely by the contributor. Do not add co-author trailers.
-- Write concise, imperative commit subjects (for example, "Add cost basis to positions view").
+- Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/): a type, an
+  optional scope, then a concise imperative summary in English, under 72 characters. The release
+  changelog is generated from these types, so pick the one a changelog reader needs:
+  - `feat:` something a user can now do (`feat: add cost basis to positions view`)
+  - `fix:` something that was wrong for a user (`fix(import): keep the sign of a refund`)
+  - `perf:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:` for the rest
+    (`build(deps): bump the minor-and-patch group`)
 - Keep prose in English. Avoid em dashes and en dashes; use commas, parentheses, semicolons or
   separate sentences instead.
 - A section heading names what is under it: a noun phrase, a case (`When a price is old`), a reason

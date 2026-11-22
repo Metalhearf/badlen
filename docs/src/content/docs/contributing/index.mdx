@@ -77,8 +77,9 @@ of them was skipped there. Replay them as CI does, on a port of your own: `PG_PO
 
 A schema change ships its generated migration under `apps/api/prisma/migrations`, a new
 user-facing string exists in both `locales/fr` and `locales/en` with the same keys, and no
-real figures, account numbers or secrets go in the diff. Commit subjects are concise and
-imperative, as in *Add cost basis to positions view*. Keep prose in English, keep dashes out of
+real figures, account numbers or secrets go in the diff. Commit subjects follow
+Conventional Commits, as in `feat: add cost basis to positions view`; the changelog is generated
+from their types. Keep prose in English, keep dashes out of
 it, and add no co-author trailer.
 
 Contributions are accepted under the
