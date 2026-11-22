@@ -12,7 +12,7 @@ import { ArrayMaxSize, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { mountBodyParsers } from './request-body';
 import { saysLimit } from './dto-message';
-import { msgWith } from './errors';
+import { msg, msgWith } from './errors';
 import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
 import { ApiKeysService } from '../api-keys/api-keys.service';
@@ -178,6 +178,40 @@ describe('an array sent where a DTO expects an object', () => {
     expect(await pipe.transform({ name: 'a' }, { type: 'body', metatype: NameDto })).toEqual({
       name: 'a',
     });
+  });
+});
+
+describe('a body class-transformer would take seconds over', () => {
+  const pipe = new ObjectBodyValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+  const refusal = (body: object) =>
+    pipe
+      .transform(body, { type: 'body', metatype: NameDto })
+      .then(() => null)
+      .catch((e: { getResponse(): unknown }) => e.getResponse());
+  const keys = (n: number) => Object.fromEntries([...Array(n).keys()].map((i) => [i, 0]));
+  const nested = (depth: number): object => (depth ? { name: nested(depth - 1) } : {});
+
+  it('is refused before it is built: 80 000 keys in one object held the process 9.6 s', async () => {
+    const t0 = performance.now();
+    expect(await refusal({ name: keys(80_000) })).toMatchObject({
+      statusCode: 400,
+      message: msg('request.tooLarge'),
+    });
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+
+  it('is refused when its objects together hold too many keys, or nest too deep', async () => {
+    expect(await refusal({ name: [...Array(20)].map(() => keys(2_000)) })).not.toBeNull();
+    expect(await refusal({ name: [...Array(300_000)].map(() => ({ a: 0 })) })).not.toBeNull();
+    expect(await refusal(nested(40))).not.toBeNull();
+  });
+
+  it('lets through what a real request carries', async () => {
+    // Turned down for not being a string, not for its size: the course keeps 2 000 lessons.
+    expect(await refusal({ name: keys(2_000) })).not.toMatchObject({
+      message: msg('request.tooLarge'),
+    });
+    expect(await refusal({ name: 'a' })).toBeNull();
   });
 });
 
