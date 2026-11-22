@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -493,7 +494,17 @@ export class AccountsService {
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
     });
+    // A key that may not read the lines hears back only what it sent, never how many match.
+    const echo = (h: Prisma.HoldingGetPayload<object>) => {
+      const { id: lineId, accountId, assetId, quantity, costBasis, feesTotal, entryDate } = h;
+      return readsLines
+        ? h
+        : { id: lineId, accountId, assetId, quantity, costBasis, feesTotal, entryDate };
+    };
     if (guardReplay) {
+      if (!readsLines && (dto.occurrence ?? 1) > 1) {
+        throw new ForbiddenException(msg('holding.occurrenceNeedsRead'));
+      }
       // Every refusal and no-op lands before any write.
       const held = await this.prisma.holding.findMany({
         where: { accountId: id, assetId: asset.id },
@@ -515,21 +526,7 @@ export class AccountsService {
           wanted,
       );
       const rank = dto.occurrence ?? 1;
-      if (same.length >= rank) {
-        const {
-          id: lineId,
-          accountId,
-          assetId,
-          quantity,
-          costBasis,
-          feesTotal,
-          entryDate,
-        } = same[rank - 1]!;
-        // A key that may not read the lines hears back only what it sent.
-        return readsLines
-          ? same[rank - 1]
-          : { id: lineId, accountId, assetId, quantity, costBasis, feesTotal, entryDate };
-      }
+      if (same.length >= rank) return echo(same[rank - 1]!);
       if (same.length < rank - 1) {
         throw new ConflictException(
           msgWith('holding.occurrenceAhead', [String(rank), String(same.length)]),
@@ -561,7 +558,7 @@ export class AccountsService {
       if (!(err instanceof SourceUnavailableError)) throw err;
       this.logger.warn(`Holding ${holding.id} created without a first price: ${err.message}`);
     }
-    return holding;
+    return echo(holding);
   }
 
   /**

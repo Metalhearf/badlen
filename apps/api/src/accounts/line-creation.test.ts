@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, ConflictException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  ValidationPipe,
+} from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from './accounts.service';
@@ -371,6 +376,33 @@ describe('A security the account already holds', () => {
       ['accountId', 'assetId', 'costBasis', 'entryDate', 'feesTotal', 'id', 'quantity'].sort(),
     );
     expect(db.rows('holding')).toHaveLength(1);
+  });
+
+  it('answers a key that may not read the lines the same, however many match', async () => {
+    const answers: string[] = [];
+    for (const held of [0, 1, 2, 5]) {
+      const db = world();
+      const { body } = await through(AddHoldingDto, line);
+      for (let i = 1; i <= held; i++) {
+        const { body: nth } = await through(AddHoldingDto, { ...line, occurrence: i });
+        await service(db).addHolding(me, 'acc-pea', nth, true);
+      }
+      const first = await service(db).addHolding(me, 'acc-pea', body, true, false);
+      const answer = [Object.keys(first).sort().join()];
+      for (const occurrence of [2, 3, 7]) {
+        const { body: nth } = await through(AddHoldingDto, { ...line, occurrence });
+        const refused = service(db).addHolding(me, 'acc-pea', nth, true, false);
+        await expect(refused).rejects.toBeInstanceOf(ForbiddenException);
+        answer.push(
+          await refused.then(
+            () => '',
+            (e: Error) => e.message,
+          ),
+        );
+      }
+      answers.push(JSON.stringify(answer));
+    }
+    expect(new Set(answers).size).toBe(1);
   });
 
   it('is written through the application route, where the second lot is legitimate', async () => {

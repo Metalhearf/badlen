@@ -320,7 +320,8 @@ server.registerTool(
       ' on a security the account already holds, it REFUSES and writes nothing, naming the' +
       ' lines in place: nothing then tells a second purchase from a call made again after' +
       ' a dropped connection. For a real second identical purchase on one day, send' +
-      ' occurrence: 2 (then 3, and so on), never the same call again.' +
+      ' occurrence: 2 (then 3, and so on), never the same call again; that needs a key' +
+      ' with positions:read.' +
       " It also writes the fund's ongoing charge (TER) onto the security itself, which every" +
       ' line of that fund then reads, in this account and in any other.',
     inputSchema: z.strictObject({

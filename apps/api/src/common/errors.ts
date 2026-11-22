@@ -115,6 +115,8 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Ligne introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas\u202f: supprimez la ligne',
+  'holding.occurrenceNeedsRead':
+    "Un rang d'achat au-delà du premier demande une clé qui lit les lignes (positions:read)\u202f: sans elle, la réponse dirait combien de lignes le compte détient.",
   // A line with lots reads these figures from them, so a typed one would have no effect.
   'holding.quantityFromLots':
     'La quantité de cette ligne se déduit de ses lots datés\u202f: corrigez le lot concerné.',
@@ -684,6 +686,8 @@ const EN: Record<keyof typeof FR, string> = {
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
   'holding.notFound': 'Line not found',
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
+  'holding.occurrenceNeedsRead':
+    'A purchase rank past the first needs a key that reads the lines (positions:read): without it, the answer would tell how many lines the account holds.',
   'holding.quantityFromLots':
     'The quantity of this line is the sum of its dated lots: correct the lot instead.',
   'holding.costBasisFromLots':

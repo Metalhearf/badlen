@@ -194,7 +194,9 @@ second appel identique :
   donc **envoyez `entryDate`**. Sans elle, sur un titre que le compte détient déjà, l'appel est
   refusé sans rien écrire et cite les lignes existantes, car plus rien ne distingue alors un second
   achat d'un appel répété après une coupure réseau. Un vrai second achat identique le même jour se
-  déclare avec `occurrence: 2`, et peut être rejoué tout aussi sûrement que le premier.
+  déclare avec `occurrence: 2`, et peut être rejoué tout aussi sûrement que le premier. La clé doit
+  alors porter `positions:read` : sans elle, la réponse dirait combien de lignes identiques le
+  compte détient.
 
 `get_positions` renvoie aussi des noms que personne de votre côté n'a écrits : un jeton envoyé à un
 portefeuille suivi se nomme lui-même, et ce nom parvient au modèle, coupé à 64 caractères. Laissez

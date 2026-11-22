@@ -193,7 +193,8 @@ call does:
   account already holds, the call refuses and writes nothing, naming the lines in place,
   since nothing then tells a second purchase from a call made again after a dropped
   connection. A real second identical purchase on one day is declared with `occurrence: 2`,
-  which is itself as replayable as the first call.
+  which is itself as replayable as the first call. It needs `positions:read` on the key: without
+  it, the answer would tell how many such lines the account holds.
 
 `get_positions` also answers with names nobody on your side wrote: a token sent to a watched wallet
 names itself, and its name reaches the model, cut to 64 characters. Leave the four tools that write

@@ -328,7 +328,7 @@ Response:
 
 ### POST /api/v1/accounts/:id/holdings
 
-A purchase of a security this account already holds is written as a further line; a purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a call carrying an entry day is written once however many times it arrives and answers with the line already there; without one, on a security already held, it is refused instead and names the lines in place; and a second identical purchase on one day is declared by setting `occurrence` to 2, which is as replayable as the first call.
+A purchase of a security this account already holds is written as a further line; a purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a call carrying an entry day is written once however many times it arrives and answers with the line already there; without one, on a security already held, it is refused instead and names the lines in place; and a second identical purchase on one day is declared by setting `occurrence` to 2, which is as replayable as the first call and needs a key that also holds `positions:read`.
 
 Scope: `accounts:write`
 
