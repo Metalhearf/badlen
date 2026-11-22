@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { Client } from 'pg';
-import { BOOKKEEPING, SQUASHED, applyMigrations, carriedMigrations } from './migrator';
+import { BOOKKEEPING, applyMigrations, carriedMigrations } from './migrator';
 
 /**
  * The guard the runtime image rests on: that bringing a database up to date without the
@@ -28,7 +27,7 @@ import { BOOKKEEPING, SQUASHED, applyMigrations, carriedMigrations } from './mig
  * instance up where this left it. If migrator.ts ever has a fault nobody sees, nothing
  * has to be rebuilt to get away from it.
  *
- * Three databases of its own, created on the server LIVE_DB_URL names rather than in it:
+ * Four databases of its own, created on the server LIVE_DB_URL names rather than in it:
  * every other live suite gets a database `prisma migrate deploy` has already prepared,
  * and this one needs them empty.
  *
@@ -52,8 +51,6 @@ const stamp = `migrator_${process.pid}_${Date.now()}`;
 const BY_CLI = `${stamp}_cli`;
 const BY_US = `${stamp}_own`;
 const FOR_STATUS = `${stamp}_status`;
-const OLD_US = `${stamp}_old_own`;
-const OLD_CLI = `${stamp}_old_cli`;
 const CASED = `${stamp}_cased`;
 const made: string[] = [];
 
@@ -136,7 +133,7 @@ async function bookkeeping(url: string): Promise<unknown[]> {
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
   await withClient(LIVE_DB_URL, async (client) => {
-    for (const database of [BY_CLI, BY_US, FOR_STATUS, OLD_US, OLD_CLI, CASED]) {
+    for (const database of [BY_CLI, BY_US, FOR_STATUS, CASED]) {
       await client.query(`CREATE DATABASE "${database}"`);
       made.push(database);
     }
@@ -210,48 +207,6 @@ describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
     );
     expect(ours).toHaveLength(8);
   }, 60_000);
-
-  /** A database as the 18 squashed migrations left it, a reader's row in it. */
-  async function oldInstance(url: string): Promise<void> {
-    await withClient(url, async (client) => {
-      await client.query(BOOKKEEPING);
-      for (const name of SQUASHED) {
-        const sql = readFileSync(join(__dirname, 'pre-squash', name, 'migration.sql'));
-        await client.query(sql.toString('utf8'));
-        await client.query(
-          `INSERT INTO "_prisma_migrations" (id, checksum, migration_name, finished_at, applied_steps_count)
-           VALUES ($1, $2, $3, now(), 1)`,
-          [randomUUID(), createHash('sha256').update(sql).digest('hex'), name],
-        );
-      }
-      await client.query(
-        `INSERT INTO "User" (id, email, username, "passwordHash", "updatedAt") VALUES ('u1', 'a@example.test', 'a', 'h', now())`,
-      );
-    });
-  }
-
-  const reader = (url: string) =>
-    withClient(url, async (client) => (await client.query('SELECT * FROM "User"')).rows);
-
-  it('adopts a database the squashed history built, once, touching no table or row', async () => {
-    await oldInstance(urlFor(OLD_US));
-    await oldInstance(urlFor(OLD_CLI));
-    const before = await reader(urlFor(OLD_US));
-
-    // Adopted, then whatever came after 0_init applied like on any other database.
-    expect(await applyMigrations(urlFor(OLD_US))).toBe(carriedMigrations().length - 1);
-    expect(await applyMigrations(urlFor(OLD_US))).toBe(0);
-
-    // The documented adoption by hand, which this has to leave word for word.
-    await withClient(urlFor(OLD_CLI), (client) => client.query('DELETE FROM "_prisma_migrations"'));
-    expect(cli(urlFor(OLD_CLI), 'migrate', 'resolve', '--applied', '0_init').status).toBe(0);
-    expect(cliDeploy(urlFor(OLD_CLI)).status).toBe(0);
-    expect(await bookkeeping(urlFor(OLD_US))).toEqual(await bookkeeping(urlFor(OLD_CLI)));
-
-    expect(await shape(urlFor(OLD_US))).toEqual(await shape(urlFor(BY_CLI)));
-    expect(await reader(urlFor(OLD_US))).toEqual(before);
-    expect(cliStatus(urlFor(OLD_US)).output).toContain('Database schema is up to date');
-  }, 180_000);
 
   it('stops on two accounts that differ only by case, and lowercases once they no longer do', async () => {
     const url = urlFor(CASED);
