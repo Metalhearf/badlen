@@ -75,6 +75,16 @@ const envSchema = z.object({
       'is one byte repeated, which anyone can guess. Set it in .env with `openssl rand -base64 32`',
     ),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
+  // DNS names this instance answers under besides WEB_ORIGIN's, comma-separated (common/allowed-hosts.ts).
+  ALLOWED_HOSTS: z
+    .string()
+    .default('')
+    .transform((raw) =>
+      raw
+        .split(',')
+        .map((h) => h.trim())
+        .filter(Boolean),
+    ),
   // Directory holding the compiled SPA; absent means next to the compiled API
   // (static/spa.ts).
   WEB_DIST: z.string().optional(),

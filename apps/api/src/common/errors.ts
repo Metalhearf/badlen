@@ -16,6 +16,8 @@ const FR = {
   'auth.wrongPassword': 'Mot de passe incorrect',
   'request.crossSite': "Cette demande vient d'une page d'un autre site\u202f: elle est refusée.",
   'request.notAnObject': 'Cette demande attend un objet, pas une liste.',
+  'request.hostNotAllowed':
+    "Cette instance ne répond pas sous ce nom. S'il est le vôtre, ajoutez-le à ALLOWED_HOSTS.",
   'request.tooLarge': 'Cette demande compte trop de champs ou les imbrique trop profondément.',
   'auth.wrongCurrentPassword': 'Mot de passe actuel incorrect',
   'auth.resetLinkInvalid': 'Lien invalide ou expiré',
@@ -600,6 +602,8 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.wrongPassword': 'Wrong password',
   'request.crossSite': 'This request comes from a page on another site, so it is refused.',
   'request.notAnObject': 'This request expects an object, not a list.',
+  'request.hostNotAllowed':
+    'This instance does not answer under that name. If it is yours, add it to ALLOWED_HOSTS.',
   'request.tooLarge': 'This request holds too many fields or nests them too deep.',
   'auth.wrongCurrentPassword': 'Wrong current password',
   'auth.resetLinkInvalid': 'Invalid or expired link',

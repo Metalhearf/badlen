@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import { securityHeaders } from './common/security-headers';
+import { allowedHosts } from './common/allowed-hosts';
 import { applyRequestPipeline } from './common/request-pipeline';
 import { mountBodyParsers } from './common/request-body';
 import { AppModule } from './app.module';
@@ -26,6 +27,12 @@ async function bootstrap(): Promise<void> {
 
   // Above the body parsers: their 413 and 400 skip every middleware mounted after them.
   app.use(securityHeaders());
+  app.use(
+    allowedHosts(
+      config.get('WEB_ORIGIN', { infer: true }),
+      config.get('ALLOWED_HOSTS', { infer: true }),
+    ),
+  );
 
   mountBodyParsers(app);
 

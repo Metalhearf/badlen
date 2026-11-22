@@ -90,6 +90,7 @@ application loses access to its own database.
 | `WEB_PORT`                               | `8080`                           | the port the whole app is reached on                                                                       |
 | `BIND_ADDRESS`                           | `0.0.0.0`                        | which host interfaces that port is published on; `127.0.0.1` keeps it on the machine                       |
 | `PUBLIC_URL`                             | `http://localhost:8080`          | the address password-reset links are built from, and the cookie origin                                     |
+| `ALLOWED_HOSTS`                          | (empty)                          | other names of the app, comma-separated (`nas.local`); any other name gets a `421`                         |
 | `COOKIE_SECURE`                          | `false`                          | marks the session cookie HTTPS-only; set it behind a proxy terminating TLS                                 |
 | `TRUSTED_PROXY_HOPS`                     | `0`                              | how many reverse proxies of yours stand in front (see [Behind a proxy](/install/behind-a-proxy/))          |
 | `TRUSTED_PROXY_ADDRESSES`                | (empty)                          | with two proxies or more, all of them, by address or CIDR range                                            |
@@ -107,6 +108,11 @@ is the operator's master switch instead. Left at `false`, no reader is offered a
 screen has nothing to switch; at `true`, a **Bank connection** toggle appears there, and an
 administrator can turn bank links off again without a restart. The two integration keys are set here
 only: the settings screen has no field for either.
+
+`ALLOWED_HOSTS` keeps a page on another site from driving an instance on your network under a DNS
+name of its own (DNS rebinding). The app answers under `PUBLIC_URL`'s name, the names listed there,
+any IP address, and any name without a dot such as `localhost`; any other name gets
+`421 Misdirected Request`, and the log names it.
 
 Inside the container `PUBLIC_URL` is called `WEB_ORIGIN`: the compose file passes one on as the
 other, and an image run by hand, as in [Testing a backup](/administration/backup-drill/),

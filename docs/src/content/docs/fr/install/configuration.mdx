@@ -94,6 +94,7 @@ que l'application perd l'accès à sa propre base.
 | `WEB_PORT`                               | `8080`                           | le port par lequel on accède à toute l'application                                                                            |
 | `BIND_ADDRESS`                           | `0.0.0.0`                        | les interfaces de l'hôte sur lesquelles ce port est publié ; `127.0.0.1` le limite à la machine                               |
 | `PUBLIC_URL`                             | `http://localhost:8080`          | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                                         |
+| `ALLOWED_HOSTS`                          | (vide)                           | d'autres noms de l'application, séparés par des virgules (`nas.local`) ; tout autre nom reçoit un `421`                       |
 | `COOKIE_SECURE`                          | `false`                          | réserve le cookie de session à HTTPS ; à activer derrière un proxy qui termine TLS                                            |
 | `TRUSTED_PROXY_HOPS`                     | `0`                              | le nombre de vos reverse proxies placés devant (voir [Derrière un proxy](/fr/install/behind-a-proxy/))                        |
 | `TRUSTED_PROXY_ADDRESSES`                | (vide)                           | avec deux proxies ou plus, tous, par adresse ou plage CIDR                                                                    |
@@ -112,6 +113,11 @@ aucun lecteur ne se voit proposer de lien bancaire et cet écran n'a rien à bas
 interrupteur **Connexion bancaire** y apparaît, et un administrateur peut couper les liens bancaires
 sans redémarrer. Les deux clés d'intégration ne se règlent qu'ici : l'écran des réglages n'a de
 champ pour aucune des deux.
+
+`ALLOWED_HOSTS` empêche une page d'un autre site de piloter une instance de votre réseau sous un nom
+DNS qui lui appartient (le « DNS rebinding »). L'application répond au nom de `PUBLIC_URL`, à ceux
+de cette liste, à toute adresse IP et à tout nom sans point comme `localhost` ; un autre nom reçoit
+`421 Misdirected Request`, et le journal le cite.
 
 Dans le conteneur, `PUBLIC_URL` s'appelle `WEB_ORIGIN` : le fichier compose transmet la première
 sous le nom de la seconde, et une image lancée à la main, comme dans [Tester une
