@@ -382,7 +382,8 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     const out = await measure('backfill, empty history', () => reconstruct(userId));
     expect(out.points).toBeGreaterThan(SHAPE.longHistoryDays / 2);
     const last = measures.at(-1)!;
-    expect(last.queries).toBeLessThanOrEqual(12);
+    // Eleven reads and deletes, then one write per batch of a thousand points.
+    expect(last.queries).toBeLessThanOrEqual(11 + Math.ceil(out.points / 1_000));
     expect(last.ms).toBeLessThan(30_000 * SCALE);
   }, 600_000);
 });

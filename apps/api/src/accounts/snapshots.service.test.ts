@@ -193,7 +193,7 @@ describe('SnapshotsService: rebuilt history', () => {
   });
 
   const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
-    prisma.netWorthSnapshot.createMany.mock.calls[0]![0].data;
+    prisma.netWorthSnapshot.createMany.mock.calls.flatMap((c) => c[0].data);
 
   it('splits gross from liabilities instead of writing gross = net', async () => {
     const { svc, prisma } = makeService(fixtures());
@@ -379,6 +379,22 @@ describe('SnapshotsService: rebuilt history', () => {
     const written = rowsOf(prisma).map((r: { date: Date }) => r.date.getTime());
     expect(Math.min(...written)).toBeGreaterThanOrEqual(day('1900-01-01').getTime());
     expect(Math.max(...written)).toBeLessThan(Date.now());
+  });
+
+  it('writes a walk from 1900 in batches of at most 1 000 rows', async () => {
+    const f = fixtures();
+    const { svc, prisma } = makeService({
+      ...f,
+      balances: [{ ...f.balances[0]!, date: day('1900-01-01') }],
+      existing: [{ date: day('1900-01-01') }, { date: day('2026-07-01') }],
+    });
+    const res = await svc.backfillForUser('u1');
+    const sizes: number[] = prisma.netWorthSnapshot.createMany.mock.calls.map(
+      (c) => c[0].data.length,
+    );
+    expect(sizes.length).toBeGreaterThan(40);
+    expect(Math.max(...sizes)).toBe(1_000);
+    expect(res.points).toBe(sizes.reduce((a, b) => a + b, 0));
   });
 
   it("writes how many lines of the point rest on today's quantity", async () => {

@@ -19,6 +19,7 @@ import { recordQuote } from '../positions/quote-refresh.service';
 import { latestPriceMap } from './counted-cost';
 
 const DAY_MS = 86_400_000;
+const SNAPSHOT_WRITE_BATCH = 1_000;
 
 // CoinGecko id -> Binance EUR symbol: years of history against CoinGecko's free 365 days.
 export const BINANCE_EUR: Record<string, string> = {
@@ -418,7 +419,14 @@ export class SnapshotsService {
     }
     const walked = [...new Set([...dates, ...dropTimes, ...gaps])].sort((a, b) => a - b);
 
-    const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
+    let rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
+    let points = 0;
+    const flush = async () => {
+      if (rows.length === 0) return;
+      await db.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
+      points += rows.length;
+      rows = [];
+    };
     // Counted over the points written, not the days walked.
     const unpriced = new Map<string, { points: number; from: number; to: number }>();
     let outOfRange = 0;
@@ -477,15 +485,15 @@ export class SnapshotsService {
           },
         }),
       });
+      // A walk from 1900 is 46 000 rows: one createMany of them all exhausts the heap.
+      if (rows.length === SNAPSHOT_WRITE_BATCH) await flush();
     }
-    if (rows.length > 0) {
-      await db.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
-    }
+    await flush();
     if (outOfRange > 0) {
       this.logger.warn(`${outOfRange} reconstructed points out of range for user ${userId}`);
     }
     return {
-      points: rows.length,
+      points,
       rewritten: rewriteFrom ? dropTimes.filter((t) => t >= rewriteFrom.getTime()).length : 0,
       outOfRange,
       unpriced: await this.nameAssets(unpriced),
