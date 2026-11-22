@@ -36,14 +36,12 @@ npm-debug.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
-.claude/
 
 # test coverage
 coverage/
 
 # vite / pwa
 apps/web/dev-dist/
-the project notes
 
 # cloudflare
 # wrangler's own working directory, written beside a wrangler.jsonc the first time the
@@ -67,8 +65,3 @@ tools/privacy-out/
 tools/dialogs-out/
 tools/docs-contrast-out/
 tools/share-cards-out/
-
-# Agent notes: kept local, deliberately not published.
-the project notes
-the project notes
-.gnhf/
