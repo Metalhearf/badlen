@@ -14,14 +14,13 @@ import { ImportService } from './import.service';
 import {
   decodeStatement,
   readStatement,
+  STATEMENT_MAX_LINES,
   type ReadLine,
   type StatementRead,
   type Unread,
 } from './statement-reader';
 import { STATEMENT_COLUMN_MAX, type StatementDto } from './dto';
 
-/** The most operations one statement carries, the bound `POST /v1/import` holds a batch to. */
-const MAX_LINES = 20_000;
 /** How many lines the preview lists, and how many unreadable rows it names. */
 const PREVIEW_LINES = 100;
 const NAMED_UNREAD = 5;
@@ -98,8 +97,10 @@ export class StatementService {
     if (read.format === 'csv' && (read.columns?.length ?? 0) < 3) {
       throw new BadRequestException(msg('statement.unreadable'));
     }
-    if (read.lines.length > MAX_LINES) {
-      throw new BadRequestException(msgWith('import.transactionsTooMany', String(MAX_LINES)));
+    if (read.lines.length > STATEMENT_MAX_LINES) {
+      throw new BadRequestException(
+        msgWith('import.transactionsTooMany', String(STATEMENT_MAX_LINES)),
+      );
     }
     // The canonical schema has the last word, so what it would refuse is named per row
     // here instead of turning the whole file down.

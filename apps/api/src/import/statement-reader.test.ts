@@ -55,6 +55,31 @@ describe('csvRows', () => {
       { row: 2, cells: ['1', 'two\nlines', '3'] },
     ]);
   });
+
+  it('reads a run of quotes after text in linear time, where 150 KB of them took 14 s', () => {
+    const t0 = performance.now();
+    const [first] = csvRows('a' + '"'.repeat(150_000), ';');
+    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(first!.cells[0]).toHaveLength(150_001);
+  });
+
+  it('keeps no cell past the last column a template may name', () => {
+    const [first] = csvRows(Array(1_000).fill('x').join(';'), ';');
+    expect(first!.cells).toHaveLength(256);
+  });
+});
+
+describe('readStatement: CSV cost', () => {
+  it('refuses a file of more than 40 000 rows before reading them as operations', () => {
+    expect(() => readStatement('h0;h1;h2\n' + 'x;x;x\n'.repeat(40_000))).toThrow(/20000/);
+  });
+
+  it('guesses the columns of a wide table in linear time, where a 48 KB header took 23 s', () => {
+    const text = ['q;w;z' + ';k'.repeat(15_997), ...Array(16_000).fill('x')].join('\n');
+    const t0 = performance.now();
+    readStatement(text);
+    expect(performance.now() - t0).toBeLessThan(1_000);
+  });
 });
 
 describe('readStatement: CSV', () => {

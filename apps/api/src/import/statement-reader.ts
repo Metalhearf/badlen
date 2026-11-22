@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
   clip,
@@ -6,6 +7,8 @@ import {
   type StatementFormat,
   type StatementTemplate,
 } from '@badlen/shared';
+import { msgWith } from '../common/errors';
+import { STATEMENT_COLUMN_MAX } from './dto';
 
 type DateOrder = StatementTemplate['dateOrder'];
 
@@ -277,42 +280,60 @@ function readQif(text: string, given?: DateOrder): StatementRead {
   };
 }
 
+/** The most operations one statement carries, the bound `POST /v1/import` holds a batch to. */
+export const STATEMENT_MAX_LINES = 20_000;
+/** Cells past the last column a template may name are never read. */
+const CSV_COLUMN_MAX = STATEMENT_COLUMN_MAX + 1;
+/** Rows a CSV may hold before it is read, with room for those that carry no operation. */
+const CSV_ROW_MAX = 2 * STATEMENT_MAX_LINES;
+
 /** RFC 4180 rows: quoted cells may hold the delimiter, doubled quotes and line breaks. */
-export function csvRows(text: string, delimiter: string): { row: number; cells: string[] }[] {
+export function csvRows(
+  text: string,
+  delimiter: string,
+  maxRows = Infinity,
+): { row: number; cells: string[] }[] {
   const rows: { row: number; cells: string[] }[] = [];
   let cells: string[] = [];
   let cell = '';
+  let blank = true;
   let quoted = false;
   let line = 1;
   let start = 1;
+  const add = (s: string) => {
+    cell += s;
+    if (blank && s.trim()) blank = false;
+  };
+  const close = () => {
+    if (cells.length < CSV_COLUMN_MAX) cells.push(cell.trim());
+    cell = '';
+    blank = true;
+  };
   const end = () => {
-    cells.push(cell.trim());
+    close();
     if (cells.some((c) => c !== '')) rows.push({ row: start, cells });
     cells = [];
-    cell = '';
     start = line;
   };
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < text.length && rows.length <= maxRows; i++) {
     const c = text[i]!;
     if (quoted) {
       if (c !== '"') {
         if (c === '\n') line++;
-        cell += c;
+        add(c);
       } else if (text[i + 1] === '"') {
-        cell += '"';
+        add('"');
         i++;
       } else quoted = false;
-    } else if (c === '"' && cell.trim() === '') {
+    } else if (c === '"' && blank) {
       quoted = true;
       cell = '';
-    } else if (c === delimiter) {
-      cells.push(cell.trim());
-      cell = '';
-    } else if (c === '\n' || c === '\r') {
+    } else if (c === delimiter) close();
+    else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++;
       line++;
       end();
-    } else cell += c;
+    } else add(c);
   }
   end();
   return rows;
@@ -365,11 +386,13 @@ function guessTemplate(
   const anyDay = (v: string) => toDay(v, 'dmy') ?? toDay(v, 'mdy');
   const header = !first.some((c) => anyDay(c));
   const body = table.slice(header ? 1 : 0).map((r) => r.cells);
+  // The columns are told apart by the opening rows; every cell of a large file costs seconds.
+  const sample = body.slice(0, 500);
   const names = header ? first.map(fold) : [];
   const named = (re: RegExp, not?: RegExp) => names.findIndex((n) => re.test(n) && !not?.test(n));
   const share = (col: number, test: (v: string) => boolean) =>
-    body.filter((r) => r[col] !== undefined && r[col] !== '' && test(r[col])).length /
-    Math.max(1, body.length);
+    sample.filter((r) => r[col] !== undefined && r[col] !== '' && test(r[col])).length /
+    Math.max(1, sample.length);
   const columns = [...Array(Math.max(first.length, 1)).keys()];
 
   let date = named(/date/, /valeur|value/);
@@ -400,11 +423,14 @@ function guessTemplate(
   }
   if (label < 0) {
     // The widest text column, never one of account numbers.
-    const width = (c: number) => body.reduce((sum, r) => sum + (r[c]?.length ?? 0), 0);
+    const width = (c: number) => sample.reduce((sum, r) => sum + (r[c]?.length ?? 0), 0);
     const code = (c: number) =>
       share(c, (v) => IBAN.test(v.replace(/\s/g, '')) || numeric(v)) > 0.5;
     label =
-      columns.filter((c) => !taken.has(c) && !code(c)).sort((a, b) => width(b) - width(a))[0] ?? 0;
+      columns
+        .filter((c) => !taken.has(c) && !code(c))
+        .map((c) => ({ c, w: width(c) }))
+        .sort((a, b) => b.w - a.w)[0]?.c ?? 0;
   }
   return {
     delimiter,
@@ -426,7 +452,12 @@ const amountsOf = (body: string[][], cols: (number | null)[]) =>
 
 function readCsv(text: string, given: StatementTemplate | null): StatementRead {
   const delimiter = given?.delimiter ?? guessDelimiter(text);
-  const table = tableOf(csvRows(text, delimiter));
+  const all = csvRows(text, delimiter, CSV_ROW_MAX);
+  if (all.length > CSV_ROW_MAX)
+    throw new BadRequestException(
+      msgWith('import.transactionsTooMany', String(STATEMENT_MAX_LINES)),
+    );
+  const table = tableOf(all);
   const template = given ?? guessTemplate(table, delimiter);
   const rows = template.header ? table.slice(1) : table;
   const heads = template.header ? (table[0]?.cells ?? []) : [];
