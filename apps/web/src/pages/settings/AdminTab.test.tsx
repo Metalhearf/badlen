@@ -59,7 +59,6 @@ describe('the confirmation that deletes a user', () => {
                 settings: null,
                 passwordSet: false,
                 passwordReadable: false,
-                environmentConfigured: false,
               },
             }),
     );

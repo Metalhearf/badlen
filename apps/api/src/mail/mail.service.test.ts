@@ -341,36 +341,49 @@ describe('where the configuration comes from', () => {
     const status = await mail.status();
     expect(status.source).toBe('environment');
     expect(status.settings).toMatchObject({ host: 'mail.example.test', port: 465, secure: true });
-    expect(status.environmentConfigured).toBe(true);
   });
 
-  /**
-   * The precedence REGISTRATION_ENABLED already follows, and the
-   * reason the screen reports a source: the other way round, an administrator saves a
-   * host and a variable undoes it with nothing on screen to say so.
-   */
-  it('lets the saved configuration win, and hands the question back when it is cleared', async () => {
-    const { mail } = makeService({ SMTP_HOST: 'mail.example.test', SMTP_FROM: 'e@example.test' });
+  // An administrator who could repoint the server would read every reset link it carries.
+  it('lets the environment win over a saved row, and keeps the row', async () => {
+    const env = {
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: port,
+      SMTP_USER: USER,
+      SMTP_PASSWORD: PASSWORD,
+      SMTP_FROM: 'from-env@example.test',
+    };
+    const before = makeService();
+    await before.mail.save(working({ host: 'saved.example.test', from: 'saved@example.test' }));
+    const { mail, db } = makeService(env);
+    db.seed('appSetting', before.db.rows('appSetting'));
+
+    expect((await mail.status()).settings!.host).toBe('127.0.0.1');
+    expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
+    expect(inbox[0]!.from).toBe('from-env@example.test');
+    expect(db.rows('appSetting')).toHaveLength(1);
+  });
+
+  it('refuses to save or clear from the screen while the environment sets the server', async () => {
+    const { mail, db } = makeService({
+      SMTP_HOST: 'mail.example.test',
+      SMTP_FROM: 'e@example.test',
+    });
+
+    await expect(mail.save(working())).rejects.toThrow(msg('mail.setByEnvironment'));
+    await expect(mail.clear()).rejects.toThrow(msg('mail.setByEnvironment'));
+    expect(db.rows('appSetting')).toHaveLength(0);
+  });
+
+  it('reads the saved row when the environment names no host', async () => {
+    const { mail } = makeService();
     await mail.save(working({ host: 'saved.example.test' }));
 
-    const saved = await mail.status();
-    expect(saved.source).toBe('database');
-    expect(saved.settings!.host).toBe('saved.example.test');
-    expect(saved.environmentConfigured).toBe(true);
-
-    await mail.clear();
-    const back = await mail.status();
-    expect(back.source).toBe('environment');
-    expect(back.settings!.host).toBe('mail.example.test');
-  });
-
-  it('says nothing is configured when neither place names a host', async () => {
-    const { mail } = makeService();
     expect(await mail.status()).toMatchObject({
-      source: null,
-      settings: null,
-      environmentConfigured: false,
+      source: 'database',
+      settings: { host: 'saved.example.test' },
     });
+    await mail.clear();
+    expect(await mail.status()).toMatchObject({ source: null, settings: null });
   });
 });
 
@@ -393,28 +406,6 @@ describe('the password', () => {
     await mail.save(working());
     await mail.save({ ...working(), password: '' });
 
-    expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
-    expect(inbox[0]!.authenticated).toBe(USER);
-  });
-
-  /**
-   * The screen is filled from whatever is active, so a form nobody retyped has to leave
-   * the instance sending as it was. Saving over an environment configuration used to
-   * store no password at all and break every send on the next request.
-   */
-  it('is carried over when a form filled from the environment is saved unchanged', async () => {
-    const { mail } = makeService({
-      SMTP_HOST: '127.0.0.1',
-      SMTP_PORT: port,
-      SMTP_USER: USER,
-      SMTP_PASSWORD: PASSWORD,
-      SMTP_FROM: 'from-env@example.test',
-    });
-    const active = (await mail.status()).settings!;
-
-    await mail.save({ ...active, user: active.user ?? '', password: '' });
-
-    expect((await mail.status()).source).toBe('database');
     expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
     expect(inbox[0]!.authenticated).toBe(USER);
   });

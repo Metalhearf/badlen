@@ -296,6 +296,8 @@ const FR = {
   // A changed server with an empty password: the stored secret only goes to the host it was typed for.
   'mail.passwordNotCarried':
     'Le mot de passe enregistré vaut pour le serveur précédent : saisissez celui de ce serveur, de son port et de son identifiant pour enregistrer.',
+  'mail.setByEnvironment':
+    "Le serveur de messagerie est défini par les variables SMTP_ de l'environnement du serveur : retirez-les et redémarrez pour le régler depuis cet écran.",
 
   // A reset, an address change and a test; the relay's messages follow the letter's.
   'mail.resetSubject': 'Réinitialiser votre mot de passe Badlen',
@@ -856,6 +858,8 @@ const EN: Record<keyof typeof FR, string> = {
     'The mail server password is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Administration.',
   'mail.passwordNotCarried':
     'The stored password belongs to the previous server: type the one for this host, port and username to save.',
+  'mail.setByEnvironment':
+    "The mail server is set by the server's SMTP_ environment variables: remove them and restart to configure it from this screen.",
 
   'mail.resetSubject': 'Reset your Badlen password',
   'mail.resetBodyBefore':

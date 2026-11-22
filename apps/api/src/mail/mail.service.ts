@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -39,8 +40,6 @@ export interface SmtpStatus {
   passwordSet: boolean;
   /** Whether the stored password still opens under this instance's SECRET_ENCRYPTION_KEY. */
   passwordReadable: boolean;
-  /** Whether SMTP_HOST is set, so the screen can offer to fall back to it. */
-  environmentConfigured: boolean;
 }
 
 interface StoredSmtp extends SmtpFields {
@@ -69,11 +68,10 @@ export interface MailMessage {
  * The one way out of this application: a forgotten password, a new address, and the relay
  * that sends the letter to the reader's relative.
  *
- * Two places configure it and the stored one wins, which is the precedence
- * REGISTRATION_ENABLED already follows: the environment proposes a
- * value at boot, the administration screen overrides it without a restart. The screen
- * names the source of what is active, because the opposite precedence would let an
- * administrator save a host and watch a variable silently undo it.
+ * Two places configure it and SMTP_HOST wins: whoever names the server decides where
+ * reset links go, so an operator can lock it away from administrators in the
+ * environment. While it is set, a saved row is kept but ignored and the screen cannot
+ * write one.
  *
  * The password is held the way a Credential is held, encrypted by SecretCryptoService,
  * and leaves this file only as the `pass` handed to the transport. `status()` never
@@ -92,14 +90,13 @@ export class MailService {
 
   async status(): Promise<SmtpStatus> {
     const env = this.fromEnvironment();
-    const row = await this.stored();
+    const row = env ? null : await this.stored();
     if (!row) {
       return {
         source: env ? 'environment' : null,
         settings: env ? fieldsOf(env) : null,
         passwordSet: Boolean(env?.password),
         passwordReadable: true,
-        environmentConfigured: env !== null,
       };
     }
     return {
@@ -107,7 +104,6 @@ export class MailService {
       settings: fieldsOf(row),
       passwordSet: row.password !== null,
       passwordReadable: row.password === null || this.opens(row.password),
-      environmentConfigured: env !== null,
     };
   }
 
@@ -119,6 +115,7 @@ export class MailService {
   async save(
     input: Omit<SmtpFields, 'user'> & { user?: string | null; password?: string },
   ): Promise<void> {
+    this.refuseWhileEnvironment();
     const user = input.user?.trim() || null;
     const typed = input.password?.trim();
     const to: SmtpDestination = {
@@ -144,8 +141,9 @@ export class MailService {
     });
   }
 
-  /** Forgets the saved configuration, so the environment speaks again. */
+  /** Forgets the saved configuration, after which this instance sends nothing. */
   async clear(): Promise<void> {
+    this.refuseWhileEnvironment();
     await this.prisma.appSetting.deleteMany({ where: { key: SMTP_KEY } });
   }
 
@@ -262,23 +260,22 @@ export class MailService {
   }
 
   private async active(): Promise<ActiveSmtp | null> {
-    const row = await this.stored();
-    if (row) {
-      return {
-        ...fieldsOf(row),
-        password: row.password && this.open(row.password),
-        source: 'database',
-      };
-    }
     const env = this.fromEnvironment();
-    return env ? { ...fieldsOf(env), password: env.password, source: 'environment' } : null;
+    if (env) return { ...fieldsOf(env), password: env.password, source: 'environment' };
+    const row = await this.stored();
+    return row
+      ? { ...fieldsOf(row), password: row.password && this.open(row.password), source: 'database' }
+      : null;
+  }
+
+  private refuseWhileEnvironment(): void {
+    if (this.fromEnvironment()) throw new ConflictException(msg('mail.setByEnvironment'));
   }
 
   /**
-   * The password the form in front of the administrator was filled against, which is
-   * the environment's when nothing is saved yet. Saving a form nobody retyped has to
-   * leave the instance sending exactly as it was sending a moment earlier, and the
-   * screen offers no way to read the secret back and put it in again.
+   * The password the form in front of the administrator was filled against. Saving a
+   * form nobody retyped has to leave the instance sending exactly as it was sending a
+   * moment earlier, and the screen offers no way to read the secret back and put it in again.
    *
    * It is carried to that destination and to no other. A secret this screen promises
    * never to read back was otherwise handed to whatever host the same screen named
@@ -286,14 +283,12 @@ export class MailService {
    * opened a session there and sent the operator's mail password in an AUTH PLAIN.
    */
   private async carriedPassword(to: SmtpDestination): Promise<EncryptedSecret | null> {
-    const from = (await this.stored()) ?? this.fromEnvironment();
+    const from = await this.stored();
     if (!from?.password) return null;
     if (!sameDestination(from, to)) {
       throw new BadRequestException(msg('mail.passwordNotCarried'));
     }
-    return typeof from.password === 'string'
-      ? this.secrets.encrypt(from.password, secretContext.smtpPassword)
-      : from.password;
+    return from.password;
   }
 
   private async stored(): Promise<StoredSmtp | null> {
