@@ -58,8 +58,8 @@
     "showcase:status": "node tools/showcase-status.mjs",
     "showcase:status:check": "node tools/showcase-status.mjs --check",
     "knip": "knip",
-    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,mts,json,md,yaml,yml}\" && node tools/format-mdx.mjs",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,mts,json,md,yaml,yml}\" && node tools/format-mdx.mjs --check"
+    "format": "node tools/prettier.mjs && node tools/format-mdx.mjs",
+    "format:check": "node tools/prettier.mjs --check && node tools/format-mdx.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
