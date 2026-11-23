@@ -373,6 +373,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.5.17
         version: 0.5.17
+      '@noble/ciphers':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@noble/hashes':
         specifier: ^2.4.0
         version: 2.4.0

@@ -1,4 +1,5 @@
 // unenv's crypto leaves hashing unimplemented; the JWT, the API keys and the cuid ids need it.
+import { gcm } from '@noble/ciphers/aes.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { sha1 } from '@noble/hashes/legacy.js';
 import { hmac } from '@noble/hashes/hmac.js';
@@ -49,8 +50,39 @@ export const randomInt = (a, b) =>
 const unavailable = () => {
   throw new Error('Not available in the demonstration');
 };
-export const createCipheriv = unavailable;
-export const createDecipheriv = (...a) => unavailable(...a);
+// AES-256-GCM alone, what SecretCryptoService seals with; the seed stores the bank key that way.
+function gcmStream(decrypt, alg, key, iv) {
+  if (alg !== 'aes-256-gcm') unavailable();
+  const parts = [];
+  let aad;
+  let tag;
+  const self = {
+    setAAD(v) {
+      aad = enc(v);
+      return self;
+    },
+    setAuthTag(v) {
+      tag = enc(v);
+      return self;
+    },
+    getAuthTag: () => tag,
+    update(v, e) {
+      parts.push(enc(v, e));
+      return Buffer.alloc(0);
+    },
+    final() {
+      const data = Buffer.concat(parts);
+      const box = gcm(enc(key), enc(iv), aad);
+      if (decrypt) return Buffer.from(box.decrypt(Buffer.concat([data, tag])));
+      const sealed = box.encrypt(data);
+      tag = Buffer.from(sealed.subarray(-16));
+      return Buffer.from(sealed.subarray(0, -16));
+    },
+  };
+  return self;
+}
+export const createCipheriv = (alg, key, iv) => gcmStream(false, alg, key, iv);
+export const createDecipheriv = (alg, key, iv) => gcmStream(true, alg, key, iv);
 export default {
   KeyObject,
   createSecretKey,

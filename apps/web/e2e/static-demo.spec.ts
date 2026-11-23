@@ -95,6 +95,21 @@ test('keeps the account the safety cushion is linked to', async ({ page }) => {
   expect(cushion.accountIds).toHaveLength(1);
 });
 
+// The bank key is the seed's last step, and sealing it once failed in the browser.
+test('seeds the demonstration to its last step', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  const failures: string[] = [];
+  page.on('console', (m) => m.text().includes('Demo seeding failed') && failures.push(m.text()));
+  await page.goto('/');
+  await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
+  const creds = await page.evaluate(async () => (await fetch('/api/credentials')).json());
+  expect(creds).toContainEqual(
+    expect.objectContaining({ provider: 'enablebanking', readable: true }),
+  );
+  expect(failures).toEqual([]);
+});
+
 // A reload before the background write lands finds the tab's record but no database behind it.
 test('rebuilds a tab whose record outlived its database', async ({ page }) => {
   test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
