@@ -1,5 +1,7 @@
 import process from 'unenv/node/process';
 import { Buffer } from 'unenv/node/buffer';
+// A worker has no setImmediate, and the API yields with it in long walks.
+import { setImmediate } from 'unenv/node/timers';
 // Without a Node version, PGlite's Emscripten loader takes its browser path.
 Object.defineProperty(process, 'versions', { value: {} });
 Object.defineProperty(process, 'release', { value: {} });
@@ -28,4 +30,4 @@ globalThis.crypto.randomUUID ??= () => {
   const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
-export { process, Buffer };
+export { process, Buffer, setImmediate };

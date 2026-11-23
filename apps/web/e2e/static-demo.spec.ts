@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { APP_ROUTES } from './routes';
 
 /**
  * The static demonstration (`pnpm build:demo`), started for real: the API boots in a worker
@@ -108,6 +109,62 @@ test('seeds the demonstration to its last step', async ({ page }) => {
     expect.objectContaining({ provider: 'enablebanking', readable: true }),
   );
   expect(failures).toEqual([]);
+});
+
+// /evolution once answered 500 for a Node global the worker lacked, and no test opened it.
+test('answers every screen without a server error', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(60_000 + 3_000 * APP_ROUTES.length);
+  // Requests to the API never reach the network here: they are messages to the worker.
+  await page.addInitScript(() => {
+    const seen = { pending: 0, last: 0, failed: [] as string[] };
+    Object.assign(window, { __demoApi: seen });
+    const Base = window.Worker;
+    window.Worker = class extends Base {
+      urls = new Map<number, string>();
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener(
+          'message',
+          ({ data }: MessageEvent<{ id?: number; status: number }>) => {
+            if (!data?.id) return;
+            seen.pending--;
+            seen.last = Date.now();
+            if (data.status >= 500) seen.failed.push(`${data.status} ${this.urls.get(data.id)}`);
+          },
+        );
+      }
+      override postMessage(data: { id?: number; url?: string }) {
+        if (data?.id) {
+          this.urls.set(data.id, `${location.pathname}: ${data.url}`);
+          seen.pending++;
+          seen.last = Date.now();
+        }
+        super.postMessage(data);
+      }
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByText('Matelas de sécurité').first()).toBeVisible({ timeout: 60_000 });
+  const settled = () =>
+    page.evaluate(() => {
+      const { pending, last } = (
+        window as unknown as { __demoApi: { pending: number; last: number } }
+      ).__demoApi;
+      return pending === 0 && Date.now() - last > 500;
+    });
+  for (const route of APP_ROUTES) {
+    // In the page, so the worker and its database stay up between screens.
+    await page.evaluate((to) => {
+      history.pushState(null, '', to);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, route);
+    await expect.poll(settled, { timeout: 20_000 }).toBe(true);
+  }
+  const failed = await page.evaluate(
+    () => (window as unknown as { __demoApi: { failed: string[] } }).__demoApi.failed,
+  );
+  expect(failed).toEqual([]);
 });
 
 // A reload before the background write lands finds the tab's record but no database behind it.
