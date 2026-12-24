@@ -83,6 +83,20 @@ test('opens on the sample figures, keeps a write over a reload, and forgets it o
   expect(outside).toEqual([]);
 });
 
+// A press on the chip once closed the panel its hover had opened: the browser took it for a press outside.
+test('keeps the notice open when the hovered chip is pressed', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const chip = page.getByRole('button', { name: /^Démo/ });
+  const reset = page.getByRole('button', { name: 'Remettre la démo à zéro' });
+  await chip.hover({ timeout: 60_000 });
+  await expect(reset).toBeVisible();
+  await chip.click();
+  await expect(reset).toBeVisible();
+  await expect(chip).toHaveAttribute('aria-expanded', 'true');
+});
+
 // A text[] column read back through the PGlite shim once came out empty, which unlinked every goal.
 test('keeps the account the safety cushion is linked to', async ({ page }) => {
   test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');

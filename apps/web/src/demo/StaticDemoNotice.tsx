@@ -42,6 +42,9 @@ export function StaticDemoNotice() {
         style={popover.anchor}
         aria-expanded={open}
         aria-controls={id}
+        // Declared the panel's invoker: otherwise the browser takes a press here for one outside the panel and closes what the hover opened.
+        popoverTarget={id}
+        popoverTargetAction="show"
         // Keyboard focus only: a click focuses the button too, and then toggles it.
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && setPeek(true)}
         // `!pinned`, not `!open`: a mouse hovers before it clicks, and the click must keep what the hover showed.
