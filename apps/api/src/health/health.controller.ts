@@ -1,7 +1,7 @@
-import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Public } from '../auth/decorators';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 
 /**
  * The one route a machine reads to decide whether this instance is working. The API comes
@@ -11,14 +11,14 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   @Public()
   @Get()
   async check(@Res({ passthrough: true }) res: Response) {
     let db = 'up';
     try {
-      await this.prisma.$queryRaw`SELECT 1`;
+      await this.db.execute(this.db.raw.sql`SELECT 1`.affectedCount().build());
     } catch {
       db = 'down';
     }

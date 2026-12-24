@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumAmounts } from '@badlen/shared';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { PositionsService } from './positions.service';
 
 /**
@@ -102,29 +102,31 @@ const trade = (
   createdAt: CREATED,
 });
 
-function service(db: FakePrisma) {
-  return new PositionsService(db.client(), {} as never);
+/** The reader and their accounts, and the service over them. */
+async function world(...accounts: ReturnType<typeof account>[]) {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', accounts);
+  return { seed: db.seed, service: new PositionsService(db.db, {} as never) };
 }
 
 describe('the unrealized total of the positions page', () => {
   it('is the sum of the gains the rows themselves carry', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc', 'PEA')]);
-    db.seed('asset', [
+    const { seed, service } = await world(account('acc', 'PEA'));
+    await seed('Asset', [
       asset('a1', 'FR0000000001'),
       asset('a2', 'FR0000000002'),
       asset('a3', 'FR0000000003'),
     ]);
     // Three lines of one unit each, costing 10 and quoted at 10.005: every one of them is
     // up by exactly half a cent.
-    db.seed('holding', [
+    await seed('Holding', [
       holding('h1', 'acc', 'a1', '10.00'),
       holding('h2', 'acc', 'a2', '10.00'),
       holding('h3', 'acc', 'a3', '10.00'),
     ]);
-    db.seed(
-      'priceHistory',
+    await seed(
+      'PriceHistory',
       ['a1', 'a2', 'a3'].map((id, i) => ({
         id: `px-${i}`,
         assetId: id,
@@ -134,7 +136,7 @@ describe('the unrealized total of the positions page', () => {
       })),
     );
 
-    const res = await service(db).computeForUser(USER);
+    const res = await service.computeForUser(USER);
 
     // Each row shows a cent, because half a cent has to be drawn as something.
     expect(res.positions.map((p) => p.gainAbs)).toEqual(['0.01', '0.01', '0.01']);
@@ -151,23 +153,21 @@ describe('the unrealized total of the positions page', () => {
   });
 
   it('leaves the rows and their total agreeing on a portfolio of sixty lines', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc', 'PEA')]);
+    const { seed, service } = await world(account('acc', 'PEA'));
     // Sixty lines each half a cent out is the volume the old rule was defended on: it
     // put the tile thirty cents from the rows. The rule is the same at three lines and
     // at sixty, and so is the check.
     const ids = Array.from({ length: 60 }, (_, i) => `a${i}`);
-    db.seed(
-      'asset',
+    await seed(
+      'Asset',
       ids.map((id, i) => asset(id, `FR000000${String(i).padStart(4, '0')}`)),
     );
-    db.seed(
-      'holding',
+    await seed(
+      'Holding',
       ids.map((id, i) => holding(`h${i}`, 'acc', id, '10.00')),
     );
-    db.seed(
-      'priceHistory',
+    await seed(
+      'PriceHistory',
       ids.map((id, i) => ({
         id: `px-${i}`,
         assetId: id,
@@ -177,7 +177,7 @@ describe('the unrealized total of the positions page', () => {
       })),
     );
 
-    const res = await service(db).computeForUser(USER);
+    const res = await service.computeForUser(USER);
 
     const rows = res.positions.map((p) => p.gainAbs!);
     expect(rows).toHaveLength(60);
@@ -188,19 +188,15 @@ describe('the unrealized total of the positions page', () => {
 
 describe('the realized total of the positions page', () => {
   it('counts a round trip whose security never resolved to a row', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc', 'PEA')]);
-    db.seed('asset', []);
-    db.seed('holding', []);
+    const { seed, service } = await world(account('acc', 'PEA'));
     // Bought three units for 123.51, sold the three for 125.34. The line is gone, the
     // security was never matched, and the reader still made 1.83.
-    db.seed('trade', [
+    await seed('Trade', [
       trade('t1', 'acc', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
       trade('t2', 'acc', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
-    const res = await service(db).computeForUser(USER);
+    const res = await service.computeForUser(USER);
 
     expect(res.summary.realized).toBe('1.83');
     // On no line, so on no row of the table: there is nothing left to hold.
@@ -209,23 +205,21 @@ describe('the realized total of the positions page', () => {
   });
 
   it('keeps such a lot out of every other figure', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc', 'PEA')]);
-    db.seed('asset', [asset('a1', 'ZZTESTLOT015')]);
+    const { seed, service } = await world(account('acc', 'PEA'));
+    await seed('Asset', [asset('a1', 'ZZTESTLOT015')]);
     // The held line quotes the same isin as the orphan lots below. It carries no lot of
     // its own, so its stated pair answers, and the orphan book must not reach it: a
     // quantity, a cost basis and a fee belong to a line, and those lots are on none.
-    db.seed('holding', [holding('h1', 'acc', 'a1', '90.00')]);
-    db.seed('priceHistory', [
+    await seed('Holding', [holding('h1', 'acc', 'a1', '90.00')]);
+    await seed('PriceHistory', [
       { id: 'px', assetId: 'a1', date: day('2026-05-31'), price: '100', currency: 'EUR' },
     ]);
-    db.seed('trade', [
+    await seed('Trade', [
       trade('t1', 'acc', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
       trade('t2', 'acc', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
-    const row = (await service(db).computeForUser(USER)).positions[0]!;
+    const row = (await service.computeForUser(USER)).positions[0]!;
 
     expect(row.quantity).toBe('1');
     expect(row.quantityFromLots).toBe(false);
@@ -235,39 +229,31 @@ describe('the realized total of the positions page', () => {
   });
 
   it('never sells one account s units against another s', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc-a', 'PEA'), account('acc-b', 'CTO')]);
-    db.seed('asset', []);
-    db.seed('holding', []);
+    const { seed, service } = await world(account('acc-a', 'PEA'), account('acc-b', 'CTO'));
     // The same isin on two envelopes. The sale on the second has nothing to sell against
     // there, so it books nothing: a book keyed on the isin alone would have matched it
     // against the first account's purchase and invented a gain.
-    db.seed('trade', [
+    await seed('Trade', [
       trade('t1', 'acc-a', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
       trade('t2', 'acc-b', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
-    const res = await service(db).computeForUser(USER);
+    const res = await service.computeForUser(USER);
 
     expect(res.summary.realized).toBe('0.00');
   });
 
   it('is silent about a lot that names no security at all', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [account('acc', 'PEA')]);
-    db.seed('asset', []);
-    db.seed('holding', []);
+    const { seed, service } = await world(account('acc', 'PEA'));
     // Neither an asset nor an isin: nothing left says what these were lots of, so they
     // are on no book. A zero here is a real zero, and the pair of them is why the whole
     // summary is null only when the reader has no lot at all.
-    db.seed('trade', [
+    await seed('Trade', [
       trade('t1', 'acc', null, null, 'buy', '2023-08-24', '3', '123.51'),
       trade('t2', 'acc', null, null, 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
-    const res = await service(db).computeForUser(USER);
+    const res = await service.computeForUser(USER);
 
     expect(res.summary.realized).toBe('0.00');
   });

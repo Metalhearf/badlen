@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { PatchBalanceDto, PatchHoldingDto } from './dto';
@@ -31,19 +32,19 @@ const CREATED = new Date('2025-03-04T00:00:00.000Z');
 /** The day of the older of the two dated balances below. */
 const JAN = new Date('2026-01-31T00:00:00.000Z');
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [
     { id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' },
     { id: 'acc-cto', userId: USER, name: 'CTO', type: 'cto', currency: 'EUR' },
     { id: 'acc-livret', userId: USER, name: 'Livret A', type: 'savings', currency: 'EUR' },
   ]);
-  db.seed('asset', [
+  await db.seed('Asset', [
     { id: 'asset-cw8', userId: USER, name: 'MSCI World', kind: 'etf', ticker: 'CW8.PA', ter: 0.38 },
     { id: 'asset-btc', userId: USER, name: 'BTC', kind: 'crypto', ticker: 'BTC', ter: null },
   ]);
-  db.seed('holding', [
+  await db.seed('Holding', [
     {
       id: 'hold-pea',
       accountId: 'acc-pea',
@@ -76,7 +77,7 @@ function world() {
       createdAt: CREATED,
     },
   ]);
-  db.seed('trade', [
+  await db.seed('Trade', [
     {
       id: 'trade-1',
       userId: USER,
@@ -92,7 +93,7 @@ function world() {
   ]);
   // Two dated quotes on the bitcoin line, which is held on one account and one only:
   // it is the security whose last holding can really go.
-  db.seed('priceHistory', [
+  await db.seed('PriceHistory', [
     {
       id: 'px-btc-jan',
       assetId: 'asset-btc',
@@ -108,7 +109,7 @@ function world() {
       currency: 'EUR',
     },
   ]);
-  db.seed('manualBalance', [
+  await db.seed('ManualBalance', [
     {
       id: 'bal-jan',
       accountId: 'acc-livret',
@@ -131,9 +132,9 @@ const me = { id: USER } as never;
 const unreachable = null as never;
 
 /** The controller, plus the snapshot service it is expected to re-run. */
-function controller(db: FakePrisma) {
+function controller(db: TestDatabase) {
   const service = new AccountsService(
-    db.client(),
+    db.db,
     unreachable,
     unreachable,
     unreachable,
@@ -150,58 +151,74 @@ function controller(db: FakePrisma) {
   };
 }
 
-const holding = (db: FakePrisma, id: string) => db.rows('holding').find((h) => h.id === id)!;
-const balance = (db: FakePrisma, id: string) => db.rows('manualBalance').find((b) => b.id === id)!;
+/** Every decimal column as its digits, the way a reader compares figures. */
+function plain<T extends object>(row: T): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(row).map(([k, v]) => [k, v instanceof BigNumber ? v.toFixed() : v]),
+  );
+}
+
+const holding = async (db: TestDatabase, id: string) =>
+  plain((await db.db.orm.public.Holding.where({ id }).first())!);
+const balance = async (db: TestDatabase, id: string) =>
+  plain((await db.db.orm.public.ManualBalance.where({ id }).first())!);
+const fundTer = async (db: TestDatabase) =>
+  plain((await db.db.orm.public.Asset.where({ id: 'asset-cw8' }).first())!).ter;
+/** The ids a table holds, sorted: rows have no order of their own. */
+const ids = async (
+  db: TestDatabase,
+  table: 'Account' | 'Asset' | 'Holding' | 'ManualBalance' | 'Trade',
+) => (await db.sql<{ id: string }>(`SELECT id FROM "${table}" ORDER BY id`)).map((r) => r.id);
 
 describe('Repairing a held line', () => {
   // On the CTO line, which carries no dated lot. A quantity typed on a line that does is
   // refused: the lots are what such a line is held in, and the toggle between the two has
   // its own file (lot-quantity.test.ts).
   it('corrects a quantity without touching the rest of the line', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '12' });
-    expect(holding(db, 'hold-cto')).toMatchObject({
+    expect(await holding(db, 'hold-cto')).toMatchObject({
       quantity: '12',
-      costBasis: '1200.00',
+      costBasis: '1200',
       feesTotal: null,
     });
   });
 
   it('keeps the eighteen decimals of a crypto quantity, without going through a float', async () => {
-    const db = world();
+    const db = await world();
     // 0.123456789012345678 is not representable as a double: a Number() anywhere on this
     // path would hand the column 0.12345678901234568 and lose the last three digits.
     const exact = '0.123456789012345678';
     await controller(db).api.patchHolding(me, 'acc-cto', 'hold-btc', { quantity: exact });
-    expect(holding(db, 'hold-btc').quantity).toBe(exact);
+    expect((await holding(db, 'hold-btc')).quantity).toBe(exact);
   });
 
   // On the CTO line again: the amount invested follows the same rule as the quantity, so a
   // line carrying a lot does not take one by hand either (lot-quantity.test.ts).
   it('corrects a cost basis and fees, and clears them on a null', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { costBasis: '4321.99', feesTotal: '30.00' });
-    expect(holding(db, 'hold-cto')).toMatchObject({ costBasis: '4321.99', feesTotal: '30.00' });
+    expect(await holding(db, 'hold-cto')).toMatchObject({ costBasis: '4321.99', feesTotal: '30' });
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { costBasis: null, feesTotal: null });
-    expect(holding(db, 'hold-cto')).toMatchObject({ costBasis: null, feesTotal: null });
+    expect(await holding(db, 'hold-cto')).toMatchObject({ costBasis: null, feesTotal: null });
     // Clearing the cost basis is not clearing the line.
-    expect(holding(db, 'hold-cto').quantity).toBe('3');
+    expect((await holding(db, 'hold-cto')).quantity).toBe('3');
   });
 
   it('writes the TER onto the fund, so onto both lines holding it', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: '0.2' });
-    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBe('0.2');
+    expect(await fundTer(db)).toBe('0.2');
     // Neither line carries a TER of its own, so both now read the corrected one.
-    expect(holding(db, 'hold-pea').ter).toBeUndefined();
-    expect(holding(db, 'hold-cto').ter).toBeUndefined();
+    expect((await holding(db, 'hold-pea')).ter).toBeUndefined();
+    expect((await holding(db, 'hold-cto')).ter).toBeUndefined();
   });
 
   it('clears the TER on a null', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: null });
-    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
+    expect(await fundTer(db)).toBeNull();
   });
 
   // The docblock of `updateHolding` counts the columns a null empties, and the count is
@@ -209,26 +226,26 @@ describe('Repairing a held line', () => {
   // written, and it still said three. Four are emptied, and they are emptied here in a
   // single body, TER included even though it lands on the asset and not on the line.
   it('clears the four clearable columns in one body, and not one more', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { entryDate: '2024-06-01', ter: '0.25' });
-    expect(holding(db, 'hold-cto').entryDate).toEqual(new Date('2024-06-01T00:00:00.000Z'));
+    expect((await holding(db, 'hold-cto')).entryDate).toEqual(new Date('2024-06-01T00:00:00.000Z'));
     await api.patchHolding(me, 'acc-cto', 'hold-cto', {
       costBasis: null,
       feesTotal: null,
       ter: null,
       entryDate: null,
     });
-    expect(holding(db, 'hold-cto')).toMatchObject({
+    expect(await holding(db, 'hold-cto')).toMatchObject({
       costBasis: null,
       feesTotal: null,
       entryDate: null,
     });
-    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
+    expect(await fundTer(db)).toBeNull();
     // The two the same body cannot empty: the quantity stands, and the line is not
     // declared dead by a correction that never mentioned the declaration.
-    expect(holding(db, 'hold-cto').quantity).toBe('3');
-    expect(holding(db, 'hold-cto').worthlessAt ?? null).toBeNull();
+    expect((await holding(db, 'hold-cto')).quantity).toBe('3');
+    expect((await holding(db, 'hold-cto')).worthlessAt ?? null).toBeNull();
   });
 
   // A null on `worthless` is not a fifth erasable column: the validator lets it through,
@@ -236,21 +253,21 @@ describe('Repairing a held line', () => {
   // key. Pinned because the corrected docblock says so, and because the day somebody
   // makes it clear the declaration this test is the one that has to be rewritten first.
   it('leaves the worthless declaration intact on a null', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: true });
-    const declared = holding(db, 'hold-pea').worthlessAt as Date;
+    const declared = (await holding(db, 'hold-pea')).worthlessAt as Date;
     expect(declared).toBeInstanceOf(Date);
     expect(await refusedFields(PatchHoldingDto, { worthless: null })).toEqual([]);
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: null as never });
-    expect(holding(db, 'hold-pea').worthlessAt).toBe(declared);
+    expect((await holding(db, 'hold-pea')).worthlessAt).toEqual(declared);
     // `false` is what takes it back, and it is the only thing that does.
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: false });
-    expect(holding(db, 'hold-pea').worthlessAt).toBeNull();
+    expect((await holding(db, 'hold-pea')).worthlessAt).toBeNull();
   });
 
   it('refuses a quantity of zero and writes nothing at all', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', {
         quantity: '0',
@@ -258,50 +275,47 @@ describe('Repairing a held line', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     // The refusal comes before the writes, TER included: nothing half-applied.
-    expect(holding(db, 'hold-pea')).toMatchObject({ quantity: '10', costBasis: '4000.00' });
+    expect(await holding(db, 'hold-pea')).toMatchObject({ quantity: '10', costBasis: '4000' });
   });
 
   it('deletes a line, keeps its asset and its orders', async () => {
-    const db = world();
+    const db = await world();
     const res = await controller(db).api.removeHolding(me, 'acc-pea', 'hold-pea');
     expect(res).toEqual({ ok: true });
-    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-cto', 'hold-btc']);
+    expect(await ids(db, 'Holding')).toEqual(['hold-btc', 'hold-cto']);
     // The asset stays: the CTO still holds it, it carries the price history, and the
     // dated lots keep the realised gain of the line that was deleted.
-    expect(db.rows('asset').map((a) => a.id)).toContain('asset-cw8');
-    expect(db.rows('trade')).toHaveLength(1);
+    expect(await ids(db, 'Asset')).toContain('asset-cw8');
+    expect(await ids(db, 'Trade')).toHaveLength(1);
   });
 
   it('keeps the security and its curve when the last line holding it goes', async () => {
     // The decision, held here rather than described: nothing is deleted when nobody holds
     // a security any more. A line sold and bought back comes back free, with its curve
     // intact. The accepted cost is that `PriceHistory` grows without a bound.
-    const db = world();
+    const db = await world();
     await controller(db).api.removeHolding(me, 'acc-cto', 'hold-btc');
 
-    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-pea', 'hold-cto']);
-    expect(db.rows('holding').some((h) => h.assetId === 'asset-btc')).toBe(false);
+    expect(await ids(db, 'Holding')).toEqual(['hold-cto', 'hold-pea']);
+    expect(await db.db.orm.public.Holding.where({ assetId: 'asset-btc' }).all()).toEqual([]);
     // Nobody holds it any more, and yet:
-    expect(db.rows('asset').map((a) => a.id)).toContain('asset-btc');
-    expect(db.rows('priceHistory').filter((p) => p.assetId === 'asset-btc')).toHaveLength(2);
+    expect(await ids(db, 'Asset')).toContain('asset-btc');
+    expect(await db.db.orm.public.PriceHistory.where({ assetId: 'asset-btc' }).all()).toHaveLength(
+      2,
+    );
   });
 
   it('keeps the security and its curve when the whole account goes', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.remove(me, 'acc-cto');
 
-    expect(db.rows('account').map((a) => a.id)).toEqual(['acc-pea', 'acc-livret']);
-    expect(
-      db
-        .rows('asset')
-        .map((a) => a.id)
-        .sort(),
-    ).toEqual(['asset-btc', 'asset-cw8']);
-    expect(db.rows('priceHistory')).toHaveLength(2);
+    expect(await ids(db, 'Account')).toEqual(['acc-livret', 'acc-pea']);
+    expect(await ids(db, 'Asset')).toEqual(['asset-btc', 'asset-cw8']);
+    expect(await db.db.orm.public.PriceHistory.all()).toHaveLength(2);
   });
 
   it('refuses an unknown line rather than answering a success', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await expect(api.removeHolding(me, 'acc-pea', 'hold-inexistante')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -312,7 +326,7 @@ describe('Repairing a held line', () => {
   });
 
   it('refuses a line belonging to another account of the same reader', async () => {
-    const db = world();
+    const db = await world();
     // Both identifiers of the path are read, so the CTO's bitcoin line cannot be
     // addressed through the PEA. Reading only the line's owner would accept it, and the
     // path would then name an account the line is not on.
@@ -322,11 +336,11 @@ describe('Repairing a held line', () => {
     await expect(
       controller(db).api.removeHolding(me, 'acc-pea', 'hold-btc'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(holding(db, 'hold-btc').quantity).toBe('0.5');
+    expect((await holding(db, 'hold-btc')).quantity).toBe('0.5');
   });
 
   it("takes the day's snapshot again after each correction", async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
@@ -341,7 +355,7 @@ describe('Repairing a held line', () => {
    * here and nowhere else.
    */
   it('rewrites the history from the start of the line, not only the day', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, CREATED);
@@ -352,7 +366,7 @@ describe('Repairing a held line', () => {
   it('goes back to the older of the two dates when the entry date moves back', async () => {
     // Declaring an older entry date reaches days the line was never drawn on, so the
     // rewrite starts at the new date and not at the one the line had before.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2015-03-15' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2015-03-15T00:00:00.000Z'));
@@ -361,7 +375,7 @@ describe('Repairing a held line', () => {
   it('goes back to the former date when the entry date moves forward', async () => {
     // The other direction: the days between the old start and the new one have to stop
     // counting the line, so they are stale too and the rewrite has to reach them.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2024-01-02' });
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2026-05-01' });
@@ -374,12 +388,12 @@ describe('Repairing a held line', () => {
 
 describe('Deleting an order its line left behind', () => {
   it('deletes it once the line is gone, and rewrites the history from its day', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.removeHolding(me, 'acc-pea', 'hold-pea');
 
     expect(await api.removeOrphanLot(me, 'acc-pea', 'trade-1')).toEqual({ ok: true });
-    expect(db.rows('trade')).toHaveLength(0);
+    expect(await ids(db, 'Trade')).toHaveLength(0);
     expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(
       USER,
       new Date('2025-03-04T00:00:00.000Z'),
@@ -387,73 +401,79 @@ describe('Deleting an order its line left behind', () => {
   });
 
   it('refuses an order still on a line, which is deleted through the line', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).api.removeOrphanLot(me, 'acc-pea', 'trade-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(db.rows('trade')).toHaveLength(1);
+    expect(await ids(db, 'Trade')).toHaveLength(1);
   });
 
   it('refuses an order addressed through another account of the same reader', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.removeHolding(me, 'acc-pea', 'hold-pea');
     await expect(api.removeOrphanLot(me, 'acc-cto', 'trade-1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('trade')).toHaveLength(1);
+    expect(await ids(db, 'Trade')).toHaveLength(1);
   });
 });
 
 describe('Repairing a stated balance', () => {
   it('serves the history newest first', async () => {
-    const db = world();
+    const db = await world();
     const rows = await controller(db).api.listBalances(me, 'acc-livret');
     expect(rows.map((r: { id: string }) => r.id)).toEqual(['bal-feb', 'bal-jan']);
   });
 
   it('corrects an amount without touching the date', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '12345.67' });
-    expect(balance(db, 'bal-jan').balance).toBe('12345.67');
-    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+    expect((await balance(db, 'bal-jan')).balance).toBe('12345.67');
+    expect(((await balance(db, 'bal-jan')).date as Date).toISOString()).toBe(
+      '2026-01-31T00:00:00.000Z',
+    );
   });
 
   it('corrects a mistyped date, brought back to the start of the UTC day', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-01-15' });
-    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-15T00:00:00.000Z');
-    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
+    expect(((await balance(db, 'bal-jan')).date as Date).toISOString()).toBe(
+      '2026-01-15T00:00:00.000Z',
+    );
+    expect((await balance(db, 'bal-jan')).balance).toBe('12000');
   });
 
   it('refuses to move a balance onto a day already taken, and loses neither', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-02-28' }),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
-    expect(balance(db, 'bal-feb').balance).toBe('12500.00');
-    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+    expect((await balance(db, 'bal-jan')).balance).toBe('12000');
+    expect((await balance(db, 'bal-feb')).balance).toBe('12500');
+    expect(((await balance(db, 'bal-jan')).date as Date).toISOString()).toBe(
+      '2026-01-31T00:00:00.000Z',
+    );
   });
 
   it('accepts an unchanged date, which is no conflict with itself', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', {
       date: '2026-01-31',
       balance: '11000.00',
     });
-    expect(balance(db, 'bal-jan').balance).toBe('11000.00');
+    expect((await balance(db, 'bal-jan')).balance).toBe('11000');
   });
 
   it('deletes a balance and leaves the rest of the history', async () => {
-    const db = world();
+    const db = await world();
     const res = await controller(db).api.removeBalance(me, 'acc-livret', 'bal-feb');
     expect(res).toEqual({ ok: true });
-    expect(db.rows('manualBalance').map((b) => b.id)).toEqual(['bal-jan']);
+    expect(await ids(db, 'ManualBalance')).toEqual(['bal-jan']);
   });
 
   it('refuses an unknown balance rather than answering a success', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await expect(api.removeBalance(me, 'acc-livret', 'bal-inexistant')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -464,17 +484,17 @@ describe('Repairing a stated balance', () => {
   });
 
   it('refuses a balance belonging to another account of the same reader', async () => {
-    const db = world();
+    const db = await world();
     // Both identifiers are read, so a balance of the Livret cannot be addressed through
     // the PEA: the path would name a history the row is not in.
     await expect(
       controller(db).api.patchBalance(me, 'acc-pea', 'bal-jan', { balance: '1.00' }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
+    expect((await balance(db, 'bal-jan')).balance).toBe('12000');
   });
 
   it("takes the day's snapshot again after each correction", async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '1.00' });
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
@@ -492,27 +512,27 @@ describe('Repairing a stated balance', () => {
    * assertion below keeps out of it.
    */
   it('records what a step was without recomputing anything', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'earnings' });
-    expect(balance(db, 'bal-feb').changeKind).toBe('earnings');
-    expect(balance(db, 'bal-feb').balance).toBe('12500.00');
+    expect((await balance(db, 'bal-feb')).changeKind).toBe('earnings');
+    expect((await balance(db, 'bal-feb')).balance).toBe('12500');
     expect(snapshots.rewriteFrom).not.toHaveBeenCalled();
     expect(snapshots.runForUser).not.toHaveBeenCalled();
   });
 
   it('takes back a qualification given by mistake', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'transfer' });
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: null });
-    expect(balance(db, 'bal-feb').changeKind).toBe(null);
+    expect((await balance(db, 'bal-feb')).changeKind).toBe(null);
   });
 
   it('recomputes when a qualification comes with an amount', async () => {
     // The two travel together on one call: a figure moved is a figure moved, whatever
     // else the same body said.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', {
       balance: '12600.00',
@@ -528,7 +548,7 @@ describe('Repairing a stated balance', () => {
    * the curve kept the error the reader believes they have just erased.
    */
   it('rewrites the history from the date of the corrected balance', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '9000.00' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
@@ -537,7 +557,7 @@ describe('Repairing a stated balance', () => {
   it('takes the older of the two dates when the balance changes day', async () => {
     // Moving a balance makes both days stale: the one it left, which no longer carries
     // it, and the one it lands on. The earlier of the two is where the rewrite starts.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { date: '2026-01-15' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2026-01-15T00:00:00.000Z'));
@@ -547,14 +567,14 @@ describe('Repairing a stated balance', () => {
     // The other direction, and the one taking the corrected row's own date alone gets
     // wrong: the days between the day it left and the day it lands on no longer carry
     // it either, so they are stale and the rewrite has to reach them.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-03-15' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
   });
 
   it('rewrites from the date of the deleted balance', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.removeBalance(me, 'acc-livret', 'bal-jan');
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
@@ -576,7 +596,7 @@ describe('Repairing a stated balance', () => {
    * balances, so they contradicted the total drawn over them.
    */
   it('rewrites the history from the day of the balance just entered', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.addBalance(me, 'acc-livret', { balance: '13000.00', date: '2026-01-31' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
@@ -586,7 +606,7 @@ describe('Repairing a stated balance', () => {
   it('rewrites from today when the balance names no day', async () => {
     // No date is "as of now", and rewriting from today costs the one point today: the
     // route stays as cheap as it was for the gesture it is mostly used for.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.addBalance(me, 'acc-livret', { balance: '13000.00' });
     const from = snapshots.rewriteFrom.mock.calls[0]![1] as Date;
@@ -718,7 +738,7 @@ describe('The shape the two forms accept', () => {
  */
 describe('a qualified step whose neighbours change', () => {
   const qualified = async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'earnings' });
     return { db, api };
@@ -727,17 +747,17 @@ describe('a qualified step whose neighbours change', () => {
   it('loses its word when a balance is inserted before it', async () => {
     const { db, api } = await qualified();
     await api.addBalance(me, 'acc-livret', { balance: '2000.00', date: '2026-02-10' });
-    expect(balance(db, 'bal-feb').changeKind).toBe(null);
+    expect((await balance(db, 'bal-feb')).changeKind).toBe(null);
   });
 
   it('loses its word when the balance before it is deleted or moved past it', async () => {
     const removed = await qualified();
     await removed.api.removeBalance(me, 'acc-livret', 'bal-jan');
-    expect(balance(removed.db, 'bal-feb').changeKind).toBe(null);
+    expect((await balance(removed.db, 'bal-feb')).changeKind).toBe(null);
 
     const moved = await qualified();
     await moved.api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-03-15' });
-    expect(balance(moved.db, 'bal-feb').changeKind).toBe(null);
+    expect((await balance(moved.db, 'bal-feb')).changeKind).toBe(null);
   });
 
   it('keeps it while the same two balances still make the step', async () => {
@@ -746,14 +766,14 @@ describe('a qualified step whose neighbours change', () => {
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-01-20' });
     await api.addBalance(me, 'acc-livret', { balance: '12400.00', date: '2026-02-28' });
     await api.addBalance(me, 'acc-livret', { balance: '13000.00', date: '2026-03-31' });
-    expect(balance(db, 'bal-feb').changeKind).toBe('earnings');
+    expect((await balance(db, 'bal-feb')).changeKind).toBe('earnings');
   });
 });
 
 describe('Adding a line', () => {
   it('asks the price sources about that line alone, not every security held', async () => {
-    const db = world();
-    db.seed('asset', [
+    const db = await world();
+    await db.seed('Asset', [
       {
         id: 'asset-new',
         userId: USER,

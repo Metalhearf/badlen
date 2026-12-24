@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Decimal } from 'decimal.js';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { ValuationService } from './valuation.service';
 import { DashboardService } from './dashboard.service';
 import { SnapshotsService } from './snapshots.service';
@@ -38,7 +37,7 @@ const unusedPerformance = null as never;
  *     -e POSTGRES_DB=bd -p 55471:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://bd:bd@127.0.0.1:55471/bd?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/reconstruction-bound.live.test.ts
  *
  *   docker rm -fv badlen-db-bound
@@ -63,7 +62,7 @@ interface Curve {
   changePct: number | undefined;
 }
 
-let prisma: PrismaClient;
+let db: Db;
 let snapshots: SnapshotsService;
 let dashboard: DashboardService;
 let userId = '';
@@ -71,7 +70,7 @@ let holdingId = '';
 
 /** Rebuilds the whole history from scratch and reports what the reader would see. */
 async function rebuild(): Promise<Curve> {
-  await prisma.netWorthSnapshot.deleteMany({ where: { userId } });
+  await db.orm.public.NetWorthSnapshot.where({ userId }).deleteAndCount();
   const reconstruct = (
     snapshots as unknown as { reconstruct: (u: string) => Promise<{ points: number }> }
   ).reconstruct.bind(snapshots);
@@ -90,28 +89,30 @@ async function rebuild(): Promise<Curve> {
 
 describe.skipIf(!LIVE_DB_URL)('the rebuilt history of a line with no dated lot', () => {
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-    await prisma.user.deleteMany({ where: { username: 'bound' } });
-    const user = await prisma.user.create({
-      data: { email: 'bound@example.test', username: 'bound', passwordHash: 'x' },
+    db = openDatabase(LIVE_DB_URL!);
+    await db.orm.public.User.where({ username: 'bound' }).deleteAndCount();
+    const user = await db.orm.public.User.create({
+      email: 'bound@example.test',
+      username: 'bound',
+      passwordHash: 'x',
     });
     userId = user.id;
-    const account = await prisma.account.create({
-      data: { userId, name: 'PEA', type: 'pea' },
+    const account = await db.orm.public.Account.create({ userId, name: 'PEA', type: 'pea' });
+    const asset = await db.orm.public.Asset.create({
+      userId,
+      kind: 'etf',
+      name: 'Monde',
+      ticker: 'CW8.PA',
+      isin: 'ZZTESTETF018',
     });
-    const asset = await prisma.asset.create({
-      data: { userId, kind: 'etf', name: 'Monde', ticker: 'CW8.PA', isin: 'ZZTESTETF018' },
-    });
-    const holding = await prisma.holding.create({
-      data: { accountId: account.id, assetId: asset.id, quantity: UNITS.toFixed(8) },
+    // `createdAt` defaults to now, and the case is a line entered in June 2026.
+    const holding = await db.orm.public.Holding.create({
+      accountId: account.id,
+      assetId: asset.id,
+      quantity: toBig(UNITS.toFixed(8)),
+      createdAt: ENTERED,
     });
     holdingId = holding.id;
-    // `createdAt` defaults to now, and the case is a line entered in June 2026.
-    await prisma.$executeRawUnsafe(
-      'UPDATE "Holding" SET "createdAt" = $1 WHERE id = $2',
-      ENTERED,
-      holdingId,
-    );
 
     // One daily close per calendar day, straight from 200 to 550, which is what the
     // nightly backfill stores for a fund whose history is asked for as `max`.
@@ -122,39 +123,32 @@ describe.skipIf(!LIVE_DB_URL)('the rebuilt history of a line with no dated lot',
       rows.push({
         assetId: asset.id,
         date: new Date(HISTORY_START.getTime() + d * DAY_MS),
-        price: FIRST_PRICE.plus(step.mul(d)).toFixed(8),
+        price: toBig(FIRST_PRICE.plus(step.mul(d)).toFixed(8)),
         currency: 'EUR',
       });
     }
     for (let c = 0; c < rows.length; c += 2000) {
-      await prisma.priceHistory.createMany({ data: rows.slice(c, c + 2000) });
+      await db.orm.public.PriceHistory.createAndCount(rows.slice(c, c + 2000));
     }
 
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
-    dashboard = new DashboardService(
-      valuation,
-      prisma as unknown as PrismaService,
-      unusedPerformance,
-    );
-    snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
-      valuation,
-      {} as PriceService,
-      {} as EtfPriceService,
-    );
+    const valuation = new ValuationService(db);
+    dashboard = new DashboardService(valuation, db, unusedPerformance);
+    snapshots = new SnapshotsService(db, valuation, {} as PriceService, {} as EtfPriceService);
   }, 600_000);
 
   afterAll(async () => {
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   it('begins the day the line was created, not the day the fund did', async () => {
-    await prisma.holding.update({ where: { id: holdingId }, data: { entryDate: null } });
+    await db.orm.public.Holding.where({ id: holdingId }).updateFirst({ entryDate: null });
     const bounded = await rebuild();
 
     // Declaring the entry date on the first day of the price history rebuilds exactly
     // the curve the unbounded reconstruction produced for every reader.
-    await prisma.holding.update({ where: { id: holdingId }, data: { entryDate: HISTORY_START } });
+    await db.orm.public.Holding.where({ id: holdingId }).updateFirst({
+      entryDate: HISTORY_START,
+    });
     const unbounded = await rebuild();
 
     process.stdout.write(

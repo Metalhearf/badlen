@@ -40,7 +40,7 @@
  */
 
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -48,6 +48,16 @@ import { transactionSearchText } from '../packages/shared/dist/index.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const API_DIR = join(ROOT, 'apps', 'api');
+
+// The client is apps/api's, and it ships as ES modules only, which a `require` cannot load:
+// the path is resolved from apps/api and imported.
+const require = createRequire(join(API_DIR, 'package.json'));
+const fromApi = (specifier) => import(pathToFileURL(require.resolve(specifier)).href);
+const { default: postgres, BigNumber } = await fromApi('@prisma/orm-postgres/runtime');
+const { contractFromJson } = await fromApi('@prisma/orm-postgres/static');
+
+/** A numeric column takes a BigNumber and refuses a string. */
+const big = (figure) => new BigNumber(figure);
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -109,18 +119,18 @@ const WHEN = {
 /** Money at the width its column allows, and at the smallest step it can hold. */
 const MONEY = {
   // Decimal(38, 8): thirty digits before the point, eight after.
-  hugeQuantity: '123456789012345678901234.56789012',
-  tiniestPrice: '0.00000001',
+  hugeQuantity: big('123456789012345678901234.56789012'),
+  tiniestPrice: big('0.00000001'),
   // Decimal(38, 18) on a holding's quantity: twenty before the point, eighteen after.
-  hugeHolding: '99999999999999999999.123456789012345678',
-  tiniestHolding: '0.000000000000000001',
+  hugeHolding: big('99999999999999999999.123456789012345678'),
+  tiniestHolding: big('0.000000000000000001'),
   // Decimal(38, 2), the widest a signed amount gets.
-  hugeAmount: '999999999999999999999999999999999999.99',
-  negativeCent: '-0.01',
-  zero: '0.00',
+  hugeAmount: big('999999999999999999999999999999999999.99'),
+  negativeCent: big('-0.01'),
+  zero: big('0.00'),
   // Decimal(6, 4) on a TER, Decimal(9, 4) on a loan rate: both at their ceiling.
-  hugeTer: '99.9999',
-  hugeRate: '99999.9999',
+  hugeTer: big('99.9999'),
+  hugeRate: big('99999.9999'),
 };
 
 const CASES = [];
@@ -144,151 +154,150 @@ async function register() {
 }
 
 async function main() {
-  const require = createRequire(join(API_DIR, 'package.json'));
-  const { PrismaPg } = require('@prisma/adapter-pg');
-  const { PrismaClient } = require(join(API_DIR, 'dist', 'generated', 'prisma', 'client.js'));
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DB_URL }) });
+  // The contract the API's own client runs by, opened as apps/api/src/prisma/db.ts opens it.
+  const contract = contractFromJson(
+    JSON.parse(readFileSync(join(API_DIR, 'src', 'prisma', 'contract.json'), 'utf8')),
+  );
+  const db = postgres({ contract, url: DB_URL, verifyContractSignature: false });
 
-  const existing = await prisma.user.findUnique({ where: { email: EMAIL } });
+  const existing = await db.orm.public.User.where({ email: EMAIL }).first();
   if (existing && !flag('replace')) {
     throw new Error(`${EMAIL} already exists. Pass --replace to delete that one reader first.`);
   }
-  if (existing) await prisma.user.delete({ where: { id: existing.id } });
+  if (existing) await db.orm.public.User.where({ id: existing.id }).deleteFirst();
 
   await register();
-  const user = await prisma.user.findUnique({ where: { email: EMAIL } });
+  const user = await db.orm.public.User.where({ email: EMAIL }).first();
   if (!user) throw new Error('The registration answered but wrote no user.');
   const userId = user.id;
 
   /* --- the reader themself ------------------------------------------------- */
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      firstName: 'Jérôme-Ælfred',
-      lastName: TEXT.cjk,
-      // Nested, with a null, an empty array, an empty object, an accented key and a
-      // number that is not an integer: everything a Json column can be asked to hold.
-      investorProfile: {
-        birthDate: '1962-02-29',
-        employment: 'indépendant',
-        dependents: 0,
-        homeowner: true,
-        salaryEur: 12345.67,
-        taxRatePct: 30.5,
-        notes: TEXT.control,
-        'clé accentuée': [1, 2, null, { imbriqué: [] }],
-        vide: {},
-      },
-      preferences: {
-        palette: 'nuit',
-        themeMode: 'dark',
-        language: 'fr',
-        privacy: false,
-        hiddenTiles: ['fire', 'goals'],
-        dateFormat: 'dd/MM/yyyy',
-        nested: { deep: { deeper: { value: null } } },
-      },
+  await db.orm.public.User.where({ id: userId }).updateFirst({
+    firstName: 'Jérôme-Ælfred',
+    lastName: TEXT.cjk,
+    // Nested, with a null, an empty array, an empty object, an accented key and a
+    // number that is not an integer: everything a Json column can be asked to hold.
+    investorProfile: {
+      birthDate: '1962-02-29',
+      employment: 'indépendant',
+      dependents: 0,
+      homeowner: true,
+      salaryEur: 12345.67,
+      taxRatePct: 30.5,
+      notes: TEXT.control,
+      'clé accentuée': [1, 2, null, { imbriqué: [] }],
+      vide: {},
+    },
+    preferences: {
+      palette: 'nuit',
+      themeMode: 'dark',
+      language: 'fr',
+      privacy: false,
+      hiddenTiles: ['fire', 'goals'],
+      dateFormat: 'dd/MM/yyyy',
+      nested: { deep: { deeper: { value: null } } },
     },
   });
   planted('User: prénom accentué, nom en CJK, investorProfile et preferences en JSON imbriqué');
 
   /* --- categories ---------------------------------------------------------- */
 
-  const root = await prisma.category.create({ data: { userId, name: TEXT.accents } });
-  const child = await prisma.category.create({
-    data: { userId, name: 'Sous-catégorie', parentId: root.id },
+  const root = await db.orm.public.Category.create({ userId, name: TEXT.accents });
+  const child = await db.orm.public.Category.create({
+    userId,
+    name: 'Sous-catégorie',
+    parentId: root.id,
   });
   // The same name twice, under two different parents: the unique index allows it, and
   // the file names a category by its name alone.
-  const otherRoot = await prisma.category.create({ data: { userId, name: TEXT.emoji } });
-  await prisma.category.create({
-    data: { userId, name: 'Sous-catégorie', parentId: otherRoot.id },
-  });
-  const orphanCat = await prisma.category.create({ data: { userId, name: TEXT.rtl } });
+  const otherRoot = await db.orm.public.Category.create({ userId, name: TEXT.emoji });
+  await db.orm.public.Category.create({ userId, name: 'Sous-catégorie', parentId: otherRoot.id });
+  const orphanCat = await db.orm.public.Category.create({ userId, name: TEXT.rtl });
   planted('Catégories: un nom accentué, un nom en emoji, et « Sous-catégorie » sous deux parents');
 
-  await prisma.categoryRule.create({
-    data: { userId, pattern: TEXT.injection, categoryId: root.id, priority: 42 },
+  await db.orm.public.CategoryRule.create({
+    userId,
+    pattern: TEXT.injection,
+    categoryId: root.id,
+    priority: 42,
   });
-  await prisma.categoryRule.create({
-    data: { userId, pattern: TEXT.combining, categoryId: child.id, priority: 0 },
+  await db.orm.public.CategoryRule.create({
+    userId,
+    pattern: TEXT.combining,
+    categoryId: child.id,
+    priority: 0,
   });
   planted('Règles: un motif avec des caractères de balisage, un autre en forme NFD');
 
   /* --- assets -------------------------------------------------------------- */
 
-  const held = await prisma.asset.create({
-    data: {
-      userId,
-      kind: 'etf',
-      isin: 'FR0000000001',
-      ticker: 'ÉDF.PA',
-      name: `ETF ${TEXT.symbols}`,
-      currency: 'EUR',
-      ter: MONEY.hugeTer,
-    },
+  const held = await db.orm.public.Asset.create({
+    userId,
+    kind: 'etf',
+    isin: 'FR0000000001',
+    ticker: 'ÉDF.PA',
+    name: `ETF ${TEXT.symbols}`,
+    currency: 'EUR',
+    ter: MONEY.hugeTer,
   });
   // A line with no lot behind it: the holding exists, nothing was ever entered as a buy.
-  const noTrade = await prisma.asset.create({
-    data: { userId, kind: 'stock', isin: null, ticker: '', name: TEXT.blank, currency: 'USD' },
+  const noTrade = await db.orm.public.Asset.create({
+    userId,
+    kind: 'stock',
+    isin: null,
+    ticker: '',
+    name: TEXT.blank,
+    currency: 'USD',
   });
   // A support nothing points at at all: no holding, no lot. It is here so a restore that
   // drops it cannot do so in silence.
-  const unreferenced = await prisma.asset.create({
-    data: {
-      userId,
-      kind: 'crypto',
-      coingeckoId: 'bitcoin',
-      name: `Support orphelin ${TEXT.rtl}`,
-      currency: 'BTC',
-      ter: null,
-    },
+  const unreferenced = await db.orm.public.Asset.create({
+    userId,
+    kind: 'crypto',
+    coingeckoId: 'bitcoin',
+    name: `Support orphelin ${TEXT.rtl}`,
+    currency: 'BTC',
+    ter: null,
   });
   planted('Supports: un ticker vide, un nom fait d’espaces, un support que rien ne pointe');
 
-  await prisma.priceHistory.createMany({
-    data: [
-      { assetId: held.id, date: WHEN.veryOld, price: MONEY.tiniestPrice, currency: 'EUR' },
-      { assetId: held.id, date: WHEN.offMidnight, price: '1234.56789012', currency: 'EUR' },
-      { assetId: held.id, date: WHEN.veryFar, price: MONEY.hugeQuantity, currency: 'EUR' },
-      // The same day, two currencies: the unique index is on the three columns together.
-      { assetId: unreferenced.id, date: WHEN.epoch, price: '0.00000002', currency: 'USD' },
-      { assetId: unreferenced.id, date: WHEN.epoch, price: '0.00000003', currency: 'EUR' },
-    ],
-  });
+  await db.orm.public.PriceHistory.createAndCount([
+    { assetId: held.id, date: WHEN.veryOld, price: MONEY.tiniestPrice, currency: 'EUR' },
+    { assetId: held.id, date: WHEN.offMidnight, price: big('1234.56789012'), currency: 'EUR' },
+    { assetId: held.id, date: WHEN.veryFar, price: MONEY.hugeQuantity, currency: 'EUR' },
+    // The same day, two currencies: the unique index is on the three columns together.
+    { assetId: unreferenced.id, date: WHEN.epoch, price: big('0.00000002'), currency: 'USD' },
+    { assetId: unreferenced.id, date: WHEN.epoch, price: big('0.00000003'), currency: 'EUR' },
+  ]);
   planted('Cours: un prix au cent-millionième, un autre à 24 chiffres, deux devises le même jour');
 
   /* --- accounts ------------------------------------------------------------ */
 
-  const property = await prisma.account.create({
-    data: {
-      userId,
-      name: `Maison ${TEXT.accents}`,
-      type: 'real_estate',
-      institution: null,
-      currency: 'EUR',
-      openedAt: WHEN.veryOld,
-      realEstateKind: 'residence_principale',
-      areaSqm: 118,
-      address: TEXT.control,
-      builtYear: 1903,
-      details: { dpe: 'D', pieces: 5, atouts: ['jardin', 'garage'], travaux: null },
-    },
+  const property = await db.orm.public.Account.create({
+    userId,
+    name: `Maison ${TEXT.accents}`,
+    type: 'real_estate',
+    institution: null,
+    currency: 'EUR',
+    openedAt: WHEN.veryOld,
+    realEstateKind: 'residence_principale',
+    areaSqm: 118,
+    address: TEXT.control,
+    builtYear: 1903,
+    details: { dpe: 'D', pieces: 5, atouts: ['jardin', 'garage'], travaux: null },
   });
-  const loan = await prisma.account.create({
-    data: {
-      userId,
-      name: 'Prêt adossé',
-      type: 'loan',
-      institution: '', // empty and not null: two states the schema keeps apart
-      currency: 'EUR',
-      openedAt: WHEN.offMidnight,
-      loanOriginalPrincipal: '-250000.00',
-      loanRatePct: MONEY.hugeRate,
-      loanTermMonths: 300,
-      linkedAccountId: property.id,
-    },
+  const loan = await db.orm.public.Account.create({
+    userId,
+    name: 'Prêt adossé',
+    type: 'loan',
+    institution: '', // empty and not null: two states the schema keeps apart
+    currency: 'EUR',
+    openedAt: WHEN.offMidnight,
+    loanOriginalPrincipal: big('-250000.00'),
+    loanRatePct: MONEY.hugeRate,
+    loanTermMonths: 300,
+    linkedAccountId: property.id,
   });
   planted('Comptes: un immobilier daté de 1900 avec sa fiche JSON, un prêt qui le pointe');
   planted('Compte: un établissement à chaîne vide, distinct d’un établissement absent');
@@ -296,78 +305,78 @@ async function main() {
   // Two accounts of the same name, told apart by their establishment alone: the export
   // identifies an account by its name, so a restore that matches on the name alone merges
   // these two.
-  const twinA = await prisma.account.create({
-    data: { userId, name: 'Livret A', type: 'savings', institution: 'Banque A', currency: 'EUR' },
+  const twinA = await db.orm.public.Account.create({
+    userId,
+    name: 'Livret A',
+    type: 'savings',
+    institution: 'Banque A',
+    currency: 'EUR',
   });
-  const twinB = await prisma.account.create({
-    data: { userId, name: 'Livret A', type: 'savings', institution: 'Banque B', currency: 'EUR' },
+  const twinB = await db.orm.public.Account.create({
+    userId,
+    name: 'Livret A',
+    type: 'savings',
+    institution: 'Banque B',
+    currency: 'EUR',
   });
   planted('Comptes: deux « Livret A », que seul l’établissement départage');
 
   // An account nobody ever entered anything into.
-  await prisma.account.create({
-    data: {
-      userId,
-      name: TEXT.long,
-      type: 'other',
-      currency: 'JPY',
-      archivedAt: WHEN.lastMillisecond,
-    },
+  await db.orm.public.Account.create({
+    userId,
+    name: TEXT.long,
+    type: 'other',
+    currency: 'JPY',
+    archivedAt: WHEN.lastMillisecond,
   });
   planted('Compte: aucune opération, aucun solde, aucune ligne, un libellé de 2 000 caractères');
 
   // A type no create route accepts, which a restore writes verbatim.
-  await prisma.account.create({
-    data: {
-      userId,
-      name: TEXT.emoji,
-      type: 'un_type_que_le_produit_ne_connait_pas',
-      currency: 'CHF',
-      syncMode: 'connector',
-      connectorMeta: { chain: 'ethereum', address: '0xABCdef0123456789', extra: [null, true] },
-      iban: 'FR7600000000001234567890134',
-      bic: 'COLIFR0P',
-      costBasis: MONEY.zero,
-      contributionsEur: '150000.00',
-      contributionsStatedAt: WHEN.offMidnight,
-    },
+  await db.orm.public.Account.create({
+    userId,
+    name: TEXT.emoji,
+    type: 'un_type_que_le_produit_ne_connait_pas',
+    currency: 'CHF',
+    syncMode: 'connector',
+    connectorMeta: { chain: 'ethereum', address: '0xABCdef0123456789', extra: [null, true] },
+    iban: 'FR7600000000001234567890134',
+    bic: 'COLIFR0P',
+    costBasis: MONEY.zero,
+    contributionsEur: big('150000.00'),
+    contributionsStatedAt: WHEN.offMidnight,
   });
   planted('Compte: un type hors liste, un IBAN, un BIC, un coût de revient à zéro');
 
-  const brokerage = await prisma.account.create({
-    data: {
-      userId,
-      name: 'CTO à tout casser',
-      type: 'cto',
-      institution: 'Courtier',
-      currency: 'EUR',
-    },
+  const brokerage = await db.orm.public.Account.create({
+    userId,
+    name: 'CTO à tout casser',
+    type: 'cto',
+    institution: 'Courtier',
+    currency: 'EUR',
   });
 
   /* --- holdings ------------------------------------------------------------ */
 
-  await prisma.holding.createMany({
-    data: [
-      {
-        accountId: brokerage.id,
-        assetId: held.id,
-        quantity: MONEY.hugeHolding,
-        costBasis: MONEY.hugeAmount,
-        feesTotal: MONEY.zero,
-        entryDate: WHEN.veryOld,
-        worthlessAt: null,
-      },
-      {
-        accountId: brokerage.id,
-        assetId: noTrade.id,
-        quantity: MONEY.tiniestHolding,
-        costBasis: null,
-        feesTotal: null,
-        entryDate: null,
-        worthlessAt: WHEN.offMidnight,
-      },
-    ],
-  });
+  await db.orm.public.Holding.createAndCount([
+    {
+      accountId: brokerage.id,
+      assetId: held.id,
+      quantity: MONEY.hugeHolding,
+      costBasis: MONEY.hugeAmount,
+      feesTotal: MONEY.zero,
+      entryDate: WHEN.veryOld,
+      worthlessAt: null,
+    },
+    {
+      accountId: brokerage.id,
+      assetId: noTrade.id,
+      quantity: MONEY.tiniestHolding,
+      costBasis: null,
+      feesTotal: null,
+      entryDate: null,
+      worthlessAt: WHEN.offMidnight,
+    },
+  ]);
   planted('Lignes: une quantité à 18 décimales, une autre au plus petit pas, une ligne sans lot');
   planted('Ligne: déclarée sans valeur à une heure qui n’est pas minuit');
 
@@ -381,72 +390,68 @@ async function main() {
     securityName: `ETF ${TEXT.symbols}`,
     date: WHEN.epoch,
     side: 'buy',
-    quantity: '1.00000000',
-    unitPrice: '10.00000000',
-    amount: '10.00',
+    quantity: big('1.00000000'),
+    unitPrice: big('10.00000000'),
+    amount: big('10.00'),
     fee: null,
     currency: 'EUR',
     source: 'manual',
     ...over,
   });
 
-  await prisma.trade.createMany({
-    data: [
-      trade({
-        quantity: MONEY.hugeQuantity,
-        unitPrice: MONEY.tiniestPrice,
-        amount: MONEY.hugeAmount,
-      }),
-      // A lot with no price: a free share, a transfer in, a gift.
-      trade({ unitPrice: '0.00000000', amount: MONEY.zero, date: WHEN.offMidnight }),
-      // No asset at all, only the name it had: a line sold out years ago.
-      trade({
-        assetId: null,
-        isin: null,
-        securityName: TEXT.rtl,
-        side: 'sell',
-        quantity: MONEY.tiniestPrice,
-        date: WHEN.veryFar,
-        fee: MONEY.negativeCent,
-        currency: 'USD',
-        source: null,
-      }),
-      // The very same lot twice, to the cent and to the millisecond.
-      trade({ date: WHEN.y2038 }),
-      trade({ date: WHEN.y2038 }),
-    ],
-  });
+  await db.orm.public.Trade.createAndCount([
+    trade({
+      quantity: MONEY.hugeQuantity,
+      unitPrice: MONEY.tiniestPrice,
+      amount: MONEY.hugeAmount,
+    }),
+    // A lot with no price: a free share, a transfer in, a gift.
+    trade({ unitPrice: big('0.00000000'), amount: MONEY.zero, date: WHEN.offMidnight }),
+    // No asset at all, only the name it had: a line sold out years ago.
+    trade({
+      assetId: null,
+      isin: null,
+      securityName: TEXT.rtl,
+      side: 'sell',
+      quantity: MONEY.tiniestPrice,
+      date: WHEN.veryFar,
+      fee: MONEY.negativeCent,
+      currency: 'USD',
+      source: null,
+    }),
+    // The very same lot twice, to the cent and to the millisecond.
+    trade({ date: WHEN.y2038 }),
+    trade({ date: WHEN.y2038 }),
+  ]);
   planted('Lots: un lot sans prix, un lot sans support, un lot au 30e chiffre, deux lots jumeaux');
 
   /* --- balances ------------------------------------------------------------ */
 
-  await prisma.manualBalance.createMany({
-    data: [
-      {
-        accountId: twinA.id,
-        date: WHEN.veryOld,
-        balance: MONEY.negativeCent,
-        currency: 'EUR',
-        changeKind: null,
-      },
-      {
-        accountId: twinA.id,
-        date: WHEN.offMidnight,
-        balance: MONEY.zero,
-        currency: 'EUR',
-        changeKind: 'earnings',
-      },
-      {
-        accountId: twinA.id,
-        date: WHEN.lastMillisecond,
-        balance: '22950.00',
-        currency: 'EUR',
-        changeKind: 'transfer',
-      },
-      { accountId: twinB.id, date: WHEN.veryOld, balance: '1.00', currency: 'JPY' },
-      { accountId: loan.id, date: WHEN.y2038, balance: '-249999.99', currency: 'EUR' },
-    ],
-  });
+  await db.orm.public.ManualBalance.createAndCount([
+    {
+      accountId: twinA.id,
+      date: WHEN.veryOld,
+      balance: MONEY.negativeCent,
+      currency: 'EUR',
+      changeKind: null,
+    },
+    {
+      accountId: twinA.id,
+      date: WHEN.offMidnight,
+      balance: MONEY.zero,
+      currency: 'EUR',
+      changeKind: 'earnings',
+    },
+    {
+      accountId: twinA.id,
+      date: WHEN.lastMillisecond,
+      balance: big('22950.00'),
+      currency: 'EUR',
+      changeKind: 'transfer',
+    },
+    { accountId: twinB.id, date: WHEN.veryOld, balance: big('1.00'), currency: 'JPY' },
+    { accountId: loan.id, date: WHEN.y2038, balance: big('-249999.99'), currency: 'EUR' },
+  ]);
   planted('Soldes: un en 1900, un à la dernière milliseconde de 2099, un négatif, un à zéro');
 
   /* --- transactions -------------------------------------------------------- */
@@ -473,93 +478,85 @@ async function main() {
     };
   };
 
-  await prisma.transaction.createMany({
-    data: [
-      op({ label: TEXT.accents, note: TEXT.combining, categoryId: root.id, type: 'expense' }),
-      op({ label: TEXT.emoji, note: TEXT.emoji, categoryId: child.id, amount: MONEY.hugeAmount }),
-      op({ label: TEXT.rtl, categoryId: orphanCat.id, currency: 'JPY', date: WHEN.veryOld }),
-      op({ label: TEXT.control, note: TEXT.injection, fee: MONEY.zero, tax: MONEY.zero }),
-      op({ label: TEXT.injection, categoryId: null, amount: MONEY.zero, source: null }),
-      op({ label: TEXT.cjk, date: WHEN.veryFar, type: 'income', amount: '1234567.89' }),
-      op({ label: TEXT.blank, date: WHEN.lastMillisecond, source: 'import' }),
-      op({ label: TEXT.long, date: WHEN.epoch, fee: '0.01', tax: '0.02', categoryId: root.id }),
-      op({ accountId: brokerage.id, label: 'Dividende sans catégorie', date: WHEN.y2038 }),
-      op({ accountId: loan.id, label: 'Échéance', amount: '-1250.00', date: WHEN.offMidnight }),
-    ],
-  });
+  await db.orm.public.Transaction.createAndCount([
+    op({ label: TEXT.accents, note: TEXT.combining, categoryId: root.id, type: 'expense' }),
+    op({ label: TEXT.emoji, note: TEXT.emoji, categoryId: child.id, amount: MONEY.hugeAmount }),
+    op({ label: TEXT.rtl, categoryId: orphanCat.id, currency: 'JPY', date: WHEN.veryOld }),
+    op({ label: TEXT.control, note: TEXT.injection, fee: MONEY.zero, tax: MONEY.zero }),
+    op({ label: TEXT.injection, categoryId: null, amount: MONEY.zero, source: null }),
+    op({ label: TEXT.cjk, date: WHEN.veryFar, type: 'income', amount: big('1234567.89') }),
+    op({ label: TEXT.blank, date: WHEN.lastMillisecond, source: 'import' }),
+    op({
+      label: TEXT.long,
+      date: WHEN.epoch,
+      fee: big('0.01'),
+      tax: big('0.02'),
+      categoryId: root.id,
+    }),
+    op({ accountId: brokerage.id, label: 'Dividende sans catégorie', date: WHEN.y2038 }),
+    op({ accountId: loan.id, label: 'Échéance', amount: big('-1250.00'), date: WHEN.offMidnight }),
+  ]);
   planted('Opérations: une sans catégorie, une à zéro, une à 36 chiffres, une au centime négatif');
   planted('Opérations: frais et taxe à zéro, distingués de frais et taxe absents');
 
-  await prisma.deletedTransaction.createMany({
-    data: [
-      { accountId: twinA.id, dedupHash: 'edge-fixture:tombstone', deletedAt: WHEN.offMidnight },
-      { accountId: brokerage.id, dedupHash: TEXT.injection, deletedAt: WHEN.veryOld },
-    ],
-  });
+  await db.orm.public.DeletedTransaction.createAndCount([
+    { accountId: twinA.id, dedupHash: 'edge-fixture:tombstone', deletedAt: WHEN.offMidnight },
+    { accountId: brokerage.id, dedupHash: TEXT.injection, deletedAt: WHEN.veryOld },
+  ]);
   planted('Pierres tombales: deux, dont une dont l’empreinte porte des caractères de balisage');
 
   /* --- goals, course, achievements, snapshots ------------------------------ */
 
-  await prisma.goal.create({
-    data: {
-      userId,
-      kind: 'cushion',
-      name: `Matelas ${TEXT.symbols}`,
-      icon: null,
-      targetAmount: '18000.00',
-      monthlyExpenses: '3000.00',
-      monthsCovered: 6,
-      accountIds: [brokerage.id],
-    },
+  await db.orm.public.Goal.create({
+    userId,
+    kind: 'cushion',
+    name: `Matelas ${TEXT.symbols}`,
+    icon: null,
+    targetAmount: big('18000.00'),
+    monthlyExpenses: big('3000.00'),
+    monthsCovered: 6,
+    accountIds: [brokerage.id],
   });
-  await prisma.goal.create({
-    data: {
-      userId,
-      kind: 'project',
-      name: TEXT.emoji,
-      icon: 'palmtree',
-      targetAmount: MONEY.hugeAmount,
-      horizonMonths: 240,
-      contributionAmount: '0.01',
-      contributionFrequency: 'quarter',
-      accountIds: [property.id, loan.id],
-    },
+  await db.orm.public.Goal.create({
+    userId,
+    kind: 'project',
+    name: TEXT.emoji,
+    icon: 'palmtree',
+    targetAmount: MONEY.hugeAmount,
+    horizonMonths: 240,
+    contributionAmount: big('0.01'),
+    contributionFrequency: 'quarter',
+    accountIds: [property.id, loan.id],
   });
   planted('Objectifs: un matelas et un projet, financés par des comptes aux noms distincts');
 
-  await prisma.courseProgress.create({
-    data: {
+  await db.orm.public.CourseProgress.create({
+    userId,
+    read: { 'chapitre-un': [0, 1, 2], 'chapitre-é': [] },
+    quiz: { 'chapitre-un': { 0: [1, null, 2], 3: [] } },
+  });
+  await db.orm.public.UserAchievement.createAndCount([
+    { userId, key: 'first-account', unlockedAt: WHEN.veryOld, seenAt: null },
+    { userId, key: 'thème-choisi', unlockedAt: WHEN.offMidnight, seenAt: WHEN.lastMillisecond },
+  ]);
+  await db.orm.public.NetWorthSnapshot.createAndCount([
+    {
       userId,
-      read: { 'chapitre-un': [0, 1, 2], 'chapitre-é': [] },
-      quiz: { 'chapitre-un': { 0: [1, null, 2], 3: [] } },
+      date: WHEN.veryOld,
+      gross: MONEY.zero,
+      liabilities: MONEY.zero,
+      net: MONEY.zero,
+      breakdown: null,
     },
-  });
-  await prisma.userAchievement.createMany({
-    data: [
-      { userId, key: 'first-account', unlockedAt: WHEN.veryOld, seenAt: null },
-      { userId, key: 'thème-choisi', unlockedAt: WHEN.offMidnight, seenAt: WHEN.lastMillisecond },
-    ],
-  });
-  await prisma.netWorthSnapshot.createMany({
-    data: [
-      {
-        userId,
-        date: WHEN.veryOld,
-        gross: MONEY.zero,
-        liabilities: MONEY.zero,
-        net: MONEY.zero,
-        breakdown: null,
-      },
-      {
-        userId,
-        date: WHEN.offMidnight,
-        gross: MONEY.hugeAmount,
-        liabilities: '-0.01',
-        net: '999999999999999999999999999999999999.98',
-        breakdown: { parClasse: { actions: 1.5, 'immobilier é': null }, parCompte: [] },
-      },
-    ],
-  });
+    {
+      userId,
+      date: WHEN.offMidnight,
+      gross: MONEY.hugeAmount,
+      liabilities: big('-0.01'),
+      net: big('999999999999999999999999999999999999.98'),
+      breakdown: { parClasse: { actions: 1.5, 'immobilier é': null }, parCompte: [] },
+    },
+  ]);
   planted('Progression, succès et instantanés: JSON imbriqués, un instantané sans ventilation');
 
   console.log(`\nreader: ${EMAIL} / ${PASSWORD}`);
@@ -571,7 +568,7 @@ async function main() {
       `    --user ${EMAIL} --password '${PASSWORD}' --scope full --label limites`,
   );
 
-  await prisma.$disconnect();
+  await db.close();
 }
 
 main().catch((e) => {

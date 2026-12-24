@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Decimal } from 'decimal.js';
 import { TRANSACTIONS_MAX_PAGE_SIZE, windowStart, type TimeWindow } from '@badlen/shared';
 import type { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { openDatabase, type Db } from '../prisma/db';
 import type { AppConfig } from '../config/configuration';
 import { DemoSeedService } from '../demo/demo-seed.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -21,7 +19,7 @@ import { TransactionsService } from './transactions.service';
  *     -e POSTGRES_DB=sl -p 56732:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://sl:sl@127.0.0.1:56732/sl?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/transactions/spending-link.live.test.ts
  *
  *   docker rm -fv badlen-db-spending-link
@@ -30,44 +28,44 @@ import { TransactionsService } from './transactions.service';
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const DAY = 86_400_000;
 
-let prisma: PrismaClient;
+let db: Db | undefined;
 let userId = '';
 
-function seeder(client: PrismaClient): DemoSeedService {
+function seeder(client: Db): DemoSeedService {
   const config = {
     get: (key: keyof AppConfig) =>
       key === 'DEMO_SEED_LOCALE' ? 'fr' : key === 'DEMO_SEED_ENABLED',
   } as unknown as ConfigService<AppConfig, true>;
-  return new DemoSeedService(client as unknown as PrismaService, config);
+  return new DemoSeedService(client, config);
 }
 
 describe.skipIf(!LIVE_DB_URL)('a spending slice, opened on its operations', () => {
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-    const stale = await prisma.user.findFirst({ where: { isDemo: true } });
-    if (stale) await prisma.user.delete({ where: { id: stale.id } });
-    await seeder(prisma).onApplicationBootstrap();
-    userId = (await prisma.user.findFirstOrThrow({ where: { isDemo: true } })).id;
+    db = openDatabase(LIVE_DB_URL!);
+    await db.orm.public.User.where({ isDemo: true }).deleteAll();
+    await seeder(db).onApplicationBootstrap();
+    const demo = await db.orm.public.User.where({ isDemo: true }).select('id').first();
+    if (!demo) throw new Error('The demonstration was not seeded');
+    userId = demo.id;
   }, 1_800_000);
 
   afterAll(async () => {
-    if (userId) await prisma?.user.delete({ where: { id: userId } }).catch(() => undefined);
-    await prisma?.$disconnect();
+    if (userId) await db?.orm.public.User.where({ id: userId }).deleteAll();
+    await db?.close();
   });
 
   it.each<TimeWindow>(['1m', '1y', 'all'])(
     'adds up to the figure on the card, over %s',
     async (w) => {
-      const db = prisma as unknown as PrismaService;
       const now = new Date();
       const start = windowStart(now, w);
-      const card = await new CategoriesService(db).summary(userId, start?.toISOString());
+      const card = await new CategoriesService(db!).summary(userId, start?.toISOString());
       expect(card.length, 'the demonstration spends something').toBeGreaterThan(0);
       // The card's own link: the first whole day from the ring's instant.
       const from = start
         ? new Date(Math.ceil(start.getTime() / DAY) * DAY).toISOString().slice(0, 10)
         : undefined;
-      const transactions = new TransactionsService(db);
+      const transactions = new TransactionsService(db!);
 
       const listed = async (spending: string) => {
         let sum = new Decimal(0);

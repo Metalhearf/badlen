@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { createCipheriv, randomBytes } from 'node:crypto';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { openDatabase, type Db } from '../prisma/db';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 import { SMTP_KEY } from '../mail/mail.service';
@@ -31,22 +29,22 @@ function oldSeal(plaintext: string, under = key): EncryptedSecret {
   };
 }
 
-let prisma: PrismaClient;
+let db: Db;
 let secrets: SecretCryptoService;
 let smtpBefore: string | null = null;
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
+  db = openDatabase(LIVE_DB_URL);
   const config = { getOrThrow: () => key.toString('base64') } as unknown as ConfigService<
     AppConfig,
     true
   >;
   secrets = new SecretCryptoService(config);
-  smtpBefore = (await prisma.appSetting.findUnique({ where: { key: SMTP_KEY } }))?.value ?? null;
+  smtpBefore = (await db.orm.public.AppSetting.where({ key: SMTP_KEY }).first())?.value ?? null;
 
-  await prisma.user.createMany({
-    data: [A, B].map((id) => ({
+  await db.orm.public.User.createAndCount(
+    [A, B].map((id) => ({
       id,
       email: `${id}@example.test`,
       username: id,
@@ -54,23 +52,19 @@ beforeAll(async () => {
       totpEnabled: true,
       totpSecret: id === A ? JSON.stringify(oldSeal('TOTPSECRETOFA')) : null,
     })),
+  );
+  await db.orm.public.Relay.create({
+    userId: A,
+    relativeName: 'Kin',
+    relativeEmail: 'kin@example.test',
+    inviteTokenHash: 'h',
+    code: JSON.stringify(oldSeal('OPEN-CODE')),
   });
-  await prisma.relay.create({
-    data: {
-      userId: A,
-      relativeName: 'Kin',
-      relativeEmail: 'kin@example.test',
-      inviteTokenHash: 'h',
-      code: JSON.stringify(oldSeal('OPEN-CODE')),
-    },
-  });
-  await prisma.credential.createMany({
-    data: [
-      { userId: A, provider: 'moralis', ...oldSeal('moralis-key') },
-      // Restored from an instance on another key: unreadable before, and left alone.
-      { userId: A, provider: 'enablebanking', label: 'app', ...oldSeal('pem', randomBytes(32)) },
-    ],
-  });
+  await db.orm.public.Credential.createAndCount([
+    { userId: A, provider: 'moralis', ...oldSeal('moralis-key') },
+    // Restored from an instance on another key: unreadable before, and left alone.
+    { userId: A, provider: 'enablebanking', label: 'app', ...oldSeal('pem', randomBytes(32)) },
+  ]);
   const smtp = {
     host: 'smtp.example.test',
     port: 587,
@@ -79,8 +73,7 @@ beforeAll(async () => {
     from: 'mailer@example.test',
     password: oldSeal('smtp-password'),
   };
-  await prisma.appSetting.upsert({
-    where: { key: SMTP_KEY },
+  await db.orm.public.AppSetting.upsert({
     create: { key: SMTP_KEY, value: JSON.stringify(smtp) },
     update: { value: JSON.stringify(smtp) },
   });
@@ -88,28 +81,28 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  await prisma.user.deleteMany({ where: { id: { in: [A, B] } } });
-  if (smtpBefore === null) await prisma.appSetting.deleteMany({ where: { key: SMTP_KEY } });
-  else await prisma.appSetting.update({ where: { key: SMTP_KEY }, data: { value: smtpBefore } });
-  await prisma.$disconnect();
+  await db.orm.public.User.where((u) => u.id.in([A, B])).deleteAndCount();
+  const smtp = db.orm.public.AppSetting.where({ key: SMTP_KEY });
+  if (smtpBefore === null) await smtp.deleteAndCount();
+  else await smtp.updateAndCount({ value: smtpBefore });
+  await db.close();
 });
 
 describe.skipIf(!LIVE_DB_URL)('resealing the secrets stored in the old format', () => {
   const read = async () => ({
-    totp: (await prisma.user.findUniqueOrThrow({ where: { id: A } })).totpSecret!,
-    code: (await prisma.relay.findUniqueOrThrow({ where: { userId: A } })).code!,
-    creds: await prisma.credential.findMany({ where: { userId: A }, orderBy: { provider: 'asc' } }),
-    smtp: (await prisma.appSetting.findUniqueOrThrow({ where: { key: SMTP_KEY } })).value,
+    totp: (await db.orm.public.User.where({ id: A }).firstOrThrow()).totpSecret!,
+    code: (await db.orm.public.Relay.where({ userId: A }).firstOrThrow()).code!,
+    creds: await db.orm.public.Credential.where({ userId: A })
+      .orderBy((c) => c.provider.asc())
+      .all(),
+    smtp: (await db.orm.public.AppSetting.where({ key: SMTP_KEY }).firstOrThrow()).value,
   });
 
   it('reseals every readable one under a key id and its context, and then refuses the old format', async () => {
     // Readable until the start that reseals them, like every row a running instance holds.
     expect(secrets.decrypt(oldSeal('still read'), 'any')).toBe('still read');
 
-    await new SecretResealService(
-      prisma as unknown as PrismaService,
-      secrets,
-    ).onApplicationBootstrap();
+    await new SecretResealService(db, secrets).onApplicationBootstrap();
     const after = await read();
 
     const totp = JSON.parse(after.totp) as EncryptedSecret;
@@ -137,10 +130,7 @@ describe.skipIf(!LIVE_DB_URL)('resealing the secrets stored in the old format', 
 
   it('changes nothing on the next start', async () => {
     const before = await read();
-    await new SecretResealService(
-      prisma as unknown as PrismaService,
-      secrets,
-    ).onApplicationBootstrap();
+    await new SecretResealService(db, secrets).onApplicationBootstrap();
     expect(await read()).toEqual(before);
   });
 });

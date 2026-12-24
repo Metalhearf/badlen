@@ -7,9 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { createHash, randomBytes } from 'node:crypto';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, openDatabase, type Db } from '../prisma/db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { SettingsService } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
@@ -42,7 +40,7 @@ import type { AppConfig } from '../config/configuration';
  *     -e POSTGRES_DB=rev -p 55438:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://rev:rev@127.0.0.1:55438/rev?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/session-revocation.live.test.ts
  *
  *   docker rm -fv badlen-db-rev
@@ -53,7 +51,7 @@ const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const PASSWORD = 'une phrase de passe bien assez longue';
 const OTHER_PASSWORD = 'une autre phrase de passe assez longue';
 
-let prisma: PrismaClient;
+let db: Db;
 let app: NestExpressApplication;
 let base = '';
 const usernames: string[] = [];
@@ -95,7 +93,7 @@ async function startApp(): Promise<void> {
       Reflector,
       { provide: ConfigService, useValue: fakeConfig() },
       { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
-      { provide: PrismaService, useValue: prisma as unknown as PrismaService },
+      { provide: DB, useValue: db },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
     ],
   }).compile();
@@ -204,17 +202,18 @@ async function expectEnded(access: string): Promise<void> {
 
 describe.skipIf(!LIVE_DB_URL)('a session that was ended stops reading and writing', () => {
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
-    await prisma.$connect();
+    db = openDatabase(LIVE_DB_URL!);
     await startApp();
   }, 60_000);
 
   afterAll(async () => {
     await app?.close();
     for (const username of usernames) {
-      await prisma.user.deleteMany({ where: { username } }).catch(() => undefined);
+      await db.orm.public.User.where({ username })
+        .deleteAndCount()
+        .catch(() => undefined);
     }
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   it('ends it on signing out', async () => {
@@ -277,12 +276,9 @@ describe.skipIf(!LIVE_DB_URL)('a session that was ended stops reading and writin
   it('ends every session on a completed password reset', async () => {
     const { username, session } = await register();
     const token = randomBytes(32).toString('hex');
-    await prisma.user.update({
-      where: { username },
-      data: {
-        resetTokenHash: createHash('sha256').update(token).digest('hex'),
-        resetTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
-      },
+    await db.orm.public.User.where({ username }).updateAll({
+      resetTokenHash: createHash('sha256').update(token).digest('hex'),
+      resetTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
     });
 
     const reset = await send(

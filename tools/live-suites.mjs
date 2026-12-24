@@ -10,7 +10,7 @@
  *
  * So this is that arrangement, executable:
  *
- *   - one server, three databases, each created by the `prisma migrate deploy` pointed
+ *   - one server, three databases, each created by the `prisma7 migrate deploy` pointed
  *     at it (cheaper than a container apiece, and it needs no client tool here);
  *   - the suite list is found on disk rather than written down, because a list written
  *     down is how a suite comes to run nowhere at all;
@@ -140,7 +140,7 @@ function main() {
   // go rather than one file per push.
   const prepare = (title, target) => {
     const ok = step(title, () =>
-      run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma', 'migrate', 'deploy'], {
+      run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma7', 'migrate', 'deploy'], {
         env: { DATABASE_URL: target },
       }),
     );

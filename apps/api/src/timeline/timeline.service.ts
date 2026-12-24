@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   DONATION_ALLOWANCE_RENEWAL_YEARS,
   FULL_RATE_AGE,
@@ -19,7 +19,8 @@ import {
   type TimelineSource,
   type TimelineSuggestionPage,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { and } from '@prisma/orm-postgres/orm-client';
+import { DB, type Db } from '../prisma/db';
 import { countedTransactions } from '../transactions/counted-transactions';
 import { ymd } from '../common/date-utc';
 import { msg } from '../common/errors';
@@ -60,33 +61,31 @@ function atAge(birth: Date, years: number): Date {
  */
 @Injectable()
 export class TimelineService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async build(userId: string): Promise<TimelineResponse> {
     const [user, accounts, goals, events] = await Promise.all([
-      this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { firstName: true, investorProfile: true, preferences: true },
-      }),
-      this.prisma.account.findMany({
-        where: { userId },
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          institution: true,
-          openedAt: true,
-          archivedAt: true,
-          realEstateKind: true,
-          address: true,
-          loanTermMonths: true,
-        },
-      }),
-      this.prisma.goal.findMany({
-        where: { userId, kind: 'project', horizonMonths: { not: null } },
-        select: { id: true, name: true, horizonMonths: true, createdAt: true },
-      }),
-      this.prisma.lifeEvent.findMany({ where: { userId } }),
+      this.db.orm.public.User.where({ id: userId })
+        .select('firstName', 'investorProfile', 'preferences')
+        .first(),
+      this.db.orm.public.Account.where({ userId })
+        .select(
+          'id',
+          'name',
+          'type',
+          'institution',
+          'openedAt',
+          'archivedAt',
+          'realEstateKind',
+          'address',
+          'loanTermMonths',
+        )
+        .all(),
+      this.db.orm.public.Goal.where({ userId, kind: 'project' })
+        .where((g) => g.horizonMonths.isNotNull())
+        .select('id', 'name', 'horizonMonths', 'createdAt')
+        .all(),
+      this.db.orm.public.LifeEvent.where({ userId }).all(),
     ]);
 
     const drafts: Draft[] = [];
@@ -268,8 +267,8 @@ export class TimelineService {
   /** A page of suggestions past the first, which every timeline already carries. */
   async suggestionPage(userId: string, cursor: SuggestionCursor): Promise<TimelineSuggestionPage> {
     const [user, events] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } }),
-      this.prisma.lifeEvent.findMany({ where: { userId }, select: { startsOn: true } }),
+      this.db.orm.public.User.where({ id: userId }).select('preferences').first(),
+      this.db.orm.public.LifeEvent.where({ userId }).select('startsOn').all(),
     ]);
     const prefs = user?.preferences as UserPreferences | null;
     return this.suggestions(userId, events, prefs?.dismissedSuggestions ?? [], cursor);
@@ -288,7 +287,7 @@ export class TimelineService {
     dismissed: string[],
     { skip, floor }: SuggestionCursor = { skip: 0, floor: SUGGESTION_FLOORS[0] },
   ): Promise<TimelineSuggestionPage> {
-    const spent = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
+    const spent = await countedTransactions(this.db, userId, { outflowsOnly: true });
     const seen = new Map<string, number>();
     for (const tx of spent) seen.set(tx.label, (seen.get(tx.label) ?? 0) + 1);
     const set = new Set(dismissed);
@@ -318,14 +317,13 @@ export class TimelineService {
         : lower !== undefined && above(lower).some((tx) => tx.amount.gt(-floor) && !set.has(tx.id))
           ? { skip: offered.length, floor: lower }
           : null;
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        id: { in: offered.slice(skip, end).map((tx) => tx.id) },
-        account: { userId },
-      },
-      select: { id: true, date: true, label: true, amount: true, accountId: true },
-      orderBy: { amount: 'asc' },
-    });
+    const ids = offered.slice(skip, end).map((tx) => tx.id);
+    const rows = await this.db.orm.public.Transaction.where((t) =>
+      and(t.id.in(ids), t.account.some({ userId })),
+    )
+      .select('id', 'date', 'label', 'amount', 'accountId')
+      .orderBy((t) => t.amount.asc())
+      .all();
     return {
       suggestions: rows.map((r) => ({
         transactionId: r.id,
@@ -344,24 +342,28 @@ export class TimelineService {
 
   async createEvent(userId: string, dto: LifeEventDto) {
     const data = await this.eventData(userId, dto);
-    await this.prisma.lifeEvent.create({ data: { ...data, userId } });
+    await this.db.orm.public.LifeEvent.create({ ...data, userId });
     return this.build(userId);
   }
 
   async updateEvent(userId: string, id: string, dto: LifeEventDto) {
     await this.ownedEvent(userId, id);
-    await this.prisma.lifeEvent.update({ where: { id }, data: await this.eventData(userId, dto) });
+    const updated = await this.db.orm.public.LifeEvent.where({ id }).updateFirst(
+      await this.eventData(userId, dto),
+    );
+    if (!updated) throw new NotFoundException(msg('lifeEvent.notFound'));
     return this.build(userId);
   }
 
   async removeEvent(userId: string, id: string) {
     await this.ownedEvent(userId, id);
-    await this.prisma.lifeEvent.delete({ where: { id } });
+    const deleted = await this.db.orm.public.LifeEvent.where({ id }).deleteAndCount();
+    if (deleted === 0) throw new NotFoundException(msg('lifeEvent.notFound'));
     return this.build(userId);
   }
 
   private async ownedEvent(userId: string, id: string) {
-    const row = await this.prisma.lifeEvent.findFirst({ where: { id, userId } });
+    const row = await this.db.orm.public.LifeEvent.where({ id, userId }).first();
     if (!row) throw new NotFoundException(msg('lifeEvent.notFound'));
     return row;
   }
@@ -374,7 +376,7 @@ export class TimelineService {
     if (endsOn && !period) throw new BadRequestException(msg('lifeEvent.endOnAMoment'));
     if (endsOn && endsOn < startsOn) throw new BadRequestException(msg('lifeEvent.endBeforeStart'));
     if (dto.accountId) {
-      const owned = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
+      const owned = await this.db.orm.public.Account.where({ id: dto.accountId, userId }).first();
       if (!owned) throw new BadRequestException(msg('lifeEvent.accountNotYours'));
     }
     return {

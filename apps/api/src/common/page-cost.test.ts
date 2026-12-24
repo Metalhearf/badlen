@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
 import { ValuationService } from '../accounts/valuation.service';
 import { DashboardService } from '../accounts/dashboard.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { PositionsService } from '../positions/positions.service';
-import { fakePriceReads } from './fake-prices';
 import { overWindow } from '../accounts/period-param';
+import type { Db } from '../prisma/db';
+import { emptyDatabase, type TestDatabase } from './test-db';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -20,13 +20,12 @@ const unusedPerformance = null as never;
  * is two statements, fast and indistinguishable from the right shape. So each one is
  * run twice, once on a small portfolio and once on a portfolio twenty-five times bigger,
  * and the two statement counts must be equal. The measured wall-clock cost against a real
- * PostgreSQL is in page-cost.live.test.ts, which needs a database and is skipped here;
- * this one runs everywhere and holds the count.
+ * PostgreSQL is in page-cost.live.test.ts, which needs a server and is skipped here; this
+ * one runs everywhere and holds the count.
  *
- * What it does not hold, and what no test without a database can: whether the walk inside
- * the reconstruction reads each series once or rescans it per date. Both send the same
- * statements, and only a wall clock over years of daily prices tells them apart, which is
- * what the live file is for.
+ * What it does not hold: whether the walk inside the reconstruction reads each series once
+ * or rescans it per date. Both send the same statements, and only a wall clock over years
+ * of daily prices on a server tells them apart, which is what the live file is for.
  */
 
 /** How many statements each page is allowed to send, whatever the portfolio holds. */
@@ -54,141 +53,94 @@ interface Size {
 }
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+const DAY_MS = 86_400_000;
 
 /**
  * A portfolio of `size.accounts` accounts, each holding one asset, with a price history
- * and a snapshot series. Every read is counted; the returned `statements()` is the total
- * number of statements the services asked for.
+ * and a snapshot series. The returned `statements()` is every statement the services sent
+ * since it was seeded.
  */
-function portfolio(size: Size) {
-  let statements = 0;
-  /** Rows the reconstruction wrote back, so a guard can tell work from a no-op. */
-  let written = 0;
-  const counted =
-    <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
-    (...args: A) => {
-      statements++;
-      return fn(...args);
-    };
-
-  const holdingRow = (i: number) => ({
-    id: `holding-${i}`,
-    accountId: `acc-${i}`,
-    assetId: `asset-${i}`,
-    quantity: new Decimal('10'),
-    costBasis: new Decimal('1000'),
-    feesTotal: new Decimal('1.5'),
-    entryDate: null,
-    createdAt: day('2020-01-01'),
-    asset: { name: `Titre ${i}`, ticker: `T${i}`, isin: null, kind: 'etf', ter: null },
-  });
-  const accountRow = (i: number) => ({
-    id: `acc-${i}`,
-    name: `Compte ${i}`,
-    type: 'pea',
-    institution: null,
-    costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    createdAt: day('2020-01-01'),
-    manualBalances: [{ balance: new Decimal('100'), date: day('2026-07-01') }],
-  });
-
-  const accounts: (ReturnType<typeof accountRow> & {
-    holdings: ReturnType<typeof holdingRow>[];
-  })[] = [];
-  const holdings: (ReturnType<typeof holdingRow> & {
-    account: ReturnType<typeof accountRow>;
-  })[] = [];
-  const prices: { assetId: string; price: Decimal; date: Date }[] = [];
-  for (let i = 0; i < size.accounts; i++) {
-    const assetId = `asset-${i}`;
-    const holding = holdingRow(i);
-    const account = accountRow(i);
-    accounts.push({ ...account, holdings: [holding] });
-    holdings.push({ ...holding, account });
-    for (let p = 0; p < size.pricesPerAsset; p++) {
-      prices.push({
-        assetId,
-        price: new Decimal(100 + p),
-        date: new Date(day('2026-01-01').getTime() + p * 86_400_000),
-      });
-    }
-  }
-  // One dated balance per account, the shape the reconstruction reads them in: flat
-  // rows carrying their account's type, not the nested list the dashboard asks for.
-  const balances = accounts.map((a) => ({
-    accountId: a.id,
-    date: day('2026-01-01'),
-    balance: new Decimal('100'),
-    account: { type: a.type },
-  }));
-  let snapshots: {
-    date: Date;
-    net: Decimal;
-    gross: Decimal;
-    breakdown: { byCat: Record<string, string> };
-  }[] = [];
-  for (let s = 0; s < size.snapshots; s++) {
-    snapshots.push({
-      date: new Date(day('2026-01-01').getTime() + s * 86_400_000),
-      net: new Decimal(1000 + s),
-      gross: new Decimal(1000 + s),
+async function portfolio(size: Size) {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  const ids = Array.from({ length: size.accounts }, (_, i) => i);
+  await t.seed(
+    'Account',
+    ids.map((i) => ({
+      id: `acc-${i}`,
+      userId: 'u1',
+      name: `Compte ${i}`,
+      type: 'pea',
+      createdAt: day('2020-01-01'),
+    })),
+  );
+  await t.seed(
+    'Asset',
+    ids.map((i) => ({
+      id: `asset-${i}`,
+      userId: 'u1',
+      name: `Titre ${i}`,
+      ticker: `T${i}`,
+      kind: 'etf',
+      currency: 'EUR',
+    })),
+  );
+  await t.seed(
+    'Holding',
+    ids.map((i) => ({
+      id: `holding-${i}`,
+      accountId: `acc-${i}`,
+      assetId: `asset-${i}`,
+      quantity: '10',
+      costBasis: '1000',
+      feesTotal: '1.5',
+      createdAt: day('2020-01-01'),
+    })),
+  );
+  // One dated balance per account, which the dashboard reads as the latest and the
+  // reconstruction as a series.
+  await t.seed(
+    'ManualBalance',
+    ids.map((i) => ({ accountId: `acc-${i}`, date: day('2026-01-01'), balance: '100' })),
+  );
+  // Written past the client in one statement: the rewrite's largest history is ten
+  // thousand rows, which one insert each would spend most of the test's time on.
+  await t.sql(
+    `INSERT INTO "PriceHistory" (id, "assetId", date, price, currency)
+     SELECT 'price-' || a || '-' || p, 'asset-' || a, $1::timestamp + p * interval '1 day', 100 + p, 'EUR'
+     FROM generate_series(0, $2::int - 1) a, generate_series(0, $3::int - 1) p`,
+    [day('2026-01-01'), size.accounts, size.pricesPerAsset],
+  );
+  await t.seed(
+    'NetWorthSnapshot',
+    Array.from({ length: size.snapshots }, (_, s) => ({
+      userId: 'u1',
+      date: new Date(day('2026-01-01').getTime() + s * DAY_MS),
+      net: String(1000 + s),
+      gross: String(1000 + s),
+      liabilities: '0',
       breakdown: { byCat: { placements: '1000.00' } },
-    });
-  }
-  // Three readers share this row: the realized-gain walk, which wants the amounts, the
+    })),
+  );
+  // Three readers share these rows: the realized-gain walk, which wants the amounts, the
   // recent-movements list, which wants the unit price and the two names, and the quantity
   // rule, which wants the account and the day. One lot of ten units per line, matching the
   // quantity stated on the holding, so the lot path is the one every page below walks and
   // the figures are the same either way.
-  const trades = accounts.map((_, i) => ({
-    accountId: `acc-${i}`,
-    assetId: `asset-${i}`,
-    side: 'buy',
-    quantity: new Decimal('10'),
-    unitPrice: new Decimal('100'),
-    amount: new Decimal('1000'),
-    securityName: null,
-    asset: { name: `Asset ${i}` },
-    account: { name: `Compte ${i}` },
-    date: day('2025-01-01'),
-  }));
-
-  const prisma = {
-    $executeRaw: counted(async () => 0),
-    $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
-    account: { findMany: counted(async () => accounts) },
-    holding: { findMany: counted(async () => holdings) },
-    manualBalance: { findMany: counted(async () => balances) },
-    // The rebuilt history reads the series itself; the valuation and the positions ask
-    // the two bounded statements of fake-prices.ts.
-    priceHistory: { findMany: counted(async () => prices) },
-    $queryRaw: counted(fakePriceReads(prices)),
-    // No `groupBy`: the positions page reads the lots themselves rather than aggregating
-    // the earliest buy per asset, because it needs the quantity at each drawn day.
-    trade: { findMany: counted(async () => trades) },
-    netWorthSnapshot: {
-      findMany: counted(async () => snapshots),
-      upsert: counted(async () => ({})),
-      // The delete really empties the list, so the days it removed are walked again on
-      // the read that follows rather than skipped as already recorded.
-      deleteMany: counted(async () => {
-        const count = snapshots.length;
-        snapshots = [];
-        return { count };
-      }),
-      createMany: counted(async ({ data }: { data: unknown[] }) => {
-        written += data.length;
-        return { count: data.length };
-      }),
-    },
-  };
-  return { prisma, statements: () => statements, written: () => written };
+  await t.seed(
+    'Trade',
+    ids.map((i) => ({
+      userId: 'u1',
+      accountId: `acc-${i}`,
+      assetId: `asset-${i}`,
+      side: 'buy',
+      quantity: '10',
+      unitPrice: '100',
+      amount: '1000',
+      date: day('2025-01-01'),
+    })),
+  );
+  return t;
 }
 
 const SMALL: Size = { accounts: 1, pricesPerAsset: 2, snapshots: 2 };
@@ -198,20 +150,21 @@ const LARGE: Size = { accounts: 25, pricesPerAsset: 60, snapshots: 400 };
 const REWRITE_SMALL: Size = { accounts: 1, pricesPerAsset: 4, snapshots: 2 };
 const REWRITE_LARGE: Size = { accounts: 25, pricesPerAsset: 400, snapshots: 2 };
 
-/** Runs one page on both sizes and returns what each cost. */
-async function bothSizes(page: (prisma: unknown) => Promise<unknown>) {
-  const small = portfolio(SMALL);
-  await page(small.prisma);
-  const large = portfolio(LARGE);
-  await page(large.prisma);
-  return { small: small.statements(), large: large.statements() };
+/** Runs one page on both sizes and returns what each sent. */
+async function bothSizes(page: (db: Db) => Promise<unknown>) {
+  const small = await portfolio(SMALL);
+  await page(small.db);
+  const smallSent = [...small.statements()];
+  const large = await portfolio(LARGE);
+  await page(large.db);
+  return { small: smallSent.length, large: large.statements().length };
 }
 
 describe('the heavy pages send a fixed number of statements', () => {
   it('the dashboard does not read one row per account', async () => {
-    const cost = await bothSizes(async (prisma) => {
-      const valuation = new ValuationService(prisma as never);
-      await new DashboardService(valuation, prisma as never, unusedPerformance).build(
+    const cost = await bothSizes(async (db) => {
+      const valuation = new ValuationService(db);
+      await new DashboardService(valuation, db, unusedPerformance).build(
         'u1',
         overWindow('1y'),
         null,
@@ -222,19 +175,17 @@ describe('the heavy pages send a fixed number of statements', () => {
   });
 
   it('the positions do not read one row per security', async () => {
-    const cost = await bothSizes(async (prisma) => {
-      await new PositionsService(prisma as never, {} as never).computeForUser('u1');
+    const cost = await bothSizes(async (db) => {
+      await new PositionsService(db, {} as never).computeForUser('u1');
     });
     expect(cost.small).toBe(STATEMENTS.positions);
     expect(cost.large).toBe(cost.small);
   });
 
   it("the day's snapshot does not read one row per account", async () => {
-    const cost = await bothSizes(async (prisma) => {
-      const valuation = new ValuationService(prisma as never);
-      await new SnapshotsService(prisma as never, valuation, {} as never, {} as never).runForUser(
-        'u1',
-      );
+    const cost = await bothSizes(async (db) => {
+      const valuation = new ValuationService(db);
+      await new SnapshotsService(db, valuation, {} as never, {} as never).runForUser('u1');
     });
     expect(cost.small).toBe(STATEMENTS.snapshot);
     expect(cost.large).toBe(cost.small);
@@ -245,37 +196,47 @@ describe('the heavy pages send a fixed number of statements', () => {
   // survives without a database, and the half a fixture would hide, since a read per
   // date is instant on four dates.
   it('rewriting a corrected history does not read one row per day', async () => {
-    const rewrite = async (prisma: unknown) => {
-      const valuation = new ValuationService(prisma as never);
-      return new SnapshotsService(prisma as never, valuation, {} as never, {} as never).rewriteFrom(
+    const rewrite = async (db: Db) => {
+      const valuation = new ValuationService(db);
+      return new SnapshotsService(db, valuation, {} as never, {} as never).rewriteFrom(
         'u1',
         day('2026-01-01'),
       );
     };
-    const small = portfolio(REWRITE_SMALL);
-    const smallOut = await rewrite(small.prisma);
-    const large = portfolio(REWRITE_LARGE);
-    const largeOut = await rewrite(large.prisma);
+    // Every seeded point is dated on or after the corrected day, so every point standing
+    // afterwards is one the rewrite wrote.
+    const points = async (t: TestDatabase) =>
+      Number((await t.sql<{ n: string }>('SELECT count(*) AS n FROM "NetWorthSnapshot"'))[0]!.n);
+    const small = await portfolio(REWRITE_SMALL);
+    const smallOut = await rewrite(small.db);
+    const smallSent = small.statements().length;
+    const smallWritten = await points(small);
+    const large = await portfolio(REWRITE_LARGE);
+    const largeOut = await rewrite(large.db);
 
-    expect(small.statements()).toBe(STATEMENTS.rewrite);
-    expect(large.statements()).toBe(small.statements());
+    expect(smallSent).toBe(STATEMENTS.rewrite);
+    expect(large.statements().length).toBe(smallSent);
     // And it did the work rather than giving up early: the stale days were counted, and
     // a hundred times the price history rebuilt a hundred times the points, from the
     // same nine statements.
     expect(smallOut.rewritten).toBe(REWRITE_SMALL.snapshots);
     expect(largeOut.rewritten).toBe(REWRITE_LARGE.snapshots);
-    expect(small.written()).toBe(REWRITE_SMALL.pricesPerAsset);
-    expect(large.written()).toBe(REWRITE_LARGE.pricesPerAsset);
+    expect(smallWritten).toBe(REWRITE_SMALL.pricesPerAsset);
+    expect(await points(large)).toBe(REWRITE_LARGE.pricesPerAsset);
   });
 
   it('the dashboard reads only the last quote of each security', async () => {
     // The other half of the same cost: not how many statements, but how much each one
     // brings back. Reading every price ever stored to keep the first row per asset is
     // the shape to avoid: what the valuation asks for is the newest row per asset alone.
-    const { prisma } = portfolio({ accounts: 3, pricesPerAsset: 500, snapshots: 1 });
-    const rows = vi.spyOn(prisma, '$queryRaw');
-    await new ValuationService(prisma as never).computeForUser('u1');
-    const returned = await rows.mock.results[0]!.value;
-    expect((returned as unknown[]).length).toBe(3);
+    const { db } = await portfolio({ accounts: 3, pricesPerAsset: 500, snapshots: 1 });
+    const rows = vi.spyOn(db, 'query');
+    try {
+      await new ValuationService(db).computeForUser('u1');
+      const returned = await rows.mock.results[0]!.value;
+      expect((returned as unknown[]).length).toBe(3);
+    } finally {
+      rows.mockRestore();
+    }
   });
 });

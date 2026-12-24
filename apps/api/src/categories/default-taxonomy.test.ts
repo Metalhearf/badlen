@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALES } from '@badlen/shared';
+import { emptyDatabase } from '../common/test-db';
 import {
   DEFAULT_SUB_CATEGORY_NAMES,
   DEFAULT_TAXONOMY,
@@ -161,44 +162,28 @@ describe('the income families of the tree', () => {
 });
 
 describe.each(LOCALES)('seeding the default tree, in %s', (locale) => {
-  /** Records what is written, and answers the one read with the parents written so far. */
-  function recordingCategory() {
-    const rows: {
+  /** Every category row once the tree is seeded for a reader on an empty database. */
+  async function seeded() {
+    const { db, seed, sql } = await emptyDatabase();
+    await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+    await seedDefaultCategories(db, 'u1', locale);
+    return sql<{
       id: string;
       userId: string;
       name: string;
       parentId: string | null;
       seedKey: string | null;
-    }[] = [];
-    let n = 0;
-    return {
-      rows,
-      createMany: ({
-        data,
-      }: {
-        data: { userId: string; name: string; parentId?: string | null; seedKey?: string | null }[];
-      }) => {
-        for (const d of data) rows.push({ id: `cat-${n++}`, parentId: null, seedKey: null, ...d });
-        return Promise.resolve({ count: data.length });
-      },
-      findMany: ({ where }: { where: { userId: string; parentId: null } }) =>
-        Promise.resolve(
-          rows
-            .filter((r) => r.userId === where.userId && r.parentId === null)
-            .map((r) => ({ id: r.id, name: r.name, seedKey: r.seedKey })),
-        ),
-    };
+    }>('SELECT "id", "userId", "name", "parentId", "seedKey" FROM "Category" ORDER BY "id"');
   }
 
   it('hangs every child from its own parent', async () => {
-    const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1', locale);
+    const rows = await seeded();
 
-    const idByKey = new Map(cat.rows.filter((r) => !r.parentId).map((r) => [r.seedKey, r.id]));
+    const idByKey = new Map(rows.filter((r) => !r.parentId).map((r) => [r.seedKey, r.id]));
     for (const node of DEFAULT_TAXONOMY) {
       for (const child of node.children ?? []) {
         const key = seedKeyOf(node.key, child.key);
-        const written = cat.rows.filter((r) => r.seedKey === key);
+        const written = rows.filter((r) => r.seedKey === key);
         expect([key, written.map((r) => [r.name, r.parentId])]).toEqual([
           key,
           [[child.name[locale], idByKey.get(node.key)]],
@@ -211,9 +196,8 @@ describe.each(LOCALES)('seeding the default tree, in %s', (locale) => {
     // The badge counts children whose name the seeding never wrote. If this list and
     // the tree ever drift apart, a name the seeding does write falls outside it and
     // the badge is handed to an account that has done nothing to earn it.
-    const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1', locale);
-    const written = cat.rows.filter((r) => r.parentId).map((r) => r.name);
+    const rows = await seeded();
+    const written = rows.filter((r) => r.parentId).map((r) => r.name);
     expect(written.filter((n) => !DEFAULT_SUB_CATEGORY_NAMES.includes(n))).toEqual([]);
     // The list holds every language's name, since it is asked whether a name was ever
     // handed out and not which language this account was seeded in.
@@ -221,20 +205,18 @@ describe.each(LOCALES)('seeding the default tree, in %s', (locale) => {
   });
 
   it('writes every name of the tree and nothing else', async () => {
-    const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1', locale);
+    const rows = await seeded();
     const expected =
       DEFAULT_TAXONOMY.length + DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []).length;
-    expect(cat.rows.length).toBe(expected);
-    expect(cat.rows.every((r) => r.userId === 'u1')).toBe(true);
+    expect(rows.length).toBe(expected);
+    expect(rows.every((r) => r.userId === 'u1')).toBe(true);
   });
 
   it('writes a seed key on every row it lays down', async () => {
     // The whole point of the column: a category that comes out of the seeding without
     // one is a category the ruleset can only find again by its label, which is the link
     // a rename breaks.
-    const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1', locale);
-    expect(cat.rows.filter((r) => !r.seedKey).map((r) => r.name)).toEqual([]);
+    const rows = await seeded();
+    expect(rows.filter((r) => !r.seedKey).map((r) => r.name)).toEqual([]);
   });
 });

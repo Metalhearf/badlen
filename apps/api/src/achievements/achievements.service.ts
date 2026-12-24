@@ -1,18 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { OPENING_DATE_ACCOUNT_TYPES } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
 import { msg, msgWith } from '../common/errors';
 import { DEFAULT_SUB_CATEGORY_NAMES } from '../categories/default-taxonomy';
 import { countCategorized } from '../transactions/categorized-share';
 import { sanitizeLessons } from '../course/course.service';
-
-/** The accounts the opening-date criterion is about: open, and of a type whose date
- * the application reads. Written once and spread into both counts below. */
-const NEEDS_OPENED_AT = {
-  archivedAt: null,
-  type: { in: [...OPENING_DATE_ACCOUNT_TYPES] },
-};
 
 interface AchievementState {
   key: string;
@@ -61,13 +55,12 @@ const WELCOME_WINDOW_MS = DAY_MS;
 
 @Injectable()
 export class AchievementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async build(userId: string): Promise<AchievementsResponse> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isDemo: true, createdAt: true, investorProfile: true, totpEnabled: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId })
+      .select('isDemo', 'createdAt', 'investorProfile', 'totpEnabled')
+      .first();
     if (!user) throw new NotFoundException(msg('user.notFound'));
 
     const [facts, stored] = await Promise.all([
@@ -128,10 +121,10 @@ export class AchievementsService {
       const firstRead = ![...stored.keys()].some((key) => !SIGNAL_KEYS.has(key));
       const newcomer = now.getTime() - user.createdAt.getTime() < WELCOME_WINDOW_MS;
       const seenAt = firstRead && !newcomer ? now : null;
-      await this.prisma.userAchievement.createMany({
-        data: fresh.map((s) => ({ userId, key: s.key, unlockedAt: now, seenAt })),
-        skipDuplicates: true,
-      });
+      await this.db.orm.public.UserAchievement.createAndCount(
+        fresh.map((s) => ({ userId, key: s.key, unlockedAt: now, seenAt })),
+        { onConflict: 'skip' },
+      );
       for (const s of fresh) {
         s.unlockedAt = now.toISOString();
         if (!seenAt) stored.set(s.key, { unlockedAt: now, seenAt: null });
@@ -177,15 +170,12 @@ export class AchievementsService {
     if (!SIGNAL_KEYS.has(key)) {
       throw new BadRequestException(msgWith('achievement.unknownSignal', key));
     }
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isDemo: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId }).select('isDemo').first();
     if (!user || user.isDemo) return;
-    await this.prisma.userAchievement.upsert({
-      where: { userId_key: { userId, key } },
+    await this.db.orm.public.UserAchievement.upsert({
       create: { userId, key },
       update: {}, // already earned: keep the original date
+      conflictOn: ['userId', 'key'],
     });
   }
 
@@ -206,23 +196,21 @@ export class AchievementsService {
    * back.
    */
   async reset(userId: string): Promise<{ cleared: number }> {
-    const { count } = await this.prisma.userAchievement.deleteMany({ where: { userId } });
-    return { cleared: count };
+    const cleared = await this.db.orm.public.UserAchievement.where({ userId }).deleteAndCount();
+    return { cleared };
   }
 
   /** Marks celebrations as shown. Without keys, everything pending is cleared. */
   async markSeen(userId: string, keys?: string[]): Promise<void> {
-    await this.prisma.userAchievement.updateMany({
-      where: { userId, seenAt: null, ...(keys?.length ? { key: { in: keys } } : {}) },
-      data: { seenAt: new Date() },
-    });
+    await this.db.orm.public.UserAchievement.where({ userId, seenAt: null })
+      .with((q) => !!keys?.length && q.where((a) => a.key.in(keys)))
+      .updateAndCount({ seenAt: new Date() });
   }
 
   private async stored(userId: string) {
-    const rows = await this.prisma.userAchievement.findMany({
-      where: { userId },
-      select: { key: true, unlockedAt: true, seenAt: true },
-    });
+    const rows = await this.db.orm.public.UserAchievement.where({ userId })
+      .select('key', 'unlockedAt', 'seenAt')
+      .all();
     return new Map(rows.map((r) => [r.key, { unlockedAt: r.unlockedAt, seenAt: r.seenAt }]));
   }
 
@@ -230,6 +218,12 @@ export class AchievementsService {
     userId: string,
     user: { createdAt: Date; investorProfile: unknown; totpEnabled: boolean },
   ): Promise<Facts> {
+    const orm = this.db.orm.public;
+    // The accounts the opening-date criterion is about: open, and of a type whose date
+    // the application reads. Written once and read by both counts below.
+    const needsOpenedAt = orm.Account.where({ userId, archivedAt: null }).where((a) =>
+      a.type.in([...OPENING_DATE_ACCOUNT_TYPES]),
+    );
     const [
       accounts,
       valuedAccounts,
@@ -244,49 +238,50 @@ export class AchievementsService {
       lifeEvents,
       cushions,
     ] = await Promise.all([
-      this.prisma.account.count({ where: { userId } }),
-      this.prisma.account.count({
-        where: {
-          userId,
-          OR: [{ holdings: { some: {} } }, { manualBalances: { some: {} } }],
-        },
-      }),
-      this.prisma.account.count({ where: { userId, archivedAt: null } }),
+      n(orm.Account.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(
+        orm.Account.where({ userId })
+          .where((a) => or(a.holdings.some(), a.manualBalances.some()))
+          .aggregate((a) => ({ n: a.count() })),
+      ),
+      n(orm.Account.where({ userId, archivedAt: null }).aggregate((a) => ({ n: a.count() }))),
       // Both halves of the opening-date criterion read the same narrow population: the
       // open accounts whose date the application does something with. The denominator
-      // the reader is shown has to come from that same `where`, or the bar counts a
+      // the reader is shown has to come from that same filter, or the bar counts a
       // wallet it will never ask for.
-      this.prisma.account.count({ where: { userId, ...NEEDS_OPENED_AT } }),
-      this.prisma.account.count({ where: { userId, ...NEEDS_OPENED_AT, openedAt: null } }),
+      n(needsOpenedAt.aggregate((a) => ({ n: a.count() }))),
+      n(needsOpenedAt.where({ openedAt: null }).aggregate((a) => ({ n: a.count() }))),
       // The filing counts both this page and the completeness card of /insights are
       // measured on, read from the one place that counts them (`countCategorized`).
-      countCategorized(this.prisma, userId),
-      this.prisma.categoryRule.count({ where: { userId } }),
+      countCategorized(this.db, userId),
+      n(orm.CategoryRule.where({ userId }).aggregate((a) => ({ n: a.count() }))),
       // Sub-categories the reader made, which is what the badge asks for. Counting
       // every one of them was the same question while the defaults were ten flat
       // names; the tree hands out eighty-seven on the first visit, so the badge was
       // won before the account had a transaction in it. A name the seeding never
       // wrote is one the reader typed, including a default one they renamed.
-      this.prisma.category.count({
-        where: { userId, parentId: { not: null }, name: { notIn: DEFAULT_SUB_CATEGORY_NAMES } },
-      }),
-      this.prisma.netWorthSnapshot.aggregate({
-        where: { userId },
-        _min: { date: true },
-        _max: { date: true },
-      }),
-      this.prisma.courseProgress.findUnique({ where: { userId }, select: { lessons: true } }),
+      n(
+        orm.Category.where({ userId })
+          .where((c) => c.parentId.isNotNull())
+          .where((c) => c.name.notIn(DEFAULT_SUB_CATEGORY_NAMES))
+          .aggregate((a) => ({ n: a.count() })),
+      ),
+      orm.NetWorthSnapshot.where({ userId }).aggregate((a) => ({
+        min: a.min('date'),
+        max: a.max('date'),
+      })),
+      orm.CourseProgress.where({ userId }).select('lessons').first(),
       // Typed events only: the markers drawn from accounts, loans or the profile take no gesture.
-      this.prisma.lifeEvent.count({ where: { userId } }),
-      this.prisma.goal.count({ where: { userId, kind: 'cushion' } }),
+      n(orm.LifeEvent.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.Goal.where({ userId, kind: 'cushion' }).aggregate((a) => ({ n: a.count() }))),
     ]);
 
     const profile = user.investorProfile;
     // History available to the evolution chart: the span of the recorded points when
     // the reconstruction reaches back further than the account itself. Operations
     // play no part here, imported or typed; only a recorded point does.
-    const from = snapshotSpan._min.date;
-    const to = snapshotSpan._max.date;
+    const from = snapshotSpan.min;
+    const to = snapshotSpan.max;
     const spanDays = from && to ? Math.floor((to.getTime() - from.getTime()) / DAY_MS) : 0;
     const sinceSignup = Math.floor((Date.now() - user.createdAt.getTime()) / DAY_MS);
 
@@ -313,4 +308,9 @@ export class AchievementsService {
       hasCushion: cushions > 0,
     };
   }
+}
+
+/** The `n` of a counting aggregate. */
+async function n(result: PromiseLike<{ n: number }>): Promise<number> {
+  return (await result).n;
 }

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Decimal } from 'decimal.js';
+import postgres from '@prisma/orm-postgres/runtime';
 import { transactionSearchText } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { contract, type Db } from '../prisma/db';
 import { ValuationService } from '../accounts/valuation.service';
 import { DashboardService } from '../accounts/dashboard.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
@@ -32,7 +32,7 @@ const unusedPerformance = null as never;
  *     -e POSTGRES_DB=pf -p 55433:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://pf:pf@127.0.0.1:55433/pf?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/common/page-cost.live.test.ts
  *
  *   docker rm -fv badlen-db-perf
@@ -119,32 +119,44 @@ function report(rows: Measure[]): void {
   process.stdout.write(`\nPage cost on the seeded dataset:\n${lines.join('\n')}\n`);
 }
 
+/** Where a statement keeps its SQL between the two hooks of the counter. */
+const SENT_SQL = Symbol('page-cost');
+
 describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
-  let prisma: PrismaClient;
+  let db: Db;
   let userId: string;
   /** SQL statements sent since the last reset, transaction bookkeeping excluded. */
   let queries: Sent[] = [];
 
   beforeAll(async () => {
-    prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString: LIVE_DB_URL }),
-      log: [{ emit: 'event', level: 'query' }],
+    // `openDatabase` with a counter: the same options, plus a middleware that sees every
+    // statement the client sends. A transaction is an activity of its own, never a
+    // statement, so its BEGIN and COMMIT are not counted. The SQL text exists only once
+    // the statement is lowered, so `beforeEncode` keeps it on the statement's context for
+    // `activityEnded`, which has the latency.
+    db = postgres({
+      contract,
+      url: LIVE_DB_URL!,
+      verifyContractSignature: false,
+      middleware: [
+        {
+          name: 'page-cost',
+          beforeEncode(draft, ctx) {
+            ctx.state(SENT_SQL).sql = draft.sql;
+          },
+          async activityEnded(activity, result, ctx) {
+            if (activity.kind !== 'statement' || result.kind !== 'statement') return;
+            queries.push({ query: String(ctx.state(SENT_SQL).sql), ms: result.latencyMs });
+          },
+        },
+      ],
     });
-    (
-      prisma as unknown as {
-        $on: (e: string, cb: (p: { query: string; duration: number }) => void) => void;
-      }
-    ).$on('query', (e) => {
-      const q = e.query.trim().toUpperCase();
-      if (q === 'BEGIN' || q === 'COMMIT' || q === 'ROLLBACK' || q.startsWith('DEALLOCATE')) return;
-      queries.push({ query: e.query, ms: e.duration });
-    });
-    userId = await seed(prisma);
+    userId = await seed(db);
   }, 600_000);
 
   afterAll(async () => {
     report(measures);
-    await prisma.$disconnect();
+    await db?.close();
   });
 
   /** Runs `fn` with a fresh counter and records what it cost. */
@@ -166,12 +178,8 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }
 
   it('the dashboard reads a fixed number of statements', async () => {
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
-    const dashboard = new DashboardService(
-      valuation,
-      prisma as unknown as PrismaService,
-      unusedPerformance,
-    );
+    const valuation = new ValuationService(db);
+    const dashboard = new DashboardService(valuation, db, unusedPerformance);
     const out = await measure('GET /dashboard', () =>
       dashboard.build(userId, overWindow('1y'), null),
     );
@@ -185,10 +193,7 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }, 120_000);
 
   it('the positions page reads a fixed number of statements', async () => {
-    const positions = new PositionsService(
-      prisma as unknown as PrismaService,
-      {} as EtfCompositionService,
-    );
+    const positions = new PositionsService(db, {} as EtfCompositionService);
     const out = await measure('GET /positions', () => positions.computeForUser(userId));
     expect(out.positions).toHaveLength(SHAPE.assets);
     // The list of recent movements is the ninth: it is bounded by `take` and does not
@@ -200,11 +205,9 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }, 120_000);
 
   it('a position detail reads a fixed number of statements', async () => {
-    const positions = new PositionsService(
-      prisma as unknown as PrismaService,
-      {} as EtfCompositionService,
-    );
-    const holding = await prisma.holding.findFirstOrThrow({ where: { account: { userId } } });
+    const positions = new PositionsService(db, {} as EtfCompositionService);
+    const holding = await db.orm.public.Holding.where((h) => h.account.some({ userId })).first();
+    if (!holding) throw new Error('The seeded reader holds no line.');
     const out = await measure('GET /positions/:id', () =>
       positions.getPosition(userId, holding.id),
     );
@@ -215,9 +218,9 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }, 120_000);
 
   it('recording a snapshot reads a fixed number of statements', async () => {
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const valuation = new ValuationService(db);
     const snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
+      db,
       valuation,
       {} as PriceService,
       {} as EtfPriceService,
@@ -229,11 +232,11 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }, 120_000);
 
   it('rebuilding the history reads a fixed number of statements', async () => {
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const valuation = new ValuationService(db);
     // The price sources are left out on purpose: this measures the reconstruction, which
     // is local work over what is already stored, not the network fetch in front of it.
     const snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
+      db,
       valuation,
       {} as PriceService,
       {} as EtfPriceService,
@@ -258,17 +261,17 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
    * dimension, not the noise of the machine it runs on.
    */
   it('rewriting the history from a corrected day stays bounded', async () => {
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const valuation = new ValuationService(db);
     const snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
+      db,
       valuation,
       {} as PriceService,
       {} as EtfPriceService,
     );
     const from = dayBefore(3 * 365);
-    const before = await prisma.netWorthSnapshot.count({
-      where: { userId, date: { gte: from } },
-    });
+    const { before } = await db.orm.public.NetWorthSnapshot.where({ userId })
+      .where((s) => s.date.gte(from))
+      .aggregate((a) => ({ before: a.count() }));
     const out = await measure('rewrite from a corrected day', () =>
       snapshots.rewriteFrom(userId, from),
     );
@@ -286,9 +289,9 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
    * reach keeps it.
    */
   it('a rewritten point records the freshness of the recomputation, not of the day', async () => {
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const valuation = new ValuationService(db);
     const snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
+      db,
       valuation,
       {} as PriceService,
       {} as EtfPriceService,
@@ -297,52 +300,52 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     // three years ago by declaration, quoted only for the last four months. Every other
     // line of this dataset carries dated lots that begin exactly where its prices do,
     // so without this one there would be no day left where a mark is still true.
-    const shortLived = await prisma.asset.create({
-      data: { userId, kind: 'etf', name: 'Tardif', ticker: 'LATE.PA' },
+    const shortLived = await db.orm.public.Asset.create({
+      userId,
+      kind: 'etf',
+      name: 'Tardif',
+      ticker: 'LATE.PA',
     });
-    const shortLivedAccount = await prisma.account.findFirstOrThrow({
-      where: { userId, type: 'pea' },
+    const shortLivedAccount = await db.orm.public.Account.where({ userId, type: 'pea' }).first();
+    if (!shortLivedAccount) throw new Error('The seeded reader has no PEA.');
+    await db.orm.public.Holding.create({
+      accountId: shortLivedAccount.id,
+      assetId: shortLived.id,
+      quantity: toBig('5.00000000'),
+      entryDate: dayBefore(3 * 365),
     });
-    await prisma.holding.create({
-      data: {
-        accountId: shortLivedAccount.id,
-        assetId: shortLived.id,
-        quantity: '5.00000000',
-        entryDate: dayBefore(3 * 365),
-      },
-    });
-    await prisma.priceHistory.createMany({
-      data: Array.from({ length: 120 }, (_, d) => ({
+    await db.orm.public.PriceHistory.createAndCount(
+      Array.from({ length: 120 }, (_, d) => ({
         assetId: shortLived.id,
         date: dayBefore(d),
-        price: '42.00000000',
+        price: toBig('42.00000000'),
         currency: 'EUR',
       })),
-    });
+    );
 
     // Two marked days, planted by hand as an outage would have left them: one the
     // stored prices cover for every line held, one they do not.
     const covered = dayBefore(100);
     const uncovered = dayBefore(2 * 365);
     for (const date of [covered, uncovered]) {
-      await prisma.netWorthSnapshot.upsert({
-        where: { userId_date: { userId, date } },
+      await db.orm.public.NetWorthSnapshot.upsert({
         create: {
           userId,
           date,
-          gross: '1.00',
-          liabilities: '0.00',
-          net: '1.00',
+          gross: toBig('1.00'),
+          liabilities: toBig('0.00'),
+          net: toBig('1.00'),
           breakdown: { pricing: { unpricedHoldings: 3, asOf: '2020-01-01' } },
         },
         update: { breakdown: { pricing: { unpricedHoldings: 3, asOf: '2020-01-01' } } },
+        conflictOn: ['userId', 'date'],
       });
     }
 
     await snapshots.rewriteFrom(userId, uncovered);
 
     const read = async (date: Date) => {
-      const row = await prisma.netWorthSnapshot.findFirst({ where: { userId, date } });
+      const row = await db.orm.public.NetWorthSnapshot.where({ userId, date }).first();
       const pricing = (row?.breakdown as { pricing?: { unpricedHoldings?: number } } | null)
         ?.pricing;
       return pricing?.unpricedHoldings ?? null;
@@ -368,10 +371,10 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     // the first backfill, where no date is already recorded, so every day of every price
     // series has to be valued. Dates already recorded are skipped early, which is why
     // the measure above is the cheap half of this one.
-    await prisma.netWorthSnapshot.deleteMany({ where: { userId } });
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    await db.orm.public.NetWorthSnapshot.where({ userId }).deleteAndCount();
+    const valuation = new ValuationService(db);
     const snapshots = new SnapshotsService(
-      prisma as unknown as PrismaService,
+      db,
       valuation,
       {} as PriceService,
       {} as EtfPriceService,
@@ -389,28 +392,24 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
 });
 
 /** Wipes and refills the perf user, and returns its id. */
-async function seed(prisma: PrismaClient): Promise<string> {
-  await prisma.user.deleteMany({ where: { username: 'perf' } });
-  const user = await prisma.user.create({
-    data: {
-      email: 'perf@example.test',
-      username: 'perf',
-      passwordHash: 'x',
-    },
+async function seed(db: Db): Promise<string> {
+  await db.orm.public.User.where({ username: 'perf' }).deleteAndCount();
+  const user = await db.orm.public.User.create({
+    email: 'perf@example.test',
+    username: 'perf',
+    passwordHash: 'x',
   });
 
   const accounts = [];
   for (let i = 0; i < SHAPE.accounts; i++) {
     accounts.push(
-      await prisma.account.create({
-        data: {
-          userId: user.id,
-          name: `Compte ${i + 1}`,
-          type: ACCOUNT_TYPES[i % ACCOUNT_TYPES.length]!,
-          institution: `Banque ${i % 4}`,
-          openedAt: dayBefore(SHAPE.longHistoryDays),
-          costBasis: i % 5 === 0 ? '10000.00' : null,
-        },
+      await db.orm.public.Account.create({
+        userId: user.id,
+        name: `Compte ${i + 1}`,
+        type: ACCOUNT_TYPES[i % ACCOUNT_TYPES.length]!,
+        institution: `Banque ${i % 4}`,
+        openedAt: dayBefore(SHAPE.longHistoryDays),
+        costBasis: i % 5 === 0 ? toBig('10000.00') : null,
       }),
     );
   }
@@ -421,26 +420,22 @@ async function seed(prisma: PrismaClient): Promise<string> {
 
   for (let i = 0; i < SHAPE.assets; i++) {
     const crypto = i % 6 === 0;
-    const asset = await prisma.asset.create({
-      data: {
-        userId: user.id,
-        kind: crypto ? 'crypto' : i % 3 === 0 ? 'stock' : 'etf',
-        name: `Titre ${i + 1}`,
-        ticker: `TCK${i}`,
-        isin: `FR00000000${String(i).padStart(2, '0')}`,
-        coingeckoId: crypto ? `coin-${i}` : null,
-        ter: crypto ? null : '0.2200',
-      },
+    const asset = await db.orm.public.Asset.create({
+      userId: user.id,
+      kind: crypto ? 'crypto' : i % 3 === 0 ? 'stock' : 'etf',
+      name: `Titre ${i + 1}`,
+      ticker: `TCK${i}`,
+      isin: `FR00000000${String(i).padStart(2, '0')}`,
+      coingeckoId: crypto ? `coin-${i}` : null,
+      ter: crypto ? null : toBig('0.2200'),
     });
     const account = investmentAccounts[i % investmentAccounts.length]!;
-    await prisma.holding.create({
-      data: {
-        accountId: account.id,
-        assetId: asset.id,
-        quantity: new Decimal(10 + i).toFixed(8),
-        costBasis: new Decimal(1000 + i * 100).toFixed(2),
-        feesTotal: '12.50',
-      },
+    await db.orm.public.Holding.create({
+      accountId: account.id,
+      assetId: asset.id,
+      quantity: toBig(new Decimal(10 + i).toFixed(8)),
+      costBasis: toBig(new Decimal(1000 + i * 100).toFixed(2)),
+      feesTotal: toBig('12.50'),
     });
 
     // Price history: one row per calendar day, which is what the backfill stores.
@@ -450,12 +445,12 @@ async function seed(prisma: PrismaClient): Promise<string> {
       rows.push({
         assetId: asset.id,
         date: dayBefore(d),
-        price: new Decimal(50 + i).plus(new Decimal(d).mul('0.01')).toFixed(8),
+        price: toBig(new Decimal(50 + i).plus(new Decimal(d).mul('0.01')).toFixed(8)),
         currency: 'EUR',
       });
     }
     for (let c = 0; c < rows.length; c += 2000) {
-      await prisma.priceHistory.createMany({ data: rows.slice(c, c + 2000) });
+      await db.orm.public.PriceHistory.createAndCount(rows.slice(c, c + 2000));
     }
 
     // Dated lots, spread over the holding period.
@@ -468,14 +463,14 @@ async function seed(prisma: PrismaClient): Promise<string> {
         assetId: asset.id,
         date: dayBefore(d),
         side: t % 5 === 4 ? 'sell' : 'buy',
-        quantity: '1.00000000',
-        unitPrice: new Decimal(50 + i).toFixed(8),
-        amount: new Decimal(50 + i).toFixed(2),
+        quantity: toBig('1.00000000'),
+        unitPrice: toBig(new Decimal(50 + i).toFixed(8)),
+        amount: toBig(new Decimal(50 + i).toFixed(2)),
         currency: 'EUR',
         source: 'manual',
       });
     }
-    await prisma.trade.createMany({ data: trades });
+    await db.orm.public.Trade.createAndCount(trades);
   }
 
   // Monthly balances on the cash and loan accounts.
@@ -485,12 +480,12 @@ async function seed(prisma: PrismaClient): Promise<string> {
       balances.push({
         accountId: account.id,
         date: dayBefore(m * 30),
-        balance: new Decimal(5000).plus(m * 10).toFixed(2),
+        balance: toBig(new Decimal(5000).plus(m * 10).toFixed(2)),
         currency: 'EUR',
       });
     }
   }
-  await prisma.manualBalance.createMany({ data: balances, skipDuplicates: true });
+  await db.orm.public.ManualBalance.createAndCount(balances, { onConflict: 'skip' });
 
   // Cash-flow operations, on the checking account.
   const checking = accounts.find((a) => a.type === 'checking')!;
@@ -500,7 +495,7 @@ async function seed(prisma: PrismaClient): Promise<string> {
     txs.push({
       accountId: checking.id,
       date: dayBefore(i % (5 * 365)),
-      amount: new Decimal(i % 2 === 0 ? -42.5 : 1500).toFixed(2),
+      amount: toBig(new Decimal(i % 2 === 0 ? -42.5 : 1500).toFixed(2)),
       label,
       searchText: transactionSearchText(label),
       type: i % 2 === 0 ? 'expense' : 'income',
@@ -509,7 +504,7 @@ async function seed(prisma: PrismaClient): Promise<string> {
     });
   }
   for (let c = 0; c < txs.length; c += 2000) {
-    await prisma.transaction.createMany({ data: txs.slice(c, c + 2000) });
+    await db.orm.public.Transaction.createAndCount(txs.slice(c, c + 2000));
   }
 
   // Net-worth points already recorded.
@@ -518,13 +513,13 @@ async function seed(prisma: PrismaClient): Promise<string> {
     snaps.push({
       userId: user.id,
       date: dayBefore(d),
-      gross: new Decimal(200000).plus(d).toFixed(2),
-      liabilities: '50000.00',
-      net: new Decimal(150000).plus(d).toFixed(2),
+      gross: toBig(new Decimal(200000).plus(d).toFixed(2)),
+      liabilities: toBig('50000.00'),
+      net: toBig(new Decimal(150000).plus(d).toFixed(2)),
       breakdown: { byCat: { placements: '120000.00', immobilier: '80000.00' } },
     });
   }
-  await prisma.netWorthSnapshot.createMany({ data: snaps, skipDuplicates: true });
+  await db.orm.public.NetWorthSnapshot.createAndCount(snaps, { onConflict: 'skip' });
 
   return user.id;
 }

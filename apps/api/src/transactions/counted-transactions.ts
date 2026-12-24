@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import type { Queryable } from '../prisma/db';
 import { isNonExpense } from '../categories/default-taxonomy';
 import { subMonths } from '../common/date-utc';
 import { monthsBetween } from '../budget/budget-math';
@@ -73,7 +74,7 @@ type CategoryById = Map<
  * over twelve months.
  */
 export async function countedTransactions(
-  prisma: PrismaService,
+  db: Queryable,
   userId: string,
   scope: CountedScope = {},
 ): Promise<CountedTransaction[]> {
@@ -86,19 +87,17 @@ export async function countedTransactions(
   // never reach outside this reader: an account id that is not theirs matches nothing
   // rather than matching their rows' neighbour.
   // Widened by the pairing window, so a transfer straddling a bound still finds its other leg.
-  const rows = await prisma.transaction.findMany({
-    where: { account: { userId }, ...dateWhere(scope, PAIRING_WINDOW_MS) },
-    select: {
-      id: true,
-      accountId: true,
-      date: true,
-      amount: true,
-      label: true,
-      categoryId: true,
-    },
-  });
+  const from = scope.from && new Date(scope.from.getTime() - PAIRING_WINDOW_MS);
+  const to = scope.to && new Date(scope.to.getTime() + PAIRING_WINDOW_MS);
+  const rows = (
+    await db.orm.public.Transaction.where((t) => t.account.some({ userId }))
+      .with((q) => from !== undefined && q.where((t) => t.date.gte(from)))
+      .with((q) => to !== undefined && q.where((t) => t.date.lte(to)))
+      .select('id', 'accountId', 'date', 'amount', 'label', 'categoryId')
+      .all()
+  ).map((r) => ({ ...r, amount: toDecimal(r.amount) }));
   const internalIds = findInternalTransferIds(rows);
-  const catById = await categoryTree(prisma, userId);
+  const catById = await categoryTree(db, userId);
   const inScope = scope.accountIds ? new Set(scope.accountIds) : null;
 
   const counted: CountedTransaction[] = [];
@@ -106,7 +105,7 @@ export async function countedTransactions(
     if (inScope && !inScope.has(tx.accountId)) continue;
     if ((scope.from && tx.date < scope.from) || (scope.to && tx.date > scope.to)) continue;
     if (internalIds.has(tx.id)) continue;
-    const amount = new Decimal(tx.amount.toString());
+    const amount = tx.amount;
     if (scope.outflowsOnly && !amount.lt(0)) continue;
     const top = topLevelCategory(tx.categoryId, catById);
     if (isNonExpense(top)) continue;
@@ -141,42 +140,29 @@ const AVERAGE_MONTHS = 12;
  * page is showing; what the two must agree on is the rule, not the scope.
  */
 export async function averageMonthlyExpenses(
-  prisma: PrismaService,
+  db: Queryable,
   userId: string,
   now: Date = new Date(),
 ): Promise<Decimal> {
   const from = subMonths(now, AVERAGE_MONTHS);
-  const rows = await countedTransactions(prisma, userId, { from, outflowsOnly: true });
+  const rows = await countedTransactions(db, userId, { from, outflowsOnly: true });
   if (rows.length === 0) return new Decimal(0);
   // The oldest operation of any kind, so a long history is never shortened by a quiet first week.
-  const oldest = await prisma.transaction.findFirst({
-    where: { account: { userId } },
-    orderBy: { date: 'asc' },
-    select: { date: true },
-  });
+  const oldest = await db.orm.public.Transaction.where((t) => t.account.some({ userId }))
+    .orderBy((t) => t.date.asc())
+    .select('date')
+    .first();
   const months = monthsBetween(oldest && oldest.date > from ? oldest.date : from, now);
   if (months.lt(1)) return new Decimal(0);
   const total = rows.reduce((s, r) => s.plus(r.amount.abs()), new Decimal(0));
   return total.div(months);
 }
 
-/** The scope's period said to Prisma, widened by `margin`; nothing when it has no bound. */
-function dateWhere(scope: CountedScope, margin: number): { date?: { gte?: Date; lte?: Date } } {
-  if (!scope.from && !scope.to) return {};
-  return {
-    date: {
-      ...(scope.from ? { gte: new Date(scope.from.getTime() - margin) } : {}),
-      ...(scope.to ? { lte: new Date(scope.to.getTime() + margin) } : {}),
-    },
-  };
-}
-
 /** The reader's category tree by id, which the grouping and the exclusion both read. */
-async function categoryTree(prisma: PrismaService, userId: string): Promise<CategoryById> {
-  const cats = await prisma.category.findMany({
-    where: { userId },
-    select: { id: true, name: true, parentId: true, seedKey: true },
-  });
+async function categoryTree(db: Queryable, userId: string): Promise<CategoryById> {
+  const cats = await db.orm.public.Category.where({ userId })
+    .select('id', 'name', 'parentId', 'seedKey')
+    .all();
   return new Map(cats.map((c) => [c.id, c]));
 }
 

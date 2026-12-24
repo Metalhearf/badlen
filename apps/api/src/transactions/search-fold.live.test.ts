@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { openDatabase, type Db } from '../prisma/db';
 import { TransactionsService } from './transactions.service';
 
 /**
- * The accent folding through the `LIKE` PostgreSQL really runs: `search.test.ts` fakes the
- * `contains` with `String.includes`, which agrees with it today and is not what ships.
+ * The accent folding through the `LIKE` a PostgreSQL server runs: `search.test.ts` runs it
+ * on PGlite, the in-process build the suite opens, which is not the server that ships.
  *
  * Ignored until `LIVE_DB_URL` is set. From the repository root, with a free port and a
  * container of your own so the running instance is never touched:
@@ -15,7 +13,7 @@ import { TransactionsService } from './transactions.service';
  *     -e POSTGRES_PASSWORD=fold -e POSTGRES_DB=fold -p 55484:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://fold:fold@127.0.0.1:55484/fold?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/transactions/search-fold.live.test.ts
  *
  *   docker rm -fv badlen-db-search-fold
@@ -40,33 +38,34 @@ const TEXTS: Array<[string, string | null]> = [
   ['Achat compte-titres', null],
 ];
 
-let prisma: PrismaClient;
+let db: Db;
 let transactions: TransactionsService;
 let userId = '';
 let accountId = '';
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  transactions = new TransactionsService(prisma as unknown as PrismaService);
-  const user = await prisma.user.create({
-    data: {
-      email: `fold-${process.pid}@example.test`,
-      passwordHash: 'x',
-      username: `f${process.pid}`,
-    },
+  db = openDatabase(LIVE_DB_URL);
+  transactions = new TransactionsService(db);
+  const user = await db.orm.public.User.create({
+    email: `fold-${process.pid}@example.test`,
+    passwordHash: 'x',
+    username: `f${process.pid}`,
   });
   userId = user.id;
-  const account = await prisma.account.create({
-    data: { userId, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId,
+    name: 'Compte courant',
+    type: 'checking',
+    currency: 'EUR',
   });
   accountId = account.id;
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  if (userId) await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
-  await prisma.$disconnect();
+  if (userId) await db.orm.public.User.where({ id: userId }).deleteAll();
+  await db.close();
 });
 
 describe.skipIf(!LIVE_DB_URL)('Accent folding against a real PostgreSQL', () => {

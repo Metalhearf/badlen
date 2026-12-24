@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import {
   BCP47,
@@ -9,7 +9,7 @@ import {
   maskIban,
   type Locale,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { ValuationService } from '../accounts/valuation.service';
 import { msg, msgWith } from '../common/errors';
 import { currentLocale } from '../common/request-locale';
@@ -159,14 +159,14 @@ export function composeLetter(
 @Injectable()
 export class HandOverService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly valuation: ValuationService,
   ) {}
 
   async get(userId: string) {
     const [row, left] = await Promise.all([
-      this.prisma.handOver.findUnique({ where: { userId } }),
-      this.prisma.account.findMany({ where: { userId, inLetter: false }, select: { id: true } }),
+      this.db.orm.public.HandOver.where({ userId }).first(),
+      this.db.orm.public.Account.where({ userId, inLetter: false }).select('id').all(),
     ]);
     return {
       ...EMPTY,
@@ -179,21 +179,19 @@ export class HandOverService {
   async save(userId: string, dto: HandOverDto) {
     const fields = pickFields(dto);
     // Both writes name the reader, so an identifier from someone else's book matches nothing.
-    await this.prisma.$transaction([
-      this.prisma.handOver.upsert({
-        where: { userId },
+    await this.db.transaction(async (tx) => {
+      await tx.orm.public.HandOver.upsert({
         create: { userId, ...fields },
         update: fields,
-      }),
-      this.prisma.account.updateMany({
-        where: { userId, id: { in: dto.excluded } },
-        data: { inLetter: false },
-      }),
-      this.prisma.account.updateMany({
-        where: { userId, id: { notIn: dto.excluded } },
-        data: { inLetter: true },
-      }),
-    ]);
+        conflictOn: ['userId'],
+      });
+      await tx.orm.public.Account.where({ userId })
+        .where((a) => a.id.in(dto.excluded))
+        .updateAndCount({ inLetter: false });
+      await tx.orm.public.Account.where({ userId })
+        .where((a) => a.id.notIn(dto.excluded))
+        .updateAndCount({ inLetter: true });
+    });
     return this.get(userId);
   }
 
@@ -204,16 +202,12 @@ export class HandOverService {
     password?: string,
   ): Promise<Buffer> {
     const [user, saved, valuation, links] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { firstName: true, lastName: true, username: true },
-      }),
+      this.db.orm.public.User.where({ id: userId })
+        .select('firstName', 'lastName', 'username')
+        .firstOrThrow(),
       this.get(userId),
       this.valuation.computeForUser(userId),
-      this.prisma.account.findMany({
-        where: { userId },
-        select: { id: true, linkedAccountId: true },
-      }),
+      this.db.orm.public.Account.where({ userId }).select('id', 'linkedAccountId').all(),
     ]);
     const names = new Map(valuation.accounts.map((a) => [a.id, a.name]));
     const linked = new Map(links.map((a) => [a.id, a.linkedAccountId]));

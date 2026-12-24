@@ -7,7 +7,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { Prisma } from '../generated/prisma/client';
+import { isStructuredError } from '@prisma/orm-postgres/runtime';
 import { msg } from './errors';
 
 /**
@@ -68,18 +68,26 @@ export class UnexpectedFailureFilter implements ExceptionFilter {
   }
 }
 
-const carriesQueryArguments = (
-  e: unknown,
-): e is
-  | Prisma.PrismaClientValidationError
-  | Prisma.PrismaClientKnownRequestError
-  | Prisma.PrismaClientUnknownRequestError =>
-  e instanceof Prisma.PrismaClientValidationError ||
-  e instanceof Prisma.PrismaClientKnownRequestError ||
-  e instanceof Prisma.PrismaClientUnknownRequestError;
+/**
+ * A failure from the database client. The server's message can quote a value the query sent
+ * (`invalid input syntax for type integer: "pension alimentaire"`), its `detail` a row
+ * (`Key (email)=(...) already exists`), and the client's own refusals name the arguments.
+ */
+interface ClientFailure {
+  name: string;
+  code?: string;
+  sqlState?: string;
+}
 
-/** A log line for a caught failure, without the query arguments a Prisma error recopies. */
+const carriesQueryArguments = (e: unknown): e is ClientFailure =>
+  isStructuredError(e) ||
+  (e instanceof Error && 'kind' in e && (e.kind === 'sql_query' || e.kind === 'sql_connection'));
+
+/** A log line for a caught failure, without the query arguments a database error recopies. */
 export function failureLine(err: unknown): string {
-  if (carriesQueryArguments(err)) return `${err.name}${'code' in err ? ` ${err.code}` : ''}`;
+  if (carriesQueryArguments(err)) {
+    const code = err.code ?? err.sqlState;
+    return code ? `${err.name} ${code}` : err.name;
+  }
   return err instanceof Error ? err.message : String(err);
 }

@@ -29,7 +29,7 @@
  * a container of its own, a database that has never been seeded, and an API process that
  * loads `CLOCK_SHIM` before anything else. Every date, every price derived from one and
  * even `createdAt` then come out of the seeding identical from one run to the next. The
- * one thing left moving was the random half of the cuid primary keys, which `stableIds`
+ * one thing left moving was the random half of the ULID primary keys, which `stableIds`
  * settles. Two runs, days apart, on two empty databases, produce the same six files.
  *
  * ## Why the answers are trimmed, and by how much
@@ -153,14 +153,14 @@ const curveEnds =
       ]),
     );
 
-/** A cuid, which is what every primary key in this schema is. */
-const CUID = /^c[a-z0-9]{20,31}$/;
+/** A ULID, which is what every primary key a fresh instance writes is. */
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 /**
  * The same answer with every identifier replaced by a counter, in the order it is met.
  *
- * With the clock frozen this is the last thing that differs between two runs: a cuid is
- * a timestamp, a counter and a random tail, and only the tail moves. A skeleton never
+ * With the clock frozen this is the last thing that differs between two runs: a ULID is
+ * a timestamp and a random tail, and only the tail moves. A skeleton never
  * draws an identifier: it is a react key and a foreign key, never ink, so naming
  * them costs the file nothing and saves about four kilobytes. The same string always
  * gets the same name, so a row still points at the account it came from.
@@ -169,7 +169,7 @@ function stableIds(value, names) {
   if (Array.isArray(value)) return value.map((v) => stableIds(v, names));
   if (value && typeof value === 'object')
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, stableIds(v, names)]));
-  if (typeof value !== 'string' || !CUID.test(value)) return value;
+  if (typeof value !== 'string' || !ULID.test(value)) return value;
   if (!names.has(value)) names.set(value, `id-${names.size + 1}`);
   return names.get(value);
 }
@@ -365,8 +365,8 @@ async function main() {
   try {
     if (!(await waitForPostgres(pgName))) throw new Error('the container never became ready');
     console.log('\n=== the schema, on a database that has never been seeded ===');
-    const migrated = run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma', 'migrate', 'deploy'], { env: { DATABASE_URL: url } }); // prettier-ignore
-    if (!migrated) throw new Error('prisma migrate deploy failed');
+    const migrated = run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma7', 'migrate', 'deploy'], { env: { DATABASE_URL: url } }); // prettier-ignore
+    if (!migrated) throw new Error('prisma7 migrate deploy failed');
 
     console.log(`\n=== the API, seeding the demonstration account on ${CLOCK} ===`);
     // Its own `.env` is still read, so the secrets below are what a checkout without one

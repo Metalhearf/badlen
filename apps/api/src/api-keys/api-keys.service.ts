@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { API_KEY_SCOPES, isApiKeyScope, type ApiKeyScope } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { textList } from '../prisma/columns';
+import { DB, type Db, type Queryable } from '../prisma/db';
 import type { CreateApiKeyDto } from './dto';
 import { msg, msgWith } from '../common/errors';
 
@@ -29,22 +30,20 @@ export interface VerifiedApiKey {
 }
 
 /** Every key of the reader at once, for the remedies that end a stolen session. */
-export async function revokeEveryKey(prisma: PrismaService, userId: string): Promise<void> {
-  await prisma.apiKey.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
+export async function revokeEveryKey(db: Queryable, userId: string): Promise<void> {
+  await db.orm.public.ApiKey.where({ userId, revokedAt: null }).updateAndCount({
+    revokedAt: new Date(),
   });
 }
 
 @Injectable()
 export class ApiKeysService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async list(userId: string): Promise<ApiKeyInfo[]> {
-    const rows = await this.prisma.apiKey.findMany({
-      where: { userId, revokedAt: null },
-      orderBy: { createdAt: 'desc' },
-    });
+    const rows = await this.db.orm.public.ApiKey.where({ userId, revokedAt: null })
+      .orderBy((k) => k.createdAt.desc())
+      .all();
     return rows.map((r) => this.toInfo(r));
   }
 
@@ -72,26 +71,25 @@ export class ApiKeysService {
     const key = `sk_${randomBytes(32).toString('hex')}`;
     const prefix = key.slice(0, 11); // "sk_" + 8 hex chars
 
-    const row = await this.prisma.apiKey.create({
-      data: {
-        userId,
-        name: dto.name.trim(),
-        keyHash: hashKey(key),
-        prefix,
-        scopes,
-        expiresAt,
-      },
+    const row = await this.db.orm.public.ApiKey.create({
+      userId,
+      name: dto.name.trim(),
+      keyHash: hashKey(key),
+      prefix,
+      scopes,
+      expiresAt,
     });
 
     return { ...this.toInfo(row), key };
   }
 
   async revoke(userId: string, id: string): Promise<void> {
-    const res = await this.prisma.apiKey.updateMany({
-      where: { id, userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (res.count === 0) throw new NotFoundException(msg('apiKey.notFound'));
+    const revoked = await this.db.orm.public.ApiKey.where({
+      id,
+      userId,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: new Date() });
+    if (revoked === 0) throw new NotFoundException(msg('apiKey.notFound'));
   }
 
   /**
@@ -102,18 +100,18 @@ export class ApiKeysService {
     const key = rawKey.trim();
     if (!key.startsWith('sk_')) return null;
 
-    const row = await this.prisma.apiKey.findUnique({ where: { keyHash: hashKey(key) } });
+    const row = await this.db.orm.public.ApiKey.where({ keyHash: hashKey(key) }).first();
     if (!row) return null;
     if (row.revokedAt) return null;
     if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
 
     // Audit trail: last time this key was used. Fire-and-forget so a write hiccup
     // never blocks a read request.
-    void this.prisma.apiKey
-      .update({ where: { id: row.id }, data: { lastUsedAt: new Date() } })
+    void this.db.orm.public.ApiKey.where({ id: row.id })
+      .updateAndCount({ lastUsedAt: new Date() })
       .catch(() => undefined);
 
-    const scopes = row.scopes.filter(isApiKeyScope);
+    const scopes = textList(row.scopes).filter(isApiKeyScope);
     return { id: row.id, userId: row.userId, scopes };
   }
 
@@ -121,7 +119,7 @@ export class ApiKeysService {
     id: string;
     name: string;
     prefix: string;
-    scopes: string[];
+    scopes: readonly (string | null)[] | null;
     expiresAt: Date | null;
     lastUsedAt: Date | null;
     createdAt: Date;
@@ -131,7 +129,7 @@ export class ApiKeysService {
       name: row.name,
       prefix: row.prefix,
       // Only surface recognised scopes; keeps the UI in sync with the current set.
-      scopes: row.scopes.filter((s) => (API_KEY_SCOPES as readonly string[]).includes(s)),
+      scopes: textList(row.scopes).filter((s) => (API_KEY_SCOPES as readonly string[]).includes(s)),
       expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
       lastUsedAt: row.lastUsedAt ? row.lastUsedAt.toISOString() : null,
       createdAt: row.createdAt.toISOString(),

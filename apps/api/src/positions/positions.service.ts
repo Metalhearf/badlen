@@ -1,8 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import { param, type BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import { round2 } from '@badlen/shared';
-import { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
 import {
   EtfCompositionService,
   type EtfComposition,
@@ -11,18 +14,19 @@ import { msg } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 import { bringsItsCost, isDeclaredWorthless } from '../accounts/counted-cost';
 import {
+  LOT_NEWEST,
+  LOT_WALK,
   heldPosition,
   lotAccumulator,
   lotBooks,
   lotKey,
   lotSeries,
   lotSide,
-  readLots,
   signedQuantity,
   type LotBook,
 } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
-import { readConnectorMeta } from '../common/json';
+import { readConnectorMeta, toJson } from '../common/json';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -191,7 +195,7 @@ const MOVEMENTS_SHOWN = 10;
 
 /** A stored price row; converted to Decimal only where it is used. */
 interface PriceRow {
-  price: { toString(): string };
+  price: BigNumber;
   date: Date;
 }
 
@@ -202,16 +206,16 @@ export class PositionsService {
   private readonly compositionMisses = new Map<string, number>();
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly composition: EtfCompositionService,
   ) {}
 
   /** Sector weightings + top holdings for a holding's ETF/fund, cached weekly on the Asset. */
   async getComposition(userId: string, holdingId: string): Promise<CompositionResponse | null> {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, account: { userId } },
-      include: { asset: true },
-    });
+    const holding = await this.db.orm.public.Holding.where({ id: holdingId })
+      .where((h) => h.account.some({ userId }))
+      .include('asset')
+      .first();
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
     return this.compositionForAsset(holding.asset);
   }
@@ -233,10 +237,9 @@ export class PositionsService {
 
     // A write and an outbound call during a GET: the demo account makes neither, since
     // the online demo has no network and its seeded composition is the one it shows.
-    const owner = await this.prisma.user.findUnique({
-      where: { id: asset.userId },
-      select: { isDemo: true },
-    });
+    const owner = await this.db.orm.public.User.where({ id: asset.userId })
+      .select('isDemo')
+      .first();
     if (owner?.isDemo) return stored;
 
     const data = await this.composition.fetch(asset.ticker);
@@ -248,19 +251,19 @@ export class PositionsService {
     }
 
     const now = new Date();
-    await this.prisma.asset.update({
-      where: { id: asset.id },
-      data: { composition: data as unknown as object, compositionFetchedAt: now },
+    await this.db.orm.public.Asset.where({ id: asset.id }).updateAll({
+      composition: toJson(data),
+      compositionFetchedAt: now,
     });
     return { ...data, fetchedAt: now.toISOString() };
   }
 
   async computeForUser(userId: string): Promise<PositionsResponse> {
-    const holdings = await this.prisma.holding.findMany({
-      where: { account: { userId } },
-      include: { asset: true, account: true },
-    });
-    const lots = await readHeldLots(this.prisma, userId);
+    const holdings = await this.db.orm.public.Holding.where((h) => h.account.some({ userId }))
+      .include('asset')
+      .include('account')
+      .all();
+    const lots = await readHeldLots(this.db, userId);
     const series = lotSeries(lots);
     const books = lotBooks(lots);
     const byLine = await this.pricesByLine(userId, holdings, series);
@@ -308,12 +311,19 @@ export class PositionsService {
     // Same window as sparklineOf: from the first lot, or every row when none is that recent.
     // Then `downsample`'s pick, inverted in integers: past SPARK_POINTS rows, row i has one
     // candidate pick k = round(i·(P−1)/(n−1)), and is kept when round(k·(n−1)/(P−1)) = i.
-    const rows = await this.prisma.$queryRaw<(PriceRow & { holdingId: string })[]>`
+    const rows = await this.db.query(
+      this.db.raw.sql`
       SELECT l.id AS "holdingId", w.date, w.price
       FROM unnest(
-        ${holdings.map((h) => h.id)}::text[],
-        ${holdings.map((h) => h.assetId)}::text[],
-        ${since}::timestamp(3)[]
+        ${param(
+          holdings.map((h) => h.id),
+          { codecId: 'pg/text@1' },
+        )}::text[],
+        ${param(
+          holdings.map((h) => h.assetId),
+          { codecId: 'pg/text@1' },
+        )}::text[],
+        ${param(since, { codecId: 'pg/text@1' })}::timestamp(3)[]
       ) AS l(id, "assetId", since)
       JOIN "Asset" a ON a.id = l."assetId" AND a."userId" = ${userId}
       CROSS JOIN LATERAL (
@@ -329,7 +339,14 @@ export class PositionsService {
       WHERE w.n <= ${SPARK_POINTS}::int
         OR w.i = (2 * ((2 * w.i * (${SPARK_POINTS}::int - 1) + w.n - 1) / (2 * (w.n - 1))) * (w.n - 1)
           + ${SPARK_POINTS}::int - 1) / (2 * (${SPARK_POINTS}::int - 1))
-      ORDER BY w.date DESC`;
+      ORDER BY w.date DESC`
+        .returnsRow({
+          holdingId: 'pg/text@1',
+          date: 'pg/timestamp-date@1',
+          price: 'pg/numeric-bignumber@1',
+        })
+        .build(),
+    );
     for (const { holdingId, ...r } of rows) {
       const arr = byLine.get(holdingId) ?? [];
       arr.push(r);
@@ -343,30 +360,23 @@ export class PositionsService {
    * than a slice of the full walk, which would need two more joins.
    */
   private async recentMovements(userId: string): Promise<Movement[]> {
-    const trades = await readLots(this.prisma, {
-      where: { userId },
-      order: 'newest',
-      take: MOVEMENTS_SHOWN,
-      select: {
-        date: true,
-        side: true,
-        quantity: true,
-        unitPrice: true,
-        amount: true,
-        securityName: true,
-        asset: { select: { name: true } },
-        account: { select: { name: true } },
-      },
-    });
+    const trades = await this.db.orm.public.Trade.where({ userId })
+      .orderBy(LOT_NEWEST)
+      .limit(MOVEMENTS_SHOWN)
+      .select('date', 'side', 'quantity', 'unitPrice', 'amount', 'securityName')
+      .include('asset', (a) => a.select('name'))
+      .include('account', (a) => a.select('name'))
+      .all();
     return trades.map((t) => ({
       date: ymd(t.date),
       side: lotSide(t.side),
       // Named like the table above names the line.
       name: t.asset?.name ?? t.securityName ?? null,
-      accountName: t.account.name,
-      quantity: new Decimal(t.quantity.toString()).toFixed(),
-      unitPrice: new Decimal(t.unitPrice.toString()).toFixed(),
-      amount: new Decimal(t.amount.toString()).toFixed(2),
+      // A refined include is typed nullable whatever the relation; `accountId` is required.
+      accountName: t.account!.name,
+      quantity: toDecimal(t.quantity).toFixed(),
+      unitPrice: toDecimal(t.unitPrice).toFixed(),
+      amount: toDecimal(t.amount).toFixed(2),
     }));
   }
 
@@ -375,17 +385,18 @@ export class PositionsService {
    */
 
   async getPosition(userId: string, holdingId: string): Promise<PositionDetail> {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, account: { userId } },
-      include: { asset: true },
-    });
+    const holding = await this.db.orm.public.Holding.where({ id: holdingId })
+      .where((h) => h.account.some({ userId }))
+      .first();
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
 
-    const prices = await this.prisma.priceHistory.findMany({
-      where: { assetId: holding.assetId, currency: VALUATION_CURRENCY },
-      orderBy: { date: 'asc' },
-      select: { date: true, price: true },
-    });
+    const prices = await this.db.orm.public.PriceHistory.where({
+      assetId: holding.assetId,
+      currency: VALUATION_CURRENCY,
+    })
+      .orderBy((p) => p.date.asc())
+      .select('date', 'price')
+      .all();
 
     // This line's own account only: the reader deletes from this list, and must not
     // delete a lot off a line they are not looking at.
@@ -394,21 +405,15 @@ export class PositionsService {
     const latest = deadOn
       ? new Decimal(0)
       : prices.length
-        ? new Decimal(prices[prices.length - 1]!.price.toString())
+        ? toDecimal(prices[prices.length - 1]!.price)
         : null;
-    const trades = await readLots(this.prisma, {
-      where: { accountId: holding.accountId, assetId: holding.assetId },
-      order: 'walk',
-      select: {
-        id: true,
-        date: true,
-        side: true,
-        quantity: true,
-        unitPrice: true,
-        amount: true,
-        fee: true,
-      },
-    });
+    const trades = await this.db.orm.public.Trade.where({
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    })
+      .orderBy(LOT_WALK)
+      .select('id', 'date', 'side', 'quantity', 'unitPrice', 'amount', 'fee')
+      .all();
 
     // Month-end samples (rows asc, so a month's last row wins). With lots, from the first
     // one at the quantity held then; without, today's quantity over all prices, an
@@ -418,7 +423,7 @@ export class PositionsService {
       signedQuantity(t),
     ]);
     const heldAt = points.length ? lotAccumulator(points) : null;
-    const stated = new Decimal(holding.quantity.toString());
+    const stated = toDecimal(holding.quantity);
     const from = points[0]?.[0];
     const byMonth = new Map<string, { date: string; value: number }>();
     for (const r of prices) {
@@ -428,21 +433,21 @@ export class PositionsService {
       const qty = heldAt ? heldAt(r.date.getTime()) : stated;
       byMonth.set(iso.slice(0, 7), {
         date: iso,
-        value: round2(qty.mul(new Decimal(r.price.toString()))),
+        value: round2(qty.mul(toDecimal(r.price))),
       });
     }
     if (deadOn) byMonth.set(ymd(deadOn).slice(0, 7), { date: ymd(deadOn), value: 0 });
     const history = [...byMonth.values()];
     const lots: PositionLot[] = trades.map((t) => {
-      const unit = new Decimal(t.unitPrice.toString());
+      const unit = toDecimal(t.unitPrice);
       return {
         id: t.id,
         date: ymd(t.date),
         type: lotSide(t.side),
         quantity: Number(t.quantity.toString()),
         unitPrice: round2(unit),
-        amount: round2(new Decimal(t.amount.toString())),
-        fee: t.fee === null ? null : round2(new Decimal(t.fee.toString())),
+        amount: round2(toDecimal(t.amount)),
+        fee: t.fee === null ? null : round2(toDecimal(t.fee)),
         perfSince: latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
         editable: {
           quantity: t.quantity.toString(),
@@ -456,29 +461,31 @@ export class PositionsService {
 }
 
 /** A holding with the two rows the page names it by. */
-type HeldLine = Prisma.HoldingGetPayload<{ include: { asset: true; account: true } }>;
+type HeldLine = Scalars<Models.public_Holding> & {
+  asset: Scalars<Models.public_Asset>;
+  account: Scalars<Models.public_Account>;
+};
 
 /**
  * Every dated lot of the reader, per line, oldest first, in one read keyed on the line
  * (see lot-quantity.ts): keyed on the asset, a security held on two accounts would share
  * one acquisition day and match sales across them.
  */
-function readHeldLots(prisma: PrismaService, userId: string) {
-  return readLots(prisma, {
-    where: { account: { userId } },
-    order: 'walk',
-    select: {
-      accountId: true,
-      assetId: true,
-      date: true,
-      side: true,
-      quantity: true,
-      amount: true,
+function readHeldLots(db: Db, userId: string) {
+  return db.orm.public.Trade.where((t) => t.account.some({ userId }))
+    .orderBy(LOT_WALK)
+    .select(
+      'accountId',
+      'assetId',
+      'date',
+      'side',
+      'quantity',
+      'amount',
       // The name an unresolved lot still carries, for the realized total (`bookKey`).
-      isin: true,
-      fee: true,
-    },
-  });
+      'isin',
+      'fee',
+    )
+    .all();
 }
 
 /** The lots one page load walks. */
@@ -509,7 +516,7 @@ function sparklineOf(
   const heldAt = line ? lotAccumulator(line) : null;
   const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) => {
     const at = heldAt ? heldAt(r.date.getTime()) : qty;
-    return at.mul(new Decimal(r.price.toString())).toFixed(2);
+    return at.mul(toDecimal(r.price)).toFixed(2);
   });
   // A declared-dead line ends at zero: its prices stop on the last day it quoted.
   if (worthless) spark.push('0.00');
@@ -526,7 +533,7 @@ function valueLine(
   // The declaration comes first: a delisted share's last price is the one on the way down.
   const worthless = isDeclaredWorthless(h);
   const latest = worthless ? undefined : prices[0]; // latest (rows are date desc)
-  const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
+  const price = latest ? toDecimal(latest.price) : new Decimal(0);
   // The lots decide quantity and cost together as soon as there is one; `fromLots` tells
   // the screen.
   const {
@@ -557,7 +564,7 @@ function valueLine(
     accountName: h.account.name,
     accountType: h.account.type,
     accountOpenedAt: h.account.openedAt ? ymd(h.account.openedAt) : null,
-    ter: h.asset.ter != null ? Number(h.asset.ter) : null,
+    ter: h.asset.ter != null ? h.asset.ter.toNumber() : null,
     quantity: qty.toFixed(),
     quantityFromLots: fromLots,
     costBasis: costBasis ? costBasis.toFixed(2) : null,

@@ -3,7 +3,7 @@ import { accountCategoryOf, categoryLabel } from '@badlen/shared';
 import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
 import type { ValuationService } from '../accounts/valuation.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 
 /** One account row as the platform-fee reading selects it. */
 interface AccountRow {
@@ -16,9 +16,26 @@ interface AccountRow {
   platformFeeAnnualPct: string | null;
 }
 
+/** An operation carrying a fee or a tax, and the account it sits on. */
+interface Operation {
+  fee: string | null;
+  tax: string | null;
+  date: Date;
+  account: Pick<AccountRow, 'id' | 'name' | 'type'> & Partial<AccountRow>;
+}
+
+/** A dated order and the brokerage it paid. */
+interface Order {
+  accountId: string;
+  assetId: string | null;
+  fee: string;
+  date: Date;
+}
+
 /**
- * Minimal doubles: a positions result, a transactions query, the two the dated brokerage
- * is read from, and the accounts the declared platform fees are read off.
+ * The positions result and the wealth screen's values are doubles; the rows the page reads
+ * itself are seeded: the operations, the dated orders, the lines still held, and the
+ * accounts the declared platform fees are read off.
  *
  * `orders` are `Trade` rows and `lines` the `(accountId, assetId)` pairs still held. They
  * default to an empty portfolio, so every case written before the orders were read keeps
@@ -26,12 +43,14 @@ interface AccountRow {
  *
  * `accounts` defaults to none, which is a reader with nothing to declare anything for
  * rather than a reader who declared nothing, so every case written before the platform
- * fees existed keeps its figures. `values` is each account's value on the wealth screen.
+ * fees existed keeps its figures. An account an operation, an order or a line sits on is
+ * on file all the same, declaring nothing; no case reading the platform fees names one
+ * the list does not. `values` is each account's value on the wealth screen.
  */
-function makeService(
+async function makeService(
   positions: unknown[],
-  txs: unknown[],
-  orders: unknown[] = [],
+  txs: Operation[],
+  orders: Order[] = [],
   lines: {
     accountId: string;
     assetId: string;
@@ -50,13 +69,60 @@ function makeService(
         accounts: Object.entries(values).map(([id, valueEur]) => ({ id, valueEur })),
       }),
   } as unknown as ValuationService;
-  const prisma = {
-    transaction: { findMany: () => Promise.resolve(txs) },
-    trade: { findMany: () => Promise.resolve(orders) },
-    holding: { findMany: () => Promise.resolve(lines) },
-    account: { findMany: () => Promise.resolve(accounts) },
-  } as unknown as PrismaService;
-  return new FeesService(prisma, positionsService, valuation);
+
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  const accountRows = new Map<string, Partial<AccountRow>>();
+  const assetKinds = new Map<string, string>();
+  const onFile = (id: string, row: Partial<AccountRow>) =>
+    accountRows.set(id, { name: 'PEA', type: 'pea', ...accountRows.get(id), ...row });
+  for (const t of txs) onFile(t.account.id, t.account);
+  for (const o of orders) {
+    onFile(o.accountId, {});
+    if (o.assetId) assetKinds.set(o.assetId, assetKinds.get(o.assetId) ?? 'etf');
+  }
+  for (const l of lines) {
+    onFile(l.accountId, { type: l.account.type });
+    assetKinds.set(l.assetId, l.asset.kind);
+  }
+  for (const a of accounts) onFile(a.id, a);
+  await seed(
+    'Account',
+    [...accountRows].map(([id, row]) => ({ ...row, id, userId: 'u' })),
+  );
+  await seed(
+    'Asset',
+    [...assetKinds].map(([id, kind]) => ({ id, userId: 'u', name: id, kind })),
+  );
+  await seed(
+    'Holding',
+    lines.map((l) => ({ accountId: l.accountId, assetId: l.assetId, quantity: '1' })),
+  );
+  await seed(
+    'Transaction',
+    txs.map((t, i) => ({
+      accountId: t.account.id,
+      date: t.date,
+      amount: '0',
+      fee: t.fee,
+      tax: t.tax,
+      label: 'Frais',
+      searchText: 'frais',
+      dedupHash: `op-${i}`,
+    })),
+  );
+  await seed(
+    'Trade',
+    orders.map((o) => ({
+      ...o,
+      userId: 'u',
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '100',
+      amount: '100',
+    })),
+  );
+  return new FeesService(db, positionsService, valuation);
 }
 
 /** An account the reader has declared nothing for, which is the ordinary state. */
@@ -72,7 +138,7 @@ const account = (over: Partial<AccountRow> = {}): AccountRow => ({
 });
 
 /** One dated order and the fee it paid, on the line `held` names by default. */
-const order = (over: Record<string, unknown> = {}) => ({
+const order = (over: Partial<Order> = {}): Order => ({
   accountId: 'a1',
   assetId: 's1',
   fee: '4',
@@ -98,7 +164,7 @@ const pos = (over: Record<string, unknown>) => ({
 
 describe('FeesService', () => {
   it('sums per-line fees and transaction fees, split by account', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [
         pos({ id: 'h1', accountId: 'a1', accountName: 'PEA', feesTotal: 120, value: 43000 }),
         pos({ id: 'h2', accountId: 'a2', accountName: 'CTO', feesTotal: 25, value: 8000 }),
@@ -130,7 +196,7 @@ describe('FeesService', () => {
   });
 
   it('computes a weighted TER, annual cost and projection', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [pos({ id: 'h1', value: 10000, ter: 0.2 }), pos({ id: 'h2', value: 30000, ter: 0.1 })],
       [],
     );
@@ -143,7 +209,7 @@ describe('FeesService', () => {
   });
 
   it('falls back to a default TER when none is set', async () => {
-    const svc = makeService([pos({ value: 10000, ter: null })], []);
+    const svc = await makeService([pos({ value: 10000, ter: null })], []);
     const r = await svc.build('u');
     expect(r.avgTer).toBeNull();
     expect(r.projected.ter).toBe(0.2);
@@ -163,7 +229,7 @@ describe('FeesService', () => {
  */
 describe('FeesService, the platform fees the reader declared', () => {
   it('answers null and counts the account when nothing is declared', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [pos({ value: 10000, ter: 0.2 })],
       [],
       [],
@@ -175,19 +241,19 @@ describe('FeesService, the platform fees the reader declared', () => {
     expect(r.platform.annual).toBeNull();
     expect(r.platform.undeclared).toBe(2);
     expect(r.platform.openAccounts).toBe(2);
-    // Both accounts are listed all the same, each saying it was not told.
+    // Both accounts are listed all the same, each saying it was not told, by name.
     expect(r.platform.accounts).toEqual([
       {
-        accountId: 'a1',
-        name: 'PEA',
+        accountId: 'a2',
+        name: 'CTO',
         category: 'investissement',
         archived: false,
         annual: null,
         annualPct: null,
       },
       {
-        accountId: 'a2',
-        name: 'CTO',
+        accountId: 'a1',
+        name: 'PEA',
         category: 'investissement',
         archived: false,
         annual: null,
@@ -201,7 +267,7 @@ describe('FeesService, the platform fees the reader declared', () => {
   });
 
   it('carries a declared annual amount into the projection and nowhere else', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [pos({ accountId: 'a1', value: 10000, ter: 0.2, feesTotal: 60 })],
       [],
       [],
@@ -231,7 +297,7 @@ describe('FeesService, the platform fees the reader declared', () => {
   });
 
   it('leaves a closed account out of the annual figure and of the unanswered count', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [],
       [],
       [],
@@ -248,11 +314,11 @@ describe('FeesService, the platform fees the reader declared', () => {
     expect(r.platform.annual).toBe(24);
     expect(r.platform.openAccounts).toBe(1);
     expect(r.platform.undeclared).toBe(0);
-    expect(r.platform.accounts[1]).toMatchObject({ name: 'Ancien CTO', archived: true });
+    expect(r.platform.accounts[0]).toMatchObject({ name: 'Ancien CTO', archived: true });
   });
 
   it('reads a declared rate off the value the wealth screen gives the account', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [pos({ accountId: 'a1', value: 10000, ter: 0.2 })],
       [],
       [],
@@ -281,7 +347,7 @@ describe('FeesService, the platform fees the reader declared', () => {
     // and it is the opposite of the account that says nothing. The count of unanswered
     // accounts has to drop, and the annual figure has to be a stated zero rather than a
     // null: the projection is complete for this reader, and the screen may say so.
-    const svc = makeService(
+    const svc = await makeService(
       [pos({ value: 10000, ter: 0.2 })],
       [],
       [],
@@ -298,7 +364,13 @@ describe('FeesService, the platform fees the reader declared', () => {
   });
 
   it('answers zero for a rate on an account worth nothing, and still counts it as told', async () => {
-    const svc = makeService([], [], [], [], [account({ id: 'a1', platformFeeAnnualPct: '0.5' })]);
+    const svc = await makeService(
+      [],
+      [],
+      [],
+      [],
+      [account({ id: 'a1', platformFeeAnnualPct: '0.5' })],
+    );
     const r = await svc.build('u');
     expect(r.platform.undeclared).toBe(0);
     expect(r.platform.annual).toBe(0);
@@ -316,14 +388,16 @@ describe('FeesService, the platform fees the reader declared', () => {
  */
 describe('FeesService: the fees per year', () => {
   it("counts an order's brokerage in the year it was paid", async () => {
-    const r = await makeService(
-      [pos({ accountId: 'a1', feesTotal: 11 })],
-      [{ fee: '5', tax: null, date: new Date('2024-03-01'), account: acc('a1') }],
-      [
-        order({ fee: '4', date: new Date('2024-05-01') }),
-        order({ fee: '7', date: new Date('2025-02-01') }),
-      ],
-      held,
+    const r = await (
+      await makeService(
+        [pos({ accountId: 'a1', feesTotal: 11 })],
+        [{ fee: '5', tax: null, date: new Date('2024-03-01'), account: acc('a1') }],
+        [
+          order({ fee: '4', date: new Date('2024-05-01') }),
+          order({ fee: '7', date: new Date('2025-02-01') }),
+        ],
+        held,
+      )
     ).build('u');
     // 5 of operation in 2024, plus the 4 of brokerage of the same year; 7 in 2025.
     expect(r.byYear).toEqual([
@@ -338,33 +412,29 @@ describe('FeesService: the fees per year', () => {
   it("ignores the brokerage of a deleted line's orders", async () => {
     // Deleting a held line leaves its orders on file. Their fees are in no total on this
     // page, so a bar carrying them would be a year nothing else on the page agrees with.
-    const r = await makeService(
-      [],
-      [],
-      [order({ fee: '9', assetId: 'gone' }), order({ fee: '4' })],
-      held,
+    const r = await (
+      await makeService([], [], [order({ fee: '9', assetId: 'gone' }), order({ fee: '4' })], held)
     ).build('u');
     expect(r.byYear).toEqual([{ year: 2024, fees: 4 }]);
   });
 
   // The same security held on two accounts is two lines, and an order names both.
   it('attaches an order to the line, not to the asset alone', async () => {
-    const r = await makeService(
-      [],
-      [],
-      [order({ accountId: 'a2', fee: '9' }), order({ fee: '4' })],
-      held,
+    const r = await (
+      await makeService([], [], [order({ accountId: 'a2', fee: '9' }), order({ fee: '4' })], held)
     ).build('u');
     expect(r.byYear).toEqual([{ year: 2024, fees: 4 }]);
   });
 
   // The year is read in UTC for an order exactly as it is for an operation.
   it('files an order by its UTC year', async () => {
-    const r = await makeService(
-      [],
-      [],
-      [order({ fee: '6', date: new Date('2025-01-01T00:30:00+02:00') })],
-      held,
+    const r = await (
+      await makeService(
+        [],
+        [],
+        [order({ fee: '6', date: new Date('2025-01-01T00:30:00+02:00') })],
+        held,
+      )
     ).build('u');
     expect(r.byYear).toEqual([{ year: 2024, fees: 6 }]);
   });
@@ -372,7 +442,7 @@ describe('FeesService: the fees per year', () => {
   // A fee typed on a line carries no date, so it is in the totals and in no bar. The bars
   // adding up to less than what was paid is the honest answer, not a missing year.
   it('does not date fees stated on the line itself', async () => {
-    const r = await makeService([pos({ feesTotal: 80 })], []).build('u');
+    const r = await (await makeService([pos({ feesTotal: 80 })], [])).build('u');
     expect(r.totalPaid).toBe(80);
     expect(r.byYear).toEqual([]);
   });
@@ -380,7 +450,7 @@ describe('FeesService: the fees per year', () => {
 
 describe('FeesService: edge cases', () => {
   it('serves an empty journal with no position and no transaction', async () => {
-    const r = await makeService([], []).build('u');
+    const r = await (await makeService([], [])).build('u');
     expect(r).toMatchObject({
       totalPaid: 0,
       holdingsFees: 0,
@@ -407,7 +477,7 @@ describe('FeesService: edge cases', () => {
   it('ignores a transaction whose fee and tax cancel out', async () => {
     // A fee charged and refunded on the same line: no euro paid, so no year and
     // no account line either.
-    const svc = makeService(
+    const svc = await makeService(
       [],
       [{ fee: '5', tax: '-5', date: new Date('2024-03-01'), account: acc('a1') }],
     );
@@ -418,7 +488,7 @@ describe('FeesService: edge cases', () => {
   });
 
   it('subtracts a fee refund from the total', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [],
       [
         { fee: '30', tax: null, date: new Date('2024-03-01'), account: acc('a1') },
@@ -433,7 +503,7 @@ describe('FeesService: edge cases', () => {
   // The year is read in UTC, so a transaction stamped just after midnight in
   // Paris on 1 January still belongs to the year before.
   it('files a transaction by its UTC year', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [],
       [
         {
@@ -451,7 +521,7 @@ describe('FeesService: edge cases', () => {
   // Each total is rounded once, at the end: three half-cents are 1.5 cents in
   // the sum, which is what gets rounded, not three rounded zeros.
   it('rounds to the cent once, on the sum', async () => {
-    const svc = makeService(
+    const svc = await makeService(
       [
         pos({ id: 'h1', accountId: 'a1', feesTotal: 0.005 }),
         pos({ id: 'h2', accountId: 'a1', feesTotal: 0.005 }),
@@ -466,18 +536,16 @@ describe('FeesService: edge cases', () => {
 
   it('adds cents up without floating drift', async () => {
     // 0.1 + 0.2 is 0.30000000000000004 in floats.
-    const r = await makeService(
-      [pos({ id: 'h1', feesTotal: 0.1 }), pos({ id: 'h2', feesTotal: 0.2 })],
-      [],
+    const r = await (
+      await makeService([pos({ id: 'h1', feesTotal: 0.1 }), pos({ id: 'h2', feesTotal: 0.2 })], [])
     ).build('u');
     expect(r.holdingsFees).toBe(0.3);
     expect(r.totalPaid).toBe(0.3);
   });
 
   it('creates no account row for fees of zero', async () => {
-    const r = await makeService(
-      [pos({ feesTotal: 0 }), pos({ id: 'h2', feesTotal: null })],
-      [],
+    const r = await (
+      await makeService([pos({ feesTotal: 0 }), pos({ id: 'h2', feesTotal: null })], [])
     ).build('u');
     expect(r.byAccount).toEqual([]);
   });
@@ -485,7 +553,7 @@ describe('FeesService: edge cases', () => {
   // A TER entered as zero is a declared rate, not a missing one: the projection
   // must not silently replace it with the assumed 0.2 %.
   it('respects a TER declared as zero instead of the default rate', async () => {
-    const r = await makeService([pos({ value: 10000, ter: 0 })], []).build('u');
+    const r = await (await makeService([pos({ value: 10000, ter: 0 })], [])).build('u');
     expect(r.avgTer).toBe(0);
     expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0, terAmount: 0, platformAmount: 0 });
   });
@@ -495,9 +563,9 @@ describe('FeesService: edge cases', () => {
   // page and the advice card print two totals for one sentence. The ratio is then absent
   // and not zero, a reader holding nothing else having nothing to divide by.
   it("leaves a coin's fees out of the total as well as out of the base", async () => {
-    const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
-      'u',
-    );
+    const r = await (
+      await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], [])
+    ).build('u');
     expect(r.totalPaid).toBe(0);
     expect(r.byAccount).toEqual([]);
     expect(r.investedValue).toBe(0);
@@ -506,12 +574,12 @@ describe('FeesService: edge cases', () => {
   });
 
   it('states the fees against the invested value as a percentage', async () => {
-    const r = await makeService([pos({ value: 10000, feesTotal: 250 })], []).build('u');
+    const r = await (await makeService([pos({ value: 10000, feesTotal: 250 })], [])).build('u');
     expect(r.pctOfInvested).toBe(2.5);
   });
 
   it('computes no average TER over lines with no value', async () => {
-    const r = await makeService([pos({ value: 0, ter: 0.3 })], []).build('u');
+    const r = await (await makeService([pos({ value: 0, ter: 0.3 })], [])).build('u');
     expect(r.avgTer).toBeNull();
     expect(r.funds[0]!.annualCost).toBe(0);
   });
@@ -529,9 +597,11 @@ describe('FeesService: edge cases', () => {
  */
 describe('FeesService: when the default rate enters the projection', () => {
   it('projects the lines with no TER at the average rate, not at the default', async () => {
-    const r = await makeService(
-      [pos({ id: 'h1', value: 10000, ter: 0.1 }), pos({ id: 'h2', value: 30000, ter: null })],
-      [],
+    const r = await (
+      await makeService(
+        [pos({ id: 'h1', value: 10000, ter: 0.1 }), pos({ id: 'h2', value: 30000, ter: null })],
+        [],
+      )
     ).build('u');
     // The average is weighted over the 10 000 that declares a rate, and the rate then
     // covers the 30 000 that declares none.
@@ -549,9 +619,11 @@ describe('FeesService: when the default rate enters the projection', () => {
   });
 
   it('keeps the average rate even when it far exceeds the default', async () => {
-    const r = await makeService(
-      [pos({ id: 'h1', value: 10000, ter: 1.5 }), pos({ id: 'h2', value: 30000, ter: null })],
-      [],
+    const r = await (
+      await makeService(
+        [pos({ id: 'h1', value: 10000, ter: 1.5 }), pos({ id: 'h2', value: 30000, ter: null })],
+        [],
+      )
     ).build('u');
     expect(r.projected).toEqual({
       years: 20,
@@ -565,9 +637,11 @@ describe('FeesService: when the default rate enters the projection', () => {
   });
 
   it('applies the default rate only when no line declares a TER', async () => {
-    const r = await makeService(
-      [pos({ id: 'h1', value: 10000, ter: null }), pos({ id: 'h2', value: 30000, ter: null })],
-      [],
+    const r = await (
+      await makeService(
+        [pos({ id: 'h1', value: 10000, ter: null }), pos({ id: 'h2', value: 30000, ter: null })],
+        [],
+      )
     ).build('u');
     expect(r.avgTer).toBeNull();
     expect(r.projected).toEqual({
@@ -580,9 +654,11 @@ describe('FeesService: when the default rate enters the projection', () => {
   });
 
   it('guesses only the projection: everything else is what was stated', async () => {
-    const r = await makeService(
-      [pos({ id: 'h1', value: 10000, ter: null, feesTotal: 12 })],
-      [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+    const r = await (
+      await makeService(
+        [pos({ id: 'h1', value: 10000, ter: null, feesTotal: 12 })],
+        [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+      )
     ).build('u');
     expect(r.holdingsFees).toBe(12);
     expect(r.transactionFees).toBe(4);
@@ -612,9 +688,11 @@ describe('FeesService: when the default rate enters the projection', () => {
  */
 describe('FeesService: the two fee figures of one line', () => {
   it('sums the stated fees and projects the TER, neither entering the other', async () => {
-    const r = await makeService(
-      [pos({ id: 'h1', value: 30000, ter: 0.2, feesTotal: 12 })],
-      [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+    const r = await (
+      await makeService(
+        [pos({ id: 'h1', value: 30000, ter: 0.2, feesTotal: 12 })],
+        [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+      )
     ).build('u');
 
     // Paid, and typed by hand: the 12 of brokerage plus the 4 of the operation.
@@ -671,16 +749,18 @@ describe("FeesService: an account's category, the same as everywhere else", () =
   });
 
   /** The fees screen, over one reader holding both sorts of property. */
-  const built = () =>
-    makeService(
-      [],
-      [
-        { fee: '10', tax: null, date: new Date('2025-03-01'), account: walls },
-        { fee: '4', tax: null, date: new Date('2025-03-01'), account: paper },
-      ],
-      [],
-      [],
-      [walls, paper],
+  const built = async () =>
+    (
+      await makeService(
+        [],
+        [
+          { fee: '10', tax: null, date: new Date('2025-03-01'), account: walls },
+          { fee: '4', tax: null, date: new Date('2025-03-01'), account: paper },
+        ],
+        [],
+        [],
+        [walls, paper],
+      )
     ).build('u');
 
   it('keeps what a property paid off a page about the invested book', async () => {
@@ -691,11 +771,11 @@ describe("FeesService: an account's category, the same as everywhere else", () =
 
   it('says the same word on the platform fees card', async () => {
     const r = await built();
-    // In the order the accounts were handed in: the name ordering is the database's,
-    // and what this pins is the word each row carries, not where the row sits.
+    // By name, the database's order: what this pins is the word each row carries, not
+    // where the row sits.
     expect(r.platform.accounts.map((a) => [a.accountId, a.category])).toEqual([
-      ['mur', 'immobilier'],
       ['scpi', 'papier'],
+      ['mur', 'immobilier'],
     ]);
   });
 

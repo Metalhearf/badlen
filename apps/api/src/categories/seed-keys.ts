@@ -1,4 +1,5 @@
 import { LOCALES } from '@badlen/shared';
+import type { Queryable } from '../prisma/db';
 import {
   DEFAULT_TAXONOMY,
   seedKeyOf,
@@ -36,15 +37,6 @@ export interface SeedKeyRow {
   seedKey: string | null;
 }
 
-/** The shape of a category row this reads, and the one write it makes. */
-export interface SeedKeyAdopter {
-  findMany(args: {
-    where: { userId: string };
-    orderBy: [{ name: 'asc' }, { id: 'asc' }];
-  }): Promise<SeedKeyRow[]>;
-  update(args: { where: { id: string }; data: { seedKey: string } }): Promise<unknown>;
-}
-
 /**
  * Gives the categories of an account that predate `Category.seedKey` the key they would
  * have been seeded with. Here rather than in the migration: restored files and the
@@ -52,25 +44,26 @@ export interface SeedKeyAdopter {
  * never entered, so the column is reversible.
  *
  * Idempotent: it only writes a key onto a row that has none. Returns the rows it read,
- * keys included.
+ * keys included; with `write: false` the keys reach only those rows, for a preview.
  */
 export async function adoptSeedKeys(
-  category: SeedKeyAdopter,
+  db: Queryable,
   userId: string,
+  { write = true }: { write?: boolean } = {},
 ): Promise<SeedKeyRow[]> {
   // Ordered: on equal evidence the row read first takes the key, permanently, so the
   // order must not be whatever PostgreSQL returns.
-  const rows = await category.findMany({
-    where: { userId },
-    orderBy: [{ name: 'asc' }, { id: 'asc' }],
-  });
+  const rows: SeedKeyRow[] = await db.orm.public.Category.where({ userId })
+    .orderBy([(c) => c.name.asc(), (c) => c.id.asc()])
+    .select('id', 'name', 'parentId', 'seedKey')
+    .all();
 
   const taken = new Set(rows.map((r) => r.seedKey).filter((k): k is string => k !== null));
-  const writes: Promise<unknown>[] = [];
+  const writes: { id: string; seedKey: string }[] = [];
   const assign = (row: { id: string; seedKey: string | null }, key: string) => {
     row.seedKey = key;
     taken.add(key);
-    writes.push(category.update({ where: { id: row.id }, data: { seedKey: key } }));
+    writes.push({ id: row.id, seedKey: key });
   };
 
   const parents = rows.filter((r) => r.parentId === null);
@@ -149,6 +142,11 @@ export async function adoptSeedKeys(
     }
   }
 
-  await Promise.all(writes);
+  // One after the other: `db` may be a transaction, which runs one query at a time.
+  if (write) {
+    for (const { id, seedKey } of writes) {
+      await db.orm.public.Category.where({ id }).updateAndCount({ seedKey });
+    }
+  }
   return rows;
 }

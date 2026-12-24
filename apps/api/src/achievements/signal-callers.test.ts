@@ -174,7 +174,7 @@ describe('every signal has a caller', () => {
     // And the count cannot grow on the server side unnoticed: the fifth reader is
     // `review_passed`, derived from the CourseProgress row, which no browser scan can see.
     const inAchievements = sources(join(API_SRC, 'achievements'))
-      .filter(({ text }) => text.includes('courseProgress'))
+      .filter(({ text }) => text.includes('CourseProgress'))
       .map(({ path }) => fromRepo(path));
     expect(inAchievements).toEqual(['apps/api/src/achievements/achievements.service.ts']);
   });

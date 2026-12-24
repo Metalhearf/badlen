@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { SESSION_401 } from './jwt-auth.guard';
-import { FakePrisma } from '../common/fake-prisma';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import { msg } from '../common/errors';
 
 /**
@@ -33,16 +32,10 @@ const ADA = {
   preferences: null,
 };
 
-function serviceOver(rows: Record<string, unknown>[]) {
-  const prisma = new FakePrisma();
-  prisma.seed('user', rows);
-  return new AuthService(
-    prisma.client() as PrismaService,
-    null as never,
-    null as never,
-    null as never,
-    null as never,
-  );
+async function serviceOver(rows: Record<string, unknown>[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', rows);
+  return new AuthService(db, null as never, null as never, null as never, null as never);
 }
 
 async function refusalOf(run: Promise<unknown>) {
@@ -60,7 +53,7 @@ async function refusalOf(run: Promise<unknown>) {
 
 describe('a session whose account no longer exists', () => {
   it('refuses /auth/me as a dead session rather than failing as a server', async () => {
-    const auth = serviceOver([]);
+    const auth = await serviceOver([]);
 
     const refusal = await refusalOf(auth.me('ada'));
 
@@ -70,7 +63,7 @@ describe('a session whose account no longer exists', () => {
   });
 
   it('answers the same way on every route that reads the token owner', async () => {
-    const auth = serviceOver([]);
+    const auth = await serviceOver([]);
 
     for (const run of [
       auth.totpStatus('ada'),
@@ -86,7 +79,7 @@ describe('a session whose account no longer exists', () => {
   });
 
   it('still answers the account that is there', async () => {
-    const auth = serviceOver([ADA]);
+    const auth = await serviceOver([ADA]);
 
     await expect(auth.me('ada')).resolves.toMatchObject({ id: 'ada', username: 'ada' });
   });

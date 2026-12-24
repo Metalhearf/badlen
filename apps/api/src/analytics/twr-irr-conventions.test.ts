@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
 import { AnalyticsService } from './analytics.service';
 import { ttwrSpanDays } from './perf-math';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
 
 /**
  * The two conventions the performance page rests on, each recomputed by hand next to
@@ -27,34 +26,35 @@ import { fakePriceReads } from '../common/fake-prices';
  * entirely.
  */
 
-function makeSvc(snapshots: unknown[], trades: unknown[]) {
-  const prisma = {
-    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-    trade: { findMany: vi.fn().mockResolvedValue(trades) },
-    transaction: { findMany: vi.fn().mockResolvedValue([]) },
-    holding: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([{ accountId: 'acc', assetId: 'a1', account: { type: 'pea' } }]),
-    },
-    // The one line of this fixture is quoted, so the money-in describes it (see
-    // `accounts/counted-cost.ts`): a line nothing quotes weighs zero in the value and
-    // its cost is left out with it, which is not what any convention here is about.
-    $queryRaw: fakePriceReads([
-      {
-        assetId: 'a1',
-        date: new Date('2025-01-31T00:00:00.000Z'),
-        price: new Decimal(100),
-        currency: 'EUR',
-      },
-    ]),
-  };
-  return new AnalyticsService(prisma as never);
+/** The reader `u`, one line `a1` held on the PEA `acc`, these points and these flows. */
+async function makeSvc(snapshots: ReturnType<typeof snap>[], trades: ReturnType<typeof flow>[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'acc', userId: 'u', name: 'PEA', type: 'pea' }]);
+  await seed('Asset', [{ id: 'a1', userId: 'u', kind: 'etf', name: 'World' }]);
+  await seed('Holding', [{ accountId: 'acc', assetId: 'a1', quantity: '1' }]);
+  // The one line of this fixture is quoted, so the money-in describes it (see
+  // `accounts/counted-cost.ts`): a line nothing quotes weighs zero in the value and
+  // its cost is left out with it, which is not what any convention here is about.
+  await seed('PriceHistory', [
+    { assetId: 'a1', date: new Date('2025-01-31T00:00:00.000Z'), price: '100', currency: 'EUR' },
+  ]);
+  await seed(
+    'NetWorthSnapshot',
+    snapshots.map((s) => ({ userId: 'u', ...s })),
+  );
+  await seed(
+    'Trade',
+    trades.map((t) => ({ userId: 'u', ...t })),
+  );
+  return new AnalyticsService(db);
 }
 
 const snap = (date: string, invested: number) => ({
   date: new Date(`${date}T00:00:00.000Z`),
-  net: new Decimal(invested),
+  gross: String(invested),
+  net: String(invested),
+  liabilities: '0',
   breakdown: { byCat: { investissement: invested.toFixed(2) } },
 });
 
@@ -63,8 +63,9 @@ const flow = (date: string, amount: number) => ({
   assetId: 'a1',
   date: new Date(`${date}T00:00:00.000Z`),
   side: amount < 0 ? 'sell' : 'buy',
-  quantity: new Decimal(1),
-  amount: new Decimal(Math.abs(amount)),
+  quantity: '1',
+  unitPrice: String(Math.abs(amount)),
+  amount: String(Math.abs(amount)),
   fee: null,
 });
 
@@ -73,16 +74,15 @@ describe('the weight a monthly return gives a flow', () => {
     // Same portfolio twice, same value at both ends, same money in: only the day the
     // money arrives differs. A month is 30 days here, the value goes 1000 -> 2100 and
     // 1000 comes in.
-    const early = makeSvc(
+    const early = await makeSvc(
       [snap('2025-03-31', 1000), snap('2025-04-30', 2100)],
       [flow('2025-03-01', 1000), flow('2025-04-01', 1000)],
     );
-    const late = makeSvc(
+    const rEarly = (await early.performance('u')).monthly.find((m) => m.year === 2025)!.values[3];
+    const late = await makeSvc(
       [snap('2025-03-31', 1000), snap('2025-04-30', 2100)],
       [flow('2025-03-01', 1000), flow('2025-04-25', 1000)],
     );
-
-    const rEarly = (await early.performance('u')).monthly.find((m) => m.year === 2025)!.values[3];
     const rLate = (await late.performance('u')).monthly.find((m) => m.year === 2025)!.values[3];
 
     // Paid in on the 1st: it works 29 of the 30 days, so it weighs 29/30 of itself.
@@ -100,7 +100,7 @@ describe('the weight a monthly return gives a flow', () => {
   it('does not lend a book created from nothing half a month of capital', async () => {
     // The month a portfolio comes into being: no value before it, one purchase on the
     // 21st, worth 1010 on the 31st. The money was at risk 10 days out of 31.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [snap('2025-06-30', 0), snap('2025-07-31', 1010)],
       [flow('2025-07-21', 1000)],
     );
@@ -118,7 +118,7 @@ describe('the period a chained return is annualized over', () => {
   it('annualizes over the days the chain spans, not over its number of returns', async () => {
     // Jan 31 -> Mar 31 is 59 days, and two returns are chained over it: +6.83% then
     // +9.52%, so 17.00% cumulated.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [snap('2025-01-31', 1000), snap('2025-02-28', 2100), snap('2025-03-31', 2300)],
       [flow('2025-01-15', 1000), flow('2025-02-15', 1000)],
     );
@@ -135,7 +135,7 @@ describe('the period a chained return is annualized over', () => {
     // A book sold to nothing in March, empty through April, bought again in May. April
     // has no capital at risk, so it has no return: null, and the index carries forward.
     // What it does have is thirty days of the reader's life.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [
         snap('2025-01-31', 1000),
         snap('2025-02-28', 1100),
@@ -187,16 +187,18 @@ describe('what the time-weighted return is supposed to be blind to', () => {
   // chained return then has to be the market's and nothing else: that is the whole
   // promise of a time-weighted return, and it is checked by making the schedule of the
   // money as different as two schedules can be while the market stays the same.
-  const market = (flows: [string, number][], values: number[]) =>
-    makeSvc(
-      ['2025-01-31', '2025-02-28', '2025-03-31', '2025-04-30', '2025-05-31', '2025-06-30'].map(
-        (d, i) => snap(d, values[i]!),
-      ),
-      flows.map(([d, a]) => flow(d, a)),
-    );
+  const market = async (flows: [string, number][], values: number[]) =>
+    (
+      await makeSvc(
+        ['2025-01-31', '2025-02-28', '2025-03-31', '2025-04-30', '2025-05-31', '2025-06-30'].map(
+          (d, i) => snap(d, values[i]!),
+        ),
+        flows.map(([d, a]) => flow(d, a)),
+      )
+    ).performance('u');
 
   it('returns the market and not the schedule of the money', async () => {
-    const modest = market(
+    const a = await market(
       [
         ['2025-01-31', 1000],
         ['2025-03-31', 5000],
@@ -204,7 +206,7 @@ describe('what the time-weighted return is supposed to be blind to', () => {
       ],
       [1000, 1100, 6210, 6831, 5514.1, 6065.51],
     );
-    const heavy = market(
+    const b = await market(
       [
         ['2025-01-31', 500],
         ['2025-03-31', 20000],
@@ -212,9 +214,6 @@ describe('what the time-weighted return is supposed to be blind to', () => {
       ],
       [500, 550, 20605, 22665.5, 14932, 16425.2],
     );
-
-    const a = await modest.performance('u');
-    const b = await heavy.performance('u');
 
     // Five months at 10 %: 1.1^5 - 1 = 61.05 % cumulated, over Jan 31 -> Jun 30 = 150
     // days, so 1.6105 ^ (365/150) - 1 = 218.87 % a year.
@@ -238,7 +237,7 @@ describe('the grid the money-weighted rate is discounted on', () => {
   it('discounts on the calendar, so a month with no stored point costs nothing', async () => {
     // Three payments of 1000, one a month, and a book worth 3200 at the end. March has
     // no stored point at all, which is the state a history with a hole is in.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [snap('2025-01-31', 1000), snap('2025-02-28', 2000), snap('2025-04-30', 3200)],
       [flow('2025-01-01', 1000), flow('2025-02-01', 1000), flow('2025-03-01', 1000)],
     );

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   accountCategoryOf,
   horizonDate,
@@ -6,7 +6,7 @@ import {
   loanInstalment,
   round2,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { ymd } from '../common/date-utc';
 import type {
   AmortizationPoint,
@@ -58,7 +58,7 @@ function carriesSchedule(loan: {
  */
 @Injectable()
 export class RealEstateService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
    * Archived accounts count here, which is this service's half of an agreement.
@@ -74,10 +74,10 @@ export class RealEstateService {
    * archived.
    */
   async computeForUser(userId: string): Promise<RealEstateResponse> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId, type: { in: ['real_estate', 'loan'] } },
-      include: { manualBalances: { orderBy: { date: 'desc' }, take: 1 } },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId })
+      .where((a) => a.type.in(['real_estate', 'loan']))
+      .include('manualBalances', (b) => b.orderBy((x) => x.date.desc()).limit(1))
+      .all();
 
     const byId = new Map(accounts.map((a) => [a.id, a]));
     const latestBalance = (id: string): number => {

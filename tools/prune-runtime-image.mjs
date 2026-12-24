@@ -1,31 +1,23 @@
 /**
- * Takes the two bites out of the runtime closure that `pnpm deploy --prod` leaves
- * behind, and refuses to be quiet about either.
+ * Takes out of the runtime closure the packages `pnpm deploy --prod` leaves behind with
+ * no way to load them, and refuses to be quiet about it.
  *
- * Both are the same kind of work -- deleting files out of somebody else's package --
- * and that is exactly the kind of cleanup that rots: a list of names typed into a
- * Dockerfile keeps matching nothing the day the names move, the image grows back and
- * nobody is told. So neither step here has a name typed into it. Each derives what it
- * keeps from something the build itself produced, and each exits non-zero when that
- * derivation comes up empty, which is the only way a pruning step can be trusted a
- * year from now.
+ * Deleting files out of somebody else's package is the kind of cleanup that rots: a list
+ * of names typed into a Dockerfile keeps matching nothing the day the names move, the
+ * image grows back and nobody is told. So no name is typed in here. What is kept is
+ * derived from what the build itself produced, and the script exits non-zero when that
+ * derivation comes up empty, which is the only way a pruning step can be trusted a year
+ * from now.
  *
- * Step one, the unreachable packages. The production closure is laid out with every
- * package in `node_modules/.pnpm/<id>` and reached only through symlinks, so what a
- * server can `require` is precisely what the links lead to. An optional peer is enough
- * to pull a whole subtree into that directory without anything linking to it: the
- * Prisma CLI is declared by the client as one, so the CLI, its Studio, its WebAssembly
- * development database and their dependencies were shipped with no way to load them.
- * This walks the links and deletes what they never reach.
- *
- * Step two, the query compilers. The database client ships one compiled query compiler
- * per database engine it supports, each carried twice, and this application talks to
- * one engine. The compiled client in `dist` names the compilers it imports, in full, so
- * that is what is read to decide which to keep.
+ * The production closure is laid out with every package in `node_modules/.pnpm/<id>` and
+ * reached only through symlinks, so what a server can `require` is precisely what the
+ * links lead to. An optional peer is enough to pull a whole subtree into that directory
+ * without anything linking to it, so it ships with no way to load it. This walks the
+ * links and deletes what they never reach.
  *
  * Usage: node tools/prune-runtime-image.mjs <deployed root>
  */
-import { readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 
 function die(message) {
@@ -39,17 +31,6 @@ function say(message) {
 
 const root = process.argv[2];
 if (!root) die('usage: node tools/prune-runtime-image.mjs <deployed root>');
-
-/** Every file under a directory, in one flat list. */
-function walk(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(path));
-    else out.push(path);
-  }
-  return out;
-}
 
 /**
  * The packages a `node_modules` directory offers, scopes included and bookkeeping
@@ -73,8 +54,6 @@ function resolved(path) {
     return null;
   }
 }
-
-// ---------------------------------------------------------------- unreachable packages
 
 const modules = join(root, 'node_modules');
 const store = resolved(join(modules, '.pnpm'));
@@ -129,49 +108,3 @@ for (const name of readdirSync(store)) {
   unreachable += 1;
 }
 say(`${live.size} packages are reachable, ${unreachable} were not and are gone.`);
-
-// ------------------------------------------------------------------- query compilers
-
-// The compiler file names end in the engine they compile for, which is what both halves
-// match on: the imports in dist, and the files in the package.
-const REFERENCE = /@prisma\/client\/runtime\/query_compiler_[a-z]+_bg\.([a-z0-9]+)\./g;
-const FILE = /^query_compiler_[a-z]+_bg\.([a-z0-9]+)\./;
-
-const dist = join(root, 'dist');
-const needed = new Set();
-for (const file of walk(dist)) {
-  for (const match of readFileSync(file, 'utf8').matchAll(REFERENCE)) needed.add(match[1]);
-}
-if (needed.size === 0) {
-  die(
-    `no query compiler is named anywhere under ${dist}. The generated client no longer ` +
-      'imports one by name, so this cannot tell which engine the server loads. Read how ' +
-      'the client resolves its compiler before pruning any of them.',
-  );
-}
-
-const runtime = resolved(join(modules, '@prisma/client/runtime'));
-if (!runtime) die(`no @prisma/client/runtime under ${modules}.`);
-const compilers = readdirSync(runtime).filter((name) => FILE.test(name));
-if (compilers.length === 0) die(`no query compiler under ${runtime}. The layout moved.`);
-
-let dropped = 0;
-let bytes = 0;
-for (const name of compilers) {
-  if (needed.has(FILE.exec(name)[1])) continue;
-  const path = join(runtime, name);
-  bytes += statSync(path).size;
-  rmSync(path);
-  dropped += 1;
-}
-if (dropped === 0) {
-  die(
-    `every query compiler under ${runtime} is one this build loads (${[...needed].join(', ')}). ` +
-      'Either the package stopped shipping the others, or the client now names them all: ' +
-      'find out which, then decide whether this step still has a job.',
-  );
-}
-say(
-  `kept the ${[...needed].sort().join(', ')} query compiler, dropped ${dropped} files ` +
-    `(${Math.round(bytes / 1024 / 1024)} MB).`,
-);

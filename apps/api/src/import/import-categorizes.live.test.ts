@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { ImportService } from './import.service';
 import { CategoriesService } from '../categories/categories.service';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -29,7 +28,7 @@ import { TransactionsService } from '../transactions/transactions.service';
  *     -e POSTGRES_DB=ic -p 55492:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://ic:ic@127.0.0.1:55492/ic?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/import/import-categorizes.live.test.ts
  *
  *   docker rm -fv badlen-db-import-cat
@@ -37,7 +36,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-let prisma: PrismaClient;
+let db: Db;
 let imports: ImportService;
 let categories: CategoriesService;
 let transactions: TransactionsService;
@@ -45,46 +44,53 @@ const users: string[] = [];
 
 beforeAll(() => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  categories = new CategoriesService(prisma as unknown as PrismaService);
-  transactions = new TransactionsService(prisma as unknown as PrismaService);
-  imports = new ImportService(prisma as unknown as PrismaService, transactions);
+  db = openDatabase(LIVE_DB_URL);
+  categories = new CategoriesService(db);
+  transactions = new TransactionsService(db);
+  imports = new ImportService(db, transactions);
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  for (const id of users) await prisma.user.delete({ where: { id } }).catch(() => undefined);
-  await prisma.$disconnect();
+  for (const id of users) {
+    await db.orm.public.User.where({ id })
+      .deleteAndCount()
+      .catch(() => undefined);
+  }
+  await db.close();
 });
 
 /** A reader with the default tree and a current account, as signing up leaves them. */
 async function reader() {
   const n = `${process.pid}-${users.length}`;
-  const user = await prisma.user.create({
-    data: { email: `ic-${n}@example.test`, passwordHash: 'x', username: `ic${n}` },
+  const user = await db.orm.public.User.create({
+    email: `ic-${n}@example.test`,
+    passwordHash: 'x',
+    username: `ic${n}`,
   });
   users.push(user.id);
   await categories.list(user.id, 'fr');
-  const account = await prisma.account.create({
-    data: { userId: user.id, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId: user.id,
+    name: 'Compte courant',
+    type: 'checking',
+    currency: 'EUR',
   });
   return { userId: user.id, accountId: account.id };
 }
 
 async function categoryId(userId: string, name: string): Promise<string> {
-  const row = await prisma.category.findFirstOrThrow({ where: { userId, name } });
+  const row = await db.orm.public.Category.where({ userId, name }).first();
+  if (!row) throw new Error(`No category ${name}`);
   return row.id;
 }
 
 /** Every operation of an account, by label, under the path a reader would see. */
 async function filed(accountId: string): Promise<Record<string, string | null>> {
-  const rows = await prisma.transaction.findMany({
-    where: { accountId },
-    select: {
-      label: true,
-      category: { select: { name: true, parent: { select: { name: true } } } },
-    },
-  });
+  const rows = await db.orm.public.Transaction.where({ accountId })
+    .select('label')
+    .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')))
+    .all();
   return Object.fromEntries(
     rows.map((r) => [
       r.label,
@@ -141,17 +147,15 @@ describe.skipIf(!LIVE_DB_URL)('a statement arriving through POST /v1/import', ()
       { label: 'CB MONOPRIX 0911', amount: '-31.90', categoryId: null },
     ];
     for (const [i, row] of september.entries()) {
-      await prisma.transaction.create({
-        data: {
-          accountId,
-          date: new Date(Date.UTC(2026, 8, 2 + i)),
-          amount: row.amount,
-          label: row.label,
-          searchText: transactionSearchText(row.label),
-          source: 'import',
-          categoryId: row.categoryId,
-          dedupHash: `ic-${accountId}-${i}`,
-        },
+      await db.orm.public.Transaction.create({
+        accountId,
+        date: new Date(Date.UTC(2026, 8, 2 + i)),
+        amount: toBig(row.amount),
+        label: row.label,
+        searchText: transactionSearchText(row.label),
+        source: 'import',
+        categoryId: row.categoryId,
+        dedupHash: `ic-${accountId}-${i}`,
       });
     }
 

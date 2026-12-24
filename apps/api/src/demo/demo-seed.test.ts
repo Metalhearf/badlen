@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Locale } from '@badlen/shared';
 import { DemoSeedService } from './demo-seed.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import type { Db } from '../prisma/db';
+import { emptyDatabase } from '../common/test-db';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
@@ -38,7 +39,7 @@ import { sources } from '../common/sources';
  * database never holds and would have missed the only one it does.
  *
  * `Transaction.source` was given as "a parser / mapping profile id, 'import', or 'manual'".
- * The parser id never existed, and the seeding leaves the column out of its `createMany`
+ * The parser id never existed, and the seeding leaves the column out of its `createAndCount`
  * altogether, so every operation of the demonstration portfolio, the largest set of rows
  * the product ever writes into that table, carries null: the shape the enumeration did not
  * mention at all.
@@ -48,69 +49,153 @@ interface Row {
   [key: string]: unknown;
 }
 
-/**
- * Enough of Prisma for `seedData` to run: the writes are recorded, and the two reads the
- * seeding makes (the categories it just created) are served from what was recorded.
- */
-function recordingPrisma() {
-  const rows: Record<string, Row[]> = {
-    category: [],
-    asset: [],
-    priceHistory: [],
-    account: [],
-    holding: [],
-    manualBalance: [],
-    trade: [],
-    transaction: [],
-    netWorthSnapshot: [],
-    goal: [],
-    lifeEvent: [],
-  };
-  let n = 0;
-  const create =
-    (model: string) =>
-    ({ data }: { data: Row }) => {
-      const row = { id: `${model}-${n++}`, ...data };
-      rows[model]!.push(row);
-      return Promise.resolve(row);
-    };
-  const createMany =
-    (model: string) =>
-    ({ data }: { data: Row[] }) => {
-      for (const d of data) rows[model]!.push({ id: `${model}-${n++}`, ...d });
-      return Promise.resolve({ count: data.length });
-    };
-  const prisma = {
-    user: { update: () => Promise.resolve({}) },
-    category: {
-      createMany: createMany('category'),
-      findMany: () => Promise.resolve(rows.category),
-    },
-    asset: { create: create('asset') },
-    priceHistory: { createMany: createMany('priceHistory') },
-    account: { create: create('account') },
-    holding: { create: create('holding') },
-    manualBalance: {
-      create: create('manualBalance'),
-      createMany: createMany('manualBalance'),
-    },
-    trade: { createMany: createMany('trade') },
-    transaction: { createMany: createMany('transaction') },
-    netWorthSnapshot: { createMany: createMany('netWorthSnapshot') },
-    goal: { createMany: createMany('goal') },
-    lifeEvent: { createMany: createMany('lifeEvent') },
-  } as unknown as PrismaService;
-  return { prisma, rows };
-}
+/** The tables the seeding writes, by the name each case reads them under. */
+const TABLES = {
+  category: 'Category',
+  asset: 'Asset',
+  priceHistory: 'PriceHistory',
+  account: 'Account',
+  holding: 'Holding',
+  manualBalance: 'ManualBalance',
+  trade: 'Trade',
+  transaction: 'Transaction',
+  netWorthSnapshot: 'NetWorthSnapshot',
+  goal: 'Goal',
+  lifeEvent: 'LifeEvent',
+} as const;
 
+/** The demonstration seeded into an empty database, every table it writes read back whole. */
 async function seed(locale: Locale = 'fr') {
-  const { prisma, rows } = recordingPrisma();
-  const service = new DemoSeedService(prisma, { get: () => locale } as unknown as ConfigService<
+  const { db, seed: insert, sql } = await emptyDatabase();
+  await insert('User', [
+    { id: 'demo-user', email: 'demo@example.test', username: 'demo', passwordHash: 'x' },
+  ]);
+  const service = new DemoSeedService(db, { get: () => locale } as unknown as ConfigService<
     AppConfig,
     true
   >);
   await (service as unknown as { seedData: (id: string) => Promise<void> }).seedData('demo-user');
+  const rows: Record<string, Row[]> = {};
+  for (const [key, model] of Object.entries(TABLES)) {
+    // In the order the seeding wrote them, which no column holds and the language case
+    // pairs two seedings by. The tables were emptied and the seeding neither updates nor
+    // deletes these rows, so the heap holds them in that order.
+    const order = await sql<{ id: string }>(`SELECT id FROM "${model}" ORDER BY ctid`);
+    // Read through the client, as a service reads them: `pg` would take a timestamp for
+    // local time and move every date by the machine's offset.
+    const read = db.orm.public[model] as unknown as { all(): Promise<Row[]> };
+    const byId = new Map((await read.all()).map((row) => [row.id, row]));
+    rows[key] = order.map(({ id }) => byId.get(id)!);
+  }
   return rows;
+}
+
+/** A call at the top level of a query chain: its verb and the text between its parentheses. */
+interface Call {
+  name: string;
+  args: string;
+}
+
+/** Comments out first, so the prose of a service cannot be counted as code. */
+const stripComments = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+/** Past the parenthesis that closes the one opening at `open`. */
+function closing(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i + 1;
+  }
+  return text.length;
+}
+
+/** The expression a query is written as from `start`: names, calls and the steps between. */
+function chainAt(text: string, start: number): string {
+  let i = start;
+  for (;;) {
+    while (/[\w.]/.test(text[i] ?? '')) i++;
+    if (text[i] === '(') i = closing(text, i);
+    const next = /^\s*\./.exec(text.slice(i));
+    if (!next) return text.slice(start, i);
+    i += next[0].length;
+  }
+}
+
+/** The calls a chain makes at its own level, each with its arguments kept whole. */
+function callsOf(chain: string): Call[] {
+  const calls: Call[] = [];
+  for (let i = 0; i < chain.length;) {
+    const m = /^\.(\w+)\(/.exec(chain.slice(i));
+    if (m) {
+      const end = closing(chain, i + m[0].length - 1);
+      calls.push({ name: m[1]!, args: chain.slice(i + m[0].length, end - 1) });
+      i = end;
+    } else if (chain[i] === '(') i = closing(chain, i);
+    else i++;
+  }
+  return calls;
+}
+
+/** The calls that send a query; one built without any is a filter waiting to be used. */
+const FINISHERS = new Set([
+  'all',
+  'first',
+  'aggregate',
+  'groupBy',
+  'create',
+  'createAll',
+  'createAndCount',
+  'updateAll',
+  'updateFirst',
+  'updateAndCount',
+  'upsert',
+  'deleteAll',
+  'deleteFirst',
+  'deleteAndCount',
+]);
+
+/**
+ * Every query of one table in the API, as the calls its chain makes. A filter held in a
+ * variable, or handed out by a method returning it, is followed to each place it is sent,
+ * so a count and a read built on one filter are two queries, as they are two statements.
+ */
+function queriesOf(model: string): Array<{ file: string; calls: Call[] }> {
+  const found: Array<{ file: string; calls: Call[] }> = [];
+  for (const source of sources()) {
+    const { file } = source;
+    const text = stripComments(source.text);
+    // `const { Trade } = this.db.orm.public` names the table without the chain.
+    const destructured = new RegExp(
+      `\\{[^}]*\\b${model}\\b[^}]*\\}\\s*=\\s*[\\w.]*\\borm\\.public\\b`,
+    ).test(text);
+    const roots = new RegExp(
+      `(?<![\\w.])(?:[\\w.]*\\borm(?:\\.public)?\\.)?${model}(?=\\.\\w+\\()`,
+      'g',
+    );
+    for (const root of text.matchAll(roots)) {
+      if (!root[0].includes('orm.') && !destructured) continue;
+      const calls = callsOf(chainAt(text, root.index));
+      const before = text.slice(0, root.index);
+      const held = /\bconst (\w+) =\s*$/.exec(before)?.[1];
+      const handedOut = /(\w+)\([^()]*\)\s*\{\s*return\s*$/.exec(before)?.[1];
+      const uses = calls.some((c) => FINISHERS.has(c.name))
+        ? null
+        : held
+          ? new RegExp(`(?<![\\w.])${held}(?=\\s*\\.)`, 'g')
+          : handedOut
+            ? new RegExp(`\\bthis\\.${handedOut}\\(\\)`, 'g')
+            : null;
+      if (!uses) {
+        found.push({ file, calls });
+        continue;
+      }
+      for (const use of text.matchAll(uses)) {
+        found.push({ file, calls: [...calls, ...callsOf(chainAt(text, use.index))] });
+      }
+    }
+  }
+  return found;
 }
 
 describe('Trade.source, what the application writes into it', () => {
@@ -128,50 +213,34 @@ describe('Trade.source, what the application writes into it', () => {
   });
 
   it('is read by nobody: every query but the export narrows past it', () => {
-    // Each `prisma.trade.<read verb>({ ... })` in the API, with its argument object taken
-    // by balancing braces from the opening one, so a nested `select` is kept whole.
-    const reads: Array<{ file: string; body: string }> = [];
-    for (const { file, text } of sources()) {
-      // `readLots(this.prisma, {` is the same read one indirection out: the ordered
-      // reads of the lot table go through it, and its `select` is still the caller's.
-      const re =
-        /prisma\.trade\.(?:findMany|findFirst|findUnique|groupBy|aggregate|count)\(\{|readLots\(this\.prisma, \{/g;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(text))) {
-        let depth = 1;
-        let i = m.index + m[0].length;
-        for (; i < text.length && depth > 0; i++) {
-          if (text[i] === '{') depth++;
-          else if (text[i] === '}') depth--;
-        }
-        reads.push({ file, body: text.slice(m.index, i) });
-      }
-    }
+    // Each read of the lot table in the API, its calls taken by balancing parentheses, so
+    // a `select` and the include beside it are kept whole.
+    const WRITES = /^(create|update|upsert|delete)/;
+    const reads = queriesOf('Trade').filter((q) => !q.calls.some((c) => WRITES.test(c.name)));
+    const selects = (q: (typeof reads)[number]) => q.calls.filter((c) => c.name === 'select');
     // Not an empty guard: several readers, all but one naming their columns.
     expect(reads.length).toBeGreaterThanOrEqual(5);
     // No group-by: the positions page reads the lots themselves rather than grouping them
     // to find the earliest buy per asset, because it needs the quantity at each drawn day,
     // and a group keyed on the asset credits two lines of one security with each other's lots.
-    expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
-    // A `count` brings back no column at all, so it is narrow by construction rather than
+    expect(reads.filter((r) => r.calls.some((c) => c.name === 'groupBy'))).toEqual([]);
+    // A count brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take, and
     // the movement list counts them to say how much of a perimeter's past it left out.
     // Neither could read this one if it wanted to.
-    const counted = reads.filter((r) => r.body.includes('prisma.trade.count'));
+    const counted = reads.filter((r) => r.calls.some((c) => c.name === 'aggregate'));
     expect(counted.map((r) => r.file)).toEqual([
       'data-io/wipe.service.ts',
       'movements/movements.service.ts',
     ]);
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
-    const wide = reads
-      .filter((r) => !counted.includes(r) && !r.body.includes('select:'))
-      .map((r) => r.file);
+    const wide = reads.filter((r) => !counted.includes(r) && !selects(r).length).map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // One query names this column, and it is the export: a backup carries what wrote a
     // lot back out, which is the exception this guard's title reserves. Everything else
     // narrows past the column rather than branching on a value the database never holds.
-    const naming = reads.filter((r) => /\bsource:\s*true\b/.test(r.body));
+    const naming = reads.filter((r) => selects(r).some((c) => /'source'/.test(c.args)));
     expect(naming.map((r) => r.file)).toEqual(['data-io/data-io.service.ts']);
   });
 });
@@ -228,12 +297,12 @@ describe('the ongoing charges of the demonstration portfolio', () => {
       'Fonds Multisupport Prudent',
       'Mappemonde Actions UCITS ETF',
     ]);
-    expect(byName.get('Mappemonde Actions UCITS ETF')!.ter).toBe('0.2000');
-    expect(byName.get('Fonds Multisupport Prudent')!.ter).toBe('1.6000');
-    // A share and a coin declare nothing rather than a zero: the column is absent from
-    // the payload, which is what keeps them out of the average instead of pulling it down.
+    expect(String(byName.get('Mappemonde Actions UCITS ETF')!.ter)).toBe('0.2');
+    expect(String(byName.get('Fonds Multisupport Prudent')!.ter)).toBe('1.6');
+    // A share and a coin declare nothing rather than a zero: the column is left null,
+    // which is what keeps them out of the average instead of pulling it down.
     for (const name of ['Air Solide', 'Bitcoin', 'Ethereum']) {
-      expect('ter' in byName.get(name)!, name).toBe(false);
+      expect(byName.get(name)!.ter, name).toBeNull();
     }
   });
 
@@ -307,7 +376,7 @@ describe('the brokerage of the demonstration portfolio', () => {
     expect(paid).toBeGreaterThan(150);
     expect(paid).toBeLessThan(400);
     // And the column the reading ignores stays unstated rather than holding a second answer.
-    expect(rows.holding!.every((h) => !('feesTotal' in h))).toBe(true);
+    expect(rows.holding!.every((h) => h.feesTotal === null)).toBe(true);
   });
 
   it('bills the smallest orders at the minimum ticket', async () => {
@@ -377,7 +446,7 @@ describe('Transaction.source, what the application writes into it', () => {
     expect(rows.transaction!.length).toBeGreaterThan(150);
     // The column is not set to null, it is absent from the payload, which is the reason
     // the enumeration never had a chance to name the value the rows end up carrying.
-    expect(rows.transaction!.every((t) => !('source' in t))).toBe(true);
+    expect(rows.transaction!.every((t) => t.source === null)).toBe(true);
     // In particular not the two labels the enumeration did give, and not the one the
     // same seeding writes onto the lots twenty lines higher.
     for (const label of ['import', 'manual', 'demo']) {
@@ -386,18 +455,27 @@ describe('Transaction.source, what the application writes into it', () => {
   });
 
   it('is written from four places, and only two of them name a label', () => {
-    const writes = /prisma\.transaction\.(create|createMany|update|updateMany|upsert)\(/;
+    // A write that can set the column: one making a row, or an update naming it. The
+    // others move a category or a figure, and provenance is out of their reach.
+    const CREATES = new Set(['create', 'createAll', 'createAndCount', 'upsert']);
+    const UPDATES = new Set(['updateAll', 'updateFirst', 'updateAndCount']);
+    const writers = new Set(
+      queriesOf('Transaction')
+        .filter((q) =>
+          q.calls.some(
+            (c) => CREATES.has(c.name) || (UPDATES.has(c.name) && /\bsource\b/.test(c.args)),
+          ),
+        )
+        .map((q) => q.file),
+    );
     // A quoted literal handed to a `source` key, comments stripped first so the corrected
     // schema comment and the prose of a service cannot be counted as code.
     const literals = (code: string) =>
       [...code.matchAll(/\bsource:\s*'([^']*)'/g)].map((m) => m[1]);
-    const stripComments = (text: string) =>
-      text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
     const byFile = new Map<string, string[]>();
     for (const { file, text } of sources()) {
-      const code = stripComments(text);
-      if (writes.test(code)) byFile.set(file, literals(code));
+      if (writers.has(file)) byFile.set(file, literals(stripComments(text)));
     }
 
     // A fifth writer joining the table fails here, and one leaving fails too.
@@ -780,7 +858,7 @@ describe('the language the demonstration is seeded in', () => {
       expect(
         () =>
           new DemoSeedService(
-            {} as unknown as PrismaService,
+            {} as unknown as Db,
             { get: () => answer } as unknown as ConfigService<AppConfig, true>,
           ),
       ).toThrow(/DEMO_SEED_LOCALE/);

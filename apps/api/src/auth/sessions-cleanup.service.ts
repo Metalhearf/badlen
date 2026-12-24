@@ -1,6 +1,7 @@
-import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../prisma/prisma.service';
+import { or } from '@prisma/orm-postgres/orm-client';
+import { DB, type Db } from '../prisma/db';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import { failureLine } from '../common/unexpected-failure.filter';
 
@@ -15,7 +16,7 @@ export const REVOKED_GRACE_DAYS = 2;
 export class SessionsCleanupService implements OnModuleInit {
   private readonly logger = new Logger(SessionsCleanupService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   /** Also at boot, without blocking startup. */
   onModuleInit(): void {
@@ -44,11 +45,8 @@ export class SessionsCleanupService implements OnModuleInit {
   /** Deletes unusable rows and returns how many went. */
   async purge(now: Date = new Date()): Promise<number> {
     const grace = new Date(now.getTime() - REVOKED_GRACE_DAYS * 86_400_000);
-    const { count } = await this.prisma.refreshToken.deleteMany({
-      where: {
-        OR: [{ expiresAt: { lt: now } }, { revokedAt: { lt: grace } }],
-      },
-    });
-    return count;
+    return this.db.orm.public.RefreshToken.where((t) =>
+      or(t.expiresAt.lt(now), t.revokedAt.lt(grace)),
+    ).deleteAndCount();
   }
 }

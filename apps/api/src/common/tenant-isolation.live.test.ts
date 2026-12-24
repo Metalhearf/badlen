@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { cheapHash } from './cheap-hash';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { collectRoutes } from './controller-routes';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
@@ -39,22 +38,21 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 /**
  * Tenant isolation between accounts, played against a real PostgreSQL.
  *
- * `tenant-isolation.test.ts` proves the routes against a double that applies the `where`,
- * which is what catches a guard removed. Three things that double cannot say: the `where`
- * Prisma really composes in SQL is not the one the double interprets; the referential
- * actions (`Cascade`, `Restrict`, `SetNull`) do not exist in a double, so a deletion that
- * reaches too far or not far enough is invisible there; and a uniqueness constraint set
- * too wide would make one reader an obstacle to another, which no fixture can reveal
- * since a double has no index.
+ * `tenant-isolation.test.ts` proves the routes in process, one fresh fixture per case,
+ * which is what catches a guard removed. This file plays them again against a PostgreSQL
+ * server, and asserts three things that one does not: what the `where` Prisma composes
+ * really returns on a database other readers fill; what the referential actions
+ * (`Cascade`, `Restrict`, `SetNull`) take, so a deletion that reaches too far or not far
+ * enough shows; and that no uniqueness constraint is set so wide that one reader becomes
+ * an obstacle to another.
  *
- * So this file takes all three: the same gestures as the double against the real
- * database, what the deletions really take, and what two readers can create without
- * getting in each other's way.
+ * So this file takes all three: the same gestures against the real database, what the
+ * deletions really take, and what two readers can create without getting in each other's
+ * way.
  *
  * The last block is the same family for the same reason: `DELETE /data/financial` empties
- * fifteen tables at once, several of them by cascade, and a cascade does not exist in a
- * double. It reads the whole state of two readers, erases the first, and compares the
- * two row by row.
+ * fifteen tables at once, several of them by cascade. It reads the whole state of two
+ * readers, erases the first, and compares the two row by row.
  *
  * Skipped while `LIVE_DB_URL` is unset, since it needs a database of its own to write in.
  * From the repository root, with a free port and a container name of your own so the
@@ -64,7 +62,7 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  *     -e POSTGRES_DB=iso -p 55435:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://iso:iso@127.0.0.1:55435/iso?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/common/tenant-isolation.live.test.ts
  *
  *   docker rm -fv badlen-db-isolation
@@ -72,9 +70,14 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-let prisma: PrismaClient;
+let db: Db;
 const createdUsers: string[] = [];
 let seq = 0;
+
+/** The `n` of a counting aggregate, so that a count reads as one expression. */
+async function n(counted: PromiseLike<{ n: number }>): Promise<number> {
+  return (await counted).n;
+}
 
 /** External collaborators no ownership check ever reaches. */
 const unreachable = null as never;
@@ -90,186 +93,180 @@ type World = Awaited<ReturnType<typeof world>>;
  * Every call builds a fresh pair so a test that writes cannot reach the next one.
  */
 async function world() {
-  const n = ++seq;
-  const db = prisma as unknown as PrismaService;
+  const k = ++seq;
   const [alice, bob] = await Promise.all([
-    prisma.user.create({
-      data: { email: `iso-a${n}@example.test`, username: `isoa${n}`, passwordHash: 'x' },
+    db.orm.public.User.create({
+      email: `iso-a${k}@example.test`,
+      username: `isoa${k}`,
+      passwordHash: 'x',
     }),
-    prisma.user.create({
-      data: { email: `iso-b${n}@example.test`, username: `isob${n}`, passwordHash: 'x' },
+    db.orm.public.User.create({
+      email: `iso-b${k}@example.test`,
+      username: `isob${k}`,
+      passwordHash: 'x',
     }),
   ]);
   createdUsers.push(alice.id, bob.id);
 
   const [accAlice, accBob] = await Promise.all([
-    prisma.account.create({
-      data: { userId: alice.id, name: 'PEA Alice', type: 'pea', currency: 'EUR' },
+    db.orm.public.Account.create({
+      userId: alice.id,
+      name: 'PEA Alice',
+      type: 'pea',
+      currency: 'EUR',
     }),
-    prisma.account.create({
-      data: { userId: bob.id, name: 'PEA Bob', type: 'pea', currency: 'EUR' },
-    }),
+    db.orm.public.Account.create({ userId: bob.id, name: 'PEA Bob', type: 'pea', currency: 'EUR' }),
   ]);
   const [assetAlice, assetBob] = await Promise.all([
-    prisma.asset.create({
-      data: {
-        userId: alice.id,
-        kind: 'etf',
-        name: 'MSCI World',
-        isin: 'ZZWORLDETF13',
-        ticker: 'CW8.PA',
-        ter: '0.38',
-      },
+    db.orm.public.Asset.create({
+      userId: alice.id,
+      kind: 'etf',
+      name: 'MSCI World',
+      isin: 'ZZWORLDETF13',
+      ticker: 'CW8.PA',
+      ter: toBig('0.38'),
     }),
-    prisma.asset.create({
-      data: { userId: bob.id, kind: 'etf', name: 'S&P 500', ticker: 'ESE.PA', ter: '0.15' },
+    db.orm.public.Asset.create({
+      userId: bob.id,
+      kind: 'etf',
+      name: 'S&P 500',
+      ticker: 'ESE.PA',
+      ter: toBig('0.15'),
     }),
   ]);
   const [holdAlice, holdBob] = await Promise.all([
-    prisma.holding.create({
-      data: {
-        accountId: accAlice.id,
-        assetId: assetAlice.id,
-        quantity: '10',
-        costBasis: '4000',
-        feesTotal: '12',
-      },
+    db.orm.public.Holding.create({
+      accountId: accAlice.id,
+      assetId: assetAlice.id,
+      quantity: toBig('10'),
+      costBasis: toBig('4000'),
+      feesTotal: toBig('12'),
     }),
-    prisma.holding.create({
-      data: { accountId: accBob.id, assetId: assetBob.id, quantity: '5', costBasis: '2000' },
+    db.orm.public.Holding.create({
+      accountId: accBob.id,
+      assetId: assetBob.id,
+      quantity: toBig('5'),
+      costBasis: toBig('2000'),
     }),
   ]);
   // A dated lot on Alice's line, so the three lot routes have a real row to be refused
   // against rather than one that was missing anyway.
-  const lotAlice = await prisma.trade.create({
-    data: {
-      userId: alice.id,
-      accountId: accAlice.id,
-      assetId: assetAlice.id,
-      date: new Date('2025-06-10'),
-      side: 'buy',
-      quantity: '10',
-      unitPrice: '400',
-      amount: '4000',
-      source: 'manual',
-    },
+  const lotAlice = await db.orm.public.Trade.create({
+    userId: alice.id,
+    accountId: accAlice.id,
+    assetId: assetAlice.id,
+    date: new Date('2025-06-10'),
+    side: 'buy',
+    quantity: toBig('10'),
+    unitPrice: toBig('400'),
+    amount: toBig('4000'),
+    source: 'manual',
   });
   const [balAlice] = await Promise.all([
-    prisma.manualBalance.create({
-      data: { accountId: accAlice.id, date: new Date('2026-01-31'), balance: '12000' },
+    db.orm.public.ManualBalance.create({
+      accountId: accAlice.id,
+      date: new Date('2026-01-31'),
+      balance: toBig('12000'),
     }),
-    prisma.manualBalance.create({
-      data: { accountId: accBob.id, date: new Date('2026-01-31'), balance: '900' },
+    db.orm.public.ManualBalance.create({
+      accountId: accBob.id,
+      date: new Date('2026-01-31'),
+      balance: toBig('900'),
     }),
   ]);
   const [catAlice, catBob] = await Promise.all([
-    prisma.category.create({ data: { userId: alice.id, name: 'Alimentation' } }),
-    prisma.category.create({ data: { userId: bob.id, name: 'Transport' } }),
+    db.orm.public.Category.create({ userId: alice.id, name: 'Alimentation' }),
+    db.orm.public.Category.create({ userId: bob.id, name: 'Transport' }),
   ]);
   const [ruleAlice] = await Promise.all([
-    prisma.categoryRule.create({
-      data: { userId: alice.id, pattern: 'FRANPRIX', categoryId: catAlice.id },
+    db.orm.public.CategoryRule.create({
+      userId: alice.id,
+      pattern: 'FRANPRIX',
+      categoryId: catAlice.id,
     }),
-    prisma.categoryRule.create({
-      data: { userId: bob.id, pattern: 'SNCF', categoryId: catBob.id },
-    }),
+    db.orm.public.CategoryRule.create({ userId: bob.id, pattern: 'SNCF', categoryId: catBob.id }),
   ]);
   const [txAlice, txBob] = await Promise.all([
-    prisma.transaction.create({
-      data: {
-        accountId: accAlice.id,
-        date: new Date('2026-01-05'),
-        amount: '-42.5',
-        label: 'CB FRANPRIX',
-        searchText: transactionSearchText('CB FRANPRIX'),
-        categoryId: catAlice.id,
-        source: 'manual',
-        dedupHash: `manual:a${n}`,
-      },
+    db.orm.public.Transaction.create({
+      accountId: accAlice.id,
+      date: new Date('2026-01-05'),
+      amount: toBig('-42.5'),
+      label: 'CB FRANPRIX',
+      searchText: transactionSearchText('CB FRANPRIX'),
+      categoryId: catAlice.id,
+      source: 'manual',
+      dedupHash: `manual:a${k}`,
     }),
-    prisma.transaction.create({
-      data: {
-        accountId: accBob.id,
-        date: new Date('2026-01-06'),
-        amount: '-13.9',
-        label: 'CB SNCF',
-        searchText: transactionSearchText('CB SNCF'),
-        categoryId: catBob.id,
-        source: 'manual',
-        dedupHash: `manual:b${n}`,
-      },
+    db.orm.public.Transaction.create({
+      accountId: accBob.id,
+      date: new Date('2026-01-06'),
+      amount: toBig('-13.9'),
+      label: 'CB SNCF',
+      searchText: transactionSearchText('CB SNCF'),
+      categoryId: catBob.id,
+      source: 'manual',
+      dedupHash: `manual:b${k}`,
     }),
   ]);
   const [keyAlice] = await Promise.all([
-    prisma.apiKey.create({
-      data: {
-        userId: alice.id,
-        name: 'MCP',
-        keyHash: `ha${n}`,
-        prefix: 'sk_a',
-        scopes: ['accounts:read'],
-      },
+    db.orm.public.ApiKey.create({
+      userId: alice.id,
+      name: 'MCP',
+      keyHash: `ha${k}`,
+      prefix: 'sk_a',
+      scopes: ['accounts:read'],
     }),
-    prisma.apiKey.create({
-      data: {
-        userId: bob.id,
-        name: 'MCP',
-        keyHash: `hb${n}`,
-        prefix: 'sk_b',
-        scopes: ['accounts:read'],
-      },
+    db.orm.public.ApiKey.create({
+      userId: bob.id,
+      name: 'MCP',
+      keyHash: `hb${k}`,
+      prefix: 'sk_b',
+      scopes: ['accounts:read'],
     }),
   ]);
   const [sessAlice] = await Promise.all([
-    prisma.refreshToken.create({
-      data: {
-        userId: alice.id,
-        tokenHash: `ta${n}`,
-        expiresAt: new Date('2099-01-01'),
-        userAgent: 'Firefox',
-      },
+    db.orm.public.RefreshToken.create({
+      userId: alice.id,
+      tokenHash: `ta${k}`,
+      expiresAt: new Date('2099-01-01'),
+      userAgent: 'Firefox',
     }),
-    prisma.refreshToken.create({
-      data: {
-        userId: bob.id,
-        tokenHash: `tb${n}`,
-        expiresAt: new Date('2099-01-01'),
-        userAgent: 'Firefox',
-      },
+    db.orm.public.RefreshToken.create({
+      userId: bob.id,
+      tokenHash: `tb${k}`,
+      expiresAt: new Date('2099-01-01'),
+      userAgent: 'Firefox',
     }),
   ]);
-  const credAlice = await prisma.credential.create({
-    data: {
-      userId: alice.id,
-      provider: 'moralis',
-      label: 'Alice',
-      ciphertext: 'c',
-      iv: 'i',
-      authTag: 't',
-    },
+  const credAlice = await db.orm.public.Credential.create({
+    userId: alice.id,
+    provider: 'moralis',
+    label: 'Alice',
+    ciphertext: 'c',
+    iv: 'i',
+    authTag: 't',
   });
   const [goalAlice] = await Promise.all([
-    prisma.goal.create({
-      data: {
-        userId: alice.id,
-        kind: 'project',
-        name: 'Vacances',
-        targetAmount: '3000.00',
-        accountIds: [accAlice.id],
-      },
+    db.orm.public.Goal.create({
+      userId: alice.id,
+      kind: 'project',
+      name: 'Vacances',
+      targetAmount: toBig('3000.00'),
+      accountIds: [accAlice.id],
     }),
-    prisma.goal.create({
-      data: { userId: bob.id, kind: 'project', name: 'Voiture', targetAmount: '12000.00' },
+    db.orm.public.Goal.create({
+      userId: bob.id,
+      kind: 'project',
+      name: 'Voiture',
+      targetAmount: toBig('12000.00'),
     }),
   ]);
 
-  const eventAlice = await prisma.lifeEvent.create({
-    data: {
-      userId: alice.id,
-      type: 'family.marriage',
-      note: 'Camille',
-      startsOn: new Date('2019-07-13T00:00:00.000Z'),
-    },
+  const eventAlice = await db.orm.public.LifeEvent.create({
+    userId: alice.id,
+    type: 'family.marriage',
+    note: 'Camille',
+    startsOn: new Date('2019-07-13T00:00:00.000Z'),
   });
 
   const accountsService = new AccountsService(
@@ -379,15 +376,18 @@ const CASES: {
     route: 'PATCH /accounts/:id',
     act: (w) => w.accounts.patch(w.bob, w.ids.accAlice, { name: 'Detourne' } as never),
     intact: async (w) => {
-      const row = await prisma.account.findUniqueOrThrow({ where: { id: w.ids.accAlice } });
-      expect(row.name).toBe('PEA Alice');
+      const row = await db.orm.public.Account.where({ id: w.ids.accAlice }).first();
+      expect(row!.name).toBe('PEA Alice');
     },
   },
   {
     route: 'DELETE /accounts/:id',
     act: (w) => w.accounts.remove(w.bob, w.ids.accAlice),
     intact: async (w) => {
-      expect(await prisma.account.count({ where: { id: w.ids.accAlice } })).toBe(1);
+      const { Account } = db.orm.public;
+      expect(
+        await n(Account.where({ id: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -403,8 +403,8 @@ const CASES: {
         address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
       }),
     intact: async (w) => {
-      const row = await prisma.account.findUniqueOrThrow({ where: { id: w.ids.accAlice } });
-      expect(row.connectorMeta).toBeNull();
+      const row = await db.orm.public.Account.where({ id: w.ids.accAlice }).first();
+      expect(row!.connectorMeta).toBeNull();
     },
   },
   {
@@ -443,7 +443,7 @@ const CASES: {
     route: 'POST /accounts/:id/balance',
     act: (w) => w.accounts.addBalance(w.bob, w.ids.accAlice, { balance: 999999 } as never),
     intact: async (w) => {
-      const rows = await prisma.manualBalance.findMany({ where: { accountId: w.ids.accAlice } });
+      const rows = await db.orm.public.ManualBalance.where({ accountId: w.ids.accAlice }).all();
       expect(rows.map((r) => r.balance.toString())).toEqual(['12000']);
     },
   },
@@ -455,7 +455,10 @@ const CASES: {
         quantity: 1,
       } as never),
     intact: async (w) => {
-      expect(await prisma.holding.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+      const { Holding } = db.orm.public;
+      expect(
+        await n(Holding.where({ accountId: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -467,17 +470,20 @@ const CASES: {
         ter: '9.99',
       }),
     intact: async (w) => {
-      const row = await prisma.holding.findUniqueOrThrow({ where: { id: w.ids.holdAlice } });
-      expect(row.quantity.toString()).toBe('10');
-      const asset = await prisma.asset.findUniqueOrThrow({ where: { id: w.ids.assetAlice } });
-      expect(asset.ter!.toString()).toBe('0.38');
+      const row = await db.orm.public.Holding.where({ id: w.ids.holdAlice }).first();
+      expect(row!.quantity.toString()).toBe('10');
+      const asset = await db.orm.public.Asset.where({ id: w.ids.assetAlice }).first();
+      expect(asset!.ter!.toString()).toBe('0.38');
     },
   },
   {
     route: 'DELETE /accounts/:id/holdings/:holdingId',
     act: (w) => w.accounts.removeHolding(w.bob, w.ids.accBob, w.ids.holdAlice),
     intact: async (w) => {
-      expect(await prisma.holding.count({ where: { id: w.ids.holdAlice } })).toBe(1);
+      const { Holding } = db.orm.public;
+      expect(
+        await n(Holding.where({ id: w.ids.holdAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -518,7 +524,7 @@ const CASES: {
         date: '2026-02-02',
       }),
     intact: async (w) => {
-      const row = await prisma.manualBalance.findUniqueOrThrow({ where: { id: w.ids.balAlice } });
+      const row = (await db.orm.public.ManualBalance.where({ id: w.ids.balAlice }).first())!;
       expect(row.balance.toString()).toBe('12000');
       expect(row.date.toISOString()).toBe('2026-01-31T00:00:00.000Z');
     },
@@ -527,14 +533,20 @@ const CASES: {
     route: 'DELETE /accounts/:id/balance/:balanceId',
     act: (w) => w.accounts.removeBalance(w.bob, w.ids.accBob, w.ids.balAlice),
     intact: async (w) => {
-      expect(await prisma.manualBalance.count({ where: { id: w.ids.balAlice } })).toBe(1);
+      const { ManualBalance } = db.orm.public;
+      expect(
+        await n(ManualBalance.where({ id: w.ids.balAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'DELETE /accounts/:id/lots/:lotId',
     act: (w) => w.accounts.removeOrphanLot(w.bob, w.ids.accBob, w.ids.lotAlice),
     intact: async (w) => {
-      expect(await prisma.trade.count({ where: { id: w.ids.lotAlice } })).toBe(1);
+      const { Trade } = db.orm.public;
+      expect(
+        await n(Trade.where({ id: w.ids.lotAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -542,14 +554,19 @@ const CASES: {
     act: (w) =>
       w.accounts.addCryptoHolding(w.bob, w.ids.accAlice, { symbol: 'BTC', quantity: 1 } as never),
     intact: async (w) => {
-      expect(await prisma.holding.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+      const { Holding } = db.orm.public;
+      expect(
+        await n(Holding.where({ accountId: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'POST /v1/accounts/:id/balance',
     act: (w) => w.v1.setBalance(w.bob, w.ids.accAlice, { balance: 1 } as never),
     intact: async (w) => {
-      expect(await prisma.manualBalance.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+      const { ManualBalance } = db.orm.public;
+      const balances = ManualBalance.where({ accountId: w.ids.accAlice });
+      expect(await n(balances.aggregate((a) => ({ n: a.count() })))).toBe(1);
     },
   },
   {
@@ -557,38 +574,44 @@ const CASES: {
     act: (w) =>
       w.v1.addHolding(w.bob, [], w.ids.accAlice, { isin: 'ZZWORLDETF13', quantity: 1 } as never),
     intact: async (w) => {
-      expect(await prisma.holding.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+      const { Holding } = db.orm.public;
+      expect(
+        await n(Holding.where({ accountId: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'DELETE /api-keys/:id',
     act: (w) => w.apiKeys.revoke(w.bob, w.ids.keyAlice),
     intact: async (w) => {
-      const row = await prisma.apiKey.findUniqueOrThrow({ where: { id: w.ids.keyAlice } });
-      expect(row.revokedAt).toBe(null);
+      const row = await db.orm.public.ApiKey.where({ id: w.ids.keyAlice }).first();
+      expect(row!.revokedAt).toBe(null);
     },
   },
   {
     route: 'DELETE /auth/sessions/:id',
     act: (w) => w.auth.revokeSession(w.bob, w.ids.sessAlice),
     intact: async (w) => {
-      const row = await prisma.refreshToken.findUniqueOrThrow({ where: { id: w.ids.sessAlice } });
-      expect(row.revokedAt).toBe(null);
+      const row = await db.orm.public.RefreshToken.where({ id: w.ids.sessAlice }).first();
+      expect(row!.revokedAt).toBe(null);
     },
   },
   {
     route: 'PATCH /goals/:id',
     act: (w) => w.goals.patch(w.bob, w.ids.goalAlice, { name: 'Detourne' } as never),
     intact: async (w) => {
-      const row = await prisma.goal.findUniqueOrThrow({ where: { id: w.ids.goalAlice } });
-      expect(row.name).toBe('Vacances');
+      const row = await db.orm.public.Goal.where({ id: w.ids.goalAlice }).first();
+      expect(row!.name).toBe('Vacances');
     },
   },
   {
     route: 'DELETE /goals/:id',
     act: (w) => w.goals.remove(w.bob, w.ids.goalAlice),
     intact: async (w) => {
-      expect(await prisma.goal.count({ where: { id: w.ids.goalAlice } })).toBe(1);
+      const { Goal } = db.orm.public;
+      expect(
+        await n(Goal.where({ id: w.ids.goalAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -600,52 +623,64 @@ const CASES: {
         note: 'Detourne',
       } as never),
     intact: async (w) => {
-      const row = await prisma.lifeEvent.findUniqueOrThrow({ where: { id: w.ids.eventAlice } });
-      expect(row.note).toBe('Camille');
+      const row = await db.orm.public.LifeEvent.where({ id: w.ids.eventAlice }).first();
+      expect(row!.note).toBe('Camille');
     },
   },
   {
     route: 'DELETE /timeline/events/:id',
     act: (w) => w.timeline.remove(w.bob, w.ids.eventAlice),
     intact: async (w) => {
-      expect(await prisma.lifeEvent.count({ where: { id: w.ids.eventAlice } })).toBe(1);
+      const { LifeEvent } = db.orm.public;
+      expect(
+        await n(LifeEvent.where({ id: w.ids.eventAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'PATCH /categories/rules/:id',
     act: (w) => w.categories.patchRule(w.bob, w.ids.ruleAlice, { priority: 9 }),
     intact: async (w) => {
-      const row = await prisma.categoryRule.findUniqueOrThrow({ where: { id: w.ids.ruleAlice } });
-      expect(row.priority).toBe(0);
+      const row = await db.orm.public.CategoryRule.where({ id: w.ids.ruleAlice }).first();
+      expect(row!.priority).toBe(0);
     },
   },
   {
     route: 'DELETE /categories/rules/:id',
     act: (w) => w.categories.removeRule(w.bob, w.ids.ruleAlice),
     intact: async (w) => {
-      expect(await prisma.categoryRule.count({ where: { id: w.ids.ruleAlice } })).toBe(1);
+      const { CategoryRule } = db.orm.public;
+      expect(
+        await n(CategoryRule.where({ id: w.ids.ruleAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'PATCH /categories/:id',
     act: (w) => w.categories.patch(w.bob, w.ids.catAlice, { name: 'Detournee' } as never),
     intact: async (w) => {
-      const row = await prisma.category.findUniqueOrThrow({ where: { id: w.ids.catAlice } });
-      expect(row.name).toBe('Alimentation');
+      const row = await db.orm.public.Category.where({ id: w.ids.catAlice }).first();
+      expect(row!.name).toBe('Alimentation');
     },
   },
   {
     route: 'DELETE /categories/:id',
     act: (w) => w.categories.remove(w.bob, w.ids.catAlice),
     intact: async (w) => {
-      expect(await prisma.category.count({ where: { id: w.ids.catAlice } })).toBe(1);
+      const { Category } = db.orm.public;
+      expect(
+        await n(Category.where({ id: w.ids.catAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'DELETE /credentials/:provider',
     act: (w) => w.credentials.remove(w.bob, 'moralis'),
     intact: async (w) => {
-      expect(await prisma.credential.count({ where: { id: w.ids.credAlice } })).toBe(1);
+      const { Credential } = db.orm.public;
+      expect(
+        await n(Credential.where({ id: w.ids.credAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
@@ -683,40 +718,48 @@ const CASES: {
         unitPrice: '100',
       }),
     intact: async (w) => {
-      expect(await prisma.trade.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+      const { Trade } = db.orm.public;
+      expect(
+        await n(Trade.where({ accountId: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'PATCH /positions/:id/lots/:lotId',
     act: (w) => w.positions.patchLot(w.bob, w.ids.holdBob, w.ids.lotAlice, { quantity: '99' }),
     intact: async (w) => {
-      const row = await prisma.trade.findUniqueOrThrow({ where: { id: w.ids.lotAlice } });
-      expect(row.quantity.toString()).toBe('10');
+      const row = await db.orm.public.Trade.where({ id: w.ids.lotAlice }).first();
+      expect(row!.quantity.toString()).toBe('10');
     },
   },
   {
     route: 'DELETE /positions/:id/lots/:lotId',
     act: (w) => w.positions.removeLot(w.bob, w.ids.holdBob, w.ids.lotAlice),
     intact: async (w) => {
-      expect(await prisma.trade.count({ where: { id: w.ids.lotAlice } })).toBe(1);
+      const { Trade } = db.orm.public;
+      expect(
+        await n(Trade.where({ id: w.ids.lotAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     },
   },
   {
     route: 'PATCH /transactions/:id',
     act: (w) => w.transactions.patch(w.bob, w.ids.txAlice, { label: 'Detourne' } as never),
     intact: async (w) => {
-      const row = await prisma.transaction.findUniqueOrThrow({ where: { id: w.ids.txAlice } });
-      expect(row.label).toBe('CB FRANPRIX');
+      const row = await db.orm.public.Transaction.where({ id: w.ids.txAlice }).first();
+      expect(row!.label).toBe('CB FRANPRIX');
     },
   },
   {
     route: 'DELETE /transactions/:id',
     act: (w) => w.transactions.remove(w.bob, w.ids.txAlice),
     intact: async (w) => {
-      expect(await prisma.transaction.count({ where: { id: w.ids.txAlice } })).toBe(1);
-      expect(await prisma.deletedTransaction.count({ where: { accountId: w.ids.accAlice } })).toBe(
-        0,
-      );
+      const { Transaction, DeletedTransaction } = db.orm.public;
+      expect(
+        await n(Transaction.where({ id: w.ids.txAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
+      const tombstones = DeletedTransaction.where({ accountId: w.ids.accAlice });
+      expect(await n(tombstones.aggregate((a) => ({ n: a.count() })))).toBe(0);
     },
   },
 ];
@@ -742,14 +785,14 @@ const ROUTES_PROVED_ELSEWHERE = [
 
 describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => {
   beforeAll(() => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
+    db = openDatabase(LIVE_DB_URL!);
   });
 
   afterAll(async () => {
     for (const id of createdUsers) {
-      await prisma.user.delete({ where: { id } }).catch(() => undefined);
+      await db.orm.public.User.where({ id }).deleteAndCount();
     }
-    await prisma.$disconnect();
+    await db?.close();
   });
 
   describe('the routes with an identifier, played in SQL', () => {
@@ -764,9 +807,12 @@ describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => 
     it("PUT /credentials/:provider writes its own row and leaves another reader's", async () => {
       const w = await world();
       await w.credentials.set(w.bob, 'moralis', { value: 'bob-key' } as never);
-      const alices = await prisma.credential.findUniqueOrThrow({ where: { id: w.ids.credAlice } });
-      expect(alices.label).toBe('Alice');
-      expect(await prisma.credential.count({ where: { userId: w.ids.bob } })).toBe(1);
+      const { Credential } = db.orm.public;
+      const alices = await Credential.where({ id: w.ids.credAlice }).first();
+      expect(alices!.label).toBe('Alice');
+      expect(
+        await n(Credential.where({ userId: w.ids.bob }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     });
 
     it("GET /analysis/category/:key weighs only the reader's own lines", async () => {
@@ -804,90 +850,113 @@ describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => 
   });
 
   /**
-   * What the double cannot model: referential actions. A deletion that reaches beyond the
-   * reader who asked for it is the same defect as a read that does, and it is written in
-   * the schema rather than in a service, so nothing in the unit suites can see it.
+   * Referential actions. A deletion that reaches beyond the reader who asked for it is the
+   * same defect as a read that does, and it is written in the schema rather than in a
+   * service.
    */
   describe('what the deletions really take with them', () => {
     it("deleting one account removes no row of the neighbour's", async () => {
       const w = await world();
       await w.accounts.remove(w.bob, w.ids.accBob);
-      expect(await prisma.account.count({ where: { id: w.ids.accAlice } })).toBe(1);
-      expect(await prisma.holding.count({ where: { id: w.ids.holdAlice } })).toBe(1);
-      expect(await prisma.manualBalance.count({ where: { id: w.ids.balAlice } })).toBe(1);
-      expect(await prisma.transaction.count({ where: { id: w.ids.txAlice } })).toBe(1);
+      const { Account, Holding, ManualBalance, Transaction } = db.orm.public;
+      expect(
+        await n(Account.where({ id: w.ids.accAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
+      expect(
+        await n(Holding.where({ id: w.ids.holdAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
+      expect(
+        await n(ManualBalance.where({ id: w.ids.balAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
+      expect(
+        await n(Transaction.where({ id: w.ids.txAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
       // And it does take its own with it, which is the other half of the same sentence.
-      expect(await prisma.holding.count({ where: { id: w.ids.holdBob } })).toBe(0);
+      expect(
+        await n(Holding.where({ id: w.ids.holdBob }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(0);
     });
 
     it('deleting a reader leaves none of their rows behind', async () => {
       const w = await world();
-      const admin = new AdminService(
-        prisma as unknown as PrismaService,
-        unreachable,
-        unreachable,
-        unreachable,
-        unreachable,
-      );
-      const root = await prisma.user.create({
-        data: {
-          email: `iso-root${seq}@example.test`,
-          username: `isoroot${seq}`,
-          passwordHash: 'x',
-          role: 'admin',
-        },
+      const admin = new AdminService(db, unreachable, unreachable, unreachable, unreachable);
+      const root = await db.orm.public.User.create({
+        email: `iso-root${seq}@example.test`,
+        username: `isoroot${seq}`,
+        passwordHash: 'x',
+        role: 'admin',
       });
       createdUsers.push(root.id);
       await admin.deleteUser(root.id, w.ids.alice);
 
       // Every table that carries a reader's data, counted by hand and kept honest by the
       // last test of this file, which re-reads schema.prisma.
-      expect(await prisma.user.count({ where: { id: w.ids.alice } })).toBe(0);
-      expect(await prisma.account.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.asset.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.holding.count({ where: { id: w.ids.holdAlice } })).toBe(0);
-      expect(await prisma.manualBalance.count({ where: { id: w.ids.balAlice } })).toBe(0);
-      expect(await prisma.transaction.count({ where: { id: w.ids.txAlice } })).toBe(0);
-      expect(await prisma.category.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.categoryRule.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.apiKey.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.refreshToken.count({ where: { userId: w.ids.alice } })).toBe(0);
-      expect(await prisma.credential.count({ where: { userId: w.ids.alice } })).toBe(0);
+      const t = db.orm.public;
+      const alice = { userId: w.ids.alice };
+      expect(await n(t.User.where({ id: w.ids.alice }).aggregate((a) => ({ n: a.count() })))).toBe(
+        0,
+      );
+      expect(await n(t.Account.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(await n(t.Asset.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(
+        await n(t.Holding.where({ id: w.ids.holdAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(0);
+      expect(
+        await n(t.ManualBalance.where({ id: w.ids.balAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(0);
+      expect(
+        await n(t.Transaction.where({ id: w.ids.txAlice }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(0);
+      expect(await n(t.Category.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(await n(t.CategoryRule.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(await n(t.ApiKey.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(await n(t.RefreshToken.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
+      expect(await n(t.Credential.where(alice).aggregate((a) => ({ n: a.count() })))).toBe(0);
 
       // And Bob is untouched.
-      expect(await prisma.user.count({ where: { id: w.ids.bob } })).toBe(1);
-      expect(await prisma.holding.count({ where: { id: w.ids.holdBob } })).toBe(1);
+      expect(await n(t.User.where({ id: w.ids.bob }).aggregate((a) => ({ n: a.count() })))).toBe(1);
+      expect(
+        await n(t.Holding.where({ id: w.ids.holdBob }).aggregate((a) => ({ n: a.count() }))),
+      ).toBe(1);
     });
   });
 
   /**
    * A unique index posed one column too wide turns another reader into an obstacle: the
    * refusal itself says "someone already has this", which is exactly the information the
-   * 404 above is written to withhold. A double has no indexes, so only this can say it.
+   * 404 above is written to withhold.
    */
   describe('what the database indexes really hold', () => {
     it('the same security, the same category, the same operation', async () => {
       const w = await world();
       // Alice already holds this ISIN, already has this category name, and already has a
       // balance dated the same day as Bob's: none of it stands in Bob's way.
-      await prisma.asset.create({
-        data: { userId: w.ids.bob, kind: 'etf', name: 'MSCI World', isin: 'ZZWORLDETF13' },
+      await db.orm.public.Asset.create({
+        userId: w.ids.bob,
+        kind: 'etf',
+        name: 'MSCI World',
+        isin: 'ZZWORLDETF13',
       });
-      await prisma.category.create({ data: { userId: w.ids.bob, name: 'Alimentation' } });
-      await prisma.transaction.create({
-        data: {
-          accountId: w.ids.accBob,
-          date: new Date('2026-01-05'),
-          amount: '-42.5',
-          label: 'CB FRANPRIX',
-          searchText: transactionSearchText('CB FRANPRIX'),
-          source: 'manual',
-          dedupHash: `manual:a${seq}`,
-        },
+      await db.orm.public.Category.create({ userId: w.ids.bob, name: 'Alimentation' });
+      await db.orm.public.Transaction.create({
+        accountId: w.ids.accBob,
+        date: new Date('2026-01-05'),
+        amount: toBig('-42.5'),
+        label: 'CB FRANPRIX',
+        searchText: transactionSearchText('CB FRANPRIX'),
+        source: 'manual',
+        dedupHash: `manual:a${seq}`,
       });
-      expect(await prisma.asset.count({ where: { isin: 'ZZWORLDETF13' } })).toBeGreaterThan(1);
-      expect(await prisma.category.count({ where: { name: 'Alimentation' } })).toBeGreaterThan(1);
-      const sameDay = await prisma.manualBalance.count({ where: { date: new Date('2026-01-31') } });
+      const { Asset, Category, ManualBalance } = db.orm.public;
+      expect(
+        await n(Asset.where({ isin: 'ZZWORLDETF13' }).aggregate((a) => ({ n: a.count() }))),
+      ).toBeGreaterThan(1);
+      expect(
+        await n(Category.where({ name: 'Alimentation' }).aggregate((a) => ({ n: a.count() }))),
+      ).toBeGreaterThan(1);
+      const sameDay = await n(
+        ManualBalance.where({ date: new Date('2026-01-31') }).aggregate((a) => ({ n: a.count() })),
+      );
       expect(sameDay).toBeGreaterThan(1);
     });
 
@@ -896,11 +965,11 @@ describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => 
      * reader carries one name per level (`@@unique([userId, name, parentId])`), and
      * PostgreSQL only half enforces it: two NULL parents are never equal, so top-level
      * duplicates went through, while the half it did enforce came back as an uncaught
-     * `P2002`, that is a 500. A double has no indexes and could not see either half.
+     * unique violation, that is a 500.
      */
     it('two categories of the same name at the same level are refused, at either level', async () => {
       const w = await world();
-      const svc = new CategoriesService(prisma as unknown as PrismaService);
+      const svc = new CategoriesService(db);
       const root = await svc.create(w.ids.bob, 'Courses');
       await expect(svc.create(w.ids.bob, ' courses ')).rejects.toBeInstanceOf(ConflictException);
       await svc.create(w.ids.bob, 'Pain', root.id);
@@ -913,9 +982,8 @@ describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => 
       );
       // Two levels of the same name are still two different places, and stay allowed.
       await svc.create(w.ids.bob, 'Courses', root.id);
-      expect(await prisma.category.count({ where: { userId: w.ids.bob, name: 'Courses' } })).toBe(
-        2,
-      );
+      const courses = db.orm.public.Category.where({ userId: w.ids.bob, name: 'Courses' });
+      expect(await n(courses.aggregate((a) => ({ n: a.count() })))).toBe(2);
     });
   });
 });
@@ -924,14 +992,12 @@ describe.skipIf(!LIVE_DB_URL)('tenant isolation against a real database', () => 
  * DELETE /data/financial against a real database.
  *
  * The route with no identifier in its path and the widest reach of any in this API: one
- * call, fifteen tables emptied. `tenant-isolation.test.ts` proves against the double that
- * every `where` it writes carries the reader, and that is the half a double can prove.
- * Three things it cannot, and they are the three this block exists for:
+ * call, fifteen tables emptied. `tenant-isolation.test.ts` proves in process that every
+ * `where` it writes carries the reader. Three things it does not assert, and they are the
+ * three this block exists for:
  *
  *   - the cascades. Seven of the fifteen tables go because the schema says
- *     `onDelete: Cascade`, and a referential action does not exist in any double: against
- *     the double those rows are still standing after the erasure. Here they have to be
- *     gone.
+ *     `onDelete: Cascade`, and here every one of them is read back to be gone.
  *   - the one it must not overshoot. `Holding.asset` is `onDelete: Restrict`, so the
  *     order of the deletions is load-bearing rather than tidy: deleting the securities
  *     before the accounts is refused by PostgreSQL and by nothing else.
@@ -950,174 +1016,179 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
   let hashBob: string;
 
   beforeAll(async () => {
-    prisma ??= new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
+    // A client of its own: the block above closed its own when it ended.
+    db = openDatabase(LIVE_DB_URL!);
     // Argon2 is deliberately expensive, so both hashes are computed once for the block.
     [hashAlice, hashBob] = await Promise.all([cheapHash(PASSWORD_ALICE), cheapHash(PASSWORD_BOB)]);
   });
 
   afterAll(async () => {
     for (const id of createdUsers) {
-      await prisma.user.delete({ where: { id } }).catch(() => undefined);
+      await db.orm.public.User.where({ id }).deleteAndCount();
     }
-    await prisma.$disconnect();
+    await db?.close();
   });
 
   /**
    * One reader with a row in every table a reader can own, financial and not. Short and
    * fast on purpose: this is not a realistic portfolio, it is a fingerprint to compare.
    * Both readers get the same shape, because a table where the neighbour owns nothing
-   * cannot show a `deleteMany` that forgot its `where`.
+   * cannot show a delete that forgot its `where`.
    */
   async function reader(label: string, hash: string) {
-    const n = ++seq;
-    const user = await prisma.user.create({
-      data: {
-        email: `wipe-${label}${n}@example.test`,
-        username: `wipe${label}${n}`,
-        passwordHash: hash,
-        // Where the salary lives, which is why the erasure clears this column and no
-        // other of this row.
-        investorProfile: { salary: 3000 + n, fixedExpenses: 1200, taxRate: 30 },
-        preferences: { skin: 'ocean', themeMode: 'dark' },
-        totpEnabled: false,
-      },
+    const k = ++seq;
+    const user = await db.orm.public.User.create({
+      email: `wipe-${label}${k}@example.test`,
+      username: `wipe${label}${k}`,
+      passwordHash: hash,
+      // Where the salary lives, which is why the erasure clears this column and no
+      // other of this row.
+      investorProfile: { salary: 3000 + k, fixedExpenses: 1200, taxRate: 30 },
+      preferences: { skin: 'ocean', themeMode: 'dark' },
+      totpEnabled: false,
     });
     createdUsers.push(user.id);
 
-    const pea = await prisma.account.create({
-      data: { userId: user.id, name: `PEA ${label}`, type: 'pea', currency: 'EUR' },
+    const pea = await db.orm.public.Account.create({
+      userId: user.id,
+      name: `PEA ${label}`,
+      type: 'pea',
+      currency: 'EUR',
     });
-    const livret = await prisma.account.create({
-      data: { userId: user.id, name: `Livret ${label}`, type: 'savings', currency: 'EUR' },
+    const livret = await db.orm.public.Account.create({
+      userId: user.id,
+      name: `Livret ${label}`,
+      type: 'savings',
+      currency: 'EUR',
     });
-    const asset = await prisma.asset.create({
-      data: { userId: user.id, kind: 'etf', name: `MSCI World ${label}`, isin: 'ZZWORLDETF13' },
+    const asset = await db.orm.public.Asset.create({
+      userId: user.id,
+      kind: 'etf',
+      name: `MSCI World ${label}`,
+      isin: 'ZZWORLDETF13',
     });
-    const holding = await prisma.holding.create({
-      data: { accountId: pea.id, assetId: asset.id, quantity: '10', costBasis: '4000' },
+    const holding = await db.orm.public.Holding.create({
+      accountId: pea.id,
+      assetId: asset.id,
+      quantity: toBig('10'),
+      costBasis: toBig('4000'),
     });
-    await prisma.priceHistory.createMany({
-      data: [
-        { assetId: asset.id, date: new Date('2026-01-02'), price: '412.50', currency: 'EUR' },
-        { assetId: asset.id, date: new Date('2026-01-03'), price: '415.10', currency: 'EUR' },
-      ],
-    });
-    await prisma.manualBalance.create({
-      data: { accountId: livret.id, date: new Date('2026-01-31'), balance: `${12000 + n}` },
+    await db.orm.public.PriceHistory.createAndCount([
+      { assetId: asset.id, date: new Date('2026-01-02'), price: toBig('412.50'), currency: 'EUR' },
+      { assetId: asset.id, date: new Date('2026-01-03'), price: toBig('415.10'), currency: 'EUR' },
+    ]);
+    await db.orm.public.ManualBalance.create({
+      accountId: livret.id,
+      date: new Date('2026-01-31'),
+      balance: toBig(`${12000 + k}`),
     });
     // The cushion and one project, funded by the passbook: an erasure that left them
     // would leave a statement of what this reader spends every month.
-    await prisma.goal.createMany({
-      data: [
-        {
-          userId: user.id,
-          kind: 'cushion',
-          name: 'cushion',
-          targetAmount: '9000.00',
-          monthlyExpenses: '1500.00',
-          monthsCovered: 6,
-          accountIds: [livret.id],
-        },
-        {
-          userId: user.id,
-          kind: 'project',
-          name: `Vacances ${label}`,
-          targetAmount: '3000.00',
-          horizonMonths: 10,
-          accountIds: [],
-        },
-      ],
-    });
+    await db.orm.public.Goal.createAndCount([
+      {
+        userId: user.id,
+        kind: 'cushion',
+        name: 'cushion',
+        targetAmount: toBig('9000.00'),
+        monthlyExpenses: toBig('1500.00'),
+        monthsCovered: 6,
+        accountIds: [livret.id],
+      },
+      {
+        userId: user.id,
+        kind: 'project',
+        name: `Vacances ${label}`,
+        targetAmount: toBig('3000.00'),
+        horizonMonths: 10,
+        accountIds: [],
+      },
+    ]);
     // A parent and a child, so the erasure has to walk the SetNull on Category.parent.
-    const parent = await prisma.category.create({ data: { userId: user.id, name: 'Courses' } });
-    const child = await prisma.category.create({
-      data: { userId: user.id, name: 'Alimentation', parentId: parent.id },
+    const parent = await db.orm.public.Category.create({ userId: user.id, name: 'Courses' });
+    const child = await db.orm.public.Category.create({
+      userId: user.id,
+      name: 'Alimentation',
+      parentId: parent.id,
     });
-    await prisma.categoryRule.create({
-      data: { userId: user.id, pattern: `FRANPRIX${n}`, categoryId: child.id, priority: 5 },
+    await db.orm.public.CategoryRule.create({
+      userId: user.id,
+      pattern: `FRANPRIX${k}`,
+      categoryId: child.id,
+      priority: 5,
     });
-    await prisma.transaction.create({
-      data: {
-        accountId: pea.id,
-        date: new Date('2026-01-05'),
-        amount: '-42.50',
-        label: `CB FRANPRIX ${label}`,
-        searchText: transactionSearchText(`CB FRANPRIX ${label}`),
-        categoryId: child.id,
-        source: 'manual',
-        dedupHash: `manual:${label}:${n}`,
-      },
+    await db.orm.public.Transaction.create({
+      accountId: pea.id,
+      date: new Date('2026-01-05'),
+      amount: toBig('-42.50'),
+      label: `CB FRANPRIX ${label}`,
+      searchText: transactionSearchText(`CB FRANPRIX ${label}`),
+      categoryId: child.id,
+      source: 'manual',
+      dedupHash: `manual:${label}:${k}`,
     });
-    await prisma.transaction.create({
-      data: {
-        accountId: livret.id,
-        date: new Date('2026-01-15'),
-        amount: '250.00',
-        label: `Virement ${label}`,
-        searchText: transactionSearchText(`Virement ${label}`),
-        source: 'import',
-        dedupHash: `import:${label}:${n}`,
-      },
+    await db.orm.public.Transaction.create({
+      accountId: livret.id,
+      date: new Date('2026-01-15'),
+      amount: toBig('250.00'),
+      label: `Virement ${label}`,
+      searchText: transactionSearchText(`Virement ${label}`),
+      source: 'import',
+      dedupHash: `import:${label}:${k}`,
     });
     // The tombstone table: a register of what the reader once held, so it goes too.
-    await prisma.deletedTransaction.create({
-      data: { accountId: pea.id, dedupHash: `import:${label}:partie:${n}` },
+    await db.orm.public.DeletedTransaction.create({
+      accountId: pea.id,
+      dedupHash: `import:${label}:partie:${k}`,
     });
-    await prisma.trade.create({
-      data: {
-        userId: user.id,
-        accountId: pea.id,
-        assetId: asset.id,
-        date: new Date('2025-06-10'),
-        side: 'buy',
-        quantity: '10',
-        unitPrice: '400',
-        amount: '4000',
-        currency: 'EUR',
-      },
+    await db.orm.public.Trade.create({
+      userId: user.id,
+      accountId: pea.id,
+      assetId: asset.id,
+      date: new Date('2025-06-10'),
+      side: 'buy',
+      quantity: toBig('10'),
+      unitPrice: toBig('400'),
+      amount: toBig('4000'),
+      currency: 'EUR',
     });
-    await prisma.netWorthSnapshot.create({
-      data: {
-        userId: user.id,
-        date: new Date('2026-01-31'),
-        gross: `${16000 + n}`,
-        liabilities: '0',
-        net: `${16000 + n}`,
-      },
+    await db.orm.public.NetWorthSnapshot.create({
+      userId: user.id,
+      date: new Date('2026-01-31'),
+      gross: toBig(`${16000 + k}`),
+      liabilities: toBig('0'),
+      net: toBig(`${16000 + k}`),
     });
     // The sharpest line in this database: an encrypted provider key.
-    await prisma.credential.create({
-      data: {
-        userId: user.id,
-        provider: 'moralis',
-        label,
-        ciphertext: `c${n}`,
-        iv: `i${n}`,
-        authTag: `t${n}`,
-      },
+    await db.orm.public.Credential.create({
+      userId: user.id,
+      provider: 'moralis',
+      label,
+      ciphertext: `c${k}`,
+      iv: `i${k}`,
+      authTag: `t${k}`,
     });
     // And what has to survive, which is not financial data.
-    await prisma.courseProgress.create({
-      data: { userId: user.id, read: { 'les-bases': [0, 1, 2] }, quiz: {} },
+    await db.orm.public.CourseProgress.create({
+      userId: user.id,
+      read: { 'les-bases': [0, 1, 2] },
+      quiz: {},
     });
-    await prisma.userAchievement.create({
-      data: { userId: user.id, key: 'first_account', unlockedAt: new Date('2026-01-04') },
+    await db.orm.public.UserAchievement.create({
+      userId: user.id,
+      key: 'first_account',
+      unlockedAt: new Date('2026-01-04'),
     });
-    await prisma.apiKey.create({
-      data: {
-        userId: user.id,
-        name: `MCP ${label}`,
-        keyHash: `wipe-hash-${label}-${n}`,
-        prefix: `sk_${n}`,
-        scopes: ['accounts:read'],
-      },
+    await db.orm.public.ApiKey.create({
+      userId: user.id,
+      name: `MCP ${label}`,
+      keyHash: `wipe-hash-${label}-${k}`,
+      prefix: `sk_${k}`,
+      scopes: ['accounts:read'],
     });
-    await prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash: `wipe-token-${label}-${n}`,
-        expiresAt: new Date('2099-01-01'),
-      },
+    await db.orm.public.RefreshToken.create({
+      userId: user.id,
+      tokenHash: `wipe-token-${label}-${k}`,
+      expiresAt: new Date('2099-01-01'),
     });
 
     return { id: user.id, username: user.username, holdingId: holding.id, assetId: asset.id };
@@ -1129,7 +1200,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
    * on the way past. This is the fingerprint the two comparisons below are made of.
    */
   async function etat(userId: string) {
-    const owned = { account: { userId } };
+    const t = db.orm.public;
     const [
       user,
       accounts,
@@ -1150,25 +1221,58 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
       keys,
       sessions,
     ] = await Promise.all([
-      prisma.user.findUniqueOrThrow({ where: { id: userId } }),
-      prisma.account.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
-      prisma.asset.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
-      prisma.holding.findMany({ where: owned, orderBy: { id: 'asc' } }),
-      prisma.manualBalance.findMany({ where: owned, orderBy: { id: 'asc' } }),
-      prisma.transaction.findMany({ where: owned, orderBy: { date: 'asc' } }),
-      prisma.deletedTransaction.findMany({ where: owned, orderBy: { id: 'asc' } }),
-      prisma.trade.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
-      prisma.category.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
-      prisma.categoryRule.findMany({ where: { userId }, orderBy: { pattern: 'asc' } }),
-      prisma.priceHistory.findMany({ where: { asset: { userId } }, orderBy: { date: 'asc' } }),
-      prisma.netWorthSnapshot.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
-      prisma.credential.findMany({ where: { userId }, orderBy: { provider: 'asc' } }),
-      prisma.goal.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
-      prisma.courseProgress.findUnique({ where: { userId } }),
-      prisma.userAchievement.findMany({ where: { userId }, orderBy: { key: 'asc' } }),
-      prisma.apiKey.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
-      prisma.refreshToken.findMany({ where: { userId }, orderBy: { tokenHash: 'asc' } }),
+      t.User.where({ id: userId }).first(),
+      t.Account.where({ userId })
+        .orderBy((r) => r.name.asc())
+        .all(),
+      t.Asset.where({ userId })
+        .orderBy((r) => r.name.asc())
+        .all(),
+      t.Holding.where((r) => r.account.some({ userId }))
+        .orderBy((r) => r.id.asc())
+        .all(),
+      t.ManualBalance.where((r) => r.account.some({ userId }))
+        .orderBy((r) => r.id.asc())
+        .all(),
+      t.Transaction.where((r) => r.account.some({ userId }))
+        .orderBy((r) => r.date.asc())
+        .all(),
+      t.DeletedTransaction.where((r) => r.account.some({ userId }))
+        .orderBy((r) => r.id.asc())
+        .all(),
+      t.Trade.where({ userId })
+        .orderBy((r) => r.id.asc())
+        .all(),
+      t.Category.where({ userId })
+        .orderBy((r) => r.name.asc())
+        .all(),
+      t.CategoryRule.where({ userId })
+        .orderBy((r) => r.pattern.asc())
+        .all(),
+      t.PriceHistory.where((r) => r.asset.some({ userId }))
+        .orderBy((r) => r.date.asc())
+        .all(),
+      t.NetWorthSnapshot.where({ userId })
+        .orderBy((r) => r.date.asc())
+        .all(),
+      t.Credential.where({ userId })
+        .orderBy((r) => r.provider.asc())
+        .all(),
+      t.Goal.where({ userId })
+        .orderBy((r) => r.name.asc())
+        .all(),
+      t.CourseProgress.where({ userId }).first(),
+      t.UserAchievement.where({ userId })
+        .orderBy((r) => r.key.asc())
+        .all(),
+      t.ApiKey.where({ userId })
+        .orderBy((r) => r.name.asc())
+        .all(),
+      t.RefreshToken.where({ userId })
+        .orderBy((r) => r.tokenHash.asc())
+        .all(),
     ]);
+    if (!user) throw new Error(`No reader ${userId}`);
     return {
       // The financial half, which has to be empty afterwards for the one who asked.
       financier: {
@@ -1212,7 +1316,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
   // A real AuthService on the same connection: the erasure asks it for the second factor,
   // and these readers have none, so it answers by letting them through. What is under
   // test here is whose rows go.
-  const controller = (db: PrismaService) =>
+  const controller = (db: Db) =>
     new DataIoController(
       unreachable,
       new WipeService(
@@ -1226,7 +1330,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
     );
 
   it("empties the reader's financial tables, cascades included, and leaves the neighbour's", async () => {
-    const db = prisma as unknown as PrismaService;
     const [alice, bob] = await Promise.all([reader('alice', hashAlice), reader('bob', hashBob)]);
 
     const aliceBefore = await etat(alice.id);
@@ -1246,7 +1349,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
     const apresBob = await etat(bob.id);
 
     // 1. Every financial table of the one who asked is empty. The six that go by
-    //    cascade are in here, and they are what the double could not say.
+    //    cascade are in here.
     expect(compteurs(apresAlice.financier)).toEqual({
       accounts: 0,
       assets: 0,
@@ -1287,7 +1390,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
    * verified rather than merely compared to itself.
    */
   it('the erased reader can still sign in', async () => {
-    const db = prisma as unknown as PrismaService;
     const alice = await reader('login', hashAlice);
     const auth = new AuthService(db, unreachable, unreachable, secrets, unreachable);
 
@@ -1313,16 +1415,18 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial against a real database', 
    */
   it('refuses to delete an asset still held, which is why the order matters', async () => {
     const alice = await reader('ordre', hashAlice);
-    await expect(prisma.asset.delete({ where: { id: alice.assetId } })).rejects.toThrow();
+    await expect(db.orm.public.Asset.where({ id: alice.assetId }).deleteFirst()).rejects.toThrow();
     // And once the account has taken the line away, the same delete goes through, which
     // is exactly the sequence the service writes.
-    await prisma.account.deleteMany({ where: { userId: alice.id } });
-    await prisma.asset.delete({ where: { id: alice.assetId } });
-    expect(await prisma.asset.count({ where: { id: alice.assetId } })).toBe(0);
+    await db.orm.public.Account.where({ userId: alice.id }).deleteAndCount();
+    await db.orm.public.Asset.where({ id: alice.assetId }).deleteFirst();
+    const { Asset } = db.orm.public;
+    expect(await n(Asset.where({ id: alice.assetId }).aggregate((a) => ({ n: a.count() })))).toBe(
+      0,
+    );
   });
 
   it('refuses a wrong password and removes not one row', async () => {
-    const db = prisma as unknown as PrismaService;
     const alice = await reader('refus', hashAlice);
     const avant = await etat(alice.id);
     await expect(

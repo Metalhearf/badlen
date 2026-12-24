@@ -79,11 +79,11 @@ const NO_CATEGORIES: CategoryNode[] = [];
  * - Nothing else in the browser fetches `/transactions`. Categories.tsx only invalidates
  *   the query key; achievements.ts only links to the route.
  * - Every figure that sums operations asks the database for it and never this array. The
- *   category totals go through `transaction.groupBy`, the budget and the fees page each
- *   run their own `findMany` over the window they cover, the dashboard reads no
- *   transaction at all, and the two categorization ratios (insights, achievements) are
- *   `transaction.count`. The one `take` among them is the insights card that shows the
- *   three biggest expenses, where three is the card.
+ *   category totals, the budget and the fees page each run their own query over the
+ *   window they cover, the dashboard reads no transaction at all, and the two
+ *   categorization ratios (insights, achievements) are counts the database makes. The one
+ *   cut among them is the insights card that shows the three biggest expenses, where three
+ *   is the card.
  *
  * So a truncated slice cannot make a money figure wrong. It can make this page's own
  * count wrong, which is why the count says both numbers and the reader can ask for the

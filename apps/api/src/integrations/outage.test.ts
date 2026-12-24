@@ -6,7 +6,7 @@ import { PriceService } from './price.service';
 import { EtfPriceService } from './etf-price.service';
 import { OpenFigiService } from './openfigi.service';
 import { EtfCompositionService } from './etf-composition.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { AccountsService } from '../accounts/accounts.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 
@@ -467,14 +467,18 @@ describe('The Yahoo library, the one with no timeout of its own', () => {
   });
 });
 
-/** A reader clicking in the interface, over a Prisma double and a dead network. */
-function reader() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-  db.seed('account', [{ id: 'acc', userId: 'u1', name: 'PEA', type: 'pea', currency: 'EUR' }]);
+/** A reader clicking in the interface, over a dead network. */
+async function reader() {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: 'u1', email: 'a@b.test', username: 'a', role: 'user', passwordHash: 'x' },
+  ]);
+  await db.seed('Account', [
+    { id: 'acc', userId: 'u1', name: 'PEA', type: 'pea', currency: 'EUR' },
+  ]);
   const composition = { fetchExpenseRatio: vi.fn(async () => null), fetch: async () => null };
   const service = new AccountsService(
-    db.client(),
+    db.db,
     { decrypt: (v: string) => v } as never,
     undefined as never,
     undefined as never,
@@ -488,7 +492,7 @@ function reader() {
 
 describe('What the reader reads when a source is down', () => {
   it('answers 503 naming OpenFIGI, and not 500, when an ISIN cannot be resolved', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     vi.stubGlobal('fetch', refuses());
     await expect(
       service.addHolding('u1', 'acc', { isin: 'ZZTESTETF018', quantity: '1' } as never),
@@ -496,7 +500,7 @@ describe('What the reader reads when a source is down', () => {
   });
 
   it('does not say "unknown ticker" when it is Yahoo that is down', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     vi.stubGlobal('fetch', refuses());
     const failure = await service
       .addCryptoHolding('u1', 'acc', { symbol: 'SOL', quantity: 2 } as never)
@@ -510,7 +514,7 @@ describe('What the reader reads when a source is down', () => {
       answers({ chart: { result: [] } }),
       answers(yahooUnknown, { ok: false, status: 404 }),
     ]) {
-      const { service } = reader();
+      const { service } = await reader();
       vi.stubGlobal('fetch', unknown);
       await expect(
         service.addCryptoHolding('u1', 'acc', { symbol: 'ZZZ', quantity: 2 } as never),
@@ -519,31 +523,32 @@ describe('What the reader reads when a source is down', () => {
   });
 
   it('writes no quote when the source is down, and leaves the last known one in place', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service } = await reader();
+    await db.seed('Asset', [
       { id: 'a1', userId: 'u1', kind: 'etf', ticker: 'CW8.PA', name: 'World', currency: 'EUR' },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
-    db.seed('priceHistory', [
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('PriceHistory', [
       { id: 'p1', assetId: 'a1', date: new Date('2026-01-01'), price: '500', currency: 'EUR' },
     ]);
     vi.stubGlobal('fetch', refuses());
 
     await expect(service.refresh('u1', 'acc')).rejects.toBeInstanceOf(ServiceUnavailableException);
     // The last known price is untouched: no zero, no row added, nothing invented.
-    expect(db.rows('priceHistory')).toHaveLength(1);
-    expect(db.rows('priceHistory')[0]!.price).toBe('500');
+    const prices = await db.db.orm.public.PriceHistory.all();
+    expect(prices).toHaveLength(1);
+    expect(prices[0]!.price.toFixed()).toBe('500');
   });
 
   it('waits out a silent Yahoo once per refresh, not once per line', async () => {
-    const { db, service, composition } = reader();
+    const { db, service, composition } = await reader();
     const ids = ['a1', 'a2', 'a3'];
-    db.seed(
-      'asset',
+    await db.seed(
+      'Asset',
       ids.map((id) => ({ id, userId: 'u1', kind: 'etf', ticker: `${id}.PA`, name: id })),
     );
-    db.seed(
-      'holding',
+    await db.seed(
+      'Holding',
       ids.map((id) => ({ id: `h-${id}`, accountId: 'acc', assetId: id, quantity: '1' })),
     );
     const waited = await waitedFor(() => service.refresh('u1', 'acc'));
@@ -553,19 +558,19 @@ describe('What the reader reads when a source is down', () => {
   });
 
   it('waits out each silent source once per history backfill, and says so on every line', async () => {
-    const { db } = reader();
+    const { db } = await reader();
     const lines = [
       { id: 'e1', kind: 'etf', ticker: 'E1.PA' },
       { id: 'e2', kind: 'etf', ticker: 'E2.PA' },
       { id: 'c1', kind: 'crypto', coingeckoId: 'cardano' },
       { id: 'c2', kind: 'crypto', coingeckoId: 'polkadot' },
     ];
-    db.seed(
-      'asset',
+    await db.seed(
+      'Asset',
       lines.map((a) => ({ ...a, userId: 'u1', name: a.id })),
     );
-    db.seed(
-      'holding',
+    await db.seed(
+      'Holding',
       lines.map(({ id }) => ({
         id: `h-${id}`,
         accountId: 'acc',
@@ -574,29 +579,27 @@ describe('What the reader reads when a source is down', () => {
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
       })),
     );
-    const snapshots = new SnapshotsService(
-      db.client() as never,
-      null as never,
-      coinGecko(),
-      yahoo(),
-    );
+    const snapshots = new SnapshotsService(db.db, null as never, coinGecko(), yahoo());
     const waited = await waitedFor(() => snapshots.backfillForUser('u1'));
     expect(waited).toBe(2 * SOURCE_TIMEOUT_MS);
-    expect(db.rows('asset').map((a) => a.quoteError)).toEqual(lines.map(() => 'timeout'));
+    const assets = await db.db.orm.public.Asset.orderBy((a) => a.id.asc()).all();
+    expect(assets.map((a) => [a.id, a.quoteError])).toEqual(
+      lines.map((a) => [a.id, 'timeout']).sort(),
+    );
   });
 
   it('counts the lines left on their old quote when Yahoo answers without one', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service } = await reader();
+    await db.seed('Asset', [
       { id: 'a1', userId: 'u1', kind: 'etf', ticker: 'CW8.PA', name: 'World', currency: 'EUR' },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', answers({ chart: { result: [{ meta: { regularMarketPrice: 0 } }] } }));
     expect(await service.refresh('u1', 'acc')).toEqual({
       refreshed: 0,
       unpriced: 1,
       foreignCurrency: 0,
     });
-    expect(db.rows('priceHistory')).toHaveLength(0);
+    expect(await db.db.orm.public.PriceHistory.all()).toHaveLength(0);
   });
 });

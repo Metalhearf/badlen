@@ -37,7 +37,7 @@ celle de pnpm, que Corepack installe pour vous.
   3. `pnpm --filter @badlen/shared build`, **avant** toute vérification de types : l'API
      utilise ce paquet sous sa forme compilée.
 
-  4. `pnpm --filter @badlen/api exec prisma migrate dev` pour le schéma, puis `pnpm dev`,
+  4. `pnpm --filter @badlen/api prisma:migrate` pour le schéma, puis `pnpm dev`,
      qui sert l'API sur `:3001` et l'application web sur `:5173`.
 </Steps>
 
@@ -75,9 +75,9 @@ port à vous : `PG_PORT=55613 pnpm live`.
   La [référence de l'API REST](/fr/automation/api-reference/) est générée à partir du
   contrôleur, dans ses deux langues, et un test relance le générateur et échoue à la
   moindre différence : si vous modifiez une route ou une portée, la suite de l'API échoue
-  tant que `pnpm api:reference` n'a pas réécrit ces pages. Le client Prisma est généré lui
-  aussi : après avoir modifié `schema.prisma`, régénérez-le avec
-  `pnpm --filter @badlen/api prisma:generate`.
+  tant que `pnpm api:reference` n'a pas réécrit ces pages. Le contrat Prisma qui type et
+  pilote le client de l'API est généré lui aussi : après avoir modifié `schema.prisma`,
+  réémettez-le avec `pnpm --filter @badlen/api contract:emit`.
 </Aside>
 
 ## Ouvrir une pull request

@@ -3,8 +3,8 @@
  *
  * A module and not a constant inside a test, because two files read it: wipe-coverage
  * holds it against schema.prisma so a model added tomorrow cannot stay unfiled, and the
- * same file runs the erasure against a Prisma double and asks every model on the first
- * list to be empty afterwards. A table named here and forgotten in the service is what
+ * same file runs the erasure against an in-process PostgreSQL and asks every model on the
+ * first list to be empty afterwards. A table named here and forgotten in the service is what
  * that second reading catches, and nothing else in this repository can: an erasure that
  * quietly leaves a table behind looks exactly like one that took it, from the outside and
  * from the answer it returns, and the table it left is a table of somebody's money.
@@ -97,14 +97,14 @@ export const NEITHER: Record<string, string> = {
 };
 
 /**
- * The models the service has to name itself, as Prisma delegates.
+ * The models the service has to name itself, by the name the client gives them
+ * (`db.orm.public.<Model>`), which is also their table's.
  *
- * The rest of `WIPED` is carried by the schema's referential actions, which do not exist
- * in a double at all: that half is proved against a real PostgreSQL in
- * common/tenant-isolation.live.test.ts.
+ * The rest of `WIPED` is carried by the schema's referential actions: that half is proved
+ * against a PostgreSQL server in common/tenant-isolation.live.test.ts.
  */
 export function deletedByHand(): string[] {
   return Object.entries(WIPED)
     .filter(([, reason]) => !reason.startsWith('Cascades from'))
-    .map(([model]) => model[0]!.toLowerCase() + model.slice(1));
+    .map(([model]) => model);
 }

@@ -146,7 +146,7 @@ const TRANSACTION_TYPES = [
 const DECIMAL = 'Decimal string, dot decimal separator, no thousands separator';
 
 /**
- * An account id, as the API writes them: a cuid, so letters and digits.
+ * An account id, as the API writes them: a cuid or a ULID, so letters and digits.
  *
  * A shape and not a bare string because the two balance and holding tools interpolate it
  * into the request path, and the value comes from a model this server exists to point at

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import {
   accountCategoryOf,
@@ -12,16 +13,18 @@ import {
   type TimeWindow,
   type WindowChange,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { msg } from '../common/errors';
 import {
   historyValuer,
   priceSeriesOf,
   type HistoryBalance,
   type HistoryHolding,
+  type HistoryPrice,
   type PriceSeries,
 } from '../common/history-valuation';
-import { type LotRow, readLots, signedAmount } from '../common/lot-quantity';
+import { LOT_WALK, type LotRow, signedAmount } from '../common/lot-quantity';
 import { startOfUtcDay, ymd } from '../common/date-utc';
 import type { AskedPeriod } from './period-param';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
@@ -128,7 +131,7 @@ interface CompositionAccount {
  */
 @Injectable()
 export class AccountPerformanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async forAccount(
     userId: string,
@@ -136,10 +139,9 @@ export class AccountPerformanceService {
     period: AskedPeriod,
   ): Promise<AccountPerformance> {
     // Scoped by user: an account id is guessable.
-    const account = await this.prisma.account.findFirst({
-      where: { id: accountId, userId },
-      select: { id: true, type: true },
-    });
+    const account = await this.db.orm.public.Account.where({ id: accountId, userId })
+      .select('id', 'type')
+      .first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
 
     const [facts] = await this.factsOf([account]);
@@ -170,10 +172,7 @@ export class AccountPerformanceService {
    * each account valued on the days its change reads. Nothing on file gives `change: null`, not zero.
    */
   async forAllAccounts(userId: string, window: TimeWindow): Promise<AccountVariations> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId },
-      select: { id: true, type: true },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId }).select('id', 'type').all();
     const start = windowStart(new Date(), window);
     // Quotes from the day after the start on: `measuredPoints` reads the last day before it.
     const since = start ? new Date(startOfUtcDay(start).getTime() + 86_400_000) : undefined;
@@ -327,10 +326,9 @@ export class AccountPerformanceService {
    * history is written with. Null when no loan is linked to a property.
    */
   async securedDebtOf(userId: string, dates: string[]): Promise<Decimal[] | null> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId },
-      select: { id: true, type: true, realEstateKind: true, linkedAccountId: true },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId })
+      .select('id', 'type', 'realEstateKind', 'linkedAccountId')
+      .all();
     const properties = new Set(
       accounts.filter((a) => accountCategoryOf(a) === 'immobilier').map((a) => a.id),
     );
@@ -355,18 +353,10 @@ export class AccountPerformanceService {
 
   /** One reader's accounts in these categories, by `accountCategoryOf` (type and kind). */
   private async accountsIn(userId: string, categories: string[]): Promise<CompositionAccount[]> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId },
-      orderBy: { name: 'asc' },
-      select: {
-        id: true,
-        type: true,
-        realEstateKind: true,
-        name: true,
-        institution: true,
-        archivedAt: true,
-      },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId })
+      .orderBy((a) => a.name.asc())
+      .select('id', 'type', 'realEstateKind', 'name', 'institution', 'archivedAt')
+      .all();
     return accounts.filter((a) => categories.includes(accountCategoryOf(a)));
   }
 
@@ -382,27 +372,18 @@ export class AccountPerformanceService {
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return [];
 
-    const holdings = await this.prisma.holding.findMany({
-      where: { accountId: { in: ids } },
-      select: {
-        accountId: true,
-        assetId: true,
-        quantity: true,
-        entryDate: true,
-        createdAt: true,
-        worthlessAt: true,
-      },
-    });
-    const balances = await this.prisma.manualBalance.findMany({
-      where: { accountId: { in: ids } },
-      orderBy: { date: 'asc' },
-      select: { accountId: true, date: true, balance: true, changeKind: true },
-    });
+    const holdings = await this.db.orm.public.Holding.where((h) => h.accountId.in(ids))
+      .select('accountId', 'assetId', 'quantity', 'entryDate', 'createdAt', 'worthlessAt')
+      .all();
+    const balances = await this.db.orm.public.ManualBalance.where((b) => b.accountId.in(ids))
+      .orderBy((b) => b.date.asc())
+      .select('accountId', 'date', 'balance', 'changeKind')
+      .all();
     const assetIds = [...new Set(holdings.map((h) => h.assetId))];
     // One series per security, shared by every account holding it.
-    const before =
+    const before: HistoryPrice[] =
       from && assetIds.length > 0
-        ? [...(await latestPriceMap(this.prisma, from.userId, from.day))].map(([assetId, p]) => ({
+        ? [...(await latestPriceMap(this.db, from.userId, from.day))].map(([assetId, p]) => ({
             assetId,
             ...p,
           }))
@@ -410,31 +391,20 @@ export class AccountPerformanceService {
     const prices = priceSeriesOf(
       assetIds.length > 0
         ? before.concat(
-            await this.prisma.priceHistory.findMany({
-              where: {
-                assetId: { in: assetIds },
-                currency: VALUATION_CURRENCY,
-                ...(from && { date: { gte: from.day } }),
-              },
-              orderBy: { date: 'asc' },
-              select: { assetId: true, date: true, price: true },
-            }),
+            await this.db.orm.public.PriceHistory.where({ currency: VALUATION_CURRENCY })
+              .where((p) => p.assetId.in(assetIds))
+              .with((q) => from && q.where((p) => p.date.gte(from.day)))
+              .orderBy((p) => p.date.asc())
+              .select('assetId', 'date', 'price')
+              .all(),
           )
         : [],
     );
     // Lots answer both the units held on a day and the money moved.
-    const lots = await readLots(this.prisma, {
-      where: { accountId: { in: ids } },
-      order: 'walk',
-      select: {
-        accountId: true,
-        assetId: true,
-        date: true,
-        side: true,
-        quantity: true,
-        amount: true,
-      },
-    });
+    const lots = await this.db.orm.public.Trade.where((t) => t.accountId.in(ids))
+      .orderBy(LOT_WALK)
+      .select('accountId', 'assetId', 'date', 'side', 'quantity', 'amount')
+      .all();
 
     // Split in one pass per table: a filter per account costs accounts × rows.
     const facts = new Map(
@@ -462,7 +432,10 @@ interface AccountFacts {
   id: string;
   type: string;
   holdings: HistoryHolding[];
-  balances: (Omit<HistoryBalance, 'accountType'> & { changeKind: string | null })[];
+  balances: (Omit<HistoryBalance, 'accountType' | 'balance'> & {
+    balance: BigNumber;
+    changeKind: string | null;
+  })[];
   /** Every security of the set, not only this account's: read through its holdings. */
   prices: PriceSeries;
   lots: Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'quantity' | 'amount'>[];
@@ -499,7 +472,7 @@ function staleFromOf(
   if (facts.holdings.length > 0) return null;
   // Ascending, as `factsOf` reads them: the last is the newest figure on file.
   const last = facts.balances[facts.balances.length - 1];
-  if (!last || new Decimal(last.balance.toString()).isZero()) return null;
+  if (!last || toDecimal(last.balance).isZero()) return null;
   const stated = ymd(last.date);
   return dates.find((d) => d > stated) ?? null;
 }
@@ -625,7 +598,7 @@ function variationOf(
  * read it, so the two subtract the same money.
  */
 export function typedCashFlows(
-  balances: { date: Date; balance: { toString(): string }; changeKind: string | null }[],
+  balances: { date: Date; balance: BigNumber; changeKind: string | null }[],
   series: { date: string }[],
   start: Date | null,
 ): { flows: PeriodFlow[]; unqualified: boolean } {
@@ -635,7 +608,7 @@ export function typedCashFlows(
   let unqualified = false;
   let previous = new Decimal(0);
   for (const b of balances) {
-    const balance = new Decimal(b.balance.toString());
+    const balance = toDecimal(b.balance);
     const step = balance.minus(previous);
     previous = balance;
     const day = ymd(b.date);

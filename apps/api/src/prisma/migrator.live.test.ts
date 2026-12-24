@@ -28,7 +28,7 @@ import { BOOKKEEPING, applyMigrations, carriedMigrations } from './migrator';
  * has to be rebuilt to get away from it.
  *
  * Four databases of its own, created on the server LIVE_DB_URL names rather than in it:
- * every other live suite gets a database `prisma migrate deploy` has already prepared,
+ * every other live suite gets a database `prisma7 migrate deploy` has already prepared,
  * and this one needs them empty.
  *
  * Ignored until `LIVE_DB_URL` is set. From the repository root, with a free port and a
@@ -71,9 +71,9 @@ async function withClient<T>(url: string, fn: (client: Client) => Promise<T>): P
   }
 }
 
-/** `prisma migrate deploy`, the way CI and a developer run it. */
+/** `prisma7 migrate deploy`, the way CI and a developer run it. */
 function cliDeploy(url: string): { status: number | null; output: string } {
-  const res = spawnSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+  const res = spawnSync('pnpm', ['exec', 'prisma7', 'migrate', 'deploy'], {
     cwd: API_DIR,
     env: { ...process.env, DATABASE_URL: url },
     encoding: 'utf8',
@@ -86,7 +86,7 @@ function cliStatus(url: string): { status: number | null; output: string } {
 }
 
 function cli(url: string, ...args: string[]): { status: number | null; output: string } {
-  const res = spawnSync('pnpm', ['exec', 'prisma', ...args], {
+  const res = spawnSync('pnpm', ['exec', 'prisma7', ...args], {
     cwd: API_DIR,
     env: { ...process.env, DATABASE_URL: url },
     encoding: 'utf8',

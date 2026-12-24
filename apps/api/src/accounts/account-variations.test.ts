@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import * as valuation from '../common/history-valuation';
 import { AccountPerformanceService } from './account-performance.service';
 import { overWindow } from './period-param';
@@ -36,6 +36,9 @@ vi.mock('../common/history-valuation', async (importOriginal) => {
   };
 });
 
+/** A reader, with the columns a user row cannot go without. */
+const reader = (id: string) => ({ id, email: `${id}@b.test`, username: id, passwordHash: 'x' });
+
 /** An account row with the columns the walk reads. */
 const account = (id: string, userId: string, type: string) => ({
   id,
@@ -53,22 +56,19 @@ const account = (id: string, userId: string, type: string) => ({
  * securities it holds dated lots on, one valued from balances somebody typed, and one
  * belonging to somebody else.
  */
-function world(extra?: (db: FakePrisma) => void) {
-  const db = new FakePrisma();
-  db.seed('user', [
-    { id: 'alice', email: 'a@b.test', role: 'user' },
-    { id: 'bob', email: 'b@b.test', role: 'user' },
-  ]);
-  db.seed('account', [
+async function world(extra?: (db: TestDatabase) => Promise<void>) {
+  const db = await emptyDatabase();
+  await db.seed('User', [reader('alice'), reader('bob')]);
+  await db.seed('Account', [
     account('acc-pea', 'alice', 'pea'),
     account('acc-livret', 'alice', 'livret'),
     account('acc-bob', 'bob', 'pea'),
   ]);
-  db.seed('asset', [
+  await db.seed('Asset', [
     { id: 'asset-1', userId: 'alice', name: 'ETF Monde', kind: 'etf', currency: 'EUR' },
     { id: 'asset-2', userId: 'bob', name: 'ETF Monde', kind: 'etf', currency: 'EUR' },
   ]);
-  db.seed('holding', [
+  await db.seed('Holding', [
     {
       id: 'hold-1',
       accountId: 'acc-pea',
@@ -88,13 +88,13 @@ function world(extra?: (db: FakePrisma) => void) {
       worthlessAt: null,
     },
   ]);
-  db.seed('priceHistory', [
+  await db.seed('PriceHistory', [
     { id: 'p1', assetId: 'asset-1', date: day('2026-01-02'), price: '100', currency: 'EUR' },
     { id: 'p2', assetId: 'asset-1', date: day('2026-04-01'), price: '130', currency: 'EUR' },
     { id: 'p3', assetId: 'asset-2', date: day('2026-01-02'), price: '900', currency: 'EUR' },
     { id: 'p4', assetId: 'asset-2', date: day('2026-04-01'), price: '910', currency: 'EUR' },
   ]);
-  db.seed('trade', [
+  await db.seed('Trade', [
     {
       id: 'lot-1',
       userId: 'alice',
@@ -103,15 +103,16 @@ function world(extra?: (db: FakePrisma) => void) {
       date: day('2026-02-10'),
       side: 'buy',
       quantity: '4',
+      unitPrice: '110',
       amount: '440',
     },
   ]);
-  db.seed('manualBalance', [
+  await db.seed('ManualBalance', [
     { id: 'b1', accountId: 'acc-livret', date: day('2026-01-05'), balance: '7500' },
     { id: 'b2', accountId: 'acc-livret', date: day('2026-05-05'), balance: '7620' },
   ]);
-  extra?.(db);
-  return new AccountPerformanceService(db.client());
+  await extra?.(db);
+  return new AccountPerformanceService(db.db);
 }
 
 beforeEach(() => {
@@ -124,7 +125,7 @@ afterEach(() => {
 
 describe("Every account's variation, read in one pass", () => {
   it('says of each account exactly what its own route says', async () => {
-    const svc = world();
+    const svc = await world();
 
     const batch = await svc.forAllAccounts('alice', 'ytd');
 
@@ -137,9 +138,9 @@ describe("Every account's variation, read in one pass", () => {
   });
 
   it('hands a security held on two accounts its prices on both', async () => {
-    const svc = world((db) => {
-      db.seed('account', [account('acc-cto', 'alice', 'cto')]);
-      db.seed('holding', [
+    const svc = await world(async (db) => {
+      await db.seed('Account', [account('acc-cto', 'alice', 'cto')]);
+      await db.seed('Holding', [
         {
           id: 'hold-3',
           accountId: 'acc-cto',
@@ -162,7 +163,7 @@ describe("Every account's variation, read in one pass", () => {
   });
 
   it("serves one row per account of the reader, and none of another's", async () => {
-    const batch = await world().forAllAccounts('alice', 'ytd');
+    const batch = await (await world()).forAllAccounts('alice', 'ytd');
 
     expect(batch.accounts.map((it) => it.accountId).sort()).toEqual(['acc-livret', 'acc-pea']);
   });
@@ -172,29 +173,32 @@ describe("Every account's variation, read in one pass", () => {
     // to 7 620 records neither a deposit nor a month of interest, so the euro difference
     // is true and the percentage beside it would be an invention. The surface withholds
     // the ratio on this flag, and the flag has to survive the batch.
-    const rows = (await world().forAllAccounts('alice', 'ytd')).accounts;
+    const rows = (await (await world()).forAllAccounts('alice', 'ytd')).accounts;
 
     expect(rows.find((it) => it.accountId === 'acc-livret')?.flowsKnown).toBe(false);
     expect(rows.find((it) => it.accountId === 'acc-pea')?.flowsKnown).toBe(true);
   });
 
   it('serves nothing at all to a reader who owns no account', async () => {
-    expect((await world().forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
+    expect((await (await world()).forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
   });
 });
 
 describe('the variations of a long history', () => {
   it('values two days an account on the quotes of its window, letting other readers in', async () => {
     vi.useRealTimers();
-    const db = new FakePrisma();
+    const { db, seed, sql, statements } = await emptyDatabase();
     const ids = Array.from({ length: 40 }, (_, i) => `acc-${i}`);
-    db.seed(
-      'account',
+    await seed('User', [reader('alice')]);
+    await seed(
+      'Account',
       ids.map((id) => account(id, 'alice', 'cto')),
     );
-    db.seed('asset', [{ id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' }]);
-    db.seed(
-      'holding',
+    await seed('Asset', [
+      { id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' },
+    ]);
+    await seed(
+      'Holding',
       ids.map((id) => ({
         id: `h-${id}`,
         accountId: id,
@@ -205,20 +209,13 @@ describe('the variations of a long history', () => {
         worthlessAt: null,
       })),
     );
-    const today = Date.UTC(2026, 10, 9);
-    db.seed(
-      'priceHistory',
-      Array.from({ length: 10_000 }, (_, i) => ({
-        id: `p${i}`,
-        assetId: 'fund',
-        date: new Date(today - i * 86_400_000),
-        price: String(100 + (i % 7)),
-        currency: 'EUR',
-      })),
+    // Ten thousand days back from 9 November 2026, one quote a day.
+    await sql(
+      `INSERT INTO "PriceHistory" (id, "assetId", date, price, currency)
+       SELECT 'p' || i, 'fund', '2026-11-09'::timestamp - i * interval '1 day', 100 + i % 7, 'EUR'
+       FROM generate_series(0, 9999) AS i`,
     );
-    const client = db.client();
-    const read = vi.spyOn(client.priceHistory, 'findMany');
-    const svc = new AccountPerformanceService(client);
+    const svc = new AccountPerformanceService(db);
 
     valuedDays.count = 0;
     let finished = false;
@@ -230,17 +227,19 @@ describe('the variations of a long history', () => {
     expect(accounts.every((it) => it.change !== null)).toBe(true);
     expect(valuedDays.count).toBeLessThanOrEqual(2 * ids.length);
     // A year of the 27 on file, not all of them.
-    expect(((await read.mock.results[0]!.value) as unknown[]).length).toBeLessThanOrEqual(366);
+    const history = statements().filter((q) => q.includes('FROM "public"."PriceHistory"'));
+    expect(history).toHaveLength(1);
+    expect(history[0]).toContain('"PriceHistory"."date" >= $');
     expect(letIn).toBe(true);
   });
 
   it('agrees with the route of an account empty on the window start or at the end', async () => {
-    const svc = world((db) => {
-      db.seed('account', [
+    const svc = await world(async (db) => {
+      await db.seed('Account', [
         account('acc-late', 'alice', 'cto'),
         account('acc-sold', 'alice', 'cto'),
       ]);
-      db.seed('holding', [
+      await db.seed('Holding', [
         {
           id: 'h-late',
           accountId: 'acc-late',
@@ -260,11 +259,11 @@ describe('the variations of a long history', () => {
           worthlessAt: null,
         },
       ]);
-      db.seed('priceHistory', [
+      await db.seed('PriceHistory', [
         { id: 'p5', assetId: 'asset-1', date: day('2025-12-01'), price: '90', currency: 'EUR' },
         { id: 'p6', assetId: 'asset-1', date: day('2026-02-01'), price: '110', currency: 'EUR' },
       ]);
-      db.seed('trade', [
+      await db.seed('Trade', [
         {
           id: 'lot-in',
           userId: 'alice',
@@ -273,6 +272,7 @@ describe('the variations of a long history', () => {
           date: day('2025-11-01'),
           side: 'buy',
           quantity: '5',
+          unitPrice: '90',
           amount: '450',
         },
         {
@@ -283,6 +283,7 @@ describe('the variations of a long history', () => {
           date: day('2026-03-01'),
           side: 'sell',
           quantity: '5',
+          unitPrice: '120',
           amount: '600',
         },
       ]);
@@ -300,11 +301,12 @@ describe('the variations of a long history', () => {
 
 describe('the variation of an account holding lines its curve cannot value', () => {
   it('counts no money paid into an unquoted line or a deleted one', async () => {
-    const svc = world((db) => {
-      db.seed('account', [account('acc-cto', 'alice', 'cto')]);
-      db.seed('asset', [
+    const svc = await world(async (db) => {
+      await db.seed('Account', [account('acc-cto', 'alice', 'cto')]);
+      await db.seed('Asset', [
         { id: 'flat', userId: 'alice', name: 'ETF', kind: 'etf', currency: 'EUR' },
         { id: 'usd', userId: 'alice', name: 'Share', kind: 'stock', currency: 'USD' },
+        { id: 'gone', userId: 'alice', name: 'Sold', kind: 'stock', currency: 'EUR' },
       ]);
       const line = (id: string, assetId: string, quantity: string, entry: string) => ({
         id,
@@ -315,11 +317,11 @@ describe('the variation of an account holding lines its curve cannot value', () 
         createdAt: day(entry),
         worthlessAt: null,
       });
-      db.seed('holding', [
+      await db.seed('Holding', [
         line('h-flat', 'flat', '100', '2026-01-02'),
         line('h-usd', 'usd', '50', '2026-03-02'),
       ]);
-      db.seed('priceHistory', [
+      await db.seed('PriceHistory', [
         { id: 'f1', assetId: 'flat', date: day('2026-01-02'), price: '100', currency: 'EUR' },
         { id: 'f2', assetId: 'flat', date: day('2026-06-01'), price: '100', currency: 'EUR' },
       ]);
@@ -331,9 +333,10 @@ describe('the variation of an account holding lines its curve cannot value', () 
         date: day(date),
         side,
         quantity: assetId === 'flat' ? '100' : '1',
+        unitPrice: '0',
         amount,
       });
-      db.seed('trade', [
+      await db.seed('Trade', [
         lot('t-flat', 'flat', '2026-01-02', 'buy', '10000'),
         lot('t-usd', 'usd', '2026-03-02', 'buy', '5000'),
         // A line sold then deleted: its lots stay, its value is in no point.
@@ -353,12 +356,12 @@ describe('the variation of an account holding lines its curve cannot value', () 
 describe('the variation of an envelope whose typed cash moved', () => {
   /** A PEA holding a fund flat at 100 all year, and the cash balances given. */
   const pea = (balances: { date: string; balance: string; changeKind?: string }[]) =>
-    world((db) => {
-      db.seed('account', [account('acc-cash', 'alice', 'pea')]);
-      db.seed('asset', [
+    world(async (db) => {
+      await db.seed('Account', [account('acc-cash', 'alice', 'pea')]);
+      await db.seed('Asset', [
         { id: 'flat', userId: 'alice', name: 'ETF', kind: 'etf', currency: 'EUR' },
       ]);
-      db.seed('holding', [
+      await db.seed('Holding', [
         {
           id: 'h-flat',
           accountId: 'acc-cash',
@@ -369,12 +372,12 @@ describe('the variation of an envelope whose typed cash moved', () => {
           worthlessAt: null,
         },
       ]);
-      db.seed('priceHistory', [
+      await db.seed('PriceHistory', [
         { id: 'f1', assetId: 'flat', date: day('2026-01-02'), price: '100', currency: 'EUR' },
         { id: 'f2', assetId: 'flat', date: day('2026-06-01'), price: '100', currency: 'EUR' },
       ]);
-      db.seed(
-        'manualBalance',
+      await db.seed(
+        'ManualBalance',
         balances.map((b, i) => ({
           id: `cash-${i}`,
           accountId: 'acc-cash',
@@ -386,14 +389,14 @@ describe('the variation of an envelope whose typed cash moved', () => {
     });
 
   it('claims no return over cash nobody said was a deposit or a gain', async () => {
-    const svc = pea([{ date: '2026-03-02', balance: '5000' }]);
+    const svc = await pea([{ date: '2026-03-02', balance: '5000' }]);
     const { flowsKnown, change } = await svc.forAccount('alice', 'acc-cash', overWindow('ytd'));
     expect(flowsKnown).toBe(false);
     expect(change?.abs).toBe('5000');
   });
 
   it('takes a step the reader called a transfer out of the gain', async () => {
-    const svc = pea([
+    const svc = await pea([
       { date: '2026-01-02', balance: '1000' },
       { date: '2026-03-02', balance: '6000', changeKind: 'transfer' },
     ]);

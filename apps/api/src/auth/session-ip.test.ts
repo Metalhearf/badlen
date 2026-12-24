@@ -6,7 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { SettingsService } from '../settings/settings.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
+import { DB } from '../prisma/db';
 import { validateEnv } from '../config/configuration';
 import { localeContext } from '../common/request-locale';
 
@@ -66,7 +67,7 @@ async function startStack(hops: number, proxies = '172.18.0.0/16, 127.0.0.1'): P
   };
   // No AppSetting rows, so every toggle falls back to its environment default, which
   // leaves sign-up open. Nothing here reads any other table.
-  const prisma = { appSetting: { findUnique: () => Promise.resolve(null) } };
+  const { db } = await emptyDatabase();
 
   const moduleRef = await Test.createTestingModule({
     imports: [
@@ -91,7 +92,7 @@ async function startStack(hops: number, proxies = '172.18.0.0/16, 127.0.0.1'): P
     controllers: [AuthController],
     providers: [
       { provide: AuthService, useValue: auth },
-      { provide: PrismaService, useValue: prisma },
+      { provide: DB, useValue: db },
       SettingsService,
     ],
   }).compile();

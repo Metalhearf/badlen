@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { AccountsService } from './accounts.service';
 import { PositionsService } from '../positions/positions.service';
 
@@ -9,7 +8,7 @@ import { PositionsService } from '../positions/positions.service';
  * What the column really does with an amount, against a real PostgreSQL.
  *
  * `line-creation.test.ts` proves the half that belongs to this code: the accepted shape,
- * the conversion of a number, and the string handed to the Prisma client as it is. The
+ * the conversion of a number, and the figure handed to the client with every digit. The
  * other half is written in the column type and no double can settle it: whether an
  * eighteen-decimal string arrives whole, whether it comes back whole, what one decimal too
  * many becomes, what happens when an amount is wider than its column, and which spelling
@@ -24,7 +23,7 @@ import { PositionsService } from '../positions/positions.service';
  *     -e POSTGRES_DB=dec -p 55437:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://dec:dec@127.0.0.1:55437/dec?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/decimal-columns.live.test.ts
  *
  *   docker rm -fv badlen-db-decimals
@@ -33,26 +32,30 @@ import { PositionsService } from '../positions/positions.service';
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const unreachable = null as never;
 
-let prisma: PrismaClient;
+let db: Db;
 let accounts: AccountsService;
 let positions: PositionsService;
 let userId = '';
 let accountId = '';
 
-/** The stored value as PostgreSQL itself prints it, not as Prisma re-renders it. */
-async function stored(table: string, column: string, id: string): Promise<string> {
-  const rows = await prisma.$queryRawUnsafe<{ v: string }[]>(
-    `SELECT "${column}"::text AS v FROM "${table}" WHERE id = $1`,
-    id,
+/** The stored value as PostgreSQL itself prints it, not as the client re-renders it. */
+async function stored(column: 'Holding.quantity' | 'ManualBalance.balance', id: string) {
+  const rows = await db.query(
+    (column === 'Holding.quantity'
+      ? db.raw.sql`SELECT quantity::text AS v FROM "Holding" WHERE id = ${id}`
+      : db.raw.sql`SELECT balance::text AS v FROM "ManualBalance" WHERE id = ${id}`
+    )
+      .returnsRow({ v: 'pg/text@1' })
+      .build(),
   );
   return rows[0]!.v;
 }
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
+  db = openDatabase(LIVE_DB_URL);
   accounts = new AccountsService(
-    prisma as unknown as PrismaService,
+    db,
     unreachable,
     unreachable,
     unreachable,
@@ -61,35 +64,46 @@ beforeAll(async () => {
     unreachable,
     unreachable,
   );
-  positions = new PositionsService(prisma as unknown as PrismaService, unreachable);
-  const user = await prisma.user.create({
-    data: { email: `decimals-${Date.now()}@example.test`, passwordHash: 'x', username: 'dec' },
+  positions = new PositionsService(db, unreachable);
+  const user = await db.orm.public.User.create({
+    email: `decimals-${Date.now()}@example.test`,
+    passwordHash: 'x',
+    username: 'dec',
   });
   userId = user.id;
-  const account = await prisma.account.create({
-    data: { userId, name: 'Grimoire', type: 'crypto_wallet', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId,
+    name: 'Grimoire',
+    type: 'crypto_wallet',
+    currency: 'EUR',
   });
   accountId = account.id;
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  if (userId) await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
-  await prisma.$disconnect();
+  if (userId) await db.orm.public.User.where({ id: userId }).deleteAndCount();
+  await db.close();
 });
 
 describe.skipIf(!LIVE_DB_URL)('What the column really keeps', () => {
   it('keeps the eighteen decimals of a quantity written as a string', async () => {
-    const asset = await prisma.asset.create({
-      data: { userId, kind: 'crypto', name: 'BTC', ticker: 'BTC', currency: 'EUR' },
+    const asset = await db.orm.public.Asset.create({
+      userId,
+      kind: 'crypto',
+      name: 'BTC',
+      ticker: 'BTC',
+      currency: 'EUR',
     });
     const exact = '0.123456789012345678';
-    const holding = await prisma.holding.create({
-      data: { accountId, assetId: asset.id, quantity: exact },
+    const holding = await db.orm.public.Holding.create({
+      accountId,
+      assetId: asset.id,
+      quantity: toBig(exact),
     });
     // Decimal(38,18): the eighteenth decimal is the last one the column has room for,
     // and the reason the pattern stops there rather than at an arbitrary count.
-    expect(await stored('Holding', 'quantity', holding.id)).toBe(exact);
+    expect(await stored('Holding.quantity', holding.id)).toBe(exact);
 
     // And the way back, which is the half a write-only check cannot see: the positions
     // route states the quantity as a decimal string, so the figure the reader typed is
@@ -110,15 +124,22 @@ describe.skipIf(!LIVE_DB_URL)('What the column really keeps', () => {
       balance: '33.333' as string,
       date: '2026-03-02',
     });
-    expect(await stored('ManualBalance', 'balance', row.id)).toBe('33.33');
+    expect(await stored('ManualBalance.balance', row.id)).toBe('33.33');
   });
 
   it('recognises a purchase the column hands back in another spelling', async () => {
-    const pea = await prisma.account.create({
-      data: { userId, name: 'Titres', type: 'pea', currency: 'EUR' },
+    const pea = await db.orm.public.Account.create({
+      userId,
+      name: 'Titres',
+      type: 'pea',
+      currency: 'EUR',
     });
-    await prisma.asset.create({
-      data: { userId, kind: 'etf', isin: 'ZZTESTETF018', name: 'Indice ZZ', currency: 'EUR' },
+    await db.orm.public.Asset.create({
+      userId,
+      kind: 'etf',
+      isin: 'ZZTESTETF018',
+      name: 'Indice ZZ',
+      currency: 'EUR',
     });
     const call = {
       isin: 'ZZTESTETF018',
@@ -126,13 +147,18 @@ describe.skipIf(!LIVE_DB_URL)('What the column really keeps', () => {
       costBasis: '1000.00',
       entryDate: '2026-02-03',
     };
-    const held = () => prisma.holding.count({ where: { accountId: pea.id } });
+    const held = async () =>
+      (
+        await db.orm.public.Holding.where({ accountId: pea.id }).aggregate((a) => ({
+          n: a.count(),
+        }))
+      ).n;
 
     const first = await accounts.addHolding(userId, pea.id, call, true);
     // Decimal(38,18) hands the quantity back padded, which is the spelling a fake never
     // produces and the one a fingerprint compared as text would read as a second
     // purchase. Through Decimal the two are one.
-    expect(await stored('Holding', 'quantity', first.id)).toBe('12.500000000000000000');
+    expect(await stored('Holding.quantity', first.id)).toBe('12.500000000000000000');
 
     const again = await accounts.addHolding(userId, pea.id, call, true);
     expect(again.id).toBe(first.id);

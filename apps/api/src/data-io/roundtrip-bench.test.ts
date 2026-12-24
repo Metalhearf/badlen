@@ -11,7 +11,7 @@ describe('the roundtrip bench', () => {
     const bench = await import(BENCH);
     // Throws on a model or a column the bench does not know.
     const models = [...bench.comparedColumns().keys()].sort();
-    const census = await bench.census({ $queryRawUnsafe: async () => [] }, 'nobody');
+    const census = await bench.census({ query: async () => ({ rows: [] }) }, 'nobody');
 
     expect(Object.keys(bench.EXPECTATION).sort()).toEqual(models);
     expect(Object.keys(census).sort()).toEqual(models);

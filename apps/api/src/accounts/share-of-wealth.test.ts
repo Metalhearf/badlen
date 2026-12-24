@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { computeAllocation, computeNetWorth, type ValuedPosition } from '@badlen/shared';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import type { ValuationService } from '../accounts/valuation.service';
 import type { RealEstateService } from '../real-estate/real-estate.service';
 import { ProfileService } from '../profile/profile.service';
@@ -85,28 +85,40 @@ const valuationWith = (
  */
 const percentIn = (sentence: string): string => sentence.match(/\d[\d\s,.]*%/)?.[0] ?? '';
 
-function recommendations(valuation = valuationWith()) {
-  const prisma = {
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-    // 12 000 € of spending over the window: a month costs 1 000, so 20 000 of cash is
-    // twenty months of reserve. Well past the course's nine, which is the branch whose
-    // card writes the share of the wealth out in words.
-    transaction: {
-      findMany: vi.fn().mockResolvedValue([
-        {
-          id: 'tx-1',
-          accountId: 'courant-1',
-          date: new Date(),
-          amount: new Decimal('-12000'),
-          label: 'Dépenses de l’année',
-          categoryId: null,
-        },
-      ]),
-      findFirst: vi.fn().mockResolvedValue({ date: new Date('2020-01-01') }),
+/** The reader, with a current account and no goal, category or investor profile. */
+async function world() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'user-1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed('Account', [
+    { id: 'courant-1', userId: 'user-1', name: 'Compte courant', type: 'checking' },
+  ]);
+  return { db, seed };
+}
+
+async function recommendations(valuation = valuationWith()) {
+  const { db, seed } = await world();
+  // 12 000 € of spending over the window: a month costs 1 000, so 20 000 of cash is
+  // twenty months of reserve. Well past the course's nine, which is the branch whose
+  // card writes the share of the wealth out in words. The history goes back to 2020, so
+  // the window is a whole year.
+  await seed('Transaction', [
+    {
+      accountId: 'courant-1',
+      date: new Date(),
+      amount: '-12000',
+      label: 'Dépenses de l’année',
+      searchText: 'depenses de l annee',
+      dedupHash: 'tx-1',
     },
-    category: { findMany: vi.fn().mockResolvedValue([]) },
-    goal: { findFirst: vi.fn().mockResolvedValue(null) },
-  };
+    {
+      accountId: 'courant-1',
+      date: new Date('2020-01-01'),
+      amount: '100',
+      label: 'Ouverture',
+      searchText: 'ouverture',
+      dedupHash: 'tx-0',
+    },
+  ]);
   const positions = {
     computeForUser: vi.fn().mockResolvedValue({
       summary: { unrealized: 0, realized: 0, total: 0 },
@@ -114,24 +126,19 @@ function recommendations(valuation = valuationWith()) {
     }),
   };
   return new RecommendationsService(
-    prisma as never,
+    db,
     valuation as unknown as ValuationService,
     positions as never,
   );
 }
 
-function profile(valuation = valuationWith()) {
-  const prisma = {
-    transaction: { findMany: vi.fn().mockResolvedValue([]) },
-    category: { findMany: vi.fn().mockResolvedValue([]) },
-    user: { findUnique: vi.fn().mockResolvedValue({ investorProfile: null }) },
-    goal: { findFirst: vi.fn().mockResolvedValue(null) },
-  };
+async function profile(valuation = valuationWith()) {
+  const { db } = await world();
   const realEstate = {
     computeForUser: vi.fn().mockResolvedValue({ loans: [], properties: [] }),
   };
   return new ProfileService(
-    prisma as unknown as PrismaService,
+    db,
     valuation as unknown as ValuationService,
     realEstate as unknown as RealEstateService,
   );
@@ -144,7 +151,7 @@ describe('the share of wealth, on a book carrying debts', () => {
   });
 
   it('announces on the advice page the figure the wealth screen draws', async () => {
-    const res = await recommendations().build('user-1');
+    const res = await (await recommendations()).build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
 
     // The sentence names the share, so the number in it is the one the reader compares
@@ -156,7 +163,7 @@ describe('the share of wealth, on a book carrying debts', () => {
   });
 
   it('announces on the profile the figure the wealth screen draws', async () => {
-    const res = await profile().build('user-1');
+    const res = await (await profile()).build('user-1');
     expect(res.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);
   });
 
@@ -171,11 +178,11 @@ describe('the share of wealth, on a book carrying debts', () => {
   it('divides nothing by the net worth, gross or net', async () => {
     const poisoned = { gross: '0.02', liabilities: '0.01', net: '0.01' };
 
-    const res = await recommendations(valuationWith(poisoned)).build('user-1');
+    const res = await (await recommendations(valuationWith(poisoned))).build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
     expect(percentIn(card!.detail)).toBe('5\u202f%');
 
-    const prof = await profile(valuationWith(poisoned)).build('user-1');
+    const prof = await (await profile(valuationWith(poisoned))).build('user-1');
     expect(prof.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);
   });
 
@@ -187,7 +194,7 @@ describe('the share of wealth, on a book carrying debts', () => {
    * off net worth would do at 41 %.
    */
   it('reads the high-cash threshold off the share that is shown', async () => {
-    const res = await recommendations().build('user-1');
+    const res = await (await recommendations()).build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
     expect(card!.title).not.toBe('Part de liquidités élevée');
   });

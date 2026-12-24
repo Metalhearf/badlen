@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Arithmetic only: nothing here renders, so nothing here needs a browser.
 import { describe, expect, it } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { PositionsService } from '../positions/positions.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { RecommendationsService } from '../recommendations/recommendations.service';
@@ -69,6 +69,8 @@ const operation = (id: string, accountId: string, fee: string | null, tax: strin
   date: day('2026-03-01'),
   amount: '-100.00',
   label: 'Relevé',
+  searchText: 'relevé',
+  dedupHash: id,
   categoryId: null,
   fee,
   tax,
@@ -84,31 +86,33 @@ const operation = (id: string, accountId: string, fee: string | null, tax: strin
  * Paid elsewhere: 3 on the coin line, 4 on the wallet's operation, 3 of tax on the
  * current account. Ten euros that are on neither screen.
  */
-function portfolio() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [
+async function portfolio() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
+    { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x', role: 'user' },
+  ]);
+  await seed('Account', [
     account('acc-pea', 'PEA', 'pea'),
     account('acc-cto', 'Compte-titres', 'cto'),
     account('acc-wallet', 'Grimoire', 'crypto_wallet'),
     account('acc-courant', 'Courant', 'checking'),
   ]);
-  db.seed('asset', [
+  await seed('Asset', [
     asset('asset-etf', 'MSCI World', 'etf'),
     asset('asset-stock', 'Air Liquide', 'stock'),
     asset('asset-coin', 'Bitcoin', 'crypto'),
   ]);
-  db.seed('holding', [
+  await seed('Holding', [
     holding('h-pea', 'acc-pea', 'asset-etf', '90.00'),
     holding('h-cto', 'acc-cto', 'asset-stock', '12.00'),
     holding('h-wallet', 'acc-wallet', 'asset-coin', '3.00'),
   ]);
-  db.seed('priceHistory', [
+  await seed('PriceHistory', [
     { id: 'px-1', assetId: 'asset-etf', date: day('2026-05-31'), price: '400', currency: 'EUR' },
     { id: 'px-2', assetId: 'asset-stock', date: day('2026-05-31'), price: '100', currency: 'EUR' },
     { id: 'px-3', assetId: 'asset-coin', date: day('2026-05-31'), price: '50', currency: 'EUR' },
   ]);
-  db.seed('transaction', [
+  await seed('Transaction', [
     operation('tx-pea', 'acc-pea', '5.00', '2.00'),
     operation('tx-wallet', 'acc-wallet', '4.00', null),
     operation('tx-courant', 'acc-courant', null, '3.00'),
@@ -118,16 +122,16 @@ function portfolio() {
 
 /** The two screens that state what this portfolio has paid, built over the same rows. */
 async function bothScreens() {
-  const db = portfolio();
+  const db = await portfolio();
   const page = await new FeesService(
-    db.client(),
-    new PositionsService(db.client(), {} as never),
-    new ValuationService(db.client()),
+    db,
+    new PositionsService(db, {} as never),
+    new ValuationService(db),
   ).build(USER);
   const advice = await new RecommendationsService(
-    db.client(),
-    new ValuationService(db.client()),
-    new PositionsService(db.client(), {} as never),
+    db,
+    new ValuationService(db),
+    new PositionsService(db, {} as never),
   ).build(USER);
   return { page, card: advice.recommendations.find((r) => r.id === 'fees') };
 }

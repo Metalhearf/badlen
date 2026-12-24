@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import {
   accountAssetClass,
@@ -13,9 +14,10 @@ import {
   type NetWorth,
   type ValuedPosition,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { isValuationCurrency } from '../common/valuation-currency';
-import { type LotBook, heldPosition, lotBooks, readLots } from '../common/lot-quantity';
+import { LOT_WALK, type LotBook, heldPosition, lotBooks } from '../common/lot-quantity';
 import { bringsItsCost, isDeclaredWorthless, latestPriceMap } from './counted-cost';
 import { ymd } from '../common/date-utc';
 import { readConnectorMeta } from '../common/json';
@@ -107,25 +109,25 @@ function isoDay(date: Date | null): string | null {
 /** The stated contributions and their date, both or neither, only where there is a ceiling. */
 function contributionsOf(account: {
   type: string;
-  contributionsEur?: { toString(): string } | null;
+  contributionsEur?: BigNumber | null;
   contributionsStatedAt?: Date | null;
 }): Pick<AccountValuation, 'contributionsEur' | 'contributionsStatedAt'> {
   const stated =
     contributionCapEur(account.type) === null ? null : (account.contributionsEur ?? null);
   return {
-    contributionsEur: stated === null ? null : new Decimal(stated.toString()).toFixed(2),
+    contributionsEur: stated === null ? null : toDecimal(stated).toFixed(2),
     contributionsStatedAt: stated === null ? null : isoDay(account.contributionsStatedAt ?? null),
   };
 }
 
 /** The rates the reader corrected, null on the rest: `taxRatesFor` alone picks defaults. */
 function taxRatesOf(account: {
-  taxSocialPct?: { toString(): string } | null;
-  taxIncomePct?: { toString(): string } | null;
-  taxMaturedIncomePct?: { toString(): string } | null;
+  taxSocialPct?: BigNumber | null;
+  taxIncomePct?: BigNumber | null;
+  taxMaturedIncomePct?: BigNumber | null;
 }): Pick<AccountValuation, 'taxSocialPct' | 'taxIncomePct' | 'taxMaturedIncomePct'> {
-  const pct = (v: { toString(): string } | null | undefined) =>
-    v === null || v === undefined ? null : new Decimal(v.toString()).toString();
+  const pct = (v: BigNumber | null | undefined) =>
+    v === null || v === undefined ? null : toDecimal(v).toString();
   return {
     taxSocialPct: pct(account.taxSocialPct),
     taxIncomePct: pct(account.taxIncomePct),
@@ -177,23 +179,20 @@ export function freshnessOf(
 
 @Injectable()
 export class ValuationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
    * Every account, archived ones included, as `RealEstateService.computeForUser` agrees:
    * archiving is a shelf, not a settlement, and a closed loan still owes its balance.
    */
   async computeForUser(userId: string): Promise<UserValuation> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId },
-      include: {
-        holdings: { include: { asset: true } },
-        manualBalances: { orderBy: { date: 'desc' }, take: 1 },
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId })
+      .include('holdings', (h) => h.include('asset'))
+      .include('manualBalances', (b) => b.orderBy((m) => m.date.desc()).limit(1))
+      .orderBy((a) => a.createdAt.asc())
+      .all();
 
-    const latestPrice = await latestPriceMap(this.prisma, userId);
+    const latestPrice = await latestPriceMap(this.db, userId);
     const books = await this.lotBooks(userId);
 
     const positions: ValuedPosition[] = [];
@@ -246,7 +245,7 @@ export class ValuationService {
 
       const balance = account.manualBalances[0];
       if (balance) {
-        const bal = new Decimal(balance.balance.toString());
+        const bal = toDecimal(balance.balance);
         if (isLiabilityAccount(account.type)) {
           // A loan carries its debt positively; the account shows it negative.
           const debt = bal.abs();
@@ -267,13 +266,15 @@ export class ValuationService {
       }
 
       const cash = hasCashPocket(account.type)
-        ? new Decimal(balance?.balance.toString() ?? 0)
+        ? balance
+          ? toDecimal(balance.balance)
+          : new Decimal(0)
         : null;
       // An account-level cost basis cannot be split by line, so it holds only while every
       // line is priced: otherwise its gain is a loss nobody made.
       if (!hasCostBasis && account.costBasis !== null && unpricedHoldings === 0) {
         hasCostBasis = true;
-        costBasis = new Decimal(account.costBasis.toString());
+        costBasis = toDecimal(account.costBasis);
         // The cash pocket was never spent on a line, so none of it is a gain.
         costedValue = value.minus(cash ?? 0);
       }
@@ -293,8 +294,7 @@ export class ValuationService {
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
         gainPct,
-        costBasis:
-          account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
+        costBasis: account.costBasis !== null ? toDecimal(account.costBasis).toFixed(2) : null,
         archived: account.archivedAt !== null,
         archivedAt: account.archivedAt ? ymd(account.archivedAt) : null,
         openedAt: account.openedAt ? ymd(account.openedAt) : null,
@@ -349,18 +349,10 @@ export class ValuationService {
 
   /** The average-cost book of each line, from one read of all the reader's lots. */
   private async lotBooks(userId: string): Promise<Map<string, LotBook>> {
-    const lots = await readLots(this.prisma, {
-      where: { account: { userId } },
-      order: 'walk',
-      select: {
-        accountId: true,
-        assetId: true,
-        date: true,
-        side: true,
-        quantity: true,
-        amount: true,
-      },
-    });
+    const lots = await this.db.orm.public.Trade.where((t) => t.account.some({ userId }))
+      .orderBy(LOT_WALK)
+      .select('accountId', 'assetId', 'date', 'side', 'quantity', 'amount')
+      .all();
     return lotBooks(lots);
   }
 }

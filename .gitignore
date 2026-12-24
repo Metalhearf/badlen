@@ -14,9 +14,10 @@ build/
 
 # prisma
 apps/api/prisma/*.db
-# Generated Prisma client: TypeScript emitted from the schema, rebuilt by the API's
-# postinstall. Derived from a tracked file, so it is not tracked itself.
-apps/api/src/generated/
+# The Prisma contract the API's client runs by, emitted from the schema by the API's
+# postinstall (`pnpm contract:emit`). Derived from a tracked file, so it is not tracked itself.
+apps/api/src/prisma/contract.json
+apps/api/src/prisma/contract.d.ts
 
 # The pg_dump copy docs/src/content/docs/administration/backups.md takes. Its
 # commands read .env, so they are run from this directory and the dump lands here: the

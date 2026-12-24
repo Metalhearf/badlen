@@ -6,8 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { SecretCryptoService, secretContext, type EncryptedSecret } from './secret-crypto.service';
 import { AuthService } from '../auth/auth.service';
 import { AccountsService } from '../accounts/accounts.service';
-import { FakePrisma } from '../common/fake-prisma';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import { readSource, sources } from '../common/sources';
 
 function makeService(): SecretCryptoService {
@@ -98,19 +97,16 @@ function stripComments(text: string): string {
 describe('what SECRET_ENCRYPTION_KEY really protects', () => {
   it('encrypts the TOTP secret, the half the old sentence left out', async () => {
     const secrets = makeService();
-    let stored: string | null = null;
-    const prisma = {
-      user: {
-        findUnique: async () => ({ id: 'u-1', username: 'ada' }),
-        updateMany: async ({ data }: { data: { totpSecret: string } }) => {
-          stored = data.totpSecret;
-          return { count: 1 };
-        },
-      },
-    } as unknown as PrismaService;
+    const db = await emptyDatabase();
+    await db.seed('User', [
+      { id: 'u-1', email: 'ada@example.test', username: 'ada', passwordHash: 'x' },
+    ]);
 
-    const auth = new AuthService(prisma, null as never, null as never, secrets, null as never);
+    const auth = new AuthService(db.db, null as never, null as never, secrets, null as never);
     const setup = await auth.setupTotp('u-1');
+    const { totpSecret: stored } = await db.db.orm.public.User.where({ id: 'u-1' })
+      .select('totpSecret')
+      .firstOrThrow();
 
     // The column holds an envelope, not the secret: the base32 string the reader
     // types into their authenticator appears nowhere in what was written.
@@ -125,8 +121,10 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     const secrets = makeService();
     const encrypt = vi.spyOn(secrets, 'encrypt');
     const decrypt = vi.spyOn(secrets, 'decrypt');
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
+    const db = await emptyDatabase();
+    await db.seed('User', [
+      { id: 'u1', email: 'a@b.test', username: 'a', passwordHash: 'x', role: 'user' },
+    ]);
     const eth = {
       getBalance: async (address: string) => ({
         chain: 'ETH',
@@ -136,7 +134,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       }),
     };
     const service = new AccountsService(
-      db.client(),
+      db.db,
       secrets,
       undefined as never,
       eth as never,
@@ -154,14 +152,14 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       address,
     } as never);
 
-    const account = db.rows('account')[0]!;
+    const [account] = await db.db.orm.public.Account.all();
     expect(account.connectorMeta).toEqual({ chain: 'ETH', address });
     expect(JSON.stringify(account)).toContain(address);
     // Nothing was sealed and nothing was opened: the address did not touch the cipher,
     // and no Credential row was written for it under any provider name.
     expect(encrypt).not.toHaveBeenCalled();
     expect(decrypt).not.toHaveBeenCalled();
-    expect(db.rows('credential')).toEqual([]);
+    expect(await db.db.orm.public.Credential.all()).toEqual([]);
   });
 
   // The two bank-sync additions open the reader's bank key to close a consent: on an

@@ -5,7 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { SESSION_401, sessionIsLive } from '../auth/jwt-auth.guard';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { msg } from './errors';
 import { localeContext } from './request-locale';
 
@@ -34,7 +34,7 @@ const LARGE_BODY_ROUTES: Record<string, string> = {
 export function mountBodyParsers(app: NestExpressApplication): void {
   const jwt = app.get(JwtService, { strict: false });
   const apiKeys = app.get(ApiKeysService, { strict: false });
-  const prisma = app.get(PrismaService, { strict: false });
+  const db = app.get<Db>(DB, { strict: false });
   const refusal = async (req: Request, route: string): Promise<Error | null> => {
     const auth = req.headers.authorization;
     const bearer = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : undefined;
@@ -47,7 +47,7 @@ export function mountBodyParsers(app: NestExpressApplication): void {
     const claims = token
       ? await jwt.verifyAsync<{ sub: string; sid?: string }>(token).catch(() => null)
       : null;
-    const live = claims && (await sessionIsLive(prisma, claims.sub, claims.sid).catch(() => false));
+    const live = claims && (await sessionIsLive(db, claims.sub, claims.sid).catch(() => false));
     if (live) return null;
     const message = msg(token ? 'auth.invalidAccessToken' : 'auth.missingAccessToken');
     return new UnauthorizedException({ message, code: SESSION_401 });

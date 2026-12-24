@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createPrivateKey } from 'node:crypto';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import {
   SecretCryptoService,
   secretContext,
@@ -44,7 +44,7 @@ export interface CredentialInfo {
 @Injectable()
 export class CredentialsService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
   ) {}
 
@@ -59,7 +59,7 @@ export class CredentialsService {
    * thirty bytes is a cost worth paying to never claim a key the instance cannot use.
    */
   async list(userId: string): Promise<CredentialInfo[]> {
-    const creds = await this.prisma.credential.findMany({ where: { userId } });
+    const creds = await this.db.orm.public.Credential.where({ userId }).all();
     return creds.map((c) => ({
       provider: c.provider,
       label: c.label,
@@ -94,51 +94,59 @@ export class CredentialsService {
 
     const enc = this.secrets.encrypt(trimmed, secretContext.credential(userId, provider));
     const meta = toJson(provider === 'enablebanking' ? {} : { hint: trimmed.slice(-4) });
-    const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
+    const existing = await this.db.orm.public.Credential.where({ userId, provider }).first();
     // A session belongs to the key that opened it: closed with it, before it is gone.
     if (
       existing &&
       provider === 'enablebanking' &&
       isAnotherBankKey(this.secrets, existing, label, trimmed)
     ) {
-      const accounts = await this.prisma.account.findMany({ where: { userId } });
-      await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
+      const accounts = await this.db.orm.public.Account.where({ userId }).all();
+      await closeBankSessions(this.db, this.secrets, userId, bankSessionsOf(accounts));
     }
 
+    const named = label !== undefined ? { label } : {};
     if (existing) {
-      await this.prisma.credential.update({
-        where: { id: existing.id },
-        data: { ...enc, label, meta },
+      const replaced = await this.db.orm.public.Credential.where({ id: existing.id }).updateFirst({
+        ...enc,
+        ...named,
+        meta,
       });
+      // Removed by another request since it was read.
+      if (!replaced) throw new NotFoundException(msg('credential.notFound'));
     } else {
-      await this.prisma.credential.create({
-        data: {
-          userId,
-          provider,
-          label,
-          ...enc,
-          meta,
-        },
+      await this.db.orm.public.Credential.create({
+        userId,
+        provider,
+        ...named,
+        ...enc,
+        meta,
       });
     }
   }
 
   async remove(userId: string, provider: string): Promise<void> {
-    if (!(await this.prisma.credential.count({ where: { userId, provider } }))) {
+    const { held } = await this.db.orm.public.Credential.where({ userId, provider }).aggregate(
+      (a) => ({ held: a.count() }),
+    );
+    if (!held) {
       throw new NotFoundException(msg('credential.notFound'));
     }
     // Once the key is gone nothing can close a consent it opened, so it goes first.
     if (provider === 'enablebanking') {
-      const accounts = await this.prisma.account.findMany({ where: { userId } });
-      await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
+      const accounts = await this.db.orm.public.Account.where({ userId }).all();
+      await closeBankSessions(this.db, this.secrets, userId, bankSessionsOf(accounts));
     }
-    const res = await this.prisma.credential.deleteMany({ where: { userId, provider } });
-    if (res.count === 0) throw new NotFoundException(msg('credential.notFound'));
+    const removed = await this.db.orm.public.Credential.where({
+      userId,
+      provider,
+    }).deleteAndCount();
+    if (removed === 0) throw new NotFoundException(msg('credential.notFound'));
   }
 
   /** Decrypt a stored secret for internal use; null if not configured. */
   async get(userId: string, provider: string): Promise<string | null> {
-    const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
+    const cred = await this.db.orm.public.Credential.where({ userId, provider }).first();
     if (!cred) return null;
     return this.secrets.decrypt(cred, secretContext.credential(userId, provider));
   }

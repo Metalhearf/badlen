@@ -5,6 +5,7 @@ import {
   GoneException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
   type OnApplicationBootstrap,
@@ -15,8 +16,12 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { or, type MutationUpdateInput } from '@prisma/orm-postgres/orm-client';
 import { assertPasswordStrength } from './password-strength';
-import { PrismaService } from '../prisma/prisma.service';
+import { textList } from '../prisma/columns';
+import type { Contract } from '../prisma/contract';
+import { DB, type Db, type Queryable, type Tx } from '../prisma/db';
+import { toJson } from '../common/json';
 import {
   SecretCryptoService,
   secretContext,
@@ -138,7 +143,7 @@ export class AuthService implements OnApplicationBootstrap {
   >();
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly secrets: SecretCryptoService,
@@ -151,22 +156,21 @@ export class AuthService implements OnApplicationBootstrap {
    */
   async onApplicationBootstrap(): Promise<void> {
     try {
-      const users = await this.prisma.user.findMany({
-        where: { recoveryCodes: { isEmpty: false } },
-        select: { id: true, recoveryCodes: true },
-      });
+      const users = await this.db.orm.public.User.select('id', 'recoveryCodes').all();
       let wrapped = 0;
       for (const user of users) {
-        if (!user.recoveryCodes.some(isBareDigest)) continue;
+        const held = textList(user.recoveryCodes);
+        if (!held.some(isBareDigest)) continue;
         const recoveryCodes = await Promise.all(
-          user.recoveryCodes.map(async (stored) =>
+          held.map(async (stored) =>
             isBareDigest(stored)
               ? LEGACY_PREFIX + (await argon2.hash(stored, { type: argon2.argon2id }))
               : stored,
           ),
         );
-        await this.prisma.user.update({ where: { id: user.id }, data: { recoveryCodes } });
-        wrapped += 1;
+        wrapped += await this.db.orm.public.User.where({ id: user.id }).updateAndCount({
+          recoveryCodes,
+        });
       }
       if (wrapped) this.logger.log(`Recovery codes of ${wrapped} account(s) wrapped in argon2id`);
     } catch (err) {
@@ -177,35 +181,35 @@ export class AuthService implements OnApplicationBootstrap {
 
   async register(dto: RegisterDto): Promise<PublicUser> {
     const email = dto.email.toLowerCase();
-    const existing = await this.prisma.user.findFirst({
-      where: { OR: [{ email }, { username: dto.username }] },
-    });
+    const existing = await this.db.orm.public.User.where((u) =>
+      or(u.email.eq(email), u.username.eq(dto.username)),
+    ).first();
     if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
     assertPasswordStrength(dto.password);
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-    const user = await this.prisma.$transaction(async (tx) => {
+    const user = await this.db.transaction(async (tx) => {
       // The first real account becomes admin. The lock serialises sign-ups, or two at once
       // on a fresh instance would both count none.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`;
-      const realUsers = await tx.user.count({ where: { isDemo: false } });
-      return tx.user.create({
-        data: {
-          email,
-          username: dto.username,
-          passwordHash,
-          role: realUsers === 0 ? 'admin' : 'user',
-        },
+      await lockSignUps(tx);
+      const { realUsers } = await tx.orm.public.User.where({ isDemo: false }).aggregate((a) => ({
+        realUsers: a.count(),
+      }));
+      return tx.orm.public.User.create({
+        email,
+        username: dto.username,
+        passwordHash,
+        role: realUsers === 0 ? 'admin' : 'user',
       });
     });
     return this.toPublic(user);
   }
 
   async validateUser(dto: LoginDto): Promise<PublicUser> {
-    const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.identifier.toLowerCase() }, { username: dto.identifier }] },
-    });
+    const user = await this.db.orm.public.User.where((u) =>
+      or(u.email.eq(dto.identifier.toLowerCase()), u.username.eq(dto.identifier)),
+    ).first();
     // A dummy hash for a missing user, so timing does not tell which accounts exist.
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const ok = await argon2.verify(hash, dto.password).catch(() => false);
@@ -236,7 +240,7 @@ export class AuthService implements OnApplicationBootstrap {
       this.settleSecondFactor(user.id, true);
     }
     // A person typed the password, and the code when there is one: the relay's sign of life.
-    await recordLifeSign(this.prisma, user.id, 'login');
+    await recordLifeSign(this.db, user.id, 'login');
     return this.toPublic(user);
   }
 
@@ -252,19 +256,16 @@ export class AuthService implements OnApplicationBootstrap {
     const now = new Date();
     const refreshToken = randomBytes(48).toString('hex');
     const refreshExpiresAt = this.refreshExpiry(now);
-    const session = await this.prisma.refreshToken.create({
-      data: {
-        userId,
-        tokenHash: hashToken(refreshToken),
-        expiresAt: refreshExpiresAt,
-        userAgent: userAgent?.slice(0, 300) ?? null,
-        ip: ip?.slice(0, 60) ?? null,
-        createdAt: openedAt ?? now,
-        lastUsedAt: openedAt ? now : null,
-        persistent,
-        familyId: familyId ?? null,
-      },
-      select: { id: true },
+    const session = await this.db.orm.public.RefreshToken.select('id').create({
+      userId,
+      tokenHash: hashToken(refreshToken),
+      expiresAt: refreshExpiresAt,
+      userAgent: userAgent?.slice(0, 300) ?? null,
+      ip: ip?.slice(0, 60) ?? null,
+      createdAt: openedAt ?? now,
+      lastUsedAt: openedAt ? now : null,
+      persistent,
+      familyId: familyId ?? null,
     });
     // `sid` lets `JwtAuthGuard` refuse the access token once its session is revoked.
     const accessToken = await this.jwt.signAsync({ sub: userId, sid: session.id });
@@ -273,23 +274,12 @@ export class AuthService implements OnApplicationBootstrap {
 
   async listSessions(userId: string, currentToken?: string) {
     const currentHash = currentToken ? hashToken(currentToken) : null;
-    const rows = await this.prisma.refreshToken.findMany({
-      where: {
-        userId,
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        userAgent: true,
-        ip: true,
-        createdAt: true,
-        lastUsedAt: true,
-        expiresAt: true,
-        tokenHash: true,
-      },
-    });
+    const now = new Date();
+    const rows = await this.db.orm.public.RefreshToken.where({ userId, revokedAt: null })
+      .where((t) => t.expiresAt.gt(now))
+      .orderBy((t) => t.createdAt.desc())
+      .select('id', 'userAgent', 'ip', 'createdAt', 'lastUsedAt', 'expiresAt', 'tokenHash')
+      .all();
     return rows.map((r) => ({
       id: r.id,
       userAgent: r.userAgent,
@@ -303,26 +293,22 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async revokeSession(userId: string, id: string): Promise<void> {
-    const res = await this.prisma.refreshToken.updateMany({
-      where: { id, userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    const revoked = await this.db.orm.public.RefreshToken.where({
+      id,
+      userId,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: new Date() });
     // Another's, already revoked or missing: one 404, so no device shows signed out that is not.
-    if (res.count === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
-    await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
+    if (revoked === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
+    await writeUser(this.db, userId, NO_PENDING_EMAIL);
   }
 
   async revokeOtherSessions(userId: string, currentToken?: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
-      where: {
-        userId,
-        revokedAt: null,
-        ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}),
-      },
-      data: { revokedAt: new Date() },
-    });
+    await this.db.orm.public.RefreshToken.where({ userId, revokedAt: null })
+      .with((q) => currentToken && q.where((t) => t.tokenHash.neq(hashToken(currentToken))))
+      .updateAndCount({ revokedAt: new Date() });
     await this.endWhatASessionLeft(userId);
-    await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL });
+    await writeUser(this.db, userId, NO_PENDING_EMAIL);
   }
 
   /**
@@ -330,8 +316,8 @@ export class AuthService implements OnApplicationBootstrap {
    * and a relay pointed at another address. The keys go; the relay waits for its owner.
    */
   private async endWhatASessionLeft(userId: string): Promise<void> {
-    await revokeEveryKey(this.prisma, userId);
-    const relay = await holdRelay(this.prisma, userId);
+    await revokeEveryKey(this.db, userId);
+    const relay = await holdRelay(this.db, userId);
     if (!relay) return;
     const user = await this.requireUser(userId);
     const locale = storedLocale(user);
@@ -371,33 +357,28 @@ export class AuthService implements OnApplicationBootstrap {
    */
   async rotate(refreshToken: string): Promise<TokenPair> {
     const now = new Date();
-    const record = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash: hashToken(refreshToken) },
-      include: { user: { select: { isDemo: true } } },
-    });
+    const record = await this.db.orm.public.RefreshToken.where({
+      tokenHash: hashToken(refreshToken),
+    })
+      .include('user', (u) => u.select('isDemo'))
+      .first();
     if (record?.user && this.demoClosed(record.user)) {
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
     const spent = record
-      ? await this.prisma.refreshToken.updateMany({
-          where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },
-          data: { revokedAt: now },
-        })
-      : { count: 0 };
-    if (!record || spent.count === 0) {
+      ? await this.db.orm.public.RefreshToken.where({ id: record.id, revokedAt: null })
+          .where((t) => t.expiresAt.gt(now))
+          .updateAndCount({ revokedAt: now })
+      : 0;
+    if (!record || spent === 0) {
       // Spent earlier than two tabs renewing together could explain: a copy of the cookie is
       // in other hands, so the session it was renewed into ends too.
       if (record?.revokedAt && now.getTime() - record.revokedAt.getTime() > REUSE_GRACE_MS) {
         const family = record.familyId ?? record.id;
-        await this.prisma.refreshToken.updateMany({
-          where: {
-            userId: record.userId,
-            revokedAt: null,
-            OR: [{ id: family }, { familyId: family }],
-          },
-          data: { revokedAt: now },
-        });
-        await this.prisma.user.update({ where: { id: record.userId }, data: NO_PENDING_EMAIL });
+        await this.db.orm.public.RefreshToken.where({ userId: record.userId, revokedAt: null })
+          .where((t) => or(t.id.eq(family), t.familyId.eq(family)))
+          .updateAndCount({ revokedAt: now });
+        await this.db.orm.public.User.where({ id: record.userId }).updateAndCount(NO_PENDING_EMAIL);
       }
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
@@ -412,10 +393,10 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async revoke(refreshToken: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
-      where: { tokenHash: hashToken(refreshToken), revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    await this.db.orm.public.RefreshToken.where({
+      tokenHash: hashToken(refreshToken),
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: new Date() });
   }
 
   /** A fresh secret, stored encrypted and pending until a code confirms it. */
@@ -425,10 +406,10 @@ export class AuthService implements OnApplicationBootstrap {
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const secret = generateTotpSecret();
     const enc = this.secrets.encrypt(secret, secretContext.totp(userId));
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId, totpEnabled: false },
-      data: { totpSecret: JSON.stringify(enc) },
-    });
+    const count = await this.db.orm.public.User.where({
+      id: userId,
+      totpEnabled: false,
+    }).updateAndCount({ totpSecret: JSON.stringify(enc) });
     if (!count) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     const otpauthUrl = buildOtpauthUrl(user.username, secret);
     return { otpauthUrl, secret, qrDataUrl: await otpauthQrDataUrl(otpauthUrl) };
@@ -449,13 +430,14 @@ export class AuthService implements OnApplicationBootstrap {
     if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     const recoveryCodes = generateRecoveryCodes();
     // Only on the secret the code was checked against: a setup since then replaced it.
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId, totpEnabled: false, totpSecret: user.totpSecret },
-      data: {
-        totpEnabled: true,
-        recoveryCodes: await hashRecoveryCodes(recoveryCodes),
-        ...NO_PENDING_EMAIL,
-      },
+    const count = await this.db.orm.public.User.where({
+      id: userId,
+      totpEnabled: false,
+      totpSecret: user.totpSecret,
+    }).updateAndCount({
+      totpEnabled: true,
+      recoveryCodes: await hashRecoveryCodes(recoveryCodes),
+      ...NO_PENDING_EMAIL,
     });
     if (!count) throw new ConflictException(msg('auth.totpSetupChanged'));
     return { recoveryCodes };
@@ -484,10 +466,7 @@ export class AuthService implements OnApplicationBootstrap {
       if (verdict !== 'ok') throw new BadRequestException(codeRefusal(verdict));
     }
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { totpSecret: null, totpEnabled: false, recoveryCodes: [] },
-    });
+    await writeUser(this.db, userId, { totpSecret: null, totpEnabled: false, recoveryCodes: [] });
   }
 
   async totpStatus(userId: string): Promise<TotpStatus> {
@@ -512,9 +491,9 @@ export class AuthService implements OnApplicationBootstrap {
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
     await this.requireSecondFactor(user, proof);
     const recoveryCodes = generateRecoveryCodes();
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { recoveryCodes: await hashRecoveryCodes(recoveryCodes), ...NO_PENDING_EMAIL },
+    await writeUser(this.db, userId, {
+      recoveryCodes: await hashRecoveryCodes(recoveryCodes),
+      ...NO_PENDING_EMAIL,
     });
     return { recoveryCodes };
   }
@@ -533,10 +512,14 @@ export class AuthService implements OnApplicationBootstrap {
     if (spent === undefined) return false;
     // One statement that checks and removes, so two requests cannot both spend the code,
     // and two codes spent together cannot write back each other's.
-    const removed = await this.prisma.$executeRaw`
-      UPDATE "User" SET "recoveryCodes" = array_remove("recoveryCodes", ${spent})
-      WHERE id = ${userId} AND ${spent} = ANY("recoveryCodes")`;
-    return removed === 1;
+    const { affectedRows } = await this.db.execute(
+      this.db.raw.sql`
+        UPDATE "User" SET "recoveryCodes" = array_remove("recoveryCodes", ${spent})
+        WHERE id = ${userId} AND ${spent} = ANY("recoveryCodes")`
+        .affectedCount()
+        .build(),
+    );
+    return affectedRows === 1;
   }
 
   /** The password, then the second factor: a wrong password never spends a recovery code. */
@@ -623,10 +606,9 @@ export class AuthService implements OnApplicationBootstrap {
   /** Once a burst: the holder learns that someone who knows the password is guessing codes. */
   private async warnOfSecondFactorGuesses(userId: string): Promise<void> {
     try {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { email: true, preferences: true },
-      });
+      const user = await this.db.orm.public.User.where({ id: userId })
+        .select('email', 'preferences')
+        .first();
       if (!user) return;
       const locale = storedLocale(user);
       await this.mail.send(
@@ -654,10 +636,9 @@ export class AuthService implements OnApplicationBootstrap {
     const { valid, timeStep } = checkTotpCode(secret, code, user.totpLastStep);
     if (!valid) return checkTotpCode(secret, code).valid ? 'spent' : 'wrong';
     // Raised only from below, so of two requests carrying one code the second is a replay.
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: timeStep } }] },
-      data: { totpLastStep: timeStep },
-    });
+    const count = await this.db.orm.public.User.where({ id: user.id })
+      .where((u) => or(u.totpLastStep.isNull(), u.totpLastStep.lt(timeStep)))
+      .updateAndCount({ totpLastStep: timeStep });
     return count === 1 ? 'ok' : 'spent';
   }
 
@@ -693,9 +674,9 @@ export class AuthService implements OnApplicationBootstrap {
    * and that is a 401 with the guard's marker, read like an expired token, not a 500.
    */
   async requireUser(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.db.orm.public.User.where({ id: userId }).first();
     if (!user) throw sessionUserGone();
-    return user;
+    return { ...user, recoveryCodes: textList(user.recoveryCodes) };
   }
 
   async me(userId: string): Promise<PublicUser> {
@@ -734,23 +715,20 @@ export class AuthService implements OnApplicationBootstrap {
       await this.requireSecondFactor(current, { code: dto.code, recoveryCode: dto.recoveryCode });
       token = randomBytes(32).toString('hex');
     }
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        username: dto.username,
-        // Empty string clears the name.
-        ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
-        ...(dto.lastName !== undefined ? { lastName: dto.lastName || null } : {}),
-        avatarIcon: dto.avatarIcon,
-        avatarColor: dto.avatarColor,
-        ...(token
-          ? {
-              pendingEmail: email,
-              emailTokenHash: hashToken(token),
-              emailTokenExpiresAt: new Date(Date.now() + LINK_TTL_MS),
-            }
-          : {}),
-      },
+    const user = await writeUser(this.db, userId, {
+      ...(dto.username !== undefined ? { username: dto.username } : {}),
+      // Empty string clears the name.
+      ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
+      ...(dto.lastName !== undefined ? { lastName: dto.lastName || null } : {}),
+      ...(dto.avatarIcon !== undefined ? { avatarIcon: dto.avatarIcon } : {}),
+      ...(dto.avatarColor !== undefined ? { avatarColor: dto.avatarColor } : {}),
+      ...(token && email
+        ? {
+            pendingEmail: email,
+            emailTokenHash: hashToken(token),
+            emailTokenExpiresAt: new Date(Date.now() + LINK_TTL_MS),
+          }
+        : {}),
     });
     if (token && email) {
       const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/confirmer-adresse?token=${token}`;
@@ -761,19 +739,18 @@ export class AuthService implements OnApplicationBootstrap {
 
   /** Make the pending address the account's own, from the link that was mailed to it. */
   async confirmEmail(token: string): Promise<void> {
-    const user = await this.prisma.user.findFirst({
-      where: { emailTokenHash: hashToken(token), emailTokenExpiresAt: { gt: new Date() } },
-    });
+    const user = await this.db.orm.public.User.where({ emailTokenHash: hashToken(token) })
+      .where((u) => u.emailTokenExpiresAt.gt(new Date()))
+      .first();
     if (!user?.pendingEmail) throw new GoneException(msg('auth.emailLinkInvalid'));
     await this.refuseTakenIdentity(user.id, user.pendingEmail);
     // On the link just read: a remediation since then has taken it back.
-    const { count } = await this.prisma.user.updateMany({
-      where: {
-        id: user.id,
-        emailTokenHash: user.emailTokenHash,
-        emailTokenExpiresAt: { gt: new Date() },
-      },
-      data: {
+    const count = await this.db.orm.public.User.where({
+      id: user.id,
+      emailTokenHash: user.emailTokenHash,
+    })
+      .where((u) => u.emailTokenExpiresAt.gt(new Date()))
+      .updateAndCount({
         email: user.pendingEmail,
         pendingEmail: null,
         emailTokenHash: null,
@@ -781,8 +758,7 @@ export class AuthService implements OnApplicationBootstrap {
         // A reset link already sent went to the address being left.
         resetTokenHash: null,
         resetTokenExpiresAt: null,
-      },
-    });
+      });
     if (!count) throw new GoneException(msg('auth.emailLinkInvalid'));
     // The address being left is told, so a change its owner did not make does not go unseen.
     const locale = storedLocale(user);
@@ -802,18 +778,16 @@ export class AuthService implements OnApplicationBootstrap {
   /** Drops an address change still waiting for its link. */
   async cancelPendingEmail(userId: string): Promise<PublicUser> {
     await this.requireUser(userId);
-    return this.toPublic(
-      await this.prisma.user.update({ where: { id: userId }, data: NO_PENDING_EMAIL }),
-    );
+    return this.toPublic(await writeUser(this.db, userId, NO_PENDING_EMAIL));
   }
 
   private async refuseTakenIdentity(userId: string, email?: string, username?: string) {
-    const clash = await this.prisma.user.findFirst({
-      where: {
-        id: { not: userId },
-        OR: [...(email ? [{ email }] : []), ...(username ? [{ username }] : [])],
-      },
-    });
+    if (!email && !username) return;
+    const clash = await this.db.orm.public.User.where((u) => u.id.neq(userId))
+      .where((u) =>
+        or(...(email ? [u.email.eq(email)] : []), ...(username ? [u.username.eq(username)] : [])),
+      )
+      .first();
     if (clash) throw new ConflictException(msg('auth.identityTaken'));
   }
 
@@ -823,16 +797,20 @@ export class AuthService implements OnApplicationBootstrap {
    * account is only warned. The demo account is not counted.
    */
   async accountDeletion(userId: string): Promise<AccountDeletion> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, isDemo: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId })
+      .select('role', 'isDemo')
+      .first();
     if (!user) throw sessionUserGone();
     if (user.isDemo) return { allowed: false, blockedBy: 'demo', lastRealUser: false };
-    const others = await this.prisma.user.count({ where: { isDemo: false, id: { not: userId } } });
+    const { others } = await this.db.orm.public.User.where({ isDemo: false })
+      .where((u) => u.id.neq(userId))
+      .aggregate((a) => ({ others: a.count() }));
     if (others === 0) return { allowed: true, lastRealUser: true };
     if (user.role === 'admin') {
-      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
+      const { admins } = await this.db.orm.public.User.where({
+        role: 'admin',
+        isDemo: false,
+      }).aggregate((a) => ({ admins: a.count() }));
       if (admins <= 1) return { allowed: false, blockedBy: 'lastAdmin', lastRealUser: false };
     }
     return { allowed: true, lastRealUser: false };
@@ -862,19 +840,21 @@ export class AuthService implements OnApplicationBootstrap {
     await this.requireSecondFactor(user, proof);
     // The key is read before it goes with the rest; the bank keeps a consent until told otherwise.
     const closeBank = await bankSessionsCloser(
-      this.prisma,
+      this.db,
       this.secrets,
       userId,
-      bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
+      bankSessionsOf(await this.db.orm.public.Account.where({ userId }).all()),
     );
-    await this.prisma.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       // The counts above are advisory. Under the sign-up lock an account opened since is counted,
       // and the locked admin read stops two administrators leaving at once.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`;
-      const others = await tx.user.count({ where: { isDemo: false, id: { not: userId } } });
+      await lockSignUps(tx);
+      const { others } = await tx.orm.public.User.where({ isDemo: false })
+        .where((u) => u.id.neq(userId))
+        .aggregate((a) => ({ others: a.count() }));
       if (others > 0) await refuseLastAdmin(tx, userId, 'auth.lastAdminSelfDelete');
       // Every user-scoped relation cascades on delete.
-      await tx.user.delete({ where: { id: userId } });
+      if (!(await tx.orm.public.User.where({ id: userId }).deleteFirst())) throw sessionUserGone();
     });
     await closeBank();
   }
@@ -892,21 +872,21 @@ export class AuthService implements OnApplicationBootstrap {
     // Only after the current password: an unproven caller must not spend the expensive check.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
-    await this.prisma.user.update({
-      where: { id: userId },
+    await writeUser(this.db, userId, {
       // A pending reset link is another way in, so it ends with the old password.
-      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
+      passwordHash,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+      ...NO_PENDING_EMAIL,
     });
     const session = currentToken
-      ? await this.prisma.refreshToken.findFirst({
-          where: { userId, tokenHash: hashToken(currentToken) },
-          select: { persistent: true },
-        })
+      ? await this.db.orm.public.RefreshToken.where({ userId, tokenHash: hashToken(currentToken) })
+          .select('persistent')
+          .first()
       : null;
     // Revoke every session so a compromised password cannot linger.
-    await this.prisma.refreshToken.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+    await this.db.orm.public.RefreshToken.where({ userId, revokedAt: null }).updateAndCount({
+      revokedAt: new Date(),
     });
     await this.endWhatASessionLeft(userId);
     return session?.persistent ?? false;
@@ -919,16 +899,18 @@ export class AuthService implements OnApplicationBootstrap {
   async requestPasswordReset(identifier: string): Promise<void> {
     const id = identifier.trim();
     if (!id) return;
-    const user = await this.prisma.user.findFirst({
-      where: { OR: [{ email: id.toLowerCase() }, { username: id }], isDemo: false },
-    });
+    const user = await this.db.orm.public.User.where({ isDemo: false })
+      .where((u) => or(u.email.eq(id.toLowerCase()), u.username.eq(id)))
+      .first();
     if (!user) return;
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + LINK_TTL_MS);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { resetTokenHash: hashToken(token), resetTokenExpiresAt: expiresAt },
+    const stamped = await this.db.orm.public.User.where({ id: user.id }).updateAndCount({
+      resetTokenHash: hashToken(token),
+      resetTokenExpiresAt: expiresAt,
     });
+    // Deleted since it was read: answered like an identifier that names no one.
+    if (!stamped) return;
     const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/reinitialiser?token=${token}`;
     this.sendLink('reset', user.username, user.email, url);
   }
@@ -967,28 +949,31 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const user = await this.prisma.user.findFirst({
-      where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
-    });
+    const user = await this.db.orm.public.User.where({ resetTokenHash: hashToken(token) })
+      .where((u) => u.resetTokenExpiresAt.gt(new Date()))
+      .first();
     // 410, not 400, so the screen tells an expired link from a weak password.
     if (!user) throw new GoneException(msg('auth.resetLinkInvalid'));
     // After the token, which proves the asker, as in `changePassword`.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, ...NO_PENDING_EMAIL },
+    const reset = await this.db.orm.public.User.where({ id: user.id }).updateAndCount({
+      passwordHash,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+      ...NO_PENDING_EMAIL,
     });
+    if (!reset) throw new GoneException(msg('auth.resetLinkInvalid'));
     // Revoke every session so old credentials cannot linger.
-    await this.prisma.refreshToken.updateMany({
-      where: { userId: user.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    await this.db.orm.public.RefreshToken.where({
+      userId: user.id,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: new Date() });
     await this.endWhatASessionLeft(user.id);
   }
 
   async findDemoUser(): Promise<PublicUser | null> {
-    const user = await this.prisma.user.findFirst({ where: { isDemo: true } });
+    const user = await this.db.orm.public.User.where({ isDemo: true }).first();
     return user ? this.toPublic(user) : null;
   }
 
@@ -1029,17 +1014,30 @@ export class AuthService implements OnApplicationBootstrap {
     const current = (user.preferences as UserPreferences | null) ?? {};
     const sent = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     const merged = { ...current, ...sent };
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { preferences: merged as object },
-    });
-    return this.toPublic(updated);
+    return this.toPublic(await writeUser(this.db, userId, { preferences: toJson(merged) }));
   }
 }
 
 /** See `AuthService.requireUser`: a session whose account is gone is over, not broken. */
-function sessionUserGone(): UnauthorizedException {
+export function sessionUserGone(): UnauthorizedException {
   return new UnauthorizedException({ message: msg('auth.sessionUserGone'), code: SESSION_401 });
+}
+
+/**
+ * The row after `data`. One deleted since it was read is an account gone under its session,
+ * answered as `requireUser` answers it.
+ */
+async function writeUser(db: Queryable, id: string, data: MutationUpdateInput<Contract, 'User'>) {
+  const user = await db.orm.public.User.where({ id }).updateFirst(data);
+  if (!user) throw sessionUserGone();
+  return user;
+}
+
+/** Sign-ups and self-deletions, one at a time: each counts the real accounts. */
+async function lockSignUps(tx: Tx): Promise<void> {
+  await tx.execute(
+    tx.raw.sql`SELECT pg_advisory_xact_lock(hashtext('badlen:register'))`.affectedCount().build(),
+  );
 }
 
 export function hashToken(token: string): string {

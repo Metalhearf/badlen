@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { CategoriesService } from './categories.service';
 import { isNonExpense } from './default-taxonomy';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -18,8 +17,8 @@ import { TransactionsService } from '../transactions/transactions.service';
  * `logement` existed, which the create route refuses, so "is this name taken" had two
  * implementations that disagreed.
  *
- * `transactions.service.test.ts` holds the decision against a fake. This holds the two
- * things a fake cannot:
+ * `transactions.service.test.ts` holds the decision on trees it writes by hand. This holds
+ * the two things it does not:
  *
  * - The state a reader's database is actually in the moment after `migrate deploy`. The
  *   migration is additive and writes no value, so every existing category comes out of it
@@ -37,7 +36,7 @@ import { TransactionsService } from '../transactions/transactions.service';
  *     -e POSTGRES_DB=sk -p 55486:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://sk:sk@127.0.0.1:55486/sk?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/categories/seed-keys.live.test.ts
  *
  *   docker rm -fv badlen-db-seed-keys
@@ -45,23 +44,30 @@ import { TransactionsService } from '../transactions/transactions.service';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-let prisma: PrismaClient;
+let db: Db;
 let categories: CategoriesService;
 let transactions: TransactionsService;
 const users: string[] = [];
 
 beforeAll(() => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  categories = new CategoriesService(prisma as unknown as PrismaService);
-  transactions = new TransactionsService(prisma as unknown as PrismaService);
+  db = openDatabase(LIVE_DB_URL);
+  categories = new CategoriesService(db);
+  transactions = new TransactionsService(db);
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  for (const id of users) await prisma.user.delete({ where: { id } }).catch(() => undefined);
-  await prisma.$disconnect();
+  await db.orm.public.User.where((u) => u.id.in(users)).deleteAll();
+  await db.close();
 });
+
+/** The one row a lookup names; the test fails there when there is none. */
+async function found<T>(row: PromiseLike<T | null | undefined>): Promise<T> {
+  const answer = await row;
+  if (!answer) throw new Error('No such row');
+  return answer;
+}
 
 /**
  * A reader with the default tree, an account, and the two operations of the probe.
@@ -73,36 +79,39 @@ afterAll(async () => {
  */
 async function reader(opts: { beforeColumn?: boolean; flat?: string[]; labels?: string[] } = {}) {
   const n = `${process.pid}-${users.length}`;
-  const user = await prisma.user.create({
-    data: { email: `sk-${n}@example.test`, passwordHash: 'x', username: `sk${n}` },
+  const user = await db.orm.public.User.create({
+    email: `sk-${n}@example.test`,
+    passwordHash: 'x',
+    username: `sk${n}`,
   });
   users.push(user.id);
   if (opts.flat) {
     // The account of a reader who signed up before the tree existed: top-level names
     // only, no children anywhere, and no key. `list` is not called, because calling it
     // is what would seed the tree they never got.
-    await prisma.category.createMany({
-      data: opts.flat.map((name) => ({ userId: user.id, name, parentId: null })),
-    });
+    await db.orm.public.Category.createAndCount(
+      opts.flat.map((name) => ({ userId: user.id, name, parentId: null })),
+    );
   } else {
     await categories.list(user.id, 'fr');
   }
   if (opts.beforeColumn) {
-    await prisma.category.updateMany({ where: { userId: user.id }, data: { seedKey: null } });
+    await db.orm.public.Category.where({ userId: user.id }).updateAndCount({ seedKey: null });
   }
-  const account = await prisma.account.create({
-    data: { userId: user.id, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId: user.id,
+    name: 'Compte courant',
+    type: 'checking',
+    currency: 'EUR',
   });
   for (const [i, label] of (opts.labels ?? ['PRLV EDF FACTURE', 'VIR LOYER JANVIER']).entries()) {
-    await prisma.transaction.create({
-      data: {
-        accountId: account.id,
-        date: new Date(Date.UTC(2026, 0, 5 + i)),
-        amount: '-95.00',
-        label,
-        searchText: transactionSearchText(label),
-        dedupHash: `sk-${n}-${i}`,
-      },
+    await db.orm.public.Transaction.create({
+      accountId: account.id,
+      date: new Date(Date.UTC(2026, 0, 5 + i)),
+      amount: toBig('-95.00'),
+      label,
+      searchText: transactionSearchText(label),
+      dedupHash: `sk-${n}-${i}`,
     });
   }
   return user.id;
@@ -110,11 +119,10 @@ async function reader(opts: { beforeColumn?: boolean; flat?: string[]; labels?: 
 
 /** The top-level categories of a reader, by name, as the screen would list them. */
 async function topLevel(userId: string): Promise<string[]> {
-  const rows = await prisma.category.findMany({
-    where: { userId, parentId: null },
-    select: { name: true },
-    orderBy: { name: 'asc' },
-  });
+  const rows = await db.orm.public.Category.where({ userId, parentId: null })
+    .orderBy((c) => c.name.asc())
+    .select('name')
+    .all();
   return rows.map((r) => r.name);
 }
 
@@ -122,9 +130,9 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
   it('is filed into, and the catch-up makes no second one', async () => {
     const userId = await reader({ beforeColumn: true });
     const before = await topLevel(userId);
-    const home = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, name: 'Logement' },
-    });
+    const home = await found(
+      db.orm.public.Category.where({ userId, parentId: null, name: 'Logement' }).first(),
+    );
     await categories.patch(userId, home.id, { name: 'Habitation' });
 
     const run = await transactions.autoCategorize(userId);
@@ -145,29 +153,29 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
 
     // The rename was recognized by what still hangs under it, and the key is now on the
     // row: this costs one pass, on the first run after the migration, and never again.
-    const renamed = await prisma.category.findUniqueOrThrow({ where: { id: home.id } });
+    const renamed = await found(db.orm.public.Category.where({ id: home.id }).first());
     expect(renamed.seedKey).toBe('logement');
-    const energy = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: home.id, name: 'Énergie' },
-    });
+    const energy = await found(
+      db.orm.public.Category.where({ userId, parentId: home.id, name: 'Énergie' }).first(),
+    );
     expect(energy.seedKey).toBe('logement/energie');
   });
 
   it('never gets a second spelling of the name the create route refuses', async () => {
     const userId = await reader({ beforeColumn: true });
-    const home = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, name: 'Logement' },
-    });
+    const home = await found(
+      db.orm.public.Category.where({ userId, parentId: null, name: 'Logement' }).first(),
+    );
     await categories.patch(userId, home.id, { name: 'logement' });
 
     // The interface refuses `Logement` while `logement` exists...
     await expect(categories.create(userId, 'Logement')).rejects.toThrow();
     await transactions.autoCategorize(userId);
     // ...and so does the catch-up, which reaches the column by another door.
-    const spellings = await prisma.category.findMany({
-      where: { userId, parentId: null, name: { in: ['Logement', 'logement'] } },
-      select: { name: true },
-    });
+    const spellings = await db.orm.public.Category.where({ userId, parentId: null })
+      .where((c) => c.name.in(['Logement', 'logement']))
+      .select('name')
+      .all();
     expect(spellings.map((s) => s.name)).toEqual(['logement']);
   });
 
@@ -179,20 +187,18 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
     // have exactly the evidence a real database offers: one name that matches and one
     // shape that matches, pointing at different rows.
     const userId = await reader({ beforeColumn: true });
-    const home = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, name: 'Logement' },
-    });
+    const home = await found(
+      db.orm.public.Category.where({ userId, parentId: null, name: 'Logement' }).first(),
+    );
     await categories.patch(userId, home.id, { name: 'Habitation' });
-    const duplicate = await prisma.category.create({
-      data: { userId, name: 'Logement', parentId: null },
+    const duplicate = await db.orm.public.Category.create({
+      userId,
+      name: 'Logement',
+      parentId: null,
     });
-    await prisma.category.createMany({
-      data: ['Énergie', 'Loyer et charges'].map((name) => ({
-        userId,
-        name,
-        parentId: duplicate.id,
-      })),
-    });
+    await db.orm.public.Category.createAndCount(
+      ['Énergie', 'Loyer et charges'].map((name) => ({ userId, name, parentId: duplicate.id })),
+    );
 
     const run = await transactions.autoCategorize(userId);
 
@@ -202,18 +208,17 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
       'Habitation > Énergie': 1,
       'Habitation > Loyer et charges': 1,
     });
-    const kept = await prisma.category.findUniqueOrThrow({ where: { id: home.id } });
+    const kept = await found(db.orm.public.Category.where({ id: home.id }).first());
     expect(kept.seedKey).toBe('logement');
 
     // And the duplicate is left exactly as it stands: no key, and its two children
     // still under it with everything they hold. Merging or deleting it would touch the
     // reader's records without being asked; removing it is theirs to do.
-    const stale = await prisma.category.findUniqueOrThrow({ where: { id: duplicate.id } });
+    const stale = await found(db.orm.public.Category.where({ id: duplicate.id }).first());
     expect(stale.seedKey).toBeNull();
-    const under = await prisma.category.findMany({
-      where: { userId, parentId: duplicate.id },
-      select: { name: true, seedKey: true },
-    });
+    const under = await db.orm.public.Category.where({ userId, parentId: duplicate.id })
+      .select('name', 'seedKey')
+      .all();
     // Sorted here rather than in the database's collation, which orders the accented
     // name differently from JavaScript and has nothing to do with the claim.
     expect(under.sort((a, b) => a.name.localeCompare(b.name))).toEqual([
@@ -232,7 +237,7 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
     // allow: PostgreSQL never compares two NULLs equal.
     const second = await categories.create(userId, 'Cave à vin');
     for (const id of [mine.id, second.id]) {
-      const row = await prisma.category.findUniqueOrThrow({ where: { id } });
+      const row = await found(db.orm.public.Category.where({ id }).first());
       expect([row.name, row.seedKey]).toEqual([row.name, null]);
     }
   });
@@ -272,15 +277,15 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
     });
     // And the reader's own `Logement` is the row that received the child: no second one
     // was made beside it.
-    const homes = await prisma.category.findMany({
-      where: { userId, parentId: null, name: 'Logement' },
-      select: { id: true, seedKey: true },
-    });
+    const homes = await db.orm.public.Category.where({ userId, parentId: null, name: 'Logement' })
+      .select('id', 'seedKey')
+      .all();
     expect(homes.map((h) => h.seedKey)).toEqual(['logement']);
-    const energy = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: homes[0]!.id },
-      select: { name: true, seedKey: true },
-    });
+    const energy = await found(
+      db.orm.public.Category.where({ userId, parentId: homes[0]!.id })
+        .select('name', 'seedKey')
+        .first(),
+    );
     expect(energy).toEqual({ name: 'Énergie', seedKey: 'logement/energie' });
   });
 
@@ -297,12 +302,10 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
       labels: ['PRLV EDF FACTURE'],
     });
     await categories.list(userId, 'fr');
-    const home = await prisma.category.findFirstOrThrow({
-      where: { userId, seedKey: 'logement' },
-    });
-    const other = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, name: 'Autre' },
-    });
+    const home = await found(db.orm.public.Category.where({ userId, seedKey: 'logement' }).first());
+    const other = await found(
+      db.orm.public.Category.where({ userId, parentId: null, name: 'Autre' }).first(),
+    );
     await categories.patch(userId, home.id, { parentId: other.id });
 
     const run = await transactions.autoCategorize(userId);
@@ -312,10 +315,9 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
     expect(run.byCategory).toEqual({ 'Autre > Logement': 1 });
 
     // And the account is still two levels deep: no row's parent has a parent.
-    const all = await prisma.category.findMany({
-      where: { userId },
-      select: { id: true, name: true, parentId: true },
-    });
+    const all = await db.orm.public.Category.where({ userId })
+      .select('id', 'name', 'parentId')
+      .all();
     const byId = new Map(all.map((c) => [c.id, c]));
     const tooDeep = all.filter((c) => c.parentId && byId.get(c.parentId)!.parentId !== null);
     expect(tooDeep.map((c) => c.name)).toEqual([]);
@@ -333,9 +335,9 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
       labels: ['RETRAIT DAB CARREFOUR'],
     });
     const before = await topLevel(userId);
-    const moves = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, name: 'Mouvements internes' },
-    });
+    const moves = await found(
+      db.orm.public.Category.where({ userId, parentId: null, name: 'Mouvements internes' }).first(),
+    );
     await categories.patch(userId, moves.id, { name: 'Transferts' });
 
     const run = await transactions.autoCategorize(userId);
@@ -349,35 +351,43 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
 
     // And the category the operation landed in is still a move and not spending, which
     // is the whole reason the key had to reach this family.
-    const filed = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: moves.id, seedKey: 'mouvements-internes/retrait-d-especes' },
-      select: { name: true, seedKey: true },
-    });
+    const filed = await found(
+      db.orm.public.Category.where({
+        userId,
+        parentId: moves.id,
+        seedKey: 'mouvements-internes/retrait-d-especes',
+      })
+        .select('name', 'seedKey')
+        .first(),
+    );
     expect(filed.name).toBe("Retrait d'espèces");
-    const renamed = await prisma.category.findUniqueOrThrow({ where: { id: moves.id } });
+    const renamed = await found(db.orm.public.Category.where({ id: moves.id }).first());
     expect(renamed.seedKey).toBe('mouvements-internes');
     expect(isNonExpense(renamed)).toBe(true);
   });
 
   it('is the only row that can carry its key, and the index is what says so', async () => {
     const userId = await reader();
-    const home = await prisma.category.findFirstOrThrow({
-      where: { userId, parentId: null, seedKey: 'logement' },
-    });
+    const home = await found(
+      db.orm.public.Category.where({ userId, parentId: null, seedKey: 'logement' }).first(),
+    );
     await categories.patch(userId, home.id, { name: 'Habitation' });
 
     // The state the defect used to produce, attempted directly against the database.
     await expect(
-      prisma.category.create({
-        data: { userId, name: 'Logement', parentId: null, seedKey: 'logement' },
+      db.orm.public.Category.create({
+        userId,
+        name: 'Logement',
+        parentId: null,
+        seedKey: 'logement',
       }),
     ).rejects.toThrow();
 
     // And the constraint is per reader, not global: another account has its own tree.
     const other = await reader();
-    const theirs = await prisma.category.findFirstOrThrow({
-      where: { userId: other, parentId: null, seedKey: 'logement' },
-    });
+    const theirs = await found(
+      db.orm.public.Category.where({ userId: other, parentId: null, seedKey: 'logement' }).first(),
+    );
     expect(theirs.name).toBe('Logement');
   });
 });

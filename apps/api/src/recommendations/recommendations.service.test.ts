@@ -4,6 +4,7 @@ import { cushionBand } from '@badlen/shared';
 import { RecommendationsService } from './recommendations.service';
 import { RecommendationsController } from './recommendations.controller';
 import { runWithLocale } from '../common/request-locale';
+import { emptyDatabase } from '../common/test-db';
 import type { AuthUser } from '../auth/decorators';
 
 /**
@@ -18,11 +19,81 @@ type Cushion = {
 } | null;
 
 /**
- * Builds the service with faked ValuationService, PositionsService and Prisma.
- * Trade dates are generated relative to now so the "last 12 months" window stays
- * valid over time.
+ * The rows the service reads for itself: the reader's buys, one outflow standing for what
+ * they spent, and the cushion they stated. What valuation and positions answer stays a
+ * double, since those are other services' figures.
  */
-function makeService(cushion: Cushion = null) {
+async function readerRows({
+  buys = [],
+  spending = null,
+  cushion = null,
+}: {
+  buys?: Date[];
+  spending?: { accountId: string; amount: string } | null;
+  cushion?: Cushion;
+} = {}) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'user-1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'pea-1', userId: 'user-1', name: 'PEA', type: 'pea' }]);
+  await seed(
+    'Trade',
+    buys.map((date) => ({
+      userId: 'user-1',
+      accountId: 'pea-1',
+      date,
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '100',
+      amount: '100',
+    })),
+  );
+  if (spending) {
+    await seed('Account', [
+      { id: spending.accountId, userId: 'user-1', name: 'Courant', type: 'checking' },
+    ]);
+    await seed('Transaction', [
+      // The oldest operation is years old, so the average divides by twelve whole months.
+      {
+        accountId: spending.accountId,
+        date: new Date('2020-01-01'),
+        amount: '100',
+        label: 'Ouverture',
+        searchText: 'ouverture',
+        dedupHash: 'opening',
+      },
+      {
+        id: 'tx-1',
+        accountId: spending.accountId,
+        date: new Date(),
+        amount: spending.amount,
+        label: 'Dépenses de l’année',
+        searchText: 'depenses de l annee',
+        dedupHash: 'year',
+      },
+    ]);
+  }
+  if (cushion) {
+    await seed('Goal', [
+      {
+        userId: 'user-1',
+        kind: 'cushion',
+        name: 'Matelas',
+        targetAmount: '0',
+        accountIds: cushion.accountIds,
+        monthlyExpenses: cushion.monthlyExpenses?.toString() ?? null,
+        monthsCovered: cushion.monthsCovered,
+      },
+    ]);
+  }
+  return db;
+}
+
+/**
+ * Builds the service over the reader's rows, with faked ValuationService and
+ * PositionsService. Trade dates are generated relative to now so the "last 12 months"
+ * window stays valid over time.
+ */
+async function makeService(cushion: Cushion = null) {
   const now = new Date();
   // Seven distinct recent months of buys -> "regular" investing.
   const buys = Array.from({ length: 7 }, (_, i) => ({
@@ -98,44 +169,25 @@ function makeService(cushion: Cushion = null) {
     ],
   };
 
-  const prisma = {
-    trade: { findMany: vi.fn().mockResolvedValue(buys) },
-    // 24000 total over the window -> 2000/month. Cash 30000 covers ~15 months.
-    //
-    // A whole row rather than an amount on its own: what a month costs is read through
-    // `countedTransactions`, which pairs the legs of a transfer between the reader's own
-    // accounts before counting anything, so it reads the label, the date and the account
-    // as well. A single non-transfer outflow is what this fixture means, and it has to
-    // look like one. The category tree comes back empty for the same reason: that reader
-    // has filed nothing, and the exclusion asks for the tree whether or not they have.
-    transaction: {
-      findMany: vi.fn().mockResolvedValue([
-        {
-          id: 'tx-1',
-          accountId: 'courant-1',
-          date: new Date(),
-          amount: new Decimal('-24000'),
-          label: 'Dépenses de l’année',
-          categoryId: null,
-        },
-      ]),
-      findFirst: vi.fn().mockResolvedValue({ date: new Date('2020-01-01') }),
-    },
-    category: { findMany: vi.fn().mockResolvedValue([]) },
-    goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
-  };
+  // 24000 total over the window -> 2000/month. Cash 30000 covers ~15 months. A single
+  // non-transfer outflow, on an account of the reader's, filed under nothing.
+  const db = await readerRows({
+    buys: buys.map((b) => b.date),
+    spending: { accountId: 'courant-1', amount: '-24000' },
+    cushion,
+  });
   const valuation = { computeForUser: vi.fn().mockResolvedValue(userVal) };
   const positions = { computeForUser: vi.fn().mockResolvedValue(posVal) };
 
-  const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
+  const svc = new RecommendationsService(db, valuation as never, positions as never);
   // The positions fake travels back out so a test can assert against what went in rather
   // than against a figure copied out of it.
-  return { svc, posVal };
+  return { svc, posVal, db };
 }
 
 describe('RecommendationsService.build', () => {
   it('flags concentration, orders worst-first and scores the portfolio', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.build('user-1');
 
     const byId = Object.fromEntries(res.recommendations.map((r) => [r.id, r]));
@@ -180,7 +232,7 @@ describe('RecommendationsService.build', () => {
   });
 
   it('writes the same cards in English, with English punctuation', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.build('user-1', 'en');
     const byId = Object.fromEntries(res.recommendations.map((r) => [r.id, r]));
 
@@ -196,7 +248,7 @@ describe('RecommendationsService.build', () => {
   });
 
   it('phrases every card it can produce in both languages', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
 
     expect(en.recommendations.map((r) => r.id)).toEqual(fr.recommendations.map((r) => r.id));
@@ -219,18 +271,13 @@ describe('RecommendationsService.build', () => {
    * month back from today, one per month, so the count is exactly the number of
    * months the window admits.
    */
-  function withMonthlyBuys(monthsBack: number) {
+  async function withMonthlyBuys(monthsBack: number) {
     const now = new Date();
-    const buys = Array.from({ length: monthsBack }, (_, i) => ({
-      date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)),
-    }));
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue(buys) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+    const buys = Array.from(
+      { length: monthsBack },
+      (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)),
+    );
+    const db = await readerRows({ buys });
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '0', liabilities: '0', net: '0' },
@@ -244,11 +291,11 @@ describe('RecommendationsService.build', () => {
         positions: [],
       }),
     };
-    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return new RecommendationsService(db, valuation as never, positions as never);
   }
 
   async function monthsCounted(monthsBack: number): Promise<string | null> {
-    const res = await withMonthlyBuys(monthsBack).build('user-1');
+    const res = await (await withMonthlyBuys(monthsBack)).build('user-1');
     return res.recommendations.find((r) => r.id === 'regularity')?.metric ?? null;
   }
 
@@ -281,7 +328,7 @@ describe('RecommendationsService.build', () => {
    * service started reading some other line.
    */
   it('reads the concentration off the heaviest line, which is what /positions printed', async () => {
-    const { svc, posVal } = makeService();
+    const { svc, posVal } = await makeService();
     const res = await svc.build('user-1');
 
     const heaviest = [...posVal.positions].sort((a, b) => b.weight - a.weight)[0]!;
@@ -299,7 +346,7 @@ describe('RecommendationsService.build', () => {
    * state, on the largest line of the book, which is exactly the line it names.
    */
   it('states the share the line really has, not one rounded on the way here', async () => {
-    const { svc } = makeService();
+    const { svc, db } = await makeService();
     const positions = {
       computeForUser: vi.fn().mockResolvedValue({
         summary: { unrealized: 0, realized: 0, total: 0 },
@@ -323,7 +370,7 @@ describe('RecommendationsService.build', () => {
       }),
     };
     const svcExact = new RecommendationsService(
-      (svc as unknown as { prisma: unknown }).prisma as never,
+      db,
       (svc as unknown as { valuation: unknown }).valuation as never,
       positions as never,
     );
@@ -342,7 +389,7 @@ describe('RecommendationsService.build', () => {
    * lines not one of which could be valued.
    */
   it('says nothing about the spread of a book whose lines have no value', async () => {
-    const { svc } = makeService();
+    const { svc, db } = await makeService();
     const positions = {
       computeForUser: vi.fn().mockResolvedValue({
         summary: { unrealized: 0, realized: null, total: null },
@@ -365,7 +412,7 @@ describe('RecommendationsService.build', () => {
       }),
     };
     const svcBlind = new RecommendationsService(
-      (svc as unknown as { prisma: unknown }).prisma as never,
+      db,
       (svc as unknown as { valuation: unknown }).valuation as never,
       positions as never,
     );
@@ -377,13 +424,7 @@ describe('RecommendationsService.build', () => {
   });
 
   it('returns no score and no cards for an empty portfolio', async () => {
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+    const db = await readerRows();
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '0', liabilities: '0', net: '0' },
@@ -397,7 +438,7 @@ describe('RecommendationsService.build', () => {
         positions: [],
       }),
     };
-    const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
+    const svc = new RecommendationsService(db, valuation as never, positions as never);
 
     const res = await svc.build('user-1');
     expect(res.recommendations).toHaveLength(0);
@@ -471,30 +512,9 @@ describe('RecommendationsService: the months of reserve', () => {
     openedAt: null,
   });
 
-  function ownerService(cushion: Cushion) {
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      // Twelve months of spending, so the monthly cost is the cushion's own. A whole row,
-      // because the spending is read through `countedTransactions`, which pairs the
-      // transfers between the reader's own accounts before counting anything and
-      // therefore reads the label, the date and the account too.
-      transaction: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: 'tx-1',
-            accountId: 'courant',
-            date: new Date(),
-            amount: new Decimal('-9000'),
-            label: 'Dépenses de l’année',
-            categoryId: null,
-          },
-        ]),
-        findFirst: vi.fn().mockResolvedValue({ date: new Date('2020-01-01') }),
-      },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
-    };
+  async function ownerService(cushion: Cushion) {
+    // Twelve months of spending, so the monthly cost is the cushion's own.
+    const db = await readerRows({ spending: { accountId: 'courant', amount: '-9000' }, cushion });
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '27840.00', liabilities: '0', net: '27840.00' },
@@ -511,7 +531,7 @@ describe('RecommendationsService: the months of reserve', () => {
         positions: [],
       }),
     };
-    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return new RecommendationsService(db, valuation as never, positions as never);
   }
 
   const liquidity = async (svc: RecommendationsService) =>
@@ -519,7 +539,7 @@ describe('RecommendationsService: the months of reserve', () => {
 
   it('counts the account linked to the cushion, not every liquid account', async () => {
     const card = await liquidity(
-      ownerService({
+      await ownerService({
         accountIds: ['courant'],
         monthlyExpenses: new Decimal('750.00'),
         monthsCovered: 6,
@@ -535,7 +555,7 @@ describe('RecommendationsService: the months of reserve', () => {
   });
 
   it('speaks of every liquid account while no cushion is stated', async () => {
-    const card = await liquidity(ownerService(null));
+    const card = await liquidity(await ownerService(null));
     // Every liquid account over the monthly cost. No other screen states a rival figure
     // while the reader has named no account.
     expect(card?.metric).toBe('37,1 mois');
@@ -544,7 +564,7 @@ describe('RecommendationsService: the months of reserve', () => {
 
   it('does not fall back on the liquid accounts when the linked one is gone', async () => {
     const card = await liquidity(
-      ownerService({
+      await ownerService({
         accountIds: ['compte-efface'],
         monthlyExpenses: new Decimal('750.00'),
         monthsCovered: 6,
@@ -570,24 +590,17 @@ describe('RecommendationsService: the months of reserve', () => {
  * takes the place of the verdict being measured here.
  */
 describe('RecommendationsService: the reserve against its declared target', () => {
-  function readerService(monthsCovered: number | null, monthlyExpenses = '1000.00') {
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: {
-        findFirst: vi.fn().mockResolvedValue(
-          monthsCovered === null
-            ? null
-            : {
-                accountIds: ['livret'],
-                monthlyExpenses: new Decimal(monthlyExpenses),
-                monthsCovered,
-              },
-        ),
-      },
-    };
+  async function readerService(monthsCovered: number | null, monthlyExpenses = '1000.00') {
+    const db = await readerRows({
+      cushion:
+        monthsCovered === null
+          ? null
+          : {
+              accountIds: ['livret'],
+              monthlyExpenses: new Decimal(monthlyExpenses),
+              monthsCovered,
+            },
+    });
     const account = (id: string, type: string, assetClass: string, valueEur: string) => ({
       id,
       name: id,
@@ -621,7 +634,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
         positions: [],
       }),
     };
-    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return new RecommendationsService(db, valuation as never, positions as never);
   }
 
   const liquidity = async (svc: RecommendationsService) =>
@@ -631,8 +644,8 @@ describe('RecommendationsService: the reserve against its declared target', () =
     // The scale that used to answer for everyone: ten months is past the course's nine.
     expect(cushionBand(10)).toBe('ample');
 
-    const aimingHigh = await liquidity(readerService(12));
-    const aimingLow = await liquidity(readerService(6));
+    const aimingHigh = await liquidity(await readerService(12));
+    const aimingLow = await liquidity(await readerService(6));
 
     // One reserve, two targets, two verdicts, and neither of them the course's.
     expect(aimingHigh?.severity).toBe('info');
@@ -653,7 +666,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
   it('warns the reader who is well short of the months they asked for', async () => {
     // 10 000 € against 2 500 € a month: four months held of the twelve asked for, a third
     // of the target, and the course would have called those four months a sound buffer.
-    const card = await liquidity(readerService(12, '2500.00'));
+    const card = await liquidity(await readerService(12, '2500.00'));
     expect(cushionBand(4)).toBe('serene');
     expect(card?.severity).toBe('warning');
     expect(card?.metric).toBe('4,0 mois');
@@ -663,7 +676,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
   it('reads the course only for a reader who has stated nothing', async () => {
     // No cushion row at all: nothing the reader said contradicts the course, and its
     // bands are the only scale there is. This path is unchanged, and has to stay so.
-    const card = await liquidity(readerService(null));
+    const card = await liquidity(await readerService(null));
     // No expense history either, so no months can be counted: the cash share is a sixth,
     // under the card's own floor, and the rule says nothing rather than inventing a
     // divisor. What matters here is that no target-shaped sentence appears.
@@ -679,7 +692,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
    * defect itself: the reader has spoken.
    */
   it('says nothing of a reserve held against a target of zero months', async () => {
-    const card = await liquidity(readerService(0));
+    const card = await liquidity(await readerService(0));
     expect(card).toBeUndefined();
   });
 });
@@ -702,7 +715,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    * An assurance-vie and its eight years unless `over` names another type; `over` is also
    * where a stated rate goes, which is the one way a PEA reaches the reduced sentence.
    */
-  function makeWrapper(days: number, over: Record<string, unknown> = {}) {
+  async function makeWrapper(days: number, over: Record<string, unknown> = {}) {
     const type = (over.type as string) ?? 'av';
     const years = type === 'pea' ? 5 : 8;
     const now = new Date();
@@ -712,12 +725,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     const openedAt = new Date(
       Date.UTC(mark.getUTCFullYear() - years, mark.getUTCMonth(), mark.getUTCDate()),
     );
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+    const db = await readerRows();
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '10000', liabilities: '0', net: '10000' },
@@ -747,12 +755,12 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
         positions: [],
       }),
     };
-    const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
+    const svc = new RecommendationsService(db, valuation as never, positions as never);
     return { svc, day: mark.toISOString().slice(0, 10) };
   }
 
   it('carries the day of the tax threshold, the same in both languages', async () => {
-    const { svc, day } = makeWrapper(487);
+    const { svc, day } = await makeWrapper(487);
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
 
@@ -772,7 +780,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    * above the allowance, which the course shipped in the same product already teaches.
    */
   it('does not call a mature life-insurance contract exempt from income tax', async () => {
-    const { svc } = makeWrapper(-40);
+    const { svc } = await makeWrapper(-40);
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
 
@@ -797,7 +805,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    * decides which of the two is true, the envelope decides what that rate strikes.
    */
   it('mentions an annual allowance only where one exists', async () => {
-    const { svc } = makeWrapper(-40, { type: 'pea', taxMaturedIncomePct: '12.8' });
+    const { svc } = await makeWrapper(-40, { type: 'pea', taxMaturedIncomePct: '12.8' });
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
 
@@ -815,7 +823,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    * behind at five years, which is where the word "exonérés" is right.
    */
   it('keeps the exemption for a PEA nobody has corrected', async () => {
-    const { svc } = makeWrapper(-40, { type: 'pea' });
+    const { svc } = await makeWrapper(-40, { type: 'pea' });
     const fr = await svc.build('user-1', 'fr');
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
 
@@ -832,7 +840,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    * before that date would cost the contract's seniority, which stays true.
    */
   it('dates the threshold even when the rate beyond it does not fall', async () => {
-    const { svc, day } = makeWrapper(487, { taxMaturedIncomePct: '12.8' });
+    const { svc, day } = await makeWrapper(487, { taxMaturedIncomePct: '12.8' });
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
 
@@ -848,12 +856,12 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
   it('dates no advice that counts the days towards nothing', async () => {
     // The matured card names a day the reader has already passed, which is a fact and
     // not a deadline, so it counts down to nothing. Neither do the fifteen others.
-    const { svc } = makeWrapper(-40);
+    const { svc } = await makeWrapper(-40);
     const matured = await svc.build('user-1');
     expect(matured.recommendations.find((r) => r.id === 'tax-av-1')?.severity).toBe('good');
     expect(matured.recommendations.map((r) => r.deadline)).toEqual([null]);
 
-    const { svc: full } = makeService();
+    const { svc: full } = await makeService();
     const res = await full.build('user-1');
     expect(res.recommendations.map((r) => r.deadline)).toEqual(res.recommendations.map(() => null));
   });
@@ -868,13 +876,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
  * portfolio a card reading `valueEur` would call full.
  */
 describe('RecommendationsService: the ceiling on payments', () => {
-  function makeCapService(over: Record<string, unknown> = {}) {
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+  async function makeCapService(over: Record<string, unknown> = {}) {
+    const db = await readerRows();
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '400000', liabilities: '0', net: '400000' },
@@ -906,11 +909,11 @@ describe('RecommendationsService: the ceiling on payments', () => {
         positions: [],
       }),
     };
-    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return new RecommendationsService(db, valuation as never, positions as never);
   }
 
   const cap = async (over: Record<string, unknown> = {}, locale: 'fr' | 'en' = 'fr') =>
-    (await makeCapService(over).build('user-1', locale)).recommendations.find(
+    (await (await makeCapService(over)).build('user-1', locale)).recommendations.find(
       (r) => r.id === 'cap-pea-1',
     );
 
@@ -968,7 +971,7 @@ describe('RecommendationsService: the ceiling on payments', () => {
   it('scores no dimension', async () => {
     // A plan filled to its ceiling is a plan that worked. Averaging it into the health
     // score would mark a reader down for having saved.
-    const res = await makeCapService({ contributionsEur: '150000.00' }).build('user-1');
+    const res = await (await makeCapService({ contributionsEur: '150000.00' })).build('user-1');
     expect(res.score).toBeNull();
   });
 
@@ -990,7 +993,7 @@ describe('RecommendationsService: the ceiling on payments', () => {
  */
 describe('RecommendationsService: what a card opens', () => {
   it('sends each card to the thing its sentence names', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.build('user-1');
     const subjects = Object.fromEntries(res.recommendations.map((r) => [r.id, r.subject]));
 
@@ -1015,7 +1018,7 @@ describe('RecommendationsService: what a card opens', () => {
   });
 
   it('sends a card measured against a stated cushion to that cushion', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accountIds: ['pea-1'],
       monthlyExpenses: new Decimal('1000'),
       monthsCovered: 6,
@@ -1036,13 +1039,8 @@ describe('RecommendationsService: what a card opens', () => {
  * refuses to say as about what it says.
  */
 describe('RecommendationsService: the ceiling on a passbook', () => {
-  function makeSavingsService(accounts: Record<string, unknown>[]) {
-    const prisma = {
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      category: { findMany: vi.fn().mockResolvedValue([]) },
-      goal: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+  async function makeSavingsService(accounts: Record<string, unknown>[]) {
+    const db = await readerRows();
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '100000', liabilities: '0', net: '100000' },
@@ -1071,11 +1069,11 @@ describe('RecommendationsService: the ceiling on a passbook', () => {
         positions: [],
       }),
     };
-    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return new RecommendationsService(db, valuation as never, positions as never);
   }
 
   const cards = async (over: Record<string, unknown>, locale: 'fr' | 'en' = 'fr') =>
-    (await makeSavingsService([over]).build('user-1', locale)).recommendations.filter(
+    (await (await makeSavingsService([over])).build('user-1', locale)).recommendations.filter(
       (r) => r.category === 'caps',
     );
 
@@ -1136,7 +1134,7 @@ describe('RecommendationsService: the ceiling on a passbook', () => {
   });
 
   it('speaks once per passbook, and not at all for a closed one', async () => {
-    const svc = makeSavingsService([
+    const svc = await makeSavingsService([
       { savingsProduct: 'livret_a', valueEur: '23000.00', name: 'Livret A' },
       { savingsProduct: 'ldds', valueEur: '12000.00', name: 'LDDS' },
       { savingsProduct: 'lep', valueEur: '10000.00', name: 'LEP fermé', archived: true },
@@ -1151,9 +1149,9 @@ describe('RecommendationsService: the ceiling on a passbook', () => {
   });
 
   it('scores no dimension', async () => {
-    const res = await makeSavingsService([
-      { savingsProduct: 'livret_a', valueEur: '23000.00' },
-    ]).build('user-1');
+    const res = await (
+      await makeSavingsService([{ savingsProduct: 'livret_a', valueEur: '23000.00' }])
+    ).build('user-1');
     expect(res.score).toBeNull();
   });
 });

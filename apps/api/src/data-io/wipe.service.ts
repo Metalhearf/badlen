@@ -1,7 +1,6 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
-import { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { AuthService, type SecondFactorProof } from '../auth/auth.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { bankSessionsCloser, bankSessionsOf } from '../bank-sync/close-sessions';
@@ -49,7 +48,7 @@ export class WipeService {
   private readonly logger = new Logger(WipeService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly auth: AuthService,
     private readonly secrets: SecretCryptoService,
   ) {}
@@ -73,7 +72,7 @@ export class WipeService {
 
     // Counted outside the transaction: a report one row out costs nothing, a half-run
     // erasure does. Every filter reaches this reader's rows only.
-    const owned = { account: { userId } };
+    const orm = this.db.orm.public;
     const [
       accounts,
       assets,
@@ -89,55 +88,70 @@ export class WipeService {
       credentials,
       goals,
     ] = await Promise.all([
-      this.prisma.account.count({ where: { userId } }),
-      this.prisma.asset.count({ where: { userId } }),
-      this.prisma.holding.count({ where: owned }),
-      this.prisma.manualBalance.count({ where: owned }),
-      this.prisma.transaction.count({ where: owned }),
-      this.prisma.deletedTransaction.count({ where: owned }),
-      this.prisma.trade.count({ where: { userId } }),
-      this.prisma.category.count({ where: { userId } }),
-      this.prisma.categoryRule.count({ where: { userId } }),
-      this.prisma.netWorthSnapshot.count({ where: { userId } }),
-      this.prisma.priceHistory.count({ where: { asset: { userId } } }),
-      this.prisma.credential.count({ where: { userId } }),
-      this.prisma.goal.count({ where: { userId } }),
+      n(orm.Account.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.Asset.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.Holding.where((h) => h.account.some({ userId })).aggregate((a) => ({ n: a.count() }))),
+      n(
+        orm.ManualBalance.where((b) => b.account.some({ userId })).aggregate((a) => ({
+          n: a.count(),
+        })),
+      ),
+      n(
+        orm.Transaction.where((t) => t.account.some({ userId })).aggregate((a) => ({
+          n: a.count(),
+        })),
+      ),
+      n(
+        orm.DeletedTransaction.where((d) => d.account.some({ userId })).aggregate((a) => ({
+          n: a.count(),
+        })),
+      ),
+      n(orm.Trade.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.Category.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.CategoryRule.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.NetWorthSnapshot.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(
+        orm.PriceHistory.where((p) => p.asset.some({ userId })).aggregate((a) => ({
+          n: a.count(),
+        })),
+      ),
+      n(orm.Credential.where({ userId }).aggregate((a) => ({ n: a.count() }))),
+      n(orm.Goal.where({ userId }).aggregate((a) => ({ n: a.count() }))),
     ]);
 
     // The key is read before it goes with the rest; the bank keeps a consent until told otherwise.
     const closeBank = await bankSessionsCloser(
-      this.prisma,
+      this.db,
       this.secrets,
       userId,
-      bankSessionsOf(await this.prisma.account.findMany({ where: { userId } })),
+      bankSessionsOf(await orm.Account.where({ userId }).all()),
     );
 
     /**
      * One database transaction: whole or not at all. Accounts first, which cascades to
      * lines, balances, operations, tombstones and lots, because `Holding.asset` is
-     * `onDelete: Restrict` and would refuse the securities otherwise. The timeout covers
-     * years of daily quotes, past Prisma's five-second default.
+     * `onDelete: Restrict` and would refuse the securities otherwise. The timeout leaves
+     * room for years of daily quotes and still ends an erasure that hangs.
      */
-    await this.prisma.$transaction(
-      [
+    await this.db.transaction(
+      async (tx) => {
         // The lock `SnapshotsService.reconstruct` holds, so no walk interleaves with the erasure.
-        this.prisma
-          .$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`,
-        this.prisma.account.deleteMany({ where: { userId } }),
-        this.prisma.asset.deleteMany({ where: { userId } }),
-        this.prisma.categoryRule.deleteMany({ where: { userId } }),
-        this.prisma.category.deleteMany({ where: { userId } }),
-        this.prisma.netWorthSnapshot.deleteMany({ where: { userId } }),
-        this.prisma.credential.deleteMany({ where: { userId } }),
+        await tx.execute(
+          tx.raw.sql`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`
+            .affectedCount()
+            .build(),
+        );
+        await tx.orm.public.Account.where({ userId }).deleteAll();
+        await tx.orm.public.Asset.where({ userId }).deleteAll();
+        await tx.orm.public.CategoryRule.where({ userId }).deleteAll();
+        await tx.orm.public.Category.where({ userId }).deleteAll();
+        await tx.orm.public.NetWorthSnapshot.where({ userId }).deleteAll();
+        await tx.orm.public.Credential.where({ userId }).deleteAll();
         // A goal names what the reader earns and holds, and its accounts are going.
-        this.prisma.goal.deleteMany({ where: { userId } }),
-        // The questionnaire only. `DbNull`, not `null`, which Prisma reads as "leave
-        // alone" on a nullable Json field.
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { investorProfile: Prisma.DbNull },
-        }),
-      ],
+        await tx.orm.public.Goal.where({ userId }).deleteAll();
+        // The questionnaire only; `null` writes SQL NULL into the Json column.
+        await tx.orm.public.User.where({ id: userId }).updateAll({ investorProfile: null });
+      },
       { timeout: 120_000 },
     );
     await closeBank();
@@ -166,4 +180,8 @@ export class WipeService {
       },
     };
   }
+}
+
+async function n(counted: PromiseLike<{ n: number }>): Promise<number> {
+  return (await counted).n;
 }

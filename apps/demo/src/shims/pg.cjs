@@ -1,4 +1,4 @@
-// `pg` as the Prisma adapter sees it, backed by the worker's PGlite instead of a socket.
+// `pg` as Prisma 8's driver sees it, backed by the worker's PGlite instead of a socket.
 // One "connection" at a time, held from connect() to release(), so a transaction never
 // interleaves with another query.
 const { EventEmitter } = require('node:events');
@@ -15,10 +15,13 @@ function lock() {
   return acquired;
 }
 
-// Every value travels as Postgres text both ways; pg's own parsers turn it into JS, as on a real server.
-const raw = (table) => Object.fromEntries(Object.keys(table).map((k) => [k, (v) => v]));
-const PARSERS = raw(pgliteTypes.parsers);
-const SERIALIZERS = raw(pgliteTypes.serializers);
+// Every value travels as Postgres text both ways, and the parsers the driver hands over turn
+// it into JS, as on a real server. Every type, arrays included: Prisma decodes a list from its
+// text and refuses the array PGlite would make of it.
+const PARSERS = new Proxy({}, { get: () => (v) => v });
+const SERIALIZERS = Object.fromEntries(
+  Object.keys(pgliteTypes.serializers).map((k) => [k, (v) => v]),
+);
 
 async function run(cfg, values) {
   const db = await globalThis.__pgliteReady;
@@ -29,24 +32,32 @@ async function run(cfg, values) {
     parsers: PARSERS,
     serializers: SERIALIZERS,
   });
-  const parse = cfg.types?.getTypeParser;
+  const parse = cfg.types?.getTypeParser ?? types.getTypeParser;
   const fields = res.fields.map((f) => ({ name: f.name, dataTypeID: f.dataTypeID }));
-  const rows = parse
-    ? res.rows.map((row) =>
-        row.map((v, i) =>
-          // PGlite has no raw entry for array types and already returns text[] as an array,
-          // which pg-types would read as a malformed string and turn into [].
-          v === null || typeof v !== 'string' ? v : parse(fields[i].dataTypeID, 'text')(v),
-        ),
-      )
-    : res.rows;
+  const decoded = res.rows.map((row) =>
+    row.map((v, i) => (v === null ? null : parse(fields[i].dataTypeID, 'text')(v))),
+  );
+  const rows =
+    cfg.rowMode === 'array'
+      ? decoded
+      : decoded.map((r) => Object.fromEntries(fields.map((f, i) => [f.name, r[i]])));
   return { fields, rows, rowCount: res.affectedRows ?? rows.length, command: '' };
 }
 
+// The driver extends it for the pools it makes itself, which this Pool never constructs.
+class Client extends EventEmitter {}
+
+// The driver tells a pool by its three counters.
 class Pool extends EventEmitter {
   constructor(options) {
     super();
     this.options = options ?? {};
+    this.totalCount = 0;
+    this.idleCount = 0;
+    this.waitingCount = 0;
+    // Handed out again on each connect(), as an idle pg connection is: the driver sets up a
+    // connection it has not seen before, and once is enough.
+    this.client = Object.assign(new EventEmitter(), { query: run, release: () => {} });
   }
   async query(cfg, values) {
     const release = await lock();
@@ -57,13 +68,10 @@ class Pool extends EventEmitter {
     }
   }
   async connect() {
-    const release = await lock();
-    const client = new EventEmitter();
-    client.query = run;
-    client.release = () => release();
-    return client;
+    this.client.release = await lock();
+    return this.client;
   }
   async end() {}
 }
 
-module.exports = { Pool, types, default: { Pool, types } };
+module.exports = { Client, Pool, types, default: { Client, Pool, types } };

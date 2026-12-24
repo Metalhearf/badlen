@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import { AuthService, type UserPreferences } from './auth.service';
 import { UpdatePreferencesDto } from './dto';
 
@@ -24,36 +24,27 @@ async function throughThePipe(payload: object): Promise<UserPreferences> {
 
 /**
  * The column is JSON, and a key holding `undefined` does not survive it: `JSON.stringify`
- * drops it, so PostgreSQL serves the object without it. That is why the double makes the
- * same round trip rather than keeping the object in memory, which would show a key set to
- * `undefined` where the real database shows it gone.
+ * drops it, so PostgreSQL serves the object without it. That is why these cases read what
+ * the database gives back: an object kept in memory would show a key set to `undefined`
+ * where the real database shows it gone.
  */
-function serviceOver(stored: UserPreferences) {
-  let preferences: unknown = stored;
-  const prisma = {
-    user: {
-      findUnique: () => Promise.resolve({ id: 'u-1', preferences }),
-      update: ({ data }: { data: { preferences: unknown } }) => {
-        preferences = JSON.parse(JSON.stringify(data.preferences));
-        return Promise.resolve({
-          id: 'u-1',
-          email: 'a@example.test',
-          username: 'a',
-          firstName: null,
-          lastName: null,
-          role: 'USER',
-          isDemo: false,
-          preferences,
-        });
-      },
+async function serviceOver(stored: UserPreferences) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
+    {
+      id: 'u-1',
+      email: 'a@example.test',
+      username: 'a',
+      passwordHash: 'x',
+      preferences: stored,
     },
-  } as unknown as PrismaService;
-  return new AuthService(prisma, null as never, null as never, null as never, null as never);
+  ]);
+  return new AuthService(db, null as never, null as never, null as never, null as never);
 }
 
 describe('the preferences saved one at a time', () => {
   it("keeps the first save's key when the second writes another", async () => {
-    const auth = serviceOver({});
+    const auth = await serviceOver({});
 
     await auth.updatePreferences('u-1', await throughThePipe({ lang: 'en' }));
     const after = await auth.updatePreferences('u-1', await throughThePipe({ themeMode: 'dark' }));
@@ -64,7 +55,11 @@ describe('the preferences saved one at a time', () => {
   it('does not erase what another tab has just written either', async () => {
     // What the merge exists to protect: two tabs, two different keys, and whoever writes
     // second knows nothing of what the first chose.
-    const auth = serviceOver({ skin: 'ardoise', hiddenTiles: ['pnl'], sidebarCollapsed: true });
+    const auth = await serviceOver({
+      skin: 'ardoise',
+      hiddenTiles: ['pnl'],
+      sidebarCollapsed: true,
+    });
 
     const after = await auth.updatePreferences(
       'u-1',
@@ -82,7 +77,11 @@ describe('the preferences saved one at a time', () => {
   it('does replace the value when the key is the one that changes', async () => {
     // The other way round: ignoring the absent keys must not ignore a key that is there,
     // including when the new value is empty, false or null.
-    const auth = serviceOver({ skin: 'ardoise', sidebarCollapsed: true, hiddenTiles: ['pnl'] });
+    const auth = await serviceOver({
+      skin: 'ardoise',
+      sidebarCollapsed: true,
+      hiddenTiles: ['pnl'],
+    });
 
     const after = await auth.updatePreferences(
       'u-1',

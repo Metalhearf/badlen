@@ -1,53 +1,78 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { FakePrisma } from './fake-prisma';
+import { emptyDatabase } from './test-db';
 import { AccountsService } from '../accounts/accounts.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { ImportService } from '../import/import.service';
 import { LotsService } from '../positions/lots.service';
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', isDemo: false }]);
-  db.seed('account', [
+async function world() {
+  const t = await emptyDatabase();
+  await t.seed('User', [
+    { id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x', isDemo: false },
+  ]);
+  await t.seed('Account', [
     {
       id: 'shut',
       userId: 'u1',
+      name: 'Compte clos',
       type: 'checking',
       currency: 'EUR',
       archivedAt: new Date('2026-06-30'),
     },
   ]);
-  db.seed('holding', [{ id: 'h1', accountId: 'shut', assetId: 'a1', quantity: '1' }]);
-  db.seed('manualBalance', [
+  await t.seed('Asset', [{ id: 'a1', userId: 'u1', kind: 'stock', name: 'Titre' }]);
+  await t.seed('Holding', [{ id: 'h1', accountId: 'shut', assetId: 'a1', quantity: '1' }]);
+  await t.seed('ManualBalance', [
     { id: 'b1', accountId: 'shut', date: new Date('2026-06-01'), balance: '10.00' },
   ]);
-  db.seed('transaction', [
-    { id: 't1', accountId: 'shut', date: new Date('2026-06-02'), amount: '-1.00', label: 'x' },
+  await t.seed('Transaction', [
+    {
+      id: 't1',
+      accountId: 'shut',
+      date: new Date('2026-06-02'),
+      amount: '-1.00',
+      label: 'x',
+      searchText: 'x',
+      dedupHash: 't1',
+    },
   ]);
-  db.seed('trade', [{ id: 'l1', userId: 'u1', accountId: 'shut', assetId: 'a1' }]);
-  db.seed('deletedTransaction', []);
-  const prisma = db.client();
+  await t.seed('Trade', [
+    {
+      id: 'l1',
+      userId: 'u1',
+      accountId: 'shut',
+      assetId: 'a1',
+      date: new Date('2026-06-02'),
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '1',
+      amount: '1',
+    },
+  ]);
   const accounts = new AccountsService(
-    prisma,
+    t.db,
     ...(Array(7).fill(undefined) as [never, never, never, never, never, never, never]),
   );
-  const transactions = new TransactionsService(prisma);
+  const transactions = new TransactionsService(t.db);
   return {
-    db,
+    t,
     accounts,
     transactions,
-    imports: new ImportService(prisma, transactions),
-    lots: new LotsService(prisma),
+    imports: new ImportService(t.db, transactions),
+    lots: new LotsService(t.db),
   };
 }
 
 describe('the state machine audit of 2026-11-10: an archived account takes nothing', () => {
   it('refuses every door that writes into it, and changes no row', async () => {
-    const { db, accounts, transactions, imports, lots } = world();
-    const tables = ['account', 'holding', 'manualBalance', 'transaction', 'trade'] as const;
-    const dump = () => JSON.stringify(tables.map((t) => db.rows(t)));
-    const before = dump();
+    const { t, accounts, transactions, imports, lots } = await world();
+    const tables = ['Account', 'Holding', 'ManualBalance', 'Transaction', 'Trade'] as const;
+    const dump = async () =>
+      JSON.stringify(
+        await Promise.all(tables.map((table) => t.sql(`SELECT * FROM "${table}" ORDER BY id`))),
+      );
+    const before = await dump();
     const line = { date: '2026-07-01', amount: '-5.00', currency: 'EUR', label: 'y' };
     const doors: [string, () => Promise<unknown>][] = [
       ['balance', () => accounts.addBalance('u1', 'shut', { balance: '1' })],
@@ -71,13 +96,13 @@ describe('the state machine audit of 2026-11-10: an archived account takes nothi
     for (const [door, write] of doors) {
       await expect(write(), door).rejects.toMatchObject({ status: 409 });
     }
-    expect(dump()).toBe(before);
+    expect(await dump()).toBe(before);
   });
 
   it('files none of its operations when every operation is categorized at once', async () => {
-    const { db, accounts, transactions } = world();
-    db.seed('category', [{ id: 'c1', userId: 'u1', name: 'Courses', kind: 'expense' }]);
-    db.seed('categoryRule', [{ id: 'r1', userId: 'u1', pattern: 'x', categoryId: 'c1' }]);
+    const { t, accounts, transactions } = await world();
+    await t.seed('Category', [{ id: 'c1', userId: 'u1', name: 'Courses' }]);
+    await t.seed('CategoryRule', [{ id: 'r1', userId: 'u1', pattern: 'x', categoryId: 'c1' }]);
     await accounts.patch('u1', 'shut', { archived: false } as never);
     const { stamp } = (await transactions.previewAutoCategorize('u1'))[0]!;
     await accounts.patch('u1', 'shut', { archived: true } as never);
@@ -87,13 +112,13 @@ describe('the state machine audit of 2026-11-10: an archived account takes nothi
     expect(
       await transactions.applyAutoCategorize('u1', [{ id: 't1', categoryId: 'c1', stamp }]),
     ).toEqual({ categorized: 0, stale: 1 });
-    expect(db.rows('transaction')[0]!.categoryId ?? null).toBeNull();
+    expect(await t.sql('SELECT "categoryId" FROM "Transaction"')).toEqual([{ categoryId: null }]);
   });
 
   it('stays open to reactivation, after which it takes a balance again', async () => {
-    const { db, accounts } = world();
+    const { t, accounts } = await world();
     await accounts.patch('u1', 'shut', { archived: false } as never);
     await accounts.addBalance('u1', 'shut', { balance: '1' });
-    expect(db.rows('manualBalance')).toHaveLength(2);
+    expect(await t.db.orm.public.ManualBalance.all()).toHaveLength(2);
   });
 });

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
-import { FakePrisma } from '../common/fake-prisma';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { clearSourceRefusals } from '../integrations/http';
 import { PriceService } from '../integrations/price.service';
 import { SnapshotsService } from './snapshots.service';
@@ -53,12 +52,17 @@ function fakeCoinGecko() {
   });
 }
 
-function portfolio() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', isDemo: false }]);
-  db.seed('account', [{ id: 'a1', userId: 'u1', name: 'Wallet', type: 'crypto_wallet' }]);
-  db.seed(
-    'asset',
+const USERS = [
+  { id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x', isDemo: false },
+  { id: 'u2', email: 'u2@example.test', username: 'u2', passwordHash: 'x', isDemo: false },
+];
+
+async function portfolio() {
+  const db = await emptyDatabase();
+  await db.seed('User', [USERS[0]!]);
+  await db.seed('Account', [{ id: 'a1', userId: 'u1', name: 'Wallet', type: 'crypto_wallet' }]);
+  await db.seed(
+    'Asset',
     COINS.map((coin, i) => ({
       id: `as${i}`,
       userId: 'u1',
@@ -68,8 +72,8 @@ function portfolio() {
       name: coin,
     })),
   );
-  db.seed(
-    'holding',
+  await db.seed(
+    'Holding',
     COINS.map((_, i) => ({
       id: `h${i}`,
       accountId: 'a1',
@@ -83,10 +87,10 @@ function portfolio() {
   return db;
 }
 
-function serviceOn(db: FakePrisma) {
+function serviceOn(db: TestDatabase) {
   const keyless = { get: () => undefined } as unknown as ConfigService<never, true>;
   return new SnapshotsService(
-    db.client() as PrismaService,
+    db.db,
     null as never,
     new PriceService(keyless as never),
     null as never,
@@ -94,8 +98,9 @@ function serviceOn(db: FakePrisma) {
 }
 
 /** Coins that came back with at least one stored price. */
-function pricedCoins(db: FakePrisma): number {
-  return new Set(db.rows('priceHistory').map((row) => row.assetId)).size;
+async function pricedCoins(db: TestDatabase): Promise<number> {
+  const rows = await db.db.orm.public.PriceHistory.select('assetId').all();
+  return new Set(rows.map((row) => row.assetId)).size;
 }
 
 beforeEach(() => {
@@ -113,28 +118,28 @@ afterEach(() => {
 describe('The nightly backfill against a source that refuses by the minute', () => {
   it('brings back every coin when it is allowed to wait the refusal out', async () => {
     vi.stubGlobal('fetch', fakeCoinGecko());
-    const db = portfolio();
+    const db = await portfolio();
     const pending = serviceOn(db).backfillForUser('u1', { retryBudgetMs: 5 * WINDOW_MS });
     await vi.advanceTimersByTimeAsync(WINDOW_MS);
     const report = await pending;
 
-    expect(pricedCoins(db)).toBe(COINS.length);
+    expect(await pricedCoins(db)).toBe(COINS.length);
     expect(report.unavailable).toEqual([]);
   });
 
   it('names the source and loses the rest of the walk when it may not wait', async () => {
     vi.stubGlobal('fetch', fakeCoinGecko());
-    const db = portfolio();
+    const db = await portfolio();
     const report = await serviceOn(db).backfillForUser('u1');
 
-    expect(pricedCoins(db)).toBe(CALLS_PER_WINDOW);
+    expect(await pricedCoins(db)).toBe(CALLS_PER_WINDOW);
     expect(report.unavailable.map((u) => u.source)).toEqual(['CoinGecko']);
   });
 
   it('stops asking a source that has already said when to come back', async () => {
     const source = fakeCoinGecko();
     vi.stubGlobal('fetch', source);
-    await serviceOn(portfolio()).backfillForUser('u1');
+    await serviceOn(await portfolio()).backfillForUser('u1');
 
     // Five answers and the one refusal, and nothing sent at it afterwards.
     expect(source.mock.calls.length).toBe(CALLS_PER_WINDOW + 1);
@@ -144,22 +149,27 @@ describe('The nightly backfill against a source that refuses by the minute', () 
 describe('The nightly run across readers', () => {
   it('leaves the reader read after a wide portfolio a share of the wait', async () => {
     vi.stubGlobal('fetch', fakeCoinGecko());
-    const db = new FakePrisma();
-    db.seed('user', [
-      { id: 'u1', isDemo: false },
-      { id: 'u2', isDemo: false },
-    ]);
+    const db = await emptyDatabase();
+    await db.seed('User', USERS);
     const readers = [
       { id: 'u1', coins: 90 },
       { id: 'u2', coins: 1 },
     ];
     for (const { id, coins } of readers) {
-      db.seed('account', [{ id: `a-${id}`, userId: id, name: 'Wallet', type: 'crypto_wallet' }]);
+      await db.seed('Account', [
+        { id: `a-${id}`, userId: id, name: 'Wallet', type: 'crypto_wallet' },
+      ]);
       for (let i = 0; i < coins; i++) {
-        db.seed('asset', [
-          { id: `as-${id}-${i}`, userId: id, kind: 'crypto', coingeckoId: `coin-${id}-${i}` },
+        await db.seed('Asset', [
+          {
+            id: `as-${id}-${i}`,
+            userId: id,
+            kind: 'crypto',
+            coingeckoId: `coin-${id}-${i}`,
+            name: `coin-${id}-${i}`,
+          },
         ]);
-        db.seed('holding', [
+        await db.seed('Holding', [
           {
             id: `h-${id}-${i}`,
             accountId: `a-${id}`,
@@ -178,7 +188,7 @@ describe('The nightly run across readers', () => {
     await vi.advanceTimersByTimeAsync(60 * WINDOW_MS);
     await pending;
 
-    const lastReader = db.rows('priceHistory').filter((row) => row.assetId === 'as-u2-0');
+    const lastReader = await db.db.orm.public.PriceHistory.where({ assetId: 'as-u2-0' }).all();
     expect(lastReader).toHaveLength(1);
   });
 });

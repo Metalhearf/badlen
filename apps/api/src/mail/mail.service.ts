@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -8,7 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createTransport } from 'nodemailer';
 import type { Locale } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import {
   SecretCryptoService,
   secretContext,
@@ -83,7 +84,7 @@ export class MailService {
   private readonly logger = new Logger(MailService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
@@ -134,8 +135,7 @@ export class MailService {
       from: input.from.trim(),
       password,
     } satisfies StoredSmtp);
-    await this.prisma.appSetting.upsert({
-      where: { key: SMTP_KEY },
+    await this.db.orm.public.AppSetting.upsert({
       create: { key: SMTP_KEY, value },
       update: { value },
     });
@@ -144,7 +144,7 @@ export class MailService {
   /** Forgets the saved configuration, after which this instance sends nothing. */
   async clear(): Promise<void> {
     this.refuseWhileEnvironment();
-    await this.prisma.appSetting.deleteMany({ where: { key: SMTP_KEY } });
+    await this.db.orm.public.AppSetting.where({ key: SMTP_KEY }).deleteAll();
   }
 
   /**
@@ -292,7 +292,7 @@ export class MailService {
   }
 
   private async stored(): Promise<StoredSmtp | null> {
-    const row = await this.prisma.appSetting.findUnique({ where: { key: SMTP_KEY } });
+    const row = await this.db.orm.public.AppSetting.where({ key: SMTP_KEY }).first();
     return row ? (JSON.parse(row.value) as StoredSmtp) : null;
   }
 

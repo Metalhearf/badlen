@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { MovementsService, type MovementRow } from './movements.service';
 import { MAX_PERIMETER_ACCOUNTS, perimeterIds } from './dto';
 
@@ -30,8 +30,8 @@ const labelOf = (row: MovementRow) => (row.kind === 'balance' ? null : row.label
  *    purchase added into a net of salaries answers nothing;
  *  - "performance" belongs to a purchase and to nothing else on this list.
  *
- * Over a Prisma double that filters, orders and groups the way PostgreSQL would, so a
- * forgotten `userId` genuinely brings back the other reader's row.
+ * Over a real PostgreSQL, so a forgotten `userId` genuinely brings back the other
+ * reader's row.
  */
 
 const JAN = new Date('2026-01-15T00:00:00.000Z');
@@ -46,27 +46,27 @@ const MAR = new Date('2026-03-10T00:00:00.000Z');
  * perimeter brings back is only worth something if the perimeter could have brought back
  * the wrong ones.
  */
-function reader() {
-  const db = new FakePrisma();
-  db.seed('user', [
-    { id: 'u1', email: 'a@b.test', role: 'user' },
-    { id: 'u2', email: 'c@d.test', role: 'user' },
+async function reader() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
+    { id: 'u1', email: 'a@b.test', username: 'a', passwordHash: 'x', role: 'user' },
+    { id: 'u2', email: 'c@d.test', username: 'c', passwordHash: 'x', role: 'user' },
   ]);
-  db.seed('account', [
+  await seed('Account', [
     { id: 'checking', userId: 'u1', name: 'Compte courant', type: 'checking' },
     { id: 'pea', userId: 'u1', name: 'PEA', type: 'pea' },
     { id: 'livret', userId: 'u1', name: 'Livret A', type: 'savings' },
     { id: 'livret2', userId: 'u1', name: 'LDDS', type: 'savings' },
     { id: 'theirs', userId: 'u2', name: 'Leur PEA', type: 'pea' },
   ]);
-  db.seed('asset', [
+  await seed('Asset', [
     { id: 'etf', userId: 'u1', name: 'MSCI World', kind: 'etf', currency: 'EUR' },
     { id: 'usd', userId: 'u1', name: 'Nasdaq', kind: 'etf', currency: 'USD' },
   ]);
-  db.seed('holding', [
+  await seed('Holding', [
     { id: 'line-etf', accountId: 'pea', assetId: 'etf', quantity: '10', costBasis: '1000' },
   ]);
-  return { db, service: new MovementsService(db.client()) };
+  return { seed, service: new MovementsService(db) };
 }
 
 /** A cash flow, with the two ordering keys the real read breaks its ties on. */
@@ -130,8 +130,8 @@ function balance(
 
 describe('the step between two stated balances is a dated movement', () => {
   it('serves the difference, signed, on the date of the balance that closes it', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_20, '8000.00'),
     ]);
@@ -145,8 +145,8 @@ describe('the step between two stated balances is a dated movement', () => {
         id: 'b2',
         date: '2026-02-20',
         fromDate: '2026-01-15',
-        from: '7500.00',
-        to: '8000.00',
+        from: '7500',
+        to: '8000',
         amount: '500.00',
         accountId: 'livret',
         accountName: 'Livret A',
@@ -158,8 +158,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it('the oldest balance is the movement of nothing', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [balance('b1', 'livret', JAN, '7500.00')]);
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [balance('b1', 'livret', JAN, '7500.00')]);
 
     await expect(service.list('u1', { accountIds: ['livret'], limit: 60 })).resolves.toEqual({
       months: [],
@@ -168,8 +168,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it("never subtracts one account's balance from another's", async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret2', FEB_20, '200.00'),
     ]);
@@ -182,8 +182,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it('a balance restated identically moves nothing and says nothing', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_20, '7500.00'),
       balance('b3', 'livret', MAR, '7600.00'),
@@ -199,8 +199,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it('a negative step is served negative', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_20, '7000.00'),
     ]);
@@ -211,8 +211,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it('serves what the reader said about the step, and nothing when they said nothing', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_5, '7600.00', 'earnings'),
       balance('b3', 'livret', MAR, '8600.00', 'transfer'),
@@ -226,8 +226,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it("a value this build does not know is nobody's statement", async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       // What an edited export can land in the column: read back as "nobody has said".
       balance('b2', 'livret', FEB_20, '7600.00', 'dividende'),
@@ -239,8 +239,8 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it("another reader's step does not come back", async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       { ...balance('b1', 'theirs', JAN, '7500.00'), accountId: 'theirs' },
       { ...balance('b2', 'theirs', FEB_20, '8000.00'), accountId: 'theirs' },
     ]);
@@ -252,9 +252,9 @@ describe('the step between two stated balances is a dated movement', () => {
   });
 
   it('mixes with the cash flows and the orders in one calendar', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', MAR, '2600.00', 'Salaire')]);
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', MAR, '2600.00', 'Salaire')]);
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_20, '8000.00'),
     ]);
@@ -275,8 +275,8 @@ describe('the step between two stated balances is a dated movement', () => {
 
 describe('what a month earned counts only the qualified steps', () => {
   it("sums the month's interest, and leaves the unqualified step out", async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_5, '7600.00', 'earnings'),
       balance('b3', 'livret', FEB_20, '7650.00', 'earnings'),
@@ -297,8 +297,8 @@ describe('what a month earned counts only the qualified steps', () => {
   });
 
   it('a deposit is not a gain', async () => {
-    const { db, service } = reader();
-    db.seed('manualBalance', [
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
       balance('b2', 'livret', FEB_5, '7510.00', 'earnings'),
       balance('b3', 'livret', FEB_20, '8510.00', 'transfer'),
@@ -316,9 +316,9 @@ describe('what a month earned counts only the qualified steps', () => {
 
 describe('a movement is a cash flow or a dated order', () => {
   it('serves both, interleaved in one calendar', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '2600.00', 'Virement salaire')]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', FEB_20, '2600.00', 'Virement salaire')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const answer = await service.list('u1', { accountIds: ['checking', 'pea'], limit: 60 });
 
@@ -333,9 +333,9 @@ describe('a movement is a cash flow or a dated order', () => {
   });
 
   it('serves only what the perimeter carries, with no rule about what it may carry', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const onlyCash = await service.list('u1', { accountIds: ['checking'], limit: 60 });
     const onlyLots = await service.list('u1', { accountIds: ['pea'], limit: 60 });
@@ -345,8 +345,8 @@ describe('a movement is a cash flow or a dated order', () => {
   });
 
   it('the months come newest first', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [
       cash('t1', 'checking', JAN, '10.00', 'Janvier'),
       cash('t2', 'checking', MAR, '10.00', 'Mars'),
       cash('t3', 'checking', FEB_5, '10.00', 'Février'),
@@ -371,8 +371,8 @@ describe('a movement is a cash flow or a dated order', () => {
    * the first two keys keeps the order they were written in and this case sees it.
    */
   it('breaks a tie on the identifier, so the same month reads the same way twice', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [
       cash('t-c', 'checking', FEB_5, '10.00', 'Trois'),
       cash('t-a', 'checking', FEB_5, '10.00', 'Un'),
       cash('t-b', 'checking', FEB_5, '10.00', 'Deux'),
@@ -384,7 +384,7 @@ describe('a movement is a cash flow or a dated order', () => {
   });
 
   it('an empty perimeter is a question with no movement, not an error', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     await expect(service.list('u1', { accountIds: [], limit: 60 })).resolves.toEqual({
       months: [],
       total: 0,
@@ -392,9 +392,9 @@ describe('a movement is a cash flow or a dated order', () => {
   });
 
   it("carries each row's account, because a category mixes several", async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '10.00', 'Ici')]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '100', '100.00')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', FEB_20, '10.00', 'Ici')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '100', '100.00')]);
 
     const answer = await service.list('u1', { accountIds: ['checking', 'pea'], limit: 60 });
 
@@ -407,9 +407,9 @@ describe('a movement is a cash flow or a dated order', () => {
 
 describe('tenant isolation holds on both tables', () => {
   it('an identifier borrowed from another reader brings back nothing', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'theirs', FEB_20, '2600.00', 'Leur salaire')]);
-    db.seed('trade', [lot('l1', 'theirs', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'theirs', FEB_20, '2600.00', 'Leur salaire')]);
+    await seed('Trade', [lot('l1', 'theirs', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const answer = await service.list('u1', { accountIds: ['theirs'], limit: 60 });
 
@@ -417,8 +417,8 @@ describe('tenant isolation holds on both tables', () => {
   });
 
   it("a perimeter mixing the two serves only the reader's own", async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [
       cash('t1', 'checking', FEB_20, '10.00', 'À moi'),
       cash('t2', 'theirs', FEB_20, '99.00', 'À eux'),
     ]);
@@ -432,12 +432,12 @@ describe('tenant isolation holds on both tables', () => {
 
 describe("a month's totals never mix the two natures", () => {
   it("the net is the cash flows', the invested sum the orders'", async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [
       cash('t1', 'checking', FEB_20, '2600.00', 'Salaire'),
       cash('t2', 'checking', FEB_5, '-420.00', 'Courses'),
     ]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const [feb] = (await service.list('u1', { accountIds: ['checking', 'pea'], limit: 60 })).months;
 
@@ -446,8 +446,8 @@ describe("a month's totals never mix the two natures", () => {
   });
 
   it("a sale takes back what the month's buys put in", async () => {
-    const { db, service } = reader();
-    db.seed('trade', [
+    const { seed, service } = await reader();
+    await seed('Trade', [
       lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'),
       lot('l2', 'pea', FEB_20, 'sell', '2', '110', '220.00'),
     ]);
@@ -461,8 +461,8 @@ describe("a month's totals never mix the two natures", () => {
   });
 
   it('a month with no order announces no invested sum', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
 
     const [feb] = (await service.list('u1', { accountIds: ['checking'], limit: 60 })).months;
 
@@ -471,11 +471,11 @@ describe("a month's totals never mix the two natures", () => {
   });
 
   it('the invested sum keeps the orders of a deleted line, and names their part', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { seed, service } = await reader();
+    await seed('Asset', [
       { id: 'gone', userId: 'u1', name: 'Air Solide', kind: 'stock', currency: 'EUR' },
     ]);
-    db.seed('trade', [
+    await seed('Trade', [
       lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'),
       lot('l2', 'pea', FEB_5, 'buy', '5', '104.20', '521.00', 'gone'),
       lot('l3', 'pea', FEB_20, 'sell', '1', '100', '100.00', 'gone'),
@@ -488,8 +488,8 @@ describe("a month's totals never mix the two natures", () => {
   });
 
   it('a month whose orders are all on a line names no deleted part', async () => {
-    const { db, service } = reader();
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const [feb] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months;
 
@@ -499,16 +499,16 @@ describe("a month's totals never mix the two natures", () => {
 
 describe("the performance is a buy's and nothing else's", () => {
   /** Two euro closes on the line, the newer one being what a purchase is compared to. */
-  const priced = (db: FakePrisma) =>
-    db.seed('priceHistory', [
+  const priced = (seed: TestDatabase['seed']) =>
+    seed('PriceHistory', [
       { id: 'p1', assetId: 'etf', currency: 'EUR', date: JAN, price: '100' },
       { id: 'p2', assetId: 'etf', currency: 'EUR', date: MAR, price: '120' },
     ]);
 
   it('a buy is compared to the last known quote, not the first', async () => {
-    const { db, service } = reader();
-    priced(db);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await priced(seed);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -518,9 +518,9 @@ describe("the performance is a buy's and nothing else's", () => {
   });
 
   it('a sale carries no percentage', async () => {
-    const { db, service } = reader();
-    priced(db);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'sell', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await priced(seed);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'sell', '5', '100', '500.00')]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -530,8 +530,8 @@ describe("the performance is a buy's and nothing else's", () => {
   });
 
   it('a cash flow does not carry the question', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '500.00', 'Versement PEA')]);
+    const { seed, service } = await reader();
+    await seed('Transaction', [cash('t1', 'checking', FEB_20, '500.00', 'Versement PEA')]);
 
     const [row] = (await service.list('u1', { accountIds: ['checking'], limit: 60 })).months[0]!
       .movements;
@@ -542,11 +542,11 @@ describe("the performance is a buy's and nothing else's", () => {
   });
 
   it('a line quoted in another currency stays without a performance', async () => {
-    const { db, service } = reader();
-    db.seed('priceHistory', [
+    const { seed, service } = await reader();
+    await seed('PriceHistory', [
       { id: 'p1', assetId: 'usd', currency: 'USD', date: MAR, price: '500' },
     ]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '400', '400.00', 'usd')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '400', '400.00', 'usd')]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -555,15 +555,15 @@ describe("the performance is a buy's and nothing else's", () => {
   });
 
   it("a day that is one security's last stays an ordinary day for another", async () => {
-    const { db, service } = reader();
-    db.seed('priceHistory', [
+    const { seed, service } = await reader();
+    await seed('PriceHistory', [
       // The euro line closes later than the other; matching the rows back on the security
       // alone would hand this purchase the other security's price.
       { id: 'p1', assetId: 'etf', currency: 'EUR', date: MAR, price: '120' },
       { id: 'p2', assetId: 'usd', currency: 'EUR', date: JAN, price: '999' },
       { id: 'p3', assetId: 'etf', currency: 'EUR', date: JAN, price: '90' },
     ]);
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -574,8 +574,8 @@ describe("the performance is a buy's and nothing else's", () => {
 
 describe('every row says where it is corrected', () => {
   it('an order carries the held line that holds it', async () => {
-    const { db, service } = reader();
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
+    const { seed, service } = await reader();
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -584,8 +584,8 @@ describe('every row says where it is corrected', () => {
   });
 
   it('an order on no line says so rather than pointing elsewhere', async () => {
-    const { db, service } = reader();
-    db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00', null)]);
+    const { seed, service } = await reader();
+    await seed('Trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00', null)]);
 
     const [row] = (await service.list('u1', { accountIds: ['pea'], limit: 60 })).months[0]!
       .movements;
@@ -596,9 +596,9 @@ describe('every row says where it is corrected', () => {
   });
 
   it('a cash flow carries everything its edit form reads back', async () => {
-    const { db, service } = reader();
-    db.seed('category', [{ id: 'cat', userId: 'u1', name: 'Alimentation', parentId: null }]);
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Category', [{ id: 'cat', userId: 'u1', name: 'Alimentation', parentId: null }]);
+    await seed('Transaction', [
       { ...cash('t1', 'checking', FEB_20, '-42.00', 'Courses'), categoryId: 'cat', note: 'chez X' },
     ]);
 
@@ -609,7 +609,7 @@ describe('every row says where it is corrected', () => {
       kind: 'transaction',
       id: 't1',
       date: '2026-02-20',
-      amount: '-42.00',
+      amount: '-42',
       label: 'Courses',
       accountId: 'checking',
       categoryId: 'cat',
@@ -622,12 +622,12 @@ describe('every row says where it is corrected', () => {
 
 describe('the page is bounded and says so', () => {
   it('keeps the newest of both tables and counts the whole set', async () => {
-    const { db, service } = reader();
-    db.seed('transaction', [
+    const { seed, service } = await reader();
+    await seed('Transaction', [
       cash('t1', 'checking', MAR, '10.00', 'Mars'),
       cash('t2', 'checking', JAN, '10.00', 'Janvier'),
     ]);
-    db.seed('trade', [
+    await seed('Trade', [
       lot('l1', 'pea', FEB_20, 'buy', '1', '100', '100.00'),
       lot('l2', 'pea', JAN, 'buy', '1', '100', '100.00'),
     ]);

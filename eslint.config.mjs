@@ -13,8 +13,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/*.config.*',
       '**/vite.config.ts',
-      // Prisma writes its client here; it is generated, not authored.
-      'apps/api/src/generated/**',
+      // Prisma emits the contract's types here; they are generated, not authored.
+      'apps/api/src/prisma/contract.d.ts',
     ],
   },
   // A disable comment that stops matching anything is itself a finding: it is how an
@@ -135,7 +135,7 @@ export default tseslint.config(
         'error',
         {
           // What `ValuationService.computeForUser` reads to make a point.
-          tables: ['account', 'holding', 'manualBalance', 'priceHistory', 'trade', 'asset'],
+          tables: ['Account', 'Holding', 'ManualBalance', 'PriceHistory', 'Trade', 'Asset'],
           taker: 'this.snapshots',
           controllers: [
             'accounts/accounts.controller.ts',

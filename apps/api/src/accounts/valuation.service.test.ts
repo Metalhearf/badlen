@@ -1,24 +1,124 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
+
+const USER = 'u1';
+
+/** An account as the valuation reads it: its lines with their asset, and its balance. */
+interface FixtureAccount {
+  id: string;
+  name: string;
+  type: string;
+  institution: string | null;
+  costBasis: Decimal | null;
+  archivedAt: Date | null;
+  createdAt: Date;
+  connectorMeta?: object;
+  holdings: {
+    assetId: string;
+    quantity: Decimal;
+    costBasis: Decimal | null;
+    asset: { kind: string; currency: string };
+  }[];
+  manualBalances: { balance: Decimal; date?: Date }[];
+}
+
+interface FixturePrice {
+  assetId: string;
+  price: Decimal;
+  date: Date;
+  currency?: string;
+}
+
+interface FixtureLot {
+  accountId: string;
+  assetId: string;
+  date: Date;
+  side: string;
+  quantity: Decimal;
+  amount: Decimal;
+}
+
+const text = (v: Decimal | null) => (v === null ? null : v.toString());
 
 /**
- * Minimal fake PrismaService: we only implement the reads the service touches
- * (account.findMany, the dated lots that decide what each line is held in, and the
- * newest-price statement answered by fakePriceReads, which picks and filters for real).
- * Amounts are Decimal like what Prisma returns, so .toString() works.
+ * The fixtures below are accounts as the valuation reads them, written into the database:
+ * the accounts, the assets their lines name, the lines, the balances (dated 1 July when the
+ * case does not care), the prices and the dated lots.
  *
  * `lots` defaults to none, which is the state of every fixture below: no lot means the
  * stated quantity of each line stands, which is what these cases are about.
  */
-function makeService(fixtures: { accounts: unknown[]; prices: unknown[]; lots?: unknown[] }) {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(fixtures.accounts) },
-    trade: { findMany: vi.fn().mockResolvedValue(fixtures.lots ?? []) },
-    $queryRaw: vi.fn(fakePriceReads(fixtures.prices)),
-  };
-  return { svc: new ValuationService(prisma as never) };
+async function makeService(fixtures: { accounts: unknown[]; prices: unknown[]; lots?: unknown[] }) {
+  const accounts = fixtures.accounts as FixtureAccount[];
+  const prices = fixtures.prices as FixturePrice[];
+  const lots = (fixtures.lots ?? []) as FixtureLot[];
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: USER, email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  const assets = new Map<string, { kind: string; currency: string }>();
+  for (const h of accounts.flatMap((a) => a.holdings)) {
+    if (!assets.has(h.assetId)) assets.set(h.assetId, h.asset);
+  }
+  await seed(
+    'Asset',
+    [...assets].map(([id, a]) => ({ id, userId: USER, name: id, ...a })),
+  );
+  await seed(
+    'Account',
+    accounts.map((a) => ({
+      id: a.id,
+      userId: USER,
+      name: a.name,
+      type: a.type,
+      institution: a.institution,
+      costBasis: text(a.costBasis),
+      archivedAt: a.archivedAt,
+      createdAt: a.createdAt,
+      connectorMeta: a.connectorMeta ?? null,
+    })),
+  );
+  await seed(
+    'Holding',
+    accounts.flatMap((a) =>
+      a.holdings.map((h) => ({
+        accountId: a.id,
+        assetId: h.assetId,
+        quantity: text(h.quantity),
+        costBasis: text(h.costBasis),
+      })),
+    ),
+  );
+  await seed(
+    'ManualBalance',
+    accounts.flatMap((a) =>
+      a.manualBalances.map((b) => ({
+        accountId: a.id,
+        date: b.date ?? new Date('2026-07-01'),
+        balance: text(b.balance),
+      })),
+    ),
+  );
+  await seed(
+    'PriceHistory',
+    prices.map((p) => ({
+      assetId: p.assetId,
+      date: p.date,
+      price: text(p.price),
+      currency: p.currency ?? 'EUR',
+    })),
+  );
+  await seed(
+    'Trade',
+    lots.map((l) => ({
+      ...l,
+      userId: USER,
+      quantity: text(l.quantity),
+      unitPrice: text(l.amount.div(l.quantity)),
+      amount: text(l.amount),
+    })),
+  );
+  return { svc: new ValuationService(db) };
 }
 
 describe('ValuationService.computeForUser', () => {
@@ -78,7 +178,7 @@ describe('ValuationService.computeForUser', () => {
   }
 
   it('values an account with a stated balance and no gain', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const livret = res.accounts.find((a) => a.id === 'acc-livret')!;
     expect(livret.valueEur).toBe('24979.12');
@@ -89,7 +189,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it("values an account of lines (quantity times last price) with the line's gain", async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
     // 10 x 150 = 1500, cost basis 1000 -> +500 (+50%).
@@ -129,7 +229,7 @@ describe('ValuationService.computeForUser', () => {
       ...base.prices,
       { assetId: 'asset-fund', price: new Decimal('50'), date: new Date('2026-07-20') },
     ];
-    const { svc } = makeService({ accounts: [pea, av], prices });
+    const { svc } = await makeService({ accounts: [pea, av], prices });
     const res = await svc.computeForUser('u1');
 
     const both = res.accounts.find((a) => a.id === 'acc-pea')!;
@@ -142,7 +242,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('uses the account-level cost basis when there is no line', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const crowd = res.accounts.find((a) => a.id === 'acc-crowd')!;
     // 3362 - 3000 = 362 (+12.07%).
@@ -155,7 +255,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('keeps the newest price per asset', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // If the older line (140) won, we would get 1400.
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
@@ -163,7 +263,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('aggregates the net worth over every account', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // 24979.12 + 1500 + 3362 = 29841.12, no liabilities.
     expect(res.netWorth.gross).toBe('29841.12');
@@ -172,7 +272,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('groups the allocation by asset class, sorted by value', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // cash (24979.12) > bonds (3362, the crowdlending account) > equities (1500).
     expect(res.allocation.map((a) => a.assetClass)).toEqual(['cash', 'bonds', 'equities']);
@@ -201,7 +301,7 @@ describe('ValuationService.computeForUser', () => {
       costBasis: null,
       asset: { kind: 'etf', currency: 'EUR' },
     }));
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         {
           id: 'acc-a',
@@ -284,7 +384,7 @@ describe('ValuationService.computeForUser', () => {
       quantity: new Decimal('1'),
       amount: new Decimal('1600'),
     };
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [wallet],
       prices: [{ assetId: 'asset-eth', price: new Decimal('2000'), date: new Date('2026-07-20') }],
       lots: [lot],
@@ -294,7 +394,7 @@ describe('ValuationService.computeForUser', () => {
   });
 
   it('answers zero everywhere with no account', async () => {
-    const { svc } = makeService({ accounts: [], prices: [] });
+    const { svc } = await makeService({ accounts: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.accounts).toHaveLength(0);
     expect(res.netWorth.net).toBe('0.00');
@@ -330,7 +430,7 @@ describe('ValuationService: edge cases and currencies', () => {
   // and OpenFIGI. Until that is worth paying for, a zero the reader can see beats a
   // figure silently off by an exchange rate.
   it('reads euro prices only', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [account({ holdings: [holding()] })],
       prices: [
         {
@@ -348,7 +448,7 @@ describe('ValuationService: edge cases and currencies', () => {
   });
 
   it('leaves an account worth zero out of the allocation', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         account({ id: 'vide', manualBalances: [{ balance: new Decimal('0') }] }),
         account({
@@ -368,7 +468,7 @@ describe('ValuationService: edge cases and currencies', () => {
   // An overdraft is not a loan: nothing flags it, and it must still be counted
   // as a debt rather than as a negative asset.
   it('counts an overdraft as a debt and not as a negative asset', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         account({
           id: 'maison',
@@ -394,7 +494,7 @@ describe('ValuationService: edge cases and currencies', () => {
   });
 
   it('adds the lines and the stated balance of one account together', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         account({ holdings: [holding()], manualBalances: [{ balance: new Decimal('250.50') }] }),
       ],
@@ -406,7 +506,7 @@ describe('ValuationService: edge cases and currencies', () => {
   });
 
   it("rounds an account's value to the cent", async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [account({ holdings: [holding({ quantity: new Decimal('3') })] })],
       prices: [
         { assetId: 'asset-etf', price: new Decimal('33.333333'), date: new Date('2026-07-20') },
@@ -417,7 +517,7 @@ describe('ValuationService: edge cases and currencies', () => {
   });
 
   it('computes no gain percentage on a cost basis of zero', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         account({
           holdings: [holding({ costBasis: new Decimal('0') })],
@@ -433,20 +533,23 @@ describe('ValuationService: edge cases and currencies', () => {
   });
 
   it('sums the cost bases of several lines', async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       accounts: [
         account({
           holdings: [
-            holding({ costBasis: new Decimal('1000.005') }),
-            holding({ costBasis: new Decimal('1000.005') }),
+            holding({ costBasis: new Decimal('1000') }),
+            holding({ costBasis: new Decimal('1000') }),
           ],
         }),
       ],
-      prices: [{ assetId: 'asset-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+      // A cost is stored to the cent, a price to eight decimals: the half-cents are here.
+      prices: [
+        { assetId: 'asset-etf', price: new Decimal('150.0005'), date: new Date('2026-07-20') },
+      ],
     });
     const res = await svc.computeForUser('u1');
-    // 3000 - 2000,01 : the cent survives the addition of two half-cents.
-    expect(res.accounts[0]!.gainAbs).toBe('999.99');
+    // 3000,01 - 2000 : the cent survives the addition of two half-cents.
+    expect(res.accounts[0]!.gainAbs).toBe('1000.01');
   });
 });
 
@@ -492,7 +595,7 @@ describe('ValuationService: property and loans', () => {
   }
 
   it('a property feeds the gross and the real-estate class', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const house = res.accounts.find((a) => a.id === 'acc-house')!;
     expect(house.valueEur).toBe('300000.00');
@@ -504,7 +607,7 @@ describe('ValuationService: property and loans', () => {
   });
 
   it('a loan lowers the net (net = gross - liabilities) without inflating the gross', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const loan = res.accounts.find((a) => a.id === 'acc-loan')!;
     // Loan shows as a negative contribution.
@@ -515,7 +618,7 @@ describe('ValuationService: property and loans', () => {
   });
 
   it('leaves the loan out of the allocation, which still sums to 100%', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // Only asset classes appear (cash + real_estate); the loan is excluded.
     expect(res.allocation.map((a) => a.assetClass).sort()).toEqual(['cash', 'real_estate']);

@@ -1,9 +1,9 @@
 // @vitest-environment node
 // Nothing here renders.
 import { describe, expect, it, vi } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { ScopeAnalysisService } from './scope-analysis.service';
 import type { PositionsService } from '../positions/positions.service';
-import type { PrismaService } from '../prisma/prisma.service';
 
 const pos = (over: Record<string, unknown>) => ({
   id: 'h1',
@@ -23,7 +23,7 @@ const pos = (over: Record<string, unknown>) => ({
  * `PositionsService.compositionForAsset`, so that is what the double answers: this file
  * is about the weighing, and the cache and its week are the positions service's own.
  */
-function makeService(
+async function makeService(
   positions: Record<string, unknown>[],
   assetOfHolding: Record<string, string>,
   compositions: Record<string, { sectors: { key: string; pct: number }[]; fetchedAt: string }>,
@@ -35,19 +35,30 @@ function makeService(
     computeForUser: () => Promise.resolve({ positions }),
     compositionForAsset,
   } as unknown as PositionsService;
-  const prisma = {
-    account: { findFirst: () => Promise.resolve({ id: 'a1' }) },
-    holding: {
-      findMany: ({ where }: { where: { id: { in: string[] } } }) =>
-        Promise.resolve(
-          where.id.in
-            .filter((id) => assetOfHolding[id])
-            .map((id) => ({ id, asset: { id: assetOfHolding[id], kind: 'etf', ticker: 'X' } })),
-        ),
-    },
-  } as unknown as PrismaService;
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'a1', userId: 'u', name: 'PEA', type: 'pea' }]);
+  await seed(
+    'Asset',
+    [...new Set(Object.values(assetOfHolding))].map((id) => ({
+      id,
+      userId: 'u',
+      kind: 'etf',
+      ticker: 'X',
+      name: id,
+    })),
+  );
+  await seed(
+    'Holding',
+    Object.entries(assetOfHolding).map(([id, assetId]) => ({
+      id,
+      accountId: 'a1',
+      assetId,
+      quantity: '1',
+    })),
+  );
   return {
-    service: new ScopeAnalysisService(prisma, positionsService),
+    service: new ScopeAnalysisService(db, positionsService),
     compositionForAsset,
   };
 }
@@ -69,7 +80,7 @@ const world = () => ({
 
 describe('ScopeAnalysisService: what a scope costs', () => {
   it('reads the fee projection over the scope, not over the portfolio', async () => {
-    const { service } = makeService(
+    const { service } = await makeService(
       [
         pos({ id: 'h1', accountType: 'pea', value: 10000, ter: 0.2 }),
         // A securities account is in the same category, so it is weighed with the PEA.
@@ -87,7 +98,7 @@ describe('ScopeAnalysisService: what a scope costs', () => {
   });
 
   it('says a scope holds lines none of which carry any of this', async () => {
-    const { service } = makeService(
+    const { service } = await makeService(
       [
         pos({ id: 'h1', accountType: 'crypto_wallet', kind: 'crypto', value: 600 }),
         pos({ id: 'h2', accountType: 'crypto_wallet', kind: 'crypto', value: 400 }),
@@ -105,7 +116,7 @@ describe('ScopeAnalysisService: what a scope costs', () => {
   });
 
   it('answers an empty scope without asking the source anything', async () => {
-    const { service, compositionForAsset } = makeService([], {}, {});
+    const { service, compositionForAsset } = await makeService([], {}, {});
     const r = await service.forCategory('u', 'livret');
     expect(r.heldLines).toBe(0);
     expect(r.sectorCoverage).toBe(0);
@@ -115,7 +126,7 @@ describe('ScopeAnalysisService: what a scope costs', () => {
 
 describe('ScopeAnalysisService: what a scope is made of', () => {
   it('weighs each fund by its value and adds the sectors they share', async () => {
-    const { service } = makeService(
+    const { service } = await makeService(
       [pos({ id: 'h1', value: 30000 }), pos({ id: 'h2', accountType: 'cto', value: 10000 })],
       { h1: 'world-etf', h2: 'tech-etf' },
       world(),
@@ -134,7 +145,7 @@ describe('ScopeAnalysisService: what a scope is made of', () => {
   });
 
   it('renormalises a fund whose own weights do not add up to a hundred', async () => {
-    const { service } = makeService(
+    const { service } = await makeService(
       [pos({ id: 'h1', value: 10000 })],
       { h1: 'rounded' },
       {
@@ -154,7 +165,7 @@ describe('ScopeAnalysisService: what a scope is made of', () => {
   });
 
   it('leaves a line the source knows nothing about out of the shares, and measures it', async () => {
-    const { service } = makeService(
+    const { service } = await makeService(
       [
         pos({ id: 'h1', value: 30000 }),
         // A share held directly: no breakdown anywhere, and no invented one either.
@@ -176,7 +187,7 @@ describe('ScopeAnalysisService: what a scope is made of', () => {
   });
 
   it('asks about one security once, however many lines hold it', async () => {
-    const { service, compositionForAsset } = makeService(
+    const { service, compositionForAsset } = await makeService(
       [pos({ id: 'h1', value: 30000 }), pos({ id: 'h2', accountType: 'cto', value: 10000 })],
       { h1: 'world-etf', h2: 'world-etf' },
       world(),
@@ -187,7 +198,7 @@ describe('ScopeAnalysisService: what a scope is made of', () => {
   });
 
   it('skips a line worth nothing rather than spending a lookup on it', async () => {
-    const { service, compositionForAsset } = makeService(
+    const { service, compositionForAsset } = await makeService(
       [pos({ id: 'h1', value: 10000 }), pos({ id: 'h2', value: null })],
       { h1: 'tech-etf', h2: 'world-etf' },
       world(),

@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
 import type { ApiKeyScope } from '@badlen/shared';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { ValuationService } from '../accounts/valuation.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { InsightsService } from '../insights/insights.service';
@@ -55,7 +55,7 @@ export class PublicApiController {
     private readonly transactions: TransactionsService,
     private readonly positions: PositionsService,
     private readonly analytics: AnalyticsService,
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly accountsService: AccountsService,
     private readonly imports: ImportService,
   ) {}
@@ -203,28 +203,26 @@ export class PublicApiController {
   @Get('prices')
   @Scopes('prices:read')
   async prices(@CurrentUser() user: AuthUser) {
-    const rows = await this.prisma.priceHistory.findMany({
-      where: { asset: { userId: user.id }, currency: VALUATION_CURRENCY },
-      orderBy: { date: 'desc' },
-      select: {
-        price: true,
-        date: true,
-        currency: true,
-        asset: { select: { name: true, isin: true, ticker: true, kind: true } },
-      },
-    });
+    const rows = await this.db.orm.public.PriceHistory.where({ currency: VALUATION_CURRENCY })
+      .where((p) => p.asset.some({ userId: user.id }))
+      .orderBy((p) => p.date.desc())
+      .select('price', 'date', 'currency')
+      .include('asset', (a) => a.select('name', 'isin', 'ticker', 'kind'))
+      .all();
     // Keep only the most recent point per asset.
     const seen = new Set<string>();
     const latest = [];
-    for (const r of rows) {
-      const id = `${r.asset.name}|${r.asset.isin ?? ''}|${r.asset.ticker ?? ''}`;
+    for (const { asset, ...r } of rows) {
+      // Never null: the filter above matched the price on its asset.
+      if (!asset) continue;
+      const id = `${asset.name}|${asset.isin ?? ''}|${asset.ticker ?? ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       latest.push({
-        name: r.asset.name,
-        isin: r.asset.isin,
-        ticker: r.asset.ticker,
-        kind: r.asset.kind,
+        name: asset.name,
+        isin: asset.isin,
+        ticker: asset.ticker,
+        kind: asset.kind,
         price: r.price.toString(),
         currency: r.currency,
         date: ymd(r.date),

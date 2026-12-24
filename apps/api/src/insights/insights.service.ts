@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
   computeWindowChange,
@@ -11,7 +11,7 @@ import {
   type AssetClassSubject,
   type Locale,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { ValuationService } from '../accounts/valuation.service';
 import { summarizeSpending } from '../categories/categories.service';
 import { countedTransactions } from '../transactions/counted-transactions';
@@ -149,7 +149,7 @@ export interface InsightCard {
 @Injectable()
 export class InsightsService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly valuation: ValuationService,
   ) {}
 
@@ -180,11 +180,10 @@ export class InsightsService {
     });
 
     // 2. Net worth change over the year (needs at least two snapshots).
-    const snapshots = await this.prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { date: true, net: true },
-    });
+    const snapshots = await this.db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((s) => s.date.asc())
+      .select('date', 'net')
+      .all();
     if (snapshots.length >= 2) {
       const change = computeWindowChange(
         snapshots.map((s) => ({
@@ -266,7 +265,7 @@ export class InsightsService {
     // such a transfer is a comparison between two rows that cannot be said in SQL, so
     // the grouping comes back here with it.
     // The year the expenses ring opens on by default, not every year the ledger holds.
-    const spending = await countedTransactions(this.prisma, userId, {
+    const spending = await countedTransactions(this.db, userId, {
       outflowsOnly: true,
       from: windowStart(new Date(), '1y')!,
     });
@@ -318,7 +317,7 @@ export class InsightsService {
     // and rounded by `categorizedShare`, which is also what the two filing badges of
     // /progression are measured against: this card rounded up and the badge down, so a
     // reader at 79,6 % read "80 %" here and saw the 80 % badge unearned there.
-    const filing = await countCategorized(this.prisma, userId);
+    const filing = await countCategorized(this.db, userId);
     if (filing.total > 0) {
       const pct = categorizedShare(filing);
       cards.push({

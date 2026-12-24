@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
   benchmarkOf,
@@ -8,7 +8,7 @@ import {
   type BenchmarkIndex,
   type Locale,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { EtfPriceService, type EtfHistory } from '../integrations/etf-price.service';
 import { monthKey, ymd } from '../common/date-utc';
 import { isValuationCurrency } from '../common/valuation-currency';
@@ -27,7 +27,7 @@ import {
   WEALTH_CATEGORIES,
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
-import { type LotBook, type LotRow, heldFees, lotBooks, readLots } from '../common/lot-quantity';
+import { type LotBook, type LotRow, LOT_WALK, heldFees, lotBooks } from '../common/lot-quantity';
 import { isInvestedAccount } from '../fees/invested-book';
 import {
   DEFAULT_RISK_FREE_PCT,
@@ -86,20 +86,19 @@ export class AnalyticsService {
     { day: string; retryAt: number; history: Promise<EtfHistory | null> }
   >();
 
-  // Optional so unit tests need only a fake Prisma; without it there is no benchmark.
+  // Optional so unit tests need only a database; without it there is no benchmark.
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     @Optional() private readonly etfPrice?: EtfPriceService,
   ) {}
 
   async build(userId: string, rate?: number, locale: Locale = 'fr'): Promise<AnalyticsResponse> {
     const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_GROWTH_RATE_PCT : rate;
 
-    const snapshots: SnapshotRow[] = await this.prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { date: true, net: true, liabilities: true, breakdown: true },
-    });
+    const snapshots: SnapshotRow[] = await this.db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((n) => n.date.asc())
+      .select('date', 'net', 'liabilities', 'breakdown')
+      .all();
 
     // Read from the account, not a query parameter, so the ladder has one author.
     const customMilestone = await this.readCustomMilestone(userId);
@@ -160,10 +159,7 @@ export class AnalyticsService {
 
   /** The reader's own rung, as a Decimal; anything unreadable is no rung rather than an error. */
   private async readCustomMilestone(userId: string): Promise<Decimal | null> {
-    const row = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { preferences: true },
-    });
+    const row = await this.db.orm.public.User.where({ id: userId }).select('preferences').first();
     const prefs: unknown = row?.preferences;
     if (!isRecord(prefs)) return null;
     const raw = prefs.customMilestone;
@@ -286,41 +282,24 @@ export class AnalyticsService {
 
   /** The four reads the performance page is computed from. */
   private async readPerfSources(userId: string): Promise<PerfSources> {
-    const snapshots: SnapshotRow[] = await this.prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { date: true, net: true, breakdown: true },
-    });
+    const snapshots: SnapshotRow[] = await this.db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((n) => n.date.asc())
+      .select('date', 'net', 'breakdown')
+      .all();
 
-    const trades: LotRow[] = await readLots(this.prisma, {
-      where: { userId },
-      order: 'walk',
-      select: {
-        accountId: true,
-        assetId: true,
-        date: true,
-        side: true,
-        quantity: true,
-        amount: true,
-        fee: true,
-      },
-    });
+    const trades: LotRow[] = await this.db.orm.public.Trade.where({ userId })
+      .orderBy(LOT_WALK)
+      .select('accountId', 'assetId', 'date', 'side', 'quantity', 'amount', 'fee')
+      .all();
 
     // A fully sold line has no Holding, so its buys never outweigh a value that is gone.
-    const heldAssets = await this.prisma.holding.findMany({
-      where: { account: { userId } },
-      select: {
-        accountId: true,
-        assetId: true,
-        // The money-in when no lot exists at all (`statedContributionsOf`).
-        costBasis: true,
-        feesTotal: true,
-        worthlessAt: true,
-        account: { select: { type: true } },
-      },
-    });
+    const heldAssets = await this.db.orm.public.Holding.where((h) => h.account.some({ userId }))
+      // `costBasis` is the money-in when no lot exists at all (`statedContributionsOf`).
+      .select('accountId', 'assetId', 'costBasis', 'feesTotal', 'worthlessAt')
+      .include('account', (a) => a.select('type'))
+      .all();
     // Which lines weigh their real value, by the same reading the valuation uses.
-    const prices = await latestPriceMap(this.prisma, userId);
+    const prices = await latestPriceMap(this.db, userId);
     return { snapshots, trades, heldAssets, prices };
   }
 
@@ -330,10 +309,7 @@ export class AnalyticsService {
    */
   private async readBenchmark(userId: string, requested?: string): Promise<BenchmarkIndex> {
     if (requested !== undefined) return benchmarkOf(requested);
-    const row = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { preferences: true },
-    });
+    const row = await this.db.orm.public.User.where({ id: userId }).select('preferences').first();
     const prefs: unknown = row?.preferences;
     if (!isRecord(prefs)) return benchmarkOf(undefined);
     return benchmarkOf(prefs.benchmark);
@@ -349,10 +325,7 @@ export class AnalyticsService {
     const cached = this.indexCache.get(ticker);
     if (cached && (cached.day === today || Date.now() < cached.retryAt)) return cached.history;
     // The demo account never reaches out: it draws what a real reader's visit fetched.
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { isDemo: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId }).select('isDemo').first();
     if (user?.isDemo) return cached?.history ?? null;
 
     const stale = cached?.history ?? Promise.resolve(null);
@@ -458,12 +431,13 @@ interface PerfHolding {
   costBasis: { toString(): string } | null;
   feesTotal: { toString(): string } | null;
   worthlessAt: Date | null;
-  account: { type: string };
+  /** Typed as an included to-one relation; never null, since a line cannot outlive its account. */
+  account: { type: string } | null;
 }
 
 /** The lines whose value the page counts: the invested category, and nothing else. */
 function investedLinesOf(held: PerfHolding[]): PerfHolding[] {
-  return held.filter((h) => isInvestedAccount(h.account.type));
+  return held.filter((h) => h.account !== null && isInvestedAccount(h.account.type));
 }
 
 /**

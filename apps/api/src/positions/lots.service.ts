@@ -1,17 +1,19 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { PrismaService } from '../prisma/prisma.service';
+import { toBig, toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { msg } from '../common/errors';
 import { refuseArchived } from '../common/writable-account';
 import { startOfUtcDay } from '../common/date-utc';
 import type { Repair } from '../accounts/accounts.service';
 import type { CreateLotDto, PatchLotDto } from './dto';
-import { readLots, signedQuantity } from '../common/lot-quantity';
+import { LOT_WALK, signedQuantity } from '../common/lot-quantity';
 
 /** The day a lot is on, anchored where every other date in this application is. */
 function lotDay(iso: string): Date {
@@ -38,7 +40,7 @@ function grossAmount(quantity: string, unitPrice: string): string {
  */
 @Injectable()
 export class LotsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async create(
     userId: string,
@@ -50,9 +52,10 @@ export class LotsService {
     // A lot of nothing records nothing and would sit in the table forever. The same
     // refusal as a held line of zero units, for the same reason.
     if (quantity.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
-    const lines = await this.prisma.holding.count({
-      where: { accountId: holding.accountId, assetId: holding.assetId },
-    });
+    const { lines } = await this.db.orm.public.Holding.where({
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    }).aggregate((a) => ({ lines: a.count() }));
     if (lines > 1) throw new ConflictException(msg('lot.twoLines'));
     await this.refuseOversell(holding, null, {
       date: lotDay(dto.date),
@@ -61,23 +64,20 @@ export class LotsService {
       quantity,
     });
 
-    const lot = await this.prisma.trade.create({
-      data: {
-        userId,
-        accountId: holding.accountId,
-        assetId: holding.assetId,
-        isin: holding.asset.isin,
-        securityName: holding.asset.name,
-        date: lotDay(dto.date),
-        side: dto.side,
-        quantity: dto.quantity,
-        unitPrice: dto.unitPrice,
-        amount: grossAmount(dto.quantity, dto.unitPrice),
-        fee: dto.fee ?? null,
-        currency: holding.account.currency,
-        source: 'manual',
-      },
-      select: { id: true },
+    const lot = await this.db.orm.public.Trade.select('id').create({
+      userId,
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+      isin: holding.asset.isin,
+      securityName: holding.asset.name,
+      date: lotDay(dto.date),
+      side: dto.side,
+      quantity: toBig(dto.quantity),
+      unitPrice: toBig(dto.unitPrice),
+      amount: toBig(grossAmount(dto.quantity, dto.unitPrice)),
+      fee: toBig(dto.fee ?? null),
+      currency: holding.account.currency,
+      source: 'manual',
     });
     return { result: lot, from: this.rewriteFrom(holding, lotDay(dto.date)) };
   }
@@ -104,28 +104,28 @@ export class LotsService {
     // move that line's cost basis, and therefore its unrealized gain, on a form the reader
     // opened to fix a date.
     const rewritesAmount = dto.quantity !== undefined || dto.unitPrice !== undefined;
-    const quantity = dto.quantity ?? lot.quantity.toString();
-    const unitPrice = dto.unitPrice ?? lot.unitPrice.toString();
+    const quantity = dto.quantity ?? lot.quantity.toFixed();
+    const unitPrice = dto.unitPrice ?? lot.unitPrice.toFixed();
     const side = dto.side ?? lot.side;
     const qty = new Decimal(quantity);
     if (qty.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
     const day = dto.date === undefined ? lot.date : lotDay(dto.date);
     await this.refuseOversell(holding, lot.id, { ...lot, date: day, side, quantity: qty });
 
-    const updated = await this.prisma.trade.update({
-      where: { id: lot.id },
-      data: {
+    const updated = await this.db.orm.public.Trade.where({ id: lot.id })
+      .select('id')
+      .updateFirst({
         date: day,
         side,
-        quantity,
-        unitPrice,
-        ...(rewritesAmount ? { amount: grossAmount(quantity, unitPrice) } : {}),
+        quantity: toBig(quantity),
+        unitPrice: toBig(unitPrice),
+        ...(rewritesAmount ? { amount: toBig(grossAmount(quantity, unitPrice)) } : {}),
         // Sent in both states: an emptied box is how the reader says no fee was paid,
         // and an omitted key would leave the old figure in place.
-        ...(dto.fee === undefined ? {} : { fee: dto.fee }),
-      },
-      select: { id: true },
-    });
+        ...(dto.fee === undefined ? {} : { fee: toBig(dto.fee) }),
+      });
+    // Gone since `ownedLot` read it: a lot deleted meanwhile.
+    if (!updated) throw new NotFoundException(msg('lot.notFound'));
     // A lot moved from one day to another made both stale, so the walk starts at the
     // earlier of the two.
     const earlier = lot.date < day ? lot.date : day;
@@ -138,7 +138,8 @@ export class LotsService {
     // Deleting a buy can leave the line's sells selling more than it ever bought, which
     // is the same impossible quantity a sell typed too large would produce.
     await this.refuseOversell(holding, lot.id, null);
-    await this.prisma.trade.delete({ where: { id: lot.id } });
+    const deleted = await this.db.orm.public.Trade.where({ id: lot.id }).deleteFirst();
+    if (!deleted) throw new NotFoundException(msg('lot.notFound'));
     return { result: { ok: true }, from: this.rewriteFrom(holding, lot.date) };
   }
 
@@ -166,13 +167,16 @@ export class LotsService {
     without: string | null,
     add: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value } | null,
   ): Promise<void> {
-    const lots = await readLots(this.prisma, {
-      where: { accountId: holding.accountId, assetId: holding.assetId },
-      order: 'walk',
-      select: { id: true, date: true, createdAt: true, side: true, quantity: true },
-    });
-    const walk: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value }[] =
-      lots.filter((l) => l.id !== without);
+    const lots = await this.db.orm.public.Trade.where({
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    })
+      .orderBy(LOT_WALK)
+      .select('id', 'date', 'createdAt', 'side', 'quantity')
+      .all();
+    const walk: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value }[] = lots
+      .filter((l) => l.id !== without)
+      .map((l) => ({ ...l, quantity: toDecimal(l.quantity) }));
     if (add) {
       const at = walk.findIndex(
         (l) => l.date > add.date || (+l.date === +add.date && l.createdAt > add.createdAt),
@@ -193,21 +197,17 @@ export class LotsService {
    * they were lots of.
    */
   private async ownedHolding(userId: string, holdingId: string) {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, account: { userId } },
-      select: {
-        id: true,
-        accountId: true,
-        assetId: true,
-        entryDate: true,
-        createdAt: true,
-        account: { select: { currency: true, archivedAt: true } },
-        asset: { select: { isin: true, name: true } },
-      },
-    });
+    const holding = await this.db.orm.public.Holding.where({ id: holdingId })
+      .where((h) => h.account.some({ userId }))
+      .select('id', 'accountId', 'assetId', 'entryDate', 'createdAt')
+      .include('account', (a) => a.select('currency', 'archivedAt'))
+      .include('asset', (a) => a.select('isin', 'name'))
+      .first();
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
-    refuseArchived(holding.account);
-    return holding;
+    // A refined include is typed nullable whatever the relation; both keys are required.
+    const account = holding.account!;
+    refuseArchived(account);
+    return { ...holding, account, asset: holding.asset! };
   }
 
   /**
@@ -216,17 +216,13 @@ export class LotsService {
    * through another of their own lines is asking for a path that means nothing.
    */
   private async ownedLot(holding: { accountId: string; assetId: string }, lotId: string) {
-    const lot = await this.prisma.trade.findFirst({
-      where: { id: lotId, accountId: holding.accountId, assetId: holding.assetId },
-      select: {
-        id: true,
-        date: true,
-        createdAt: true,
-        side: true,
-        quantity: true,
-        unitPrice: true,
-      },
-    });
+    const lot = await this.db.orm.public.Trade.where({
+      id: lotId,
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    })
+      .select('id', 'date', 'createdAt', 'side', 'quantity', 'unitPrice')
+      .first();
     if (!lot) throw new NotFoundException(msg('lot.notFound'));
     return lot;
   }

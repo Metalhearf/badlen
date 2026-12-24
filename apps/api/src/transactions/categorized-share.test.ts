@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { categorizedShare } from './categorized-share';
 import { InsightsService } from '../insights/insights.service';
 import { AchievementsService } from '../achievements/achievements.service';
@@ -18,16 +19,28 @@ import { AchievementsService } from '../achievements/achievements.service';
 const FILED = 796;
 const TOTAL = 1000;
 
-function insights() {
-  const prisma = {
-    netWorthSnapshot: { findMany: () => Promise.resolve([]) },
-    transaction: {
-      findMany: () => Promise.resolve([]),
-      count: ({ where }: { where: { categoryId?: unknown } }) =>
-        Promise.resolve(where.categoryId === undefined ? TOTAL : FILED),
+/** One reader holding `TOTAL` operations, `FILED` of them filed, read by both screens. */
+async function world() {
+  const { db, seed, sql } = await emptyDatabase();
+  await seed('User', [
+    {
+      id: 'u1',
+      email: 'u1@example.test',
+      username: 'u1',
+      passwordHash: 'x',
+      createdAt: new Date(Date.now() - 400 * 86_400_000),
     },
-    category: { findMany: () => Promise.resolve([]) },
-  };
+  ]);
+  await seed('Account', [{ id: 'a1', userId: 'u1', name: 'Compte courant', type: 'checking' }]);
+  await seed('Category', [{ id: 'c1', userId: 'u1', name: 'Alimentation' }]);
+  // One statement: a thousand inserts one by one would be most of the test's time.
+  await sql(
+    `INSERT INTO "Transaction"
+       ("id", "accountId", "date", "amount", "label", "searchText", "dedupHash", "categoryId")
+     SELECT 't' || i, 'a1', TIMESTAMP '2026-01-01' + i * INTERVAL '1 hour', -1, 'achat ' || i,
+            'achat ' || i, 't' || i, CASE WHEN i < ${FILED} THEN 'c1' END
+     FROM generate_series(0, ${TOTAL - 1}) AS i`,
+  );
   const valuation = {
     computeForUser: () =>
       Promise.resolve({
@@ -37,41 +50,10 @@ function insights() {
         pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
       }),
   };
-  return new InsightsService(prisma as never, valuation as never);
-}
-
-function achievements() {
-  const prisma = {
-    user: {
-      findUnique: vi.fn().mockResolvedValue({
-        isDemo: false,
-        createdAt: new Date(Date.now() - 400 * 86_400_000),
-        investorProfile: null,
-        totpEnabled: false,
-      }),
-    },
-    userAchievement: {
-      findMany: vi.fn().mockResolvedValue([]),
-      createMany: vi.fn().mockResolvedValue({ count: 0 }),
-      upsert: vi.fn().mockResolvedValue({}),
-      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
-    },
-    account: { count: vi.fn().mockResolvedValue(1) },
-    netWorthSnapshot: {
-      aggregate: vi.fn().mockResolvedValue({ _min: { date: null }, _max: { date: null } }),
-    },
-    transaction: {
-      count: vi.fn(({ where }: { where: { categoryId?: unknown } }) =>
-        Promise.resolve(where.categoryId === undefined ? TOTAL : FILED),
-      ),
-    },
-    categoryRule: { count: vi.fn().mockResolvedValue(0) },
-    category: { count: vi.fn().mockResolvedValue(0) },
-    courseProgress: { findUnique: vi.fn().mockResolvedValue(null) },
-    lifeEvent: { count: vi.fn().mockResolvedValue(0) },
-    goal: { count: vi.fn().mockResolvedValue(0) },
+  return {
+    insights: new InsightsService(db, valuation as never),
+    achievements: new AchievementsService(db),
   };
-  return new AchievementsService(prisma as never);
 }
 
 describe('the share of filed operations, at 79.6 %', () => {
@@ -82,8 +64,9 @@ describe('the share of filed operations, at 79.6 %', () => {
   });
 
   it('gives the same verdict on the insights and on the progression screen', async () => {
-    const card = (await insights().build('u1', 'fr')).cards.find((c) => c.id === 'completeness');
-    const badge = (await achievements().build('u1')).tiers
+    const { insights, achievements } = await world();
+    const card = (await insights.build('u1', 'fr')).cards.find((c) => c.id === 'completeness');
+    const badge = (await achievements.build('u1')).tiers
       .flatMap((t) => t.achievements)
       .find((a) => a.key === 'categorized_80')!;
 

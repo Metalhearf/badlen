@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { AchievementsService, type AchievementsResponse } from './achievements.service';
 import { SIGNAL_KEYS } from './registry';
 
@@ -12,7 +13,7 @@ import { SIGNAL_KEYS } from './registry';
  * treat a signal as done because the row exists, and the same read has to list it in
  * `unseen`, which is the only thing AchievementToasts announces from.
  *
- * So the rows here are a real little table the service writes to and reads back, and
+ * So the rows here are the real table the service writes to and reads back, and
  * the sequence is the one a fresh reader actually walks: first read (the welcome, and
  * nothing else), the action, the read that follows it, then the celebration being marked
  * shown. Every key of the registry goes through it, so a signal added tomorrow is
@@ -30,56 +31,29 @@ interface Row {
  * the registration date back, which is the one thing that tells this account apart from
  * an old one whose reader is opening the list for the first time.
  */
-function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
-  const rows: Row[] = [];
-  const zero = () => Promise.resolve(0);
+async function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
+  const { db, seed, sql } = await emptyDatabase();
+  await seed('User', [
+    {
+      id: 'u1',
+      email: 'u1@example.test',
+      username: 'u1',
+      passwordHash: 'x',
+      isDemo: opts.isDemo ?? false,
+      createdAt: new Date(Date.now() - (opts.daysOld ?? 0) * 86_400_000),
+    },
+  ]);
 
-  const prisma = {
-    user: {
-      findUnique: () =>
-        Promise.resolve({
-          isDemo: opts.isDemo ?? false,
-          createdAt: new Date(Date.now() - (opts.daysOld ?? 0) * 86_400_000),
-          investorProfile: null,
-          totpEnabled: false,
-        }),
-    },
-    userAchievement: {
-      findMany: () => Promise.resolve(rows.map((r) => ({ ...r }))),
-      createMany: ({ data }: { data: Row[] }) => {
-        for (const r of data) if (!rows.some((x) => x.key === r.key)) rows.push({ ...r });
-        return Promise.resolve({ count: data.length });
-      },
-      upsert: ({ create }: { create: { key: string } }) => {
-        // The real column defaults: dated now, never seen.
-        if (!rows.some((x) => x.key === create.key)) {
-          rows.push({ key: create.key, unlockedAt: new Date(), seenAt: null });
-        }
-        return Promise.resolve({});
-      },
-      updateMany: ({ where }: { where: { key?: { in: string[] } } }) => {
-        for (const r of rows) {
-          if (r.seenAt === null && (!where.key || where.key.in.includes(r.key))) {
-            r.seenAt = new Date();
-          }
-        }
-        return Promise.resolve({ count: 0 });
-      },
-      deleteMany: () => Promise.resolve({ count: rows.splice(0).length }),
-    },
-    account: { count: zero },
-    transaction: { count: zero },
-    categoryRule: { count: zero },
-    category: { count: zero },
-    courseProgress: { findUnique: () => Promise.resolve(null) },
-    lifeEvent: { count: zero },
-    goal: { count: zero },
-    netWorthSnapshot: {
-      aggregate: () => Promise.resolve({ _min: { date: null }, _max: { date: null } }),
-    },
-  };
+  /** The stored row of one key, as the table holds it. */
+  const rowOf = async (key: string): Promise<Row | undefined> =>
+    (
+      await sql<Row & Record<string, unknown>>(
+        'SELECT key, "unlockedAt", "seenAt" FROM "UserAchievement" WHERE "userId" = $1 AND key = $2',
+        ['u1', key],
+      )
+    )[0];
 
-  return { service: new AchievementsService(prisma as never), rows };
+  return { service: new AchievementsService(db), rowOf };
 }
 
 const stateOf = (res: AchievementsResponse, key: string) =>
@@ -88,7 +62,7 @@ const stateOf = (res: AchievementsResponse, key: string) =>
 describe('a signal on a fresh account, from report to celebration', () => {
   for (const key of [...SIGNAL_KEYS].sort()) {
     it(`${key}: reported, it is earned, announced once, then silent`, async () => {
-      const { service, rows } = freshAccount();
+      const { service, rowOf } = await freshAccount();
 
       // First read of a brand-new account. Only "you are here" is earned, and it is
       // marked seen straight away rather than greeting the reader with a card.
@@ -101,7 +75,7 @@ describe('a signal on a fresh account, from report to celebration', () => {
       await service.markSeen('u1', before.unseen);
 
       await service.record('u1', key);
-      expect(rows.find((r) => r.key === key)?.seenAt).toBe(null);
+      expect((await rowOf(key))?.seenAt).toBe(null);
 
       const after = await service.build('u1');
       expect(stateOf(after, key).done).toBe(true);
@@ -119,16 +93,16 @@ describe('a signal on a fresh account, from report to celebration', () => {
   }
 
   it('a repeated signal keeps its first date and is not celebrated again', async () => {
-    const { service, rows } = freshAccount();
+    const { service, rowOf } = await freshAccount();
     await service.build('u1');
     await service.record('u1', 'theme_picked');
-    const first = rows.find((r) => r.key === 'theme_picked')!.unlockedAt;
+    const first = (await rowOf('theme_picked'))!.unlockedAt;
 
     const res = await service.build('u1');
     await service.markSeen('u1', res.unseen);
     await service.record('u1', 'theme_picked');
 
-    expect(rows.find((r) => r.key === 'theme_picked')!.unlockedAt).toBe(first);
+    expect((await rowOf('theme_picked'))!.unlockedAt).toEqual(first);
     expect((await service.build('u1')).unseen).toEqual([]);
   });
 
@@ -143,7 +117,7 @@ describe('a signal on a fresh account, from report to celebration', () => {
    */
   describe('the first read, by the age of the account', () => {
     it('celebrates the first milestone of an account just created', async () => {
-      const { service, rows } = freshAccount();
+      const { service, rowOf } = await freshAccount();
 
       const res = await service.build('u1');
 
@@ -152,7 +126,7 @@ describe('a signal on a fresh account, from report to celebration', () => {
       // account can have earned anything in.
       expect(stateOf(res, 'account_created').done).toBe(true);
       expect(res.tiers.find((t) => t.tier === 1)?.done).toBe(1);
-      expect(rows.find((r) => r.key === 'account_created')?.seenAt).toBe(null);
+      expect((await rowOf('account_created'))?.seenAt).toBe(null);
 
       // Announced once, then quiet: a welcome that came back on every read would be
       // the burst it replaces.
@@ -161,13 +135,13 @@ describe('a signal on a fresh account, from report to celebration', () => {
     });
 
     it('celebrates nothing retroactive on an old account read for the first time', async () => {
-      const { service, rows } = freshAccount({ daysOld: 400 });
+      const { service, rowOf } = await freshAccount({ daysOld: 400 });
 
       const res = await service.build('u1');
 
       expect(stateOf(res, 'account_created').done).toBe(true);
       expect(res.unseen).toEqual([]);
-      expect(rows.find((r) => r.key === 'account_created')?.seenAt).not.toBe(null);
+      expect((await rowOf('account_created'))?.seenAt).not.toBe(null);
     });
 
     /**
@@ -178,7 +152,7 @@ describe('a signal on a fresh account, from report to celebration', () => {
      * derived key answers, and only `build` writes one of those.
      */
     it('does not restart the burst when a signal arrives before the very first read', async () => {
-      const { service } = freshAccount({ daysOld: 400 });
+      const { service } = await freshAccount({ daysOld: 400 });
 
       await service.record('u1', 'theme_picked');
       const res = await service.build('u1');
@@ -191,7 +165,7 @@ describe('a signal on a fresh account, from report to celebration', () => {
   });
 
   it('a reset makes the signals earnable again, celebration included', async () => {
-    const { service } = freshAccount();
+    const { service } = await freshAccount();
     await service.build('u1');
     await service.record('u1', 'tool_used');
     await service.markSeen('u1', (await service.build('u1')).unseen);

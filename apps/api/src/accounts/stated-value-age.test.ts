@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { ValuationService } from './valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
-import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * A value nobody quotes still ages, and the payload has to say so.
@@ -20,48 +19,52 @@ import { fakePriceReads } from '../common/fake-prices';
  * on an account nobody can ever bring back in line.
  */
 
-function valuationService(accounts: unknown[], prices: unknown[]) {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    $queryRaw: fakePriceReads(prices),
-    // No dated lot anywhere in this file: every line below is held in the quantity that
-    // was stated, which is the state the cases here are about.
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  return new ValuationService(prisma as never);
+const USER = 'u1';
+
+interface Balance {
+  balance: string;
+  date: Date;
 }
 
-function account(over: Record<string, unknown>) {
-  return {
-    id: 'acc',
-    name: 'Appartement',
-    type: 'real_estate',
-    institution: null,
-    costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    createdAt: new Date('2021-01-01'),
-    holdings: [],
-    manualBalances: [],
-    ...over,
-  };
+/** One account of the reader's, a flat unless a case says otherwise, and its balances. */
+async function seeded(
+  over: Record<string, unknown>,
+  balances: Balance[],
+  id = 'acc',
+): Promise<Awaited<ReturnType<typeof emptyDatabase>>> {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await t.seed('Account', [
+    {
+      id,
+      userId: USER,
+      name: 'Appartement',
+      type: 'real_estate',
+      createdAt: new Date('2021-01-01'),
+      ...over,
+    },
+  ]);
+  await t.seed(
+    'ManualBalance',
+    balances.map((b) => ({ accountId: id, ...b })),
+  );
+  return t;
 }
 
-const balance = (amount: string, date: string) => ({
-  balance: new Decimal(amount),
+async function valuationService(over: Record<string, unknown>, balances: Balance[]) {
+  // No dated lot anywhere in this file: every line below is held in the quantity that
+  // was stated, which is the state the cases here are about.
+  return new ValuationService((await seeded(over, balances)).db);
+}
+
+const balance = (amount: string, date: string): Balance => ({
+  balance: amount,
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
 describe("ValuationService: the stated balance's date travels with the amount", () => {
   it('serves the day of the balance carrying the value', async () => {
-    const svc = valuationService(
-      [account({ manualBalances: [balance('320000', '2021-04-18')] })],
-      [],
-    );
+    const svc = await valuationService({}, [balance('320000', '2021-04-18')]);
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.valueEur).toBe('320000.00');
     expect(acc.balanceAsOf).toBe('2021-04-18');
@@ -71,43 +74,25 @@ describe("ValuationService: the stated balance's date travels with the amount", 
     // The query hands the rows back newest first and the valuation reads the first
     // of them. The date has to describe that one: naming an older row would age a
     // figure that was updated last month.
-    const svc = valuationService(
-      [
-        account({
-          manualBalances: [balance('340000', '2026-06-30'), balance('320000', '2021-04-18')],
-        }),
-      ],
-      [],
-    );
+    const svc = await valuationService({}, [
+      balance('320000', '2021-04-18'),
+      balance('340000', '2026-06-30'),
+    ]);
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.valueEur).toBe('340000.00');
     expect(acc.balanceAsOf).toBe('2026-06-30');
   });
 
   it('stays null on a securities account, which has no stated value', async () => {
-    const svc = valuationService(
-      [
-        account({
-          type: 'pea',
-          holdings: [
-            {
-              assetId: 'a-etf',
-              quantity: new Decimal('10'),
-              costBasis: null,
-              worthlessAt: null,
-              asset: { kind: 'etf', currency: 'EUR' },
-            },
-          ],
-        }),
-      ],
-      [
-        {
-          assetId: 'a-etf',
-          price: new Decimal('150'),
-          date: new Date('2026-07-20T00:00:00.000Z'),
-        },
-      ],
-    );
+    const t = await seeded({ type: 'pea' }, []);
+    await t.seed('Asset', [
+      { id: 'a-etf', userId: USER, kind: 'etf', name: 'ETF', currency: 'EUR' },
+    ]);
+    await t.seed('Holding', [{ accountId: 'acc', assetId: 'a-etf', quantity: '10' }]);
+    await t.seed('PriceHistory', [
+      { assetId: 'a-etf', price: '150', date: new Date('2026-07-20T00:00:00.000Z') },
+    ]);
+    const svc = new ValuationService(t.db);
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     // Its freshness is the quote's, and that one is judged against a threshold.
     // Two different questions, two different fields, and neither answers for the
@@ -120,10 +105,7 @@ describe("ValuationService: the stated balance's date travels with the amount", 
     // A balance from 2021 must not become the oldest "price" of the total: it
     // would fire the stale-quote caveat, which says a source stopped answering,
     // about an account no source was ever going to answer for.
-    const svc = valuationService(
-      [account({ manualBalances: [balance('320000', '2021-04-18')] })],
-      [],
-    );
+    const svc = await valuationService({}, [balance('320000', '2021-04-18')]);
     const res = await svc.computeForUser('u1');
     expect(res.pricing.asOf).toBeNull();
     expect(res.pricing.asOfByKind).toEqual({});
@@ -131,32 +113,12 @@ describe("ValuationService: the stated balance's date travels with the amount", 
 });
 
 describe('RealEstateService: the property carries the day of its last estimate', () => {
-  function realEstateService(accounts: unknown[]) {
-    const prisma = { account: { findMany: vi.fn().mockResolvedValue(accounts) } };
-    return new RealEstateService(prisma as never);
+  async function realEstateService(balances: Balance[]) {
+    return new RealEstateService((await seeded({}, balances, 'p1')).db);
   }
 
-  const property = (over: Record<string, unknown>) => ({
-    id: 'p1',
-    userId: 'u1',
-    name: 'Appartement',
-    type: 'real_estate',
-    institution: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    details: null,
-    linkedAccountId: null,
-    manualBalances: [],
-    ...over,
-  });
-
   it('serves the date of the value the card shows', async () => {
-    const svc = realEstateService([
-      property({ manualBalances: [balance('320000', '2021-04-18')] }),
-    ]);
+    const svc = await realEstateService([balance('320000', '2021-04-18')]);
     const res = await svc.computeForUser('u1');
     expect(res.properties[0]!.value).toBe(320000);
     expect(res.properties[0]!.balanceAsOf).toBe('2021-04-18');
@@ -165,7 +127,7 @@ describe('RealEstateService: the property carries the day of its last estimate',
   it('serves null for a property never estimated', async () => {
     // The value falls back to zero there, and inventing a day for it would date a
     // figure nobody wrote.
-    const svc = realEstateService([property({ manualBalances: [] })]);
+    const svc = await realEstateService([]);
     const res = await svc.computeForUser('u1');
     expect(res.properties[0]!.value).toBe(0);
     expect(res.properties[0]!.balanceAsOf).toBeNull();

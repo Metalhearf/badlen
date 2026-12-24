@@ -1,12 +1,15 @@
 import {
   HttpException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import type { Asset } from '../generated/prisma/client';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import { toBig } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db, type Queryable } from '../prisma/db';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
@@ -17,6 +20,8 @@ import {
   isValuationCurrency,
   storablePrice,
 } from '../common/valuation-currency';
+
+type Asset = Scalars<Models.public_Asset>;
 
 /** Between two hand-made refreshes of one security, so clicking down a column cannot exhaust a source's rate limit. */
 export const QUOTE_REFRESH_COOLDOWN_MS = 120_000;
@@ -58,7 +63,7 @@ export class QuoteRefreshService {
   private readonly lastRefresh = new Map<string, number>();
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly etfPrice: EtfPriceService,
     private readonly price: PriceService,
   ) {}
@@ -71,10 +76,10 @@ export class QuoteRefreshService {
     userId: string,
     holdingId: string,
   ): Promise<{ result: QuoteRefreshResult; wrote: boolean }> {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, account: { userId } },
-      include: { asset: true },
-    });
+    const holding = await this.db.orm.public.Holding.where({ id: holdingId })
+      .where((h) => h.account.some({ userId }))
+      .include('asset')
+      .first();
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
 
     const left = this.secondsLeft(holding.assetId);
@@ -90,11 +95,13 @@ export class QuoteRefreshService {
     if (asked) this.lastRefresh.set(asset.id, Date.now());
 
     // Read back: a quote in another currency leaves the euro price untouched.
-    const latest = await this.prisma.priceHistory.findFirst({
-      where: { assetId: asset.id, currency: VALUATION_CURRENCY },
-      orderBy: { date: 'desc' },
-      select: { date: true, price: true },
-    });
+    const latest = await this.db.orm.public.PriceHistory.where({
+      assetId: asset.id,
+      currency: VALUATION_CURRENCY,
+    })
+      .orderBy((p) => p.date.desc())
+      .select('date', 'price')
+      .first();
     return {
       result: {
         price: latest ? Number(latest.price.toString()) : null,
@@ -134,29 +141,30 @@ export class QuoteRefreshService {
         }
       }
     } catch (err) {
-      if (err instanceof SourceUnavailableError) await recordQuote(this.prisma, ids, err.reason);
+      if (err instanceof SourceUnavailableError) await recordQuote(this.db, ids, err.reason);
       throw err;
     }
     if (!asked) return { asked, quote };
     if (quote && !storablePrice(quote.price)) quote = null;
     if (!quote) {
-      await recordQuote(this.prisma, ids, 'empty');
+      await recordQuote(this.db, ids, 'empty');
       return { asked, quote };
     }
 
     const today = utcToday();
+    const { currency } = quote;
+    const price = toBig(quote.price);
     for (const id of ids) {
-      await this.prisma.priceHistory.upsert({
-        where: { assetId_date_currency: { assetId: id, date: today, currency: quote.currency } },
-        create: { assetId: id, date: today, price: quote.price, currency: quote.currency },
-        update: { price: quote.price },
+      await this.db.orm.public.PriceHistory.upsert({
+        create: { assetId: id, date: today, price, currency },
+        update: { price },
+        conflictOn: ['assetId', 'date', 'currency'],
       });
     }
-    await this.prisma.asset.updateMany({
-      where: { id: { in: ids }, currency: { not: quote.currency } },
-      data: { currency: quote.currency },
-    });
-    await recordQuote(this.prisma, ids, null);
+    await this.db.orm.public.Asset.where((a) => a.id.in(ids))
+      .where((a) => a.currency.neq(currency))
+      .updateAndCount({ currency });
+    await recordQuote(this.db, ids, null);
     if (!isValuationCurrency(quote.currency)) {
       this.logger.warn(`${asset.name} is quoted in ${quote.currency}, which no total reads`);
     }
@@ -197,12 +205,11 @@ export function yahooSymbol(asset: {
  * rows that carry a failure, so a healthy fetch costs one statement that writes nothing.
  */
 export async function recordQuote(
-  prisma: PrismaService,
+  db: Queryable,
   ids: string[],
   failure: string | null,
 ): Promise<void> {
-  await prisma.asset.updateMany({
-    where: failure ? { id: { in: ids } } : { id: { in: ids }, quoteError: { not: null } },
-    data: { quoteError: failure, quoteErrorAt: failure ? new Date() : null },
-  });
+  await db.orm.public.Asset.where((a) => a.id.in(ids))
+    .with((q) => !failure && q.where((a) => a.quoteError.isNotNull()))
+    .updateAndCount({ quoteError: failure, quoteErrorAt: failure ? new Date() : null });
 }

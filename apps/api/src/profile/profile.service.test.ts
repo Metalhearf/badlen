@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { PrismaService } from '../prisma/prisma.service';
 import type { ValuationService } from '../accounts/valuation.service';
 import type { RealEstateService } from '../real-estate/real-estate.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { ProfileService } from './profile.service';
 
 const USER = 'user-1';
@@ -26,15 +25,13 @@ const realEstate = {
   computeForUser: async () => ({ loans: [], properties: [] }),
 } as unknown as RealEstateService;
 
-function world(investorProfile: Record<string, unknown> | null = null) {
-  const db = new FakePrisma();
-  db.seed('user', [
+async function world(investorProfile: Record<string, unknown> | null = null) {
+  const db = await emptyDatabase();
+  await db.seed('User', [
     { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x', investorProfile },
+    { id: 'user-2', email: 'b@example.test', username: 'b', passwordHash: 'x' },
   ]);
-  return {
-    db,
-    profile: new ProfileService(db.client() as PrismaService, valuation, realEstate),
-  };
+  return { db, profile: new ProfileService(db.db, valuation, realEstate) };
 }
 
 const cushion = (monthsCovered: number) => ({
@@ -60,13 +57,13 @@ const cushion = (monthsCovered: number) => ({
  */
 describe('the cushion target in months, on GET /profile', () => {
   it('comes from the cushion row', async () => {
-    const { db, profile } = world({ pro: 'cdi' });
-    db.seed('goal', [cushion(6)]);
+    const { db, profile } = await world({ pro: 'cdi' });
+    await db.seed('Goal', [cushion(6)]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBe(6);
   });
 
   it('stays absent with no cushion, the target being derived from the situation', async () => {
-    const { profile } = world({ pro: 'cdi' });
+    const { profile } = await world({ pro: 'cdi' });
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 
@@ -78,27 +75,27 @@ describe('the cushion target in months, on GET /profile', () => {
    * still change.
    */
   it('ignores a value left in the questionnaire by a build that mirrored it', async () => {
-    const { profile } = world({ pro: 'cdi', targetMonthsOverride: 9 });
+    const { profile } = await world({ pro: 'cdi', targetMonthsOverride: 9 });
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 
   it('lets the target be derived when the cushion says zero months', async () => {
-    const { db, profile } = world({ pro: 'cdi' });
-    db.seed('goal', [cushion(0)]);
+    const { db, profile } = await world({ pro: 'cdi' });
+    await db.seed('Goal', [cushion(0)]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 
   it('answers a situation for a cushion alone, questionnaire empty', async () => {
-    const { db, profile } = world(null);
-    db.seed('goal', [cushion(4)]);
+    const { db, profile } = await world(null);
+    await db.seed('Goal', [cushion(4)]);
     const built = await profile.build(USER);
     expect(built.situation).not.toBeNull();
     expect(built.situation?.targetMonthsOverride).toBe(4);
   });
 
   it("does not look at somebody else's cushion", async () => {
-    const { db, profile } = world({ pro: 'cdi' });
-    db.seed('goal', [{ ...cushion(6), id: 'cushion-2', userId: 'user-2' }]);
+    const { db, profile } = await world({ pro: 'cdi' });
+    await db.seed('Goal', [{ ...cushion(6), id: 'cushion-2', userId: 'user-2' }]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 });

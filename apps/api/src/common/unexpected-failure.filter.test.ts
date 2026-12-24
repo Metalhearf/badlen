@@ -8,7 +8,7 @@ import {
 import { UnexpectedFailureFilter } from './unexpected-failure.filter';
 import { msg } from './errors';
 import { runWithLocale } from './request-locale';
-import { Prisma } from '../generated/prisma/client';
+import { emptyDatabase } from './test-db';
 
 /**
  * A failure nobody wrote an answer for still gets one, in the reader's language.
@@ -84,24 +84,33 @@ describe('unexpected failures', () => {
     expect((json.mock.calls[0]![0] as { message: string[] }).message).toEqual(['first', 'second']);
   });
 
-  // A Prisma message recopies the whole call: `where`, or `data` with the row.
-  it('logs a Prisma failure by name, code and route, never by its message', () => {
+  // The server's message quotes what the query sent, and the client's refusals name it.
+  it('logs a database failure by name, code and route, never by its message', async () => {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: 'u', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+    // A thunk: the client refuses some calls before it returns a promise.
+    const failureOf = async (query: () => Promise<unknown>) => {
+      try {
+        await query();
+      } catch (err) {
+        return err;
+      }
+      return expect.unreachable('the query was expected to fail');
+    };
+    const refused = await failureOf(() =>
+      db.execute(db.raw.sql`SELECT ${'pension alimentaire'}::int`.affectedCount().build()),
+    );
+    const invalid = await failureOf(() =>
+      db.orm.public.User.where({ username: undefined as unknown as string }).first(),
+    );
     const error = vi.spyOn(filter['logger'], 'error').mockImplementation(() => undefined);
-    const query =
-      'Invalid `prisma.transaction.findMany()` invocation: contains: "pension alimentaire"';
 
-    filter.catch(
-      new Prisma.PrismaClientValidationError(query, { clientVersion: '7' }),
-      fakeHost().host,
-    );
-    filter.catch(
-      new Prisma.PrismaClientKnownRequestError(query, { code: 'P2002', clientVersion: '7' }),
-      fakeHost().host,
-    );
+    filter.catch(refused, fakeHost().host);
+    filter.catch(invalid, fakeHost().host);
 
     expect(error.mock.calls).toEqual([
-      ['PrismaClientValidationError on GET /api/transactions'],
-      ['PrismaClientKnownRequestError P2002 on GET /api/transactions'],
+      ['SqlQueryError 22P02 on GET /api/transactions'],
+      ['StructuredError ORM.ARGUMENT_INVALID on GET /api/transactions'],
     ]);
   });
 });

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { emptyDatabase } from '../common/test-db';
 import { AnalyticsService, monthsToReach } from './analytics.service';
 
 /**
@@ -21,21 +22,21 @@ import { AnalyticsService, monthsToReach } from './analytics.service';
  *      for the whole page. Measured against the real book with `?rate=0.000001`.
  */
 
-function makeSvc(nets: { date: string; net: number }[]) {
-  const prisma = {
-    netWorthSnapshot: {
-      findMany: vi.fn().mockResolvedValue(
-        nets.map((n) => ({
-          date: new Date(`${n.date}T00:00:00.000Z`),
-          net: new Decimal(n.net),
-          liabilities: new Decimal(0),
-          breakdown: { byCat: { investissement: n.net.toFixed(2) } },
-        })),
-      ),
-    },
-    user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
-  };
-  return new AnalyticsService(prisma as never);
+async function makeSvc(nets: { date: string; net: number }[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await seed(
+    'NetWorthSnapshot',
+    nets.map((n) => ({
+      userId: 'u',
+      date: new Date(`${n.date}T00:00:00.000Z`),
+      gross: n.net.toFixed(2),
+      net: n.net.toFixed(2),
+      liabilities: '0',
+      breakdown: { byCat: { investissement: n.net.toFixed(2) } },
+    })),
+  );
+  return new AnalyticsService(db);
 }
 
 const d = (v: number) => new Decimal(v);
@@ -86,7 +87,7 @@ describe('the ladder as the page receives it', () => {
   ];
 
   it('dates the unreached rungs on the month they are crossed', async () => {
-    const res = await makeSvc(history).build('u', 5);
+    const res = await (await makeSvc(history)).build('u', 5);
     const at = (t: number) => res.milestones.find((m) => m.threshold === t)!;
     expect(at(77_900).reached).toBe('2026-06');
     // 148 100 is ln(1,481)/ln(1,05) = 96,5894 months from August 2026, so the 97th:
@@ -100,7 +101,7 @@ describe('the ladder as the page receives it', () => {
   });
 
   it('answers the page instead of failing on a rate a hair above zero', async () => {
-    const res = await makeSvc(history).build('u', 0.000001);
+    const res = await (await makeSvc(history)).build('u', 0.000001);
     expect(res.milestones).toHaveLength(10);
     expect(
       res.milestones.filter((m) => m.reached === null).every((m) => m.projected === null),

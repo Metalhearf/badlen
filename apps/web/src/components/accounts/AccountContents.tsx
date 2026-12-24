@@ -77,7 +77,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
 
 /**
  * The id of the cash row of the table below: a word no holding id can be, since those are
- * cuids.
+ * cuids or ULIDs.
  */
 const CASH_ROW = 'cash';
 

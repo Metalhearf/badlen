@@ -1,8 +1,9 @@
 **/node_modules
 **/dist
 **/dev-dist
-# The Prisma client the host generated: the image generates its own, from the schema.
-apps/api/src/generated
+# The Prisma contract the host emitted: the image emits its own, from the schema.
+apps/api/src/prisma/contract.json
+apps/api/src/prisma/contract.d.ts
 **/.turbo
 **/coverage
 **/*.tsbuildinfo

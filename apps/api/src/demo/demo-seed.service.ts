@@ -1,7 +1,12 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
-import { PrismaService } from '../prisma/prisma.service';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
+import type { CreateInput } from '@prisma/orm-postgres/orm-client';
+import { toBig } from '../prisma/columns';
+import type { Contract } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
+import { toJson } from '../common/json';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
@@ -37,6 +42,9 @@ import {
 } from './demo-model';
 import { ymd } from '../common/date-utc';
 import { demoTransactions, type DemoLabel } from './demo-transactions';
+
+/** The columns an account is seeded with beside its owner, name and type. */
+type AccountColumns = Partial<CreateInput<Contract, 'Account', 'public'>>;
 
 /** A category of the shipped tree, by the two levels of its seed key. */
 type CategoryLookup = (parent: string, child?: string) => string;
@@ -76,13 +84,13 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private readonly locale: Locale;
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly config: ConfigService<AppConfig, true>,
     // Absent where a test builds the seed by hand, which then stores no bank key.
     private readonly secrets?: SecretCryptoService,
   ) {
     const locale = this.config.get('DEMO_SEED_LOCALE', { infer: true });
-    // Refused here, or it surfaces as `name: undefined` far away in a Prisma write.
+    // Refused here, or it surfaces as `name: undefined` far away in a database write.
     if (!LOCALES.includes(locale)) {
       throw new Error(
         `demo seed: DEMO_SEED_LOCALE is ${String(locale)}, not one of ${LOCALES.join(', ')}`,
@@ -112,11 +120,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private async seedOnBoot(): Promise<void> {
     if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) {
       // One left by an earlier start would answer to the published password.
-      const { count } = await this.prisma.user.deleteMany({ where: { isDemo: true } });
+      const count = await this.db.orm.public.User.where({ isDemo: true }).deleteAndCount();
       if (count) this.logger.warn('Demo account removed: the demonstration is off');
       return;
     }
-    const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
+    const existing = await this.db.orm.public.User.where({ isDemo: true }).first();
     try {
       if (!existing) {
         await this.createUser();
@@ -134,11 +142,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
 
   /** Regenerates only if the newest point is no longer today. */
   private async refreshIfStale(userId: string): Promise<void> {
-    const newest = await this.prisma.netWorthSnapshot.findFirst({
-      where: { userId },
-      orderBy: { date: 'desc' },
-      select: { date: true },
-    });
+    const newest = await this.db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((s) => s.date.desc())
+      .select('date')
+      .first();
     const today = ymd(new Date());
     if (newest && ymd(newest.date) === today) return;
     await this.regenerate(userId);
@@ -155,32 +162,29 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * (Holding->Asset is Restrict, so children go before their assets).
    */
   private async wipeData(userId: string): Promise<void> {
-    const p = this.prisma;
-    const inUser = { account: { userId } };
-    await p.netWorthSnapshot.deleteMany({ where: { userId } });
-    await p.trade.deleteMany({ where: { userId } });
-    await p.transaction.deleteMany({ where: inUser });
-    await p.manualBalance.deleteMany({ where: inUser });
-    await p.holding.deleteMany({ where: inUser });
-    await p.priceHistory.deleteMany({ where: { asset: { userId } } });
-    await p.categoryRule.deleteMany({ where: { userId } });
-    await p.account.deleteMany({ where: { userId } });
-    await p.asset.deleteMany({ where: { userId } });
-    await p.category.deleteMany({ where: { userId } });
-    await p.goal.deleteMany({ where: { userId } });
-    await p.lifeEvent.deleteMany({ where: { userId } });
+    const { db } = this;
+    await db.orm.public.NetWorthSnapshot.where({ userId }).deleteAndCount();
+    await db.orm.public.Trade.where({ userId }).deleteAndCount();
+    await db.orm.public.Transaction.where((t) => t.account.some({ userId })).deleteAndCount();
+    await db.orm.public.ManualBalance.where((b) => b.account.some({ userId })).deleteAndCount();
+    await db.orm.public.Holding.where((h) => h.account.some({ userId })).deleteAndCount();
+    await db.orm.public.PriceHistory.where((p) => p.asset.some({ userId })).deleteAndCount();
+    await db.orm.public.CategoryRule.where({ userId }).deleteAndCount();
+    await db.orm.public.Account.where({ userId }).deleteAndCount();
+    await db.orm.public.Asset.where({ userId }).deleteAndCount();
+    await db.orm.public.Category.where({ userId }).deleteAndCount();
+    await db.orm.public.Goal.where({ userId }).deleteAndCount();
+    await db.orm.public.LifeEvent.where({ userId }).deleteAndCount();
   }
 
   private async createUser(): Promise<void> {
-    const user = await this.prisma.user.create({
-      data: {
-        email: DEMO_EMAIL,
-        username: 'demo',
-        firstName: 'Bill',
-        lastName: 'Lionnaire',
-        passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
-        isDemo: true,
-      },
+    const user = await this.db.orm.public.User.create({
+      email: DEMO_EMAIL,
+      username: 'demo',
+      firstName: 'Bill',
+      lastName: 'Lionnaire',
+      passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
+      isDemo: true,
     });
     await this.seedData(user.id);
   }
@@ -189,26 +193,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const now = new Date();
     const m = buildDemoModel(now);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        avatarIcon: 'Rocket',
-        avatarColor: 'gold',
-        investorProfile: {
-          // Counted back from the anchor, so his age at each event survives regeneration.
-          birthDate: ymd(
-            new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - BIRTH_AGE, 15)),
-          ),
-          pro: 'cdi',
-          owner: true,
-          dependents: 2,
-          salary: 3200,
-          fixedExpenses: 1400,
-          taxRate: 9,
-          retirementAge: 64,
-          // The months live on the cushion goal seeded below.
-        },
-      },
+    await this.db.orm.public.User.where({ id: userId }).updateAll({
+      avatarIcon: 'Rocket',
+      avatarColor: 'gold',
+      investorProfile: toJson({
+        // Counted back from the anchor, so his age at each event survives regeneration.
+        birthDate: ymd(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - BIRTH_AGE, 15))),
+        pro: 'cdi',
+        owner: true,
+        dependents: 2,
+        salary: 3200,
+        fixedExpenses: 1400,
+        taxRate: 9,
+        retirementAge: 64,
+        // The months live on the cushion goal seeded below.
+      }),
     });
     const catId = await this.seedCategories(userId);
     const assetId = await this.seedAssets(userId);
@@ -227,24 +226,23 @@ export class DemoSeedService implements OnApplicationBootstrap {
   /** A stored bank key that signs nothing, beside the current account `demoBankLink` links. */
   private async seedBankKey(userId: string): Promise<void> {
     if (!this.secrets) return;
-    await this.prisma.credential.deleteMany({ where: { userId, provider: 'enablebanking' } });
-    await this.prisma.credential.create({
-      data: {
-        userId,
-        provider: 'enablebanking',
-        label: '00000000-0000-4000-8000-00000000d3e2',
-        ...this.secrets.encrypt(
-          'demonstration key, signs nothing',
-          secretContext.credential(userId, 'enablebanking'),
-        ),
-      },
+    const { Credential } = this.db.orm.public;
+    await Credential.where({ userId, provider: 'enablebanking' }).deleteAndCount();
+    await Credential.create({
+      userId,
+      provider: 'enablebanking',
+      label: '00000000-0000-4000-8000-00000000d3e2',
+      ...this.secrets.encrypt(
+        'demonstration key, signs nothing',
+        secretContext.credential(userId, 'enablebanking'),
+      ),
     });
   }
 
   /** French: the demo's categories are its reader's data, read as such in English too. */
   private async seedCategories(userId: string): Promise<CategoryLookup> {
-    await seedDefaultCategories(this.prisma.category, userId, this.locale);
-    const cats = await this.prisma.category.findMany({ where: { userId } });
+    await seedDefaultCategories(this.db, userId, this.locale);
+    const cats = await this.db.orm.public.Category.where({ userId }).all();
     /** By seed key, never by name; throws, since null would file an operation nowhere. */
     const catId = (parent: string, child?: string) => {
       const key = seedKeyOf(parent, child);
@@ -257,18 +255,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
 
   /** The five securities the demonstration holds, keyed the way the model keys them. */
   private async seedAssets(userId: string): Promise<Record<PriceKey, string>> {
-    const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
-      this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
+    const asset = (
+      kind: string,
+      name: string,
+      extra: { isin?: string; ticker?: string; coingeckoId?: string; ter?: BigNumber },
+    ) => this.db.orm.public.Asset.create({ userId, kind, name, ...extra });
     // Invented names; the ISINs use the user-assigned `ZZ` prefix, so none can name a real
     // security, with a valid check digit. Only the funds state an ongoing charge.
     const etf = await asset('etf', 'Mappemonde Actions UCITS ETF', {
       isin: 'ZZMAPMONDE17',
       ticker: 'MAPM.ZZ',
-      ter: ETF_TER.toFixed(4),
+      ter: toBig(ETF_TER.toFixed(4)),
     });
     const fund = await asset('fund', 'Fonds Multisupport Prudent', {
       isin: 'ZZPRUDENT012',
-      ter: FUND_TER.toFixed(4),
+      ter: toBig(FUND_TER.toFixed(4)),
     });
     const stock = await asset('stock', 'Air Solide', {
       isin: 'ZZAIRSOLIDE9',
@@ -288,22 +289,26 @@ export class DemoSeedService implements OnApplicationBootstrap {
 
   /** Monthly over the span, then daily recently, so a one-month chart has a point per day. */
   private async seedPrices(assetId: Record<PriceKey, string>, m: DemoModel): Promise<void> {
-    const priceRows: { assetId: string; date: Date; price: string }[] = [];
+    const priceRows: { assetId: string; date: Date; price: BigNumber }[] = [];
     for (const key of Object.keys(assetId) as PriceKey[]) {
       const oldest = key === 'btc' || key === 'eth' ? CRYPTO_AGE : MONTHS - 1;
       for (const { date, age } of m.priceDates) {
         if (age > oldest) continue;
-        priceRows.push({ assetId: assetId[key], date, price: m.price[key](age).toFixed(8) });
+        priceRows.push({
+          assetId: assetId[key],
+          date,
+          price: toBig(m.price[key](age).toFixed(8)),
+        });
       }
     }
-    await this.prisma.priceHistory.createMany({ data: priceRows });
+    await this.db.orm.public.PriceHistory.createAndCount(priceRows);
   }
 
   /** The thirteen accounts, and which of them the later steps have to name. */
   private async seedAccounts(userId: string, m: DemoModel): Promise<DemoAccounts> {
     const { monthDate } = m;
-    const acc = (name: DemoLabel, type: string, extra: Record<string, unknown> = {}) =>
-      this.prisma.account.create({ data: { userId, name: this.say(name), type, ...extra } });
+    const acc = (name: DemoLabel, type: string, extra: AccountColumns = {}) =>
+      this.db.orm.public.Account.create({ userId, name: this.say(name), type, ...extra });
     // Parody brands; regulated product names (Livret A, PEA…) are kept. IBANs and BICs are
     // valid in shape but use bank codes allotted to nobody. Four accounts declare platform
     // fees in each state the Frais screen draws.
@@ -312,7 +317,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       iban: 'FR7600000000001234567890134',
       bic: 'TOUCFR0PXXX',
       openedAt: monthDate(MONTHS - 1),
-      platformFeeAnnual: '18.00',
+      platformFeeAnnual: toBig('18.00'),
       ...demoBankLink(new Date()),
     });
     const livretA = await acc({ fr: 'Livret A', en: 'Livret A' }, 'savings', {
@@ -331,19 +336,19 @@ export class DemoSeedService implements OnApplicationBootstrap {
       institution: 'Parquet Direct',
       openedAt: monthDate(PEA_AGE),
       // No custody fee, which is a declaration and not a silence.
-      platformFeeAnnual: '0.00',
+      platformFeeAnnual: toBig('0.00'),
     });
     const av = await acc({ fr: 'Assurance-vie', en: 'Life insurance' }, 'av', {
       institution: 'Sérénix',
       openedAt: monthDate(AV_AGE),
       // Management fees on the contract's value, the way a life insurance bills them.
-      platformFeeAnnualPct: '0.60',
+      platformFeeAnnualPct: toBig('0.60'),
     });
     const cto = await acc({ fr: 'Compte-titres', en: 'Securities account' }, 'cto', {
       institution: 'Parquet Direct',
       openedAt: monthDate(CTO_AGE),
       // Custody fees appear on no operation: what the platform card is for.
-      platformFeeAnnual: '12.00',
+      platformFeeAnnual: toBig('12.00'),
     });
     const crypto = await acc({ fr: 'Portefeuille crypto', en: 'Crypto wallet' }, 'crypto_wallet', {
       institution: 'Grimoire',
@@ -353,7 +358,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       institution: 'Brique par Brique',
       // No IBAN: a crowdlending wallet is not a bank account.
       bic: 'BRIQFR0PXXX',
-      costBasis: '5000.00',
+      costBasis: toBig('5000.00'),
       openedAt: monthDate(CROWD_AGE),
     });
     const scpi = await acc(
@@ -361,7 +366,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       'real_estate',
       {
         institution: 'Pierre Tranquille',
-        costBasis: SCPI_COST.toFixed(2),
+        costBasis: toBig(SCPI_COST.toFixed(2)),
         openedAt: monthDate(SCPI_AGE),
         realEstateKind: 'scpi',
       },
@@ -404,8 +409,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const mortgage = await acc({ fr: 'Prêt immobilier', en: 'Home loan' }, 'loan', {
       institution: 'Banque du Toucan',
       openedAt: monthDate(HOUSE_AGE),
-      loanOriginalPrincipal: LOAN_PRINCIPAL.toFixed(2),
-      loanRatePct: LOAN_RATE.toFixed(4),
+      loanOriginalPrincipal: toBig(LOAN_PRINCIPAL.toFixed(2)),
+      loanRatePct: toBig(LOAN_RATE.toFixed(4)),
       loanTermMonths: LOAN_TERM,
       linkedAccountId: house.id,
     });
@@ -449,8 +454,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const studioMortgage = await acc({ fr: 'Prêt studio', en: 'Studio loan' }, 'loan', {
       institution: 'Banque du Toucan',
       openedAt: monthDate(STUDIO_AGE),
-      loanOriginalPrincipal: STUDIO_PRINCIPAL.toFixed(2),
-      loanRatePct: STUDIO_RATE.toFixed(4),
+      loanOriginalPrincipal: toBig(STUDIO_PRINCIPAL.toFixed(2)),
+      loanRatePct: toBig(STUDIO_RATE.toFixed(4)),
       loanTermMonths: STUDIO_TERM,
       linkedAccountId: studio.id,
     });
@@ -479,13 +484,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
   ): Promise<void> {
     // No `feesTotal`: a line with dated orders reads its fees off them.
     for (const key of Object.keys(assetId) as PriceKey[]) {
-      await this.prisma.holding.create({
-        data: {
-          accountId: accounts.holder[key],
-          assetId: assetId[key],
-          quantity: m.quantity[key].toFixed(8),
-          costBasis: m.costBasis[key].toFixed(2),
-        },
+      await this.db.orm.public.Holding.create({
+        accountId: accounts.holder[key],
+        assetId: assetId[key],
+        quantity: toBig(m.quantity[key].toFixed(8)),
+        costBasis: toBig(m.costBasis[key].toFixed(2)),
       });
     }
   }
@@ -494,12 +497,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private async seedManualBalances(accounts: DemoAccounts, m: DemoModel): Promise<void> {
     // One cash reading on the PEA, none on the wallet or the compte-titres: the Espèces card's
     // three states.
-    await this.prisma.manualBalance.create({
-      data: {
-        accountId: accounts.pea,
-        date: m.peaCash.date,
-        balance: m.peaCash.amount.toFixed(2),
-      },
+    await this.db.orm.public.ManualBalance.create({
+      accountId: accounts.pea,
+      date: m.peaCash.date,
+      balance: toBig(m.peaCash.amount.toFixed(2)),
     });
 
     /**
@@ -508,14 +509,14 @@ export class DemoSeedService implements OnApplicationBootstrap {
      */
     // A `Record` over the model's keys, so a run without an account fails the build.
     for (const [key, accountId] of Object.entries(accounts.typed) as [DemoBalanceKey, string][]) {
-      await this.prisma.manualBalance.createMany({
-        data: m.typedBalances[key].map((point) => ({
+      await this.db.orm.public.ManualBalance.createAndCount(
+        m.typedBalances[key].map((point) => ({
           accountId,
           date: point.date,
-          balance: point.balance.toFixed(2),
+          balance: toBig(point.balance.toFixed(2)),
           changeKind: point.changeKind,
         })),
-      });
+      );
     }
   }
 
@@ -527,20 +528,20 @@ export class DemoSeedService implements OnApplicationBootstrap {
     m: DemoModel,
   ): Promise<void> {
     const { monthDate } = m;
-    await this.prisma.trade.createMany({
-      data: m.lots.map((l) => ({
+    await this.db.orm.public.Trade.createAndCount(
+      m.lots.map((l) => ({
         userId,
         accountId: accounts.holder[l.asset],
         assetId: assetId[l.asset],
         date: monthDate(l.age),
         side: 'buy',
-        quantity: l.quantity.toFixed(8),
-        unitPrice: l.unitPrice.toFixed(8),
-        amount: l.amount.toFixed(2),
-        fee: l.fee.toFixed(2),
+        quantity: toBig(l.quantity.toFixed(8)),
+        unitPrice: toBig(l.unitPrice.toFixed(8)),
+        amount: toBig(l.amount.toFixed(2)),
+        fee: toBig(l.fee.toFixed(2)),
         source: 'demo',
       })),
-    });
+    );
   }
 
   /** The ledger of `demo-transactions.ts`, on the checking account. */
@@ -550,17 +551,17 @@ export class DemoSeedService implements OnApplicationBootstrap {
     m: DemoModel,
     now: Date,
   ): Promise<void> {
-    await this.prisma.transaction.createMany({
-      data: demoTransactions(m, now).map((row, n) => ({
+    await this.db.orm.public.Transaction.createAndCount(
+      demoTransactions(m, now).map((row, n) => ({
         accountId: accounts.typed.checking,
         date: row.date,
-        amount: row.amount.toFixed(2),
+        amount: toBig(row.amount.toFixed(2)),
         label: this.say(row.label),
         searchText: transactionSearchText(this.say(row.label)),
         categoryId: catId(row.parent, row.child),
         dedupHash: `demo-${n}`,
       })),
-    });
+    );
   }
 
   /**
@@ -583,100 +584,98 @@ export class DemoSeedService implements OnApplicationBootstrap {
    */
   private async seedGoals(userId: string, accounts: DemoAccounts, m: DemoModel): Promise<void> {
     const { monthDate } = m;
-    await this.prisma.goal.createMany({
-      data: [
-        {
-          userId,
-          kind: 'cushion',
-          name: 'cushion',
-          targetAmount: (DEMO_CUSHION_EXPENSES * DEMO_CUSHION_MONTHS).toFixed(2),
-          monthlyExpenses: DEMO_CUSHION_EXPENSES.toFixed(2),
-          monthsCovered: DEMO_CUSHION_MONTHS,
-          accountIds: [accounts.typed.livretA],
-        },
-        {
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Préparer des vacances', en: 'Save for a holiday' }),
-          icon: 'Umbrella',
-          targetAmount: '3000.00',
-          horizonMonths: 10,
-          accountIds: [],
-          createdAt: monthDate(2),
-        },
-        {
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Remplacer le canapé', en: 'Replace the sofa' }),
-          icon: 'ShoppingCart',
-          targetAmount: '1500.00',
-          horizonMonths: 24,
-          contributionAmount: '100.00',
-          contributionFrequency: 'month',
-          accountIds: [],
-          createdAt: monthDate(1),
-        },
-        {
-          // 56 months to cover against 60: lands within the last tenth.
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Rénover les fenêtres', en: 'Replace the windows' }),
-          icon: 'Wrench',
-          targetAmount: '12000.00',
-          horizonMonths: 60,
-          contributionAmount: '120.00',
-          contributionFrequency: 'month',
-          accountIds: [accounts.typed.crowd],
-          createdAt: monthDate(0),
-        },
-        {
-          // 40 months against 36 left: four months late.
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Sécuriser un apport', en: 'Build a deposit' }),
-          icon: 'House',
-          targetAmount: '10000.00',
-          horizonMonths: 48,
-          contributionAmount: '100.00',
-          contributionFrequency: 'month',
-          accountIds: [accounts.typed.ldds],
-          createdAt: monthDate(12),
-        },
-        {
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Acheter un vélo électrique', en: 'Buy an electric bike' }),
-          icon: 'Bike',
-          targetAmount: '2200.00',
-          horizonMonths: 12,
-          accountIds: [accounts.typed.checking],
-          createdAt: monthDate(6),
-        },
-        {
-          // No rhythm: 50 € a month for three years and zero held would contradict itself.
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Changer la voiture', en: 'Change the car' }),
-          icon: 'Car',
-          targetAmount: '6000.00',
-          horizonMonths: 24,
-          accountIds: [],
-          createdAt: monthDate(36),
-        },
-        {
-          userId,
-          kind: 'project',
-          name: this.say({ fr: 'Remplacer le lave-linge', en: 'Replace the washing machine' }),
-          icon: 'PiggyBank',
-          targetAmount: '700.00',
-          horizonMonths: null,
-          contributionAmount: '40.00',
-          contributionFrequency: 'month',
-          accountIds: [],
-          createdAt: monthDate(1),
-        },
-      ],
-    });
+    await this.db.orm.public.Goal.createAndCount([
+      {
+        userId,
+        kind: 'cushion',
+        name: 'cushion',
+        targetAmount: toBig((DEMO_CUSHION_EXPENSES * DEMO_CUSHION_MONTHS).toFixed(2)),
+        monthlyExpenses: toBig(DEMO_CUSHION_EXPENSES.toFixed(2)),
+        monthsCovered: DEMO_CUSHION_MONTHS,
+        accountIds: [accounts.typed.livretA],
+      },
+      {
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Préparer des vacances', en: 'Save for a holiday' }),
+        icon: 'Umbrella',
+        targetAmount: toBig('3000.00'),
+        horizonMonths: 10,
+        accountIds: [],
+        createdAt: monthDate(2),
+      },
+      {
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Remplacer le canapé', en: 'Replace the sofa' }),
+        icon: 'ShoppingCart',
+        targetAmount: toBig('1500.00'),
+        horizonMonths: 24,
+        contributionAmount: toBig('100.00'),
+        contributionFrequency: 'month',
+        accountIds: [],
+        createdAt: monthDate(1),
+      },
+      {
+        // 56 months to cover against 60: lands within the last tenth.
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Rénover les fenêtres', en: 'Replace the windows' }),
+        icon: 'Wrench',
+        targetAmount: toBig('12000.00'),
+        horizonMonths: 60,
+        contributionAmount: toBig('120.00'),
+        contributionFrequency: 'month',
+        accountIds: [accounts.typed.crowd],
+        createdAt: monthDate(0),
+      },
+      {
+        // 40 months against 36 left: four months late.
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Sécuriser un apport', en: 'Build a deposit' }),
+        icon: 'House',
+        targetAmount: toBig('10000.00'),
+        horizonMonths: 48,
+        contributionAmount: toBig('100.00'),
+        contributionFrequency: 'month',
+        accountIds: [accounts.typed.ldds],
+        createdAt: monthDate(12),
+      },
+      {
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Acheter un vélo électrique', en: 'Buy an electric bike' }),
+        icon: 'Bike',
+        targetAmount: toBig('2200.00'),
+        horizonMonths: 12,
+        accountIds: [accounts.typed.checking],
+        createdAt: monthDate(6),
+      },
+      {
+        // No rhythm: 50 € a month for three years and zero held would contradict itself.
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Changer la voiture', en: 'Change the car' }),
+        icon: 'Car',
+        targetAmount: toBig('6000.00'),
+        horizonMonths: 24,
+        accountIds: [],
+        createdAt: monthDate(36),
+      },
+      {
+        userId,
+        kind: 'project',
+        name: this.say({ fr: 'Remplacer le lave-linge', en: 'Replace the washing machine' }),
+        icon: 'PiggyBank',
+        targetAmount: toBig('700.00'),
+        horizonMonths: null,
+        contributionAmount: toBig('40.00'),
+        contributionFrequency: 'month',
+        accountIds: [],
+        createdAt: monthDate(1),
+      },
+    ]);
   }
 
   /**
@@ -689,8 +688,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
       new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day));
     const say = (fr: string, en: string) => this.say({ fr, en });
     const month = { precision: 'month', endPrecision: 'month' };
-    await this.prisma.lifeEvent.createMany({
-      data: [
+    await this.db.orm.public.LifeEvent.createAndCount(
+      [
         {
           type: 'work.studies',
           note: say('BTS puis licence pro, Lyon', 'Vocational degrees, Lyon'),
@@ -740,23 +739,23 @@ export class DemoSeedService implements OnApplicationBootstrap {
           precision: 'month',
         },
       ].map((e) => ({ ...e, userId })),
-    });
+    );
   }
 
   /** The stored net-worth history, one point a month. */
   private async seedSnapshots(userId: string, m: DemoModel): Promise<void> {
-    await this.prisma.netWorthSnapshot.createMany({
-      data: m.snapshots.map((s) => ({
+    await this.db.orm.public.NetWorthSnapshot.createAndCount(
+      m.snapshots.map((s) => ({
         userId,
         date: s.date,
-        gross: s.gross.toFixed(2),
-        liabilities: s.liabilities.toFixed(2),
-        net: s.net.toFixed(2),
-        breakdown: {
+        gross: toBig(s.gross.toFixed(2)),
+        liabilities: toBig(s.liabilities.toFixed(2)),
+        net: toBig(s.net.toFixed(2)),
+        breakdown: toJson({
           byCat: Object.fromEntries(Object.entries(s.byCat).map(([k, v]) => [k, v.toFixed(2)])),
-        },
+        }),
       })),
-    });
+    );
   }
 }
 
@@ -769,7 +768,7 @@ function demoBankLink(now: Date) {
   const hours = (n: number) => new Date(now.getTime() + n * 3_600_000).toISOString();
   return {
     syncMode: 'connector',
-    connectorMeta: {
+    connectorMeta: toJson({
       provider: 'enablebanking',
       sessionId: '00000000-0000-4000-8000-00000000d3e0',
       accountUid: '00000000-0000-4000-8000-00000000d3e1',
@@ -779,6 +778,6 @@ function demoBankLink(now: Date) {
       bank: { name: 'Banque du Toucan', country: 'FR' },
       lastRead: hours(-2),
       imported: 4,
-    },
+    }),
   };
 }

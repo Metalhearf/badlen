@@ -6,10 +6,9 @@ import { randomBytes } from 'node:crypto';
 import { createGuardrails, generateSync } from 'otplib';
 import { AuthService, hashToken } from './auth.service';
 import { generateTotpSecret } from './totp';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import type { MailMessage, MailService } from '../mail/mail.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 
@@ -27,8 +26,8 @@ beforeAll(async () => {
   passwordHash = await cheapHash(PASSWORD);
 });
 
-function makeAuth(totpSecret?: string) {
-  const db = new FakePrisma();
+async function makeAuth(totpSecret?: string) {
+  const { db, seed } = await emptyDatabase();
   const values: Record<string, unknown> = {
     SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     WEB_ORIGIN: 'https://wealth.example',
@@ -51,7 +50,7 @@ function makeAuth(totpSecret?: string) {
       return Promise.resolve(true);
     },
   } as unknown as MailService;
-  db.seed('user', [
+  await seed('User', [
     {
       id: 'u1',
       email: 'owner@example.test',
@@ -72,31 +71,32 @@ function makeAuth(totpSecret?: string) {
       emailTokenExpiresAt: null,
       preferences: null,
     },
-    { id: 'u2', email: 'taken@example.test', username: 'other', isDemo: false },
+    { id: 'u2', email: 'taken@example.test', username: 'other', passwordHash, isDemo: false },
   ]);
-  const auth = new AuthService(db.client() as PrismaService, {} as never, config, secrets, mail);
-  const email = () => db.rows('user').find((u) => u.id === 'u1')!.email as string;
+  const auth = new AuthService(db, {} as never, config, secrets, mail);
+  const owner = () => db.orm.public.User.where({ id: 'u1' }).firstOrThrow();
+  const email = async () => (await owner()).email;
   // The link leaves the service only through the mail, as it would for a reader.
   const token = () => new URL(sent.at(-1)!.text).searchParams.get('token')!;
-  return { auth, db, sent, email, token, secrets };
+  return { auth, db, seed, sent, email, owner, token, secrets };
 }
 
 describe('changing the email address', () => {
   it('refuses a session that does not show the password, and changes nothing', async () => {
-    const { auth, email, sent } = makeAuth();
+    const { auth, email, sent } = await makeAuth();
     await expect(
       auth.updateProfile('u1', { email: 'attacker@example.test' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(
       auth.updateProfile('u1', { email: 'attacker@example.test', currentPassword: 'guess' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(email()).toBe('owner@example.test');
+    expect(await email()).toBe('owner@example.test');
     expect(sent).toEqual([]);
   });
 
   it('asks a 2FA account for its code beside the password', async () => {
     const secret = generateTotpSecret();
-    const { auth, email, sent } = makeAuth(secret);
+    const { auth, email, sent } = await makeAuth(secret);
     await expect(
       auth.updateProfile('u1', { email: 'new@example.test', currentPassword: PASSWORD }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -107,11 +107,11 @@ describe('changing the email address', () => {
       code: generateSync({ secret, guardrails }),
     });
     expect(sent.map((m) => m.to)).toEqual(['new@example.test']);
-    expect(email()).toBe('owner@example.test');
+    expect(await email()).toBe('owner@example.test');
   });
 
   it('keeps the old address until the new one opens the link mailed to it', async () => {
-    const { auth, email, sent, token } = makeAuth();
+    const { auth, email, sent, token } = await makeAuth();
     const pending = await auth.updateProfile('u1', {
       email: 'new@example.test',
       currentPassword: PASSWORD,
@@ -121,38 +121,34 @@ describe('changing the email address', () => {
       pendingEmail: 'new@example.test',
     });
     expect(sent.map((m) => m.to)).toEqual(['new@example.test']);
-    expect(email()).toBe('owner@example.test');
+    expect(await email()).toBe('owner@example.test');
 
     const link = token();
     await auth.confirmEmail(link);
-    expect(email()).toBe('new@example.test');
+    expect(await email()).toBe('new@example.test');
     // Spent: the same link cannot be opened twice.
     await expect(auth.confirmEmail(link)).rejects.toBeInstanceOf(GoneException);
   });
 
   it('refuses a link that has expired', async () => {
-    const { auth, db, token } = makeAuth();
+    const { auth, db, token } = await makeAuth();
     await auth.updateProfile('u1', { email: 'new@example.test', currentPassword: PASSWORD });
-    await (db.client() as PrismaService).user.update({
-      where: { id: 'u1' },
-      data: { emailTokenExpiresAt: new Date(Date.now() - 1000) },
+    await db.orm.public.User.where({ id: 'u1' }).updateAll({
+      emailTokenExpiresAt: new Date(Date.now() - 1000),
     });
     await expect(auth.confirmEmail(token())).rejects.toBeInstanceOf(GoneException);
   });
 
   it('refuses an address another account took in the meantime', async () => {
-    const { auth, db, email, token } = makeAuth();
+    const { auth, db, email, token } = await makeAuth();
     await auth.updateProfile('u1', { email: 'late@example.test', currentPassword: PASSWORD });
-    await (db.client() as PrismaService).user.update({
-      where: { id: 'u2' },
-      data: { email: 'late@example.test' },
-    });
+    await db.orm.public.User.where({ id: 'u2' }).updateAll({ email: 'late@example.test' });
     await expect(auth.confirmEmail(token())).rejects.toBeInstanceOf(ConflictException);
-    expect(email()).toBe('owner@example.test');
+    expect(await email()).toBe('owner@example.test');
   });
 
   it('asks nothing for a rename, nor for sending the address it already has', async () => {
-    const { auth, sent } = makeAuth();
+    const { auth, sent } = await makeAuth();
     const user = await auth.updateProfile('u1', {
       username: 'renamed',
       email: 'owner@example.test',
@@ -162,7 +158,7 @@ describe('changing the email address', () => {
   });
 
   it('reads an address in lower case, wherever it comes in', async () => {
-    const { auth, db, sent } = makeAuth();
+    const { auth, db, sent } = await makeAuth();
     await expect(
       auth.updateProfile('u1', { email: 'Taken@Example.TEST', currentPassword: PASSWORD }),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -173,7 +169,8 @@ describe('changing the email address', () => {
     ).resolves.toMatchObject({ id: 'u1' });
 
     await auth.register({ email: 'New@Example.test', username: 'newcomer', password: PASSWORD });
-    expect(db.rows('user').at(-1)!.email).toBe('new@example.test');
+    const newcomer = await db.orm.public.User.where({ username: 'newcomer' }).firstOrThrow();
+    expect(newcomer.email).toBe('new@example.test');
     await expect(
       auth.register({ email: 'NEW@example.test', username: 'twin', password: PASSWORD }),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -186,7 +183,7 @@ describe('changing the email address', () => {
  */
 describe('a pending address change', () => {
   async function pending() {
-    const ctx = makeAuth();
+    const ctx = await makeAuth();
     await ctx.auth.updateProfile('u1', {
       email: 'intruder@example.test',
       currentPassword: PASSWORD,
@@ -202,12 +199,9 @@ describe('a pending address change', () => {
     [
       'a password reset',
       async ({ auth, db }) => {
-        await (db.client() as PrismaService).user.update({
-          where: { id: 'u1' },
-          data: {
-            resetTokenHash: hashToken('reset'),
-            resetTokenExpiresAt: new Date(Date.now() + 60_000),
-          },
+        await db.orm.public.User.where({ id: 'u1' }).updateAll({
+          resetTokenHash: hashToken('reset'),
+          resetTokenExpiresAt: new Date(Date.now() + 60_000),
         });
         await auth.resetPassword('reset', 'Another-long-1-pass!');
       },
@@ -215,15 +209,23 @@ describe('a pending address change', () => {
     ['signing the other devices out', ({ auth }) => auth.revokeOtherSessions('u1')],
     [
       'signing one device out',
-      ({ auth, db }) => {
-        db.seed('refreshToken', [{ id: 's1', userId: 'u1', tokenHash: 'h', revokedAt: null }]);
+      async ({ auth, seed }) => {
+        await seed('RefreshToken', [
+          {
+            id: 's1',
+            userId: 'u1',
+            tokenHash: 'h',
+            revokedAt: null,
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        ]);
         return auth.revokeSession('u1', 's1');
       },
     ],
     [
       'a spent session cookie coming back',
-      ({ auth, db }) => {
-        db.seed('refreshToken', [
+      async ({ auth, seed }) => {
+        await seed('RefreshToken', [
           {
             id: 's1',
             userId: 'u1',
@@ -246,12 +248,9 @@ describe('a pending address change', () => {
       'new recovery codes',
       async ({ auth, db, secrets }) => {
         const secret = generateTotpSecret();
-        await (db.client() as PrismaService).user.update({
-          where: { id: 'u1' },
-          data: {
-            totpEnabled: true,
-            totpSecret: JSON.stringify(secrets.encrypt(secret, secretContext.totp('u1'))),
-          },
+        await db.orm.public.User.where({ id: 'u1' }).updateAll({
+          totpEnabled: true,
+          totpSecret: JSON.stringify(secrets.encrypt(secret, secretContext.totp('u1'))),
         });
         return auth.regenerateRecoveryCodes('u1', { code: generateSync({ secret, guardrails }) });
       },
@@ -264,8 +263,8 @@ describe('a pending address change', () => {
       const ctx = await pending();
       await act(ctx);
       await expect(ctx.auth.confirmEmail(ctx.link)).rejects.toBeInstanceOf(GoneException);
-      expect(ctx.email()).toBe('owner@example.test');
-      expect(ctx.db.rows('user').find((u) => u.id === 'u1')!.pendingEmail).toBeNull();
+      expect(await ctx.email()).toBe('owner@example.test');
+      expect((await ctx.owner()).pendingEmail).toBeNull();
     });
   }
 
@@ -276,7 +275,7 @@ describe('a pending address change', () => {
       await auth.revokeOtherSessions('u1');
     };
     await expect(auth.confirmEmail(link)).rejects.toBeInstanceOf(GoneException);
-    expect(email()).toBe('owner@example.test');
+    expect(await email()).toBe('owner@example.test');
   });
 
   it('tells the address being left once the new one is confirmed', async () => {

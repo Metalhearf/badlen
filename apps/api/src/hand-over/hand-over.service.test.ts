@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import PDFDocument from 'pdfkit';
-import type { PrismaService } from '../prisma/prisma.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { ValuationService } from '../accounts/valuation.service';
 import { HandOverService, composeLetter, type LetterAccount } from './hand-over.service';
 import { renderLetter } from './letter-pdf';
@@ -162,44 +161,29 @@ describe('a letter with long unbroken fields', () => {
 });
 
 describe('HandOverService', () => {
-  function world() {
-    const db = new FakePrisma();
-    db.seed('user', [
-      { id: 'u1', username: 'bill', firstName: 'Bill', lastName: 'Lionnaire' },
-      { id: 'u2', username: 'eve', firstName: null, lastName: null },
+  async function world() {
+    const db = await emptyDatabase();
+    await db.seed('User', [
+      {
+        id: 'u1',
+        email: 'bill@example.test',
+        username: 'bill',
+        passwordHash: 'x',
+        firstName: 'Bill',
+        lastName: 'Lionnaire',
+      },
+      { id: 'u2', email: 'eve@example.test', username: 'eve', passwordHash: 'x' },
     ]);
-    db.seed('account', [
-      {
-        id: 'a1',
-        userId: 'u1',
-        name: 'Courant',
-        type: 'checking',
-        archivedAt: null,
-        costBasis: null,
-      },
-      {
-        id: 'a2',
-        userId: 'u1',
-        name: 'Livret',
-        type: 'savings',
-        archivedAt: null,
-        costBasis: null,
-      },
-      {
-        id: 'b1',
-        userId: 'u2',
-        name: 'Autre',
-        type: 'checking',
-        archivedAt: null,
-        costBasis: null,
-      },
+    await db.seed('Account', [
+      { id: 'a1', userId: 'u1', name: 'Courant', type: 'checking' },
+      { id: 'a2', userId: 'u1', name: 'Livret', type: 'savings' },
+      { id: 'b1', userId: 'u2', name: 'Autre', type: 'checking' },
     ]);
-    const prisma = db.client() as PrismaService;
-    return { db, service: new HandOverService(prisma, new ValuationService(prisma)) };
+    return { db, service: new HandOverService(db.db, new ValuationService(db.db)) };
   }
 
   it('answers an empty letter before the reader writes one', async () => {
-    const { service } = world();
+    const { service } = await world();
     expect(await service.get('u1')).toEqual({
       ...FIELDS,
       note: '',
@@ -210,10 +194,12 @@ describe('HandOverService', () => {
   });
 
   it("leaves out the accounts named, and never touches another reader's", async () => {
-    const { db, service } = world();
+    const { db, service } = await world();
     await service.save('u1', { ...FIELDS, excluded: ['a2', 'b1'] });
     expect((await service.get('u1')).excluded).toEqual(['a2']);
-    expect(db.rows('account').find((a) => a.id === 'b1')!.inLetter).toBeUndefined();
+    expect(await db.db.orm.public.Account.where({ id: 'b1' }).select('inLetter').first()).toEqual({
+      inLetter: true,
+    });
 
     const saved = await service.save('u1', { ...FIELDS, note: 'Autre mot', excluded: [] });
     expect(saved.excluded).toEqual([]);
@@ -221,7 +207,7 @@ describe('HandOverService', () => {
   });
 
   it('prints the letter of the reader asking', async () => {
-    const { service } = world();
+    const { service } = await world();
     const pdf = await service.letter('u1', 'fr');
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   });

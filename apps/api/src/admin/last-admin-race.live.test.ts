@@ -1,7 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { openDatabase, type Db } from '../prisma/db';
 import { AdminService } from './admin.service';
 import { AuthService } from '../auth/auth.service';
 import { cheapHash } from '../common/cheap-hash';
@@ -16,50 +14,41 @@ import { cheapHash } from '../common/cheap-hash';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-let prisma: PrismaClient;
+let db: Db;
 let admin: AdminService;
 let auth: AuthService;
 const users: string[] = [];
 
 beforeAll(() => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  admin = new AdminService(
-    prisma as unknown as PrismaService,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
-  auth = new AuthService(
-    prisma as unknown as PrismaService,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
+  db = openDatabase(LIVE_DB_URL);
+  admin = new AdminService(db, {} as never, {} as never, {} as never, {} as never);
+  auth = new AuthService(db, {} as never, {} as never, {} as never, {} as never);
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  await prisma.user.deleteMany({ where: { id: { in: users } } });
-  await prisma.$disconnect();
+  await db.orm.public.User.where((u) => u.id.in(users)).deleteAndCount();
+  await db.close();
 });
 
-const realAdmins = () => prisma.user.count({ where: { role: 'admin', isDemo: false } });
+const realAdmins = async () => {
+  const { n } = await db.orm.public.User.where({ role: 'admin', isDemo: false }).aggregate((a) => ({
+    n: a.count(),
+  }));
+  return n;
+};
 
 describe.skipIf(!LIVE_DB_URL)('the last administrator, under two demotions at once', () => {
   it('keeps one, whichever demotion lands first', async () => {
     for (let round = 0; round < 10; round++) {
       const [a, b] = await Promise.all(
         ['a', 'b'].map((who) =>
-          prisma.user.create({
-            data: {
-              email: `race-${who}-${process.pid}-${round}@example.test`,
-              username: `race${who}${process.pid}r${round}`,
-              passwordHash: 'x',
-              role: 'admin',
-            },
+          db.orm.public.User.create({
+            email: `race-${who}-${process.pid}-${round}@example.test`,
+            username: `race${who}${process.pid}r${round}`,
+            passwordHash: 'x',
+            role: 'admin',
           }),
         ),
       );
@@ -74,7 +63,7 @@ describe.skipIf(!LIVE_DB_URL)('the last administrator, under two demotions at on
 
       expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
       expect(await realAdmins()).toBe(1);
-      await prisma.user.deleteMany({ where: { id: { in: [a!.id, b!.id] } } });
+      await db.orm.public.User.where((u) => u.id.in([a!.id, b!.id])).deleteAndCount();
     }
   });
 });
@@ -83,13 +72,11 @@ describe.skipIf(!LIVE_DB_URL)('the last administrator, under two self-deletions 
   it('keeps one while a reader remains', async () => {
     const passwordHash = await cheapHash('pw');
     const make = (who: string, role: string) =>
-      prisma.user.create({
-        data: {
-          email: `self-${who}-${process.pid}@example.test`,
-          username: `self${who}${process.pid}`,
-          passwordHash,
-          role,
-        },
+      db.orm.public.User.create({
+        email: `self-${who}-${process.pid}@example.test`,
+        username: `self${who}${process.pid}`,
+        passwordHash,
+        role,
       });
     const [a, b, reader] = await Promise.all([
       make('a', 'admin'),

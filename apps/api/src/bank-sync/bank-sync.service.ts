@@ -5,12 +5,15 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { ModelAccessor, ModelCallbackTools } from '@prisma/orm-postgres/orm-client';
 import { Decimal } from 'decimal.js';
 import { createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
@@ -20,8 +23,9 @@ import {
   type CanonicalTransaction,
 } from '@badlen/shared';
 import type { AppConfig } from '../config/configuration';
-import { Prisma, type Account } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { toBig, toDecimal } from '../prisma/columns';
+import type { Contract, Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { ImportService } from '../import/import.service';
 import { msg, msgWith } from '../common/errors';
@@ -38,6 +42,8 @@ import {
   type EbTransaction,
   type Psu,
 } from './enable-banking.client';
+
+type Account = Scalars<Models.public_Account>;
 
 const PROVIDER = 'enablebanking';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -160,7 +166,7 @@ export class BankSyncService {
   private readonly logger = new Logger(BankSyncService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
     private readonly imports: ImportService,
     private readonly config: ConfigService<AppConfig, true>,
@@ -179,7 +185,7 @@ export class BankSyncService {
   /** What the screens draw: each account a bank reads or offers, and its consent's end. */
   async status(userId: string) {
     if (!(await this.enabled())) return { enabled: false, accounts: [] };
-    const owned = await this.prisma.account.findMany({ where: { userId } });
+    const owned = await this.db.orm.public.Account.where({ userId }).all();
     return {
       enabled: true,
       accounts: owned.flatMap((a) => {
@@ -257,7 +263,7 @@ export class BankSyncService {
     bank: { name: string; country: string },
     psu: Psu,
   ) {
-    const account = await writableAccount(this.prisma, userId, accountId);
+    const account = await writableAccount(this.db, userId, accountId);
     // A current account starts one, or any account a bank already reads, to renew it.
     if (account.type !== 'checking' && !readMeta(account.connectorMeta))
       throw new BadRequestException(msg('bankSync.notCurrent'));
@@ -271,8 +277,9 @@ export class BankSyncService {
     const nonce = randomBytes(32).toString('base64url');
     // Here too, or starts left unfinished pile up between two reading slots.
     await this.dropStaleNonces();
-    await this.prisma.appSetting.create({
-      data: { key: NONCE + hash(nonce), value: new Date().toISOString() },
+    await this.db.orm.public.AppSetting.create({
+      key: NONCE + hash(nonce),
+      value: new Date().toISOString(),
     });
     const { url } = await this.call(() =>
       client.auth({
@@ -303,9 +310,9 @@ export class BankSyncService {
       state &&
       typeof nonce === 'string' &&
       hash(nonce) === state.h &&
-      (await this.prisma.appSetting.deleteMany({ where: { key: NONCE + state.h } })).count === 1;
+      (await this.db.orm.public.AppSetting.where({ key: NONCE + state.h }).deleteAndCount()) === 1;
     const account =
-      used && (await this.prisma.account.findFirst({ where: { id: state.a, userId: state.u } }));
+      used && (await this.db.orm.public.Account.where({ id: state.a, userId: state.u }).first());
     if (!state || !account) return `${origin}/reglages/synchronisations?banque=echec`;
     let outcome: Outcome = 'refusee';
     if (!query.error) {
@@ -321,7 +328,7 @@ export class BankSyncService {
 
   /** Read the booked lines and write them through the statement import. */
   async sync(userId: string, accountId: string, psu: Psu) {
-    const account = await writableAccount(this.prisma, userId, accountId);
+    const account = await writableAccount(this.db, userId, accountId);
     const meta = readMeta(account.connectorMeta);
     if (!meta) throw new BadRequestException(msg('bankSync.notLinked'));
     return this.readLinked(account, meta, psu);
@@ -335,18 +342,17 @@ export class BankSyncService {
     // A 429 or a refused key speaks for one reader's application: their other accounts wait
     // for the next slot.
     const busy = new Set<string>();
-    for (const account of await this.prisma.account.findMany({
-      where: { user: { isDemo: false }, archivedAt: null },
-    })) {
+    for (const account of await this.db.orm.public.Account.where({ archivedAt: null })
+      .where((a) => a.user.some({ isDemo: false }))
+      .all()) {
       const m = account.connectorMeta as { provider?: string; pending?: Pending } | null;
       if (m?.provider !== PROVIDER) continue;
       if (m.pending && !pendingOf(m)) {
         const { pending: _, ...rest } = m;
         // Only over the value read: a disconnect since then must not be undone from this copy.
-        await this.prisma.account.updateMany({
-          where: { id: account.id, connectorMeta: { equals: toJson(m) } },
-          data: { connectorMeta: toJson(rest) },
-        });
+        await this.db.orm.public.Account.where({ id: account.id })
+          .where((a) => a.connectorMeta.eq(toJson(m)))
+          .updateAndCount({ connectorMeta: toJson(rest) });
       }
       const meta = readMeta(m);
       if (!meta || meta.reconnect || Date.parse(meta.validUntil ?? '') <= Date.now()) continue;
@@ -380,7 +386,7 @@ export class BankSyncService {
     );
 
     // A renewed authorisation gives new identifiers, but the hash of an account stays.
-    const owned = await this.prisma.account.findMany({ where: { userId } });
+    const owned = await this.db.orm.public.Account.where({ userId }).all();
     const links = new Map<Account, Offer | EbSessionAccount>();
     for (const account of owned) {
       const hash = readMeta(account.connectorMeta)?.identificationHash;
@@ -402,16 +408,14 @@ export class BankSyncService {
           identification_hash: b.identification_hash,
           name: pickerLabel(b),
         }));
-        await this.prisma.account.update({
-          where: { id: target.id },
-          data: {
-            connectorMeta: toJson({
-              ...(target.connectorMeta as object | null),
-              provider: PROVIDER,
-              pending: { ...grant, accounts },
-            }),
-          },
+        const written = await this.db.orm.public.Account.where({ id: target.id }).updateFirst({
+          connectorMeta: toJson({
+            ...(target.connectorMeta as object | null),
+            provider: PROVIDER,
+            pending: { ...grant, accounts },
+          }),
         });
+        if (!written) throw new NotFoundException(msg('account.notFound'));
         return 'plusieurs';
       }
       links.set(target, pick);
@@ -442,10 +446,11 @@ export class BankSyncService {
         from: prior?.from,
         history: prior?.from ? prior.history : 'pending',
       };
-      await this.prisma.account.update({
-        where: { id: account.id },
-        data: { syncMode: 'connector', connectorMeta: toJson(meta) },
+      const written = await this.db.orm.public.Account.where({ id: account.id }).updateFirst({
+        syncMode: 'connector',
+        connectorMeta: toJson(meta),
       });
+      if (!written) throw new NotFoundException(msg('account.notFound'));
       // Every account is linked whatever one read does, and each failure is kept for the screens.
       await this.recorded(account, meta, () => this.read(userId, account, meta, client)).catch(
         (err: unknown) => (failure ??= err),
@@ -476,16 +481,15 @@ export class BankSyncService {
           : err instanceof KeyProblem
             ? 'key'
             : 'unavailable';
-      await this.prisma.account.updateMany({
-        where: this.stillReading(account, meta),
-        data: {
+      await this.db.orm.public.Account.where({ id: account.id })
+        .where(stillReading(meta))
+        .updateAndCount({
           connectorMeta: toJson(
             status === HttpStatus.CONFLICT
               ? { ...meta, reconnect: true }
               : { ...meta, failed: { at: new Date().toISOString(), reason } },
           ),
-        },
-      });
+        });
       throw err;
     }
   }
@@ -500,11 +504,10 @@ export class BankSyncService {
     if (!from) {
       // Statements already cover up to their last line; the bank words the same line
       // differently, so starting on that day would write it twice.
-      const last = await this.prisma.transaction.findFirst({
-        where: { accountId: account.id },
-        orderBy: { date: 'desc' },
-        select: { date: true },
-      });
+      const last = await this.db.orm.public.Transaction.where({ accountId: account.id })
+        .orderBy((t) => t.date.desc())
+        .select('date')
+        .first();
       from = last ? ymd(new Date(last.date.getTime() + DAY)) : '2000-01-01';
     }
     const first = from;
@@ -537,7 +540,11 @@ export class BankSyncService {
       this.logger.warn(`${rejected} bank lines skipped: not a transaction the import takes`);
     // A disconnect during the read stays one: nothing it brought back is written.
     const linked =
-      (await this.prisma.account.count({ where: this.stillReading(account, meta) })) > 0;
+      (
+        await this.db.orm.public.Account.where({ id: account.id })
+          .where(stillReading(meta))
+          .aggregate((a) => ({ n: a.count() }))
+      ).n > 0;
     const result = await this.imports.importCanonical(userId, account.id, linked ? lines : []);
     // Booked only: the expected balance (XPCD) counts the pending lines left out above.
     const closing =
@@ -549,9 +556,9 @@ export class BankSyncService {
       closing && (await this.settle(userId, account, closing.balance_amount.amount, meta));
     const { reconnect: _, failed: __, ...kept } = meta;
     const owed = meta.history === 'pending' || !meta.from;
-    await this.prisma.account.updateMany({
-      where: this.stillReading(account, meta),
-      data: {
+    await this.db.orm.public.Account.where({ id: account.id })
+      .where(stillReading(meta))
+      .updateAndCount({
         connectorMeta: toJson({
           ...kept,
           from: first,
@@ -560,14 +567,8 @@ export class BankSyncService {
           imported: result.imported,
           gap,
         }),
-      },
-    });
+      });
     return { from, ...result, rejected };
-  }
-
-  /** Only while the account still reads through this session: a disconnect may have come. */
-  private stillReading(account: Account, meta: BankMeta) {
-    return { id: account.id, connectorMeta: { path: ['sessionId'], equals: meta.sessionId } };
   }
 
   /**
@@ -577,17 +578,17 @@ export class BankSyncService {
    */
   private async settle(userId: string, account: Account, amount: string, meta: BankMeta) {
     const today = utcToday();
-    const base = await this.prisma.manualBalance.findFirst({
-      where: { accountId: account.id, date: { lt: today } },
-      orderBy: { date: 'desc' },
-    });
-    const since = await this.prisma.transaction.findMany({
-      where: { accountId: account.id, ...(base && { date: { gt: base.date } }) },
-      select: { amount: true },
-    });
+    const base = await this.db.orm.public.ManualBalance.where({ accountId: account.id })
+      .where((b) => b.date.lt(today))
+      .orderBy((b) => b.date.desc())
+      .first();
+    const since = await this.db.orm.public.Transaction.where({ accountId: account.id })
+      .with((q) => base !== null && q.where((t) => t.date.gt(base.date)))
+      .select('amount')
+      .all();
     const expected = since.reduce(
-      (sum, t) => sum.plus(t.amount.toString()),
-      new Decimal(base?.balance.toString() ?? 0),
+      (sum, t) => sum.plus(toDecimal(t.amount)),
+      base ? toDecimal(base.balance) : new Decimal(0),
     );
     const bank = new Decimal(amount);
     if (!bank.eq(expected)) {
@@ -597,15 +598,15 @@ export class BankSyncService {
         since: meta.gap?.since ?? new Date().toISOString(),
       };
     }
-    await this.prisma.manualBalance.upsert({
-      where: { accountId_date: { accountId: account.id, date: today } },
+    await this.db.orm.public.ManualBalance.upsert({
       create: {
         accountId: account.id,
         date: today,
-        balance: bank.toFixed(2),
+        balance: toBig(bank.toFixed(2)),
         currency: account.currency,
       },
-      update: { balance: bank.toFixed(2) },
+      update: { balance: toBig(bank.toFixed(2)) },
+      conflictOn: ['accountId', 'date'],
     });
     await this.snapshots.rewriteFrom(userId, today);
     await this.snapshots.runForUser(userId);
@@ -620,13 +621,14 @@ export class BankSyncService {
     const account = await this.ownedAccount(userId, accountId);
     const meta = readMeta(account.connectorMeta);
     if (!meta) throw new BadRequestException(msg('bankSync.notLinked'));
-    await this.prisma.account.update({
-      where: { id: account.id },
-      data: { syncMode: 'manual', connectorMeta: Prisma.DbNull },
+    const written = await this.db.orm.public.Account.where({ id: account.id }).updateFirst({
+      syncMode: 'manual',
+      connectorMeta: null,
     });
-    const owned = await this.prisma.account.findMany({ where: { userId } });
+    if (!written) throw new NotFoundException(msg('account.notFound'));
+    const owned = await this.db.orm.public.Account.where({ userId }).all();
     if (bankSessionsOf(owned).has(meta.sessionId)) return;
-    await closeBankSessions(this.prisma, this.secrets, userId, [meta.sessionId]);
+    await closeBankSessions(this.db, this.secrets, userId, [meta.sessionId]);
   }
 
   // The state travels through the bank and the relay page, which reads `o` to find this
@@ -634,9 +636,9 @@ export class BankSyncService {
   private async dropStaleNonces() {
     // ISO stamps sort as the instants they spell.
     const before = new Date(Date.now() - HOUR).toISOString();
-    await this.prisma.appSetting.deleteMany({
-      where: { key: { startsWith: NONCE }, value: { lt: before } },
-    });
+    await this.db.orm.public.AppSetting.where((s) => s.key.like(startingWith(NONCE)))
+      .where((s) => s.value.lt(before))
+      .deleteAndCount();
   }
 
   private signState(userId: string, accountId: string, nonceHash: string): string {
@@ -685,7 +687,7 @@ export class BankSyncService {
     if (!(await this.enabled())) {
       throw new ForbiddenException(msg('bankSync.disabled'));
     }
-    const cred = await this.prisma.credential.findFirst({ where: { userId, provider: PROVIDER } });
+    const cred = await this.db.orm.public.Credential.where({ userId, provider: PROVIDER }).first();
     if (!cred?.label) throw new KeyProblem(msg('bankSync.noKey'));
     let pem: string;
     try {
@@ -724,8 +726,24 @@ export class BankSyncService {
   }
 
   private async ownedAccount(userId: string, id: string) {
-    const account = await this.prisma.account.findFirst({ where: { id, userId } });
+    const account = await this.db.orm.public.Account.where({ id, userId }).first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
   }
+}
+
+/** Only while the account still reads through this session: a disconnect may have come. */
+function stillReading(meta: BankMeta) {
+  return (
+    a: ModelAccessor<Contract, 'Account', 'public'>,
+    { fns }: ModelCallbackTools<Contract, 'Account', 'public'>,
+  ) => fns.eq(fns.raw`${a.connectorMeta} ->> 'sessionId'`.returns('pg/text@1'), meta.sessionId);
+}
+
+/**
+ * A `LIKE` pattern matching what begins with `text`, its own `%`, `_` and `\` taken
+ * literally: the nonce prefix holds two `_`, which `LIKE` would read as any character.
+ */
+function startingWith(text: string): string {
+  return `${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }

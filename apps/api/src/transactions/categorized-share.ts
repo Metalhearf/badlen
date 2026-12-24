@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import type { Queryable } from '../prisma/db';
 
 /** How many of the reader's operations are filed, out of how many there are. */
 export interface CategorizedFiling {
@@ -12,15 +12,13 @@ export interface CategorizedFiling {
  * The reader's filing progress, counted once for `/insights` and `/progression`. Every
  * operation counts, internal transfers included: they still wait to be filed.
  */
-export async function countCategorized(
-  prisma: PrismaService,
-  userId: string,
-): Promise<CategorizedFiling> {
-  const [categorized, total] = await Promise.all([
-    prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
-    prisma.transaction.count({ where: { account: { userId } } }),
+export async function countCategorized(db: Queryable, userId: string): Promise<CategorizedFiling> {
+  const owned = db.orm.public.Transaction.where((t) => t.account.some({ userId }));
+  const [filed, all] = await Promise.all([
+    owned.where((t) => t.categoryId.isNotNull()).aggregate((a) => ({ n: a.count() })),
+    owned.aggregate((a) => ({ n: a.count() })),
   ]);
-  return { categorized, total };
+  return { categorized: filed.n, total: all.n };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   accountCategoryOf,
   computeWindowChange,
@@ -8,11 +8,12 @@ import {
   type PeriodFlow,
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
-import { readLots, signedAmount } from '../common/lot-quantity';
+import { LOT_WALK, signedAmount } from '../common/lot-quantity';
 import { latestPriceMap, lotsOfCountedLines } from './counted-cost';
 import { AccountPerformanceService, typedCashFlows } from './account-performance.service';
 import { ymd } from '../common/date-utc';
@@ -23,7 +24,7 @@ import type { AskedPeriod } from './period-param';
 export class DashboardService {
   constructor(
     private readonly valuation: ValuationService,
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly performance: AccountPerformanceService,
   ) {}
 
@@ -46,11 +47,10 @@ export class DashboardService {
       ? valuation.accounts.filter((a) => categories.includes(accountCategoryOf(a)))
       : valuation.accounts;
 
-    const snapshots = await this.prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { date: true, net: true, gross: true, breakdown: true },
-    });
+    const snapshots = await this.db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((s) => s.date.asc())
+      .select('date', 'net', 'gross', 'breakdown')
+      .all();
     const dates = snapshots.map((s) => ymd(s.date));
 
     // A filter the stored points cannot answer is valued instead (`storedHistoryFits`,
@@ -72,7 +72,12 @@ export class DashboardService {
         const { gross, net } = sumOfCategories(s.breakdown, categories);
         return { date, net: net.toFixed(2), gross: gross.toFixed(2), incomplete };
       }
-      return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
+      return {
+        date,
+        net: toDecimal(s.net).toString(),
+        gross: toDecimal(s.gross).toString(),
+        incomplete,
+      };
     });
 
     // One change per curve, over a series cut at the period's end: a plage ending in March
@@ -249,26 +254,23 @@ export class DashboardService {
     if (!categories || !categories.every(categoryRecordsDatedFlows)) return none;
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return none;
-    const trades = await readLots(this.prisma, {
-      where: { userId, accountId: { in: ids } },
-      order: 'walk',
-      select: { accountId: true, assetId: true, date: true, side: true, amount: true },
-    });
-    const lines = await this.prisma.holding.findMany({
-      where: { accountId: { in: ids } },
-      select: { accountId: true, assetId: true, worthlessAt: true },
-    });
-    const prices = await latestPriceMap(this.prisma, userId);
+    const trades = await this.db.orm.public.Trade.where({ userId })
+      .where((t) => t.accountId.in(ids))
+      .orderBy(LOT_WALK)
+      .select('accountId', 'assetId', 'date', 'side', 'amount')
+      .all();
+    const lines = await this.db.orm.public.Holding.where((h) => h.accountId.in(ids))
+      .select('accountId', 'assetId', 'worthlessAt')
+      .all();
+    const prices = await latestPriceMap(this.db, userId);
     const flows: PeriodFlow[] = lotsOfCountedLines(trades, lines, (id) => prices.has(id)).map(
       (t) => ({ date: t.date, amount: signedAmount(t).toString() }),
     );
-    const balances = await this.prisma.manualBalance.findMany({
-      where: {
-        accountId: { in: accounts.filter((a) => recordsDatedFlows(a.type)).map((a) => a.id) },
-      },
-      orderBy: { date: 'asc' },
-      select: { accountId: true, date: true, balance: true, changeKind: true },
-    });
+    const dated = accounts.filter((a) => recordsDatedFlows(a.type)).map((a) => a.id);
+    const balances = await this.db.orm.public.ManualBalance.where((b) => b.accountId.in(dated))
+      .orderBy((b) => b.date.asc())
+      .select('accountId', 'date', 'balance', 'changeKind')
+      .all();
     let unqualified = false;
     for (const id of ids) {
       const steps = typedCashFlows(

@@ -30,7 +30,7 @@ docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432, proje
 cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file);
                                                       # without it the next line stops on an empty URL
 pnpm --filter @badlen/shared build                    # the API and the web app read its dist output
-pnpm --filter @badlen/api exec prisma migrate dev    # create the database schema
+pnpm --filter @badlen/api prisma:migrate              # create the database schema
 
 pnpm dev                                              # API on :3001, web on :5173
 ```
@@ -39,7 +39,7 @@ That stack is its own compose project, `badlen-dev`, separate from the `badlen` 
 stack runs under, so the two are up at the same time without replacing each other's database. Its
 volume is named `badlen_pgdata-dev` explicitly rather than after the project, so a database that
 predates that project name is picked up where it already is: nothing to migrate, and
-`prisma migrate dev` above is the schema step on a fresh clone only. A volume written before the
+`prisma:migrate` above is the schema step on a fresh clone only. A volume written before the
 rename makes compose say it `already exists but was created for project "badlen"` on every `up`.
 It is attaching to it, which is the point; the line is noise and the data is the one it names.
 
@@ -145,10 +145,11 @@ A few notes on what those steps are:
   REST API reference drifted from a field it describes correctly. Run
   `pnpm --filter @badlen/shared build` yourself before anything that is not one of those two
   steps: `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
-- The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
-  API's `postinstall` writes it, so `pnpm install` is enough on a fresh clone. After editing
-  `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
-  describes the previous schema.
+- The Prisma contract is generated, not committed: Prisma 8 emits it from `schema.prisma` into
+  `apps/api/src/prisma/contract.json` and `contract.d.ts`, and the API's `postinstall` writes it, so
+  `pnpm install` is enough on a fresh clone. After editing `schema.prisma`, run
+  `pnpm --filter @badlen/api contract:emit` yourself, or the client still describes the previous
+  schema.
 
 Formatting is handled by Prettier, except the documentation site's `.mdx` pages, which
 [tools/format-mdx.mjs](https://github.com/Metalhearf/badlen/blob/main/tools/format-mdx.mjs) formats
@@ -310,19 +311,23 @@ filled with a sentence fails the gate rather than the About screen.
 
 ## Database migrations
 
-Prisma owns the schema (`apps/api/prisma/schema.prisma`). To create and apply a migration during
-development:
+The schema is `apps/api/prisma/schema.prisma`, and two Prisma releases read it. The API runs on
+Prisma 8, whose client is typed and driven by the contract it emits from that file
+(`apps/api/prisma.config.ts`, `src/prisma/db.ts`). The SQL migrations are still written and applied
+by Prisma 7's CLI, installed as `@prisma/prisma7` with its own `prisma7` command and
+`apps/api/prisma7.config.ts`, until they move to Prisma 8's own migrations. To create and apply a
+migration during development:
 
 ```bash
-pnpm --filter @badlen/api exec prisma migrate dev --name my_change
+pnpm --filter @badlen/api prisma:migrate --name my_change
+pnpm --filter @badlen/api contract:emit
 ```
 
 Commit the generated migration folder under `apps/api/prisma/migrations`, and append its
 `sha256sum` to `apps/api/src/prisma/applied-migrations.test.ts`: once applied, a migration is never
-edited, comments included, or `migrate dev` offers to reset the database. The datasource URL lives in
-`apps/api/prisma.config.ts`, not in the schema: Prisma 7 removed the `url` field from
-`schema.prisma`, and the running API connects through the driver adapter in
-`src/prisma/prisma.service.ts` instead.
+edited, comments included, or `migrate dev` offers to reset the database. The CLI's datasource URL
+lives in `apps/api/prisma7.config.ts`, not in the schema; the running API opens its own connection
+from `DATABASE_URL` in `src/prisma/prisma.module.ts`.
 
 In production the application applies its own migrations: the runtime image's `CMD` runs
 `node dist/migrate.js` and starts the server only if it exits zero (`Dockerfile.api`). A migration
@@ -332,7 +337,7 @@ up-to-date database costs one connection and one query, so an ordinary `up` pays
 
 ### Why the image migrates without the CLI
 
-`src/prisma/migrator.ts` does what `prisma migrate deploy` does, and the image carries it instead of
+`src/prisma/migrator.ts` does what `prisma7 migrate deploy` does, and the image carries it instead of
 the CLI. That is the one place this repository reimplements a tool it depends on, so the reason is on
 the record: the CLI cannot be carried alone. Its entry point requires Prisma Studio's data layer on
 the first line it runs, and Studio brings a charting stack, a WebAssembly database for local
@@ -341,16 +346,16 @@ put all of it in the image: 245 MB of packages, for a command that reads one tab
 of SQL and writes five rows. Pruning the CLI's own subtree was tried before this and does not work:
 delete Studio and the CLI stops starting.
 
-So `prisma` is a devDependency, where `migrate dev` and `migrate status` still use it, and nothing in
-the runtime image loads it. Everything the migrator does is an agreement with that absent tool (the
-bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the advisory lock
-`72707369`, the refusals before it writes), and none of it is asserted from a constant.
+So `@prisma/prisma7` is a devDependency, where `migrate dev` and `migrate status` still use it, and
+nothing in the runtime image loads it. Everything the migrator does is an agreement with that absent
+tool (the bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the
+advisory lock `72707369`, the refusals before it writes), and none of it is asserted from a constant.
 `src/prisma/migrator.live.test.ts` runs the real CLI into one empty database and the migrator into
 another, compares every column of every table and every bookkeeping row, and then asks the CLI to
 read a database only the migrator has touched. A release that changes any of that format reddens that
 suite, which is the only reason to trust this arrangement a year from now.
 
-`prisma.config.ts` is where the CLI reads the datasource URL, which no longer matters to the image
+`prisma7.config.ts` is where the CLI reads the datasource URL, which no longer matters to the image
 and still matters to every `migrate` command run from a checkout.
 
 ### The baseline migration
@@ -360,8 +365,9 @@ the first 38 migrations on 2026-08-17, and the 18 that followed on 2026-11-04.
 
 It is generated from a database those migrations built, not from `schema.prisma`, so the physical
 column order is theirs and `pg_dump -s` of a database built either way is the same file:
-`prisma migrate diff --from-empty --to-config-datasource --script`, with the `"public".` prefix
-removed so that `?schema=` in the URL still decides where the tables land.
+`prisma7 migrate diff --from-empty --to-config-datasource --script`, with the `"public".` prefix
+removed. The tables still have to land in `public`: Prisma 8's client names that schema in every
+query and ignores `?schema=` in the URL.
 
 Some of the replaced migrations also repaired or deleted rows. A database created from now on has
 none to repair, so the baseline carries none of that. All of them are in the history, under the
@@ -563,7 +569,7 @@ skeleton fixtures that took work, and the shape of it is worth knowing before to
 generator: the demonstration account re-anchors itself to today at each start, so reading it off
 whatever instance was up moved 728 lines of prices and dates per day of distance between two runs.
 `tools/ghost-fixtures.mjs` therefore raises an instance of its own, on a frozen clock, and names
-the cuid primary keys in order; two runs a month apart write byte-identical files. Keep that
+the ULID primary keys in order; two runs a month apart write byte-identical files. Keep that
 property if you change it, or the rule above dies of unreadable diffs.
 
 ### Screenshots

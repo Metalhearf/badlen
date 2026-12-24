@@ -385,8 +385,8 @@ export function NetWorthStack({
 /**
  * The row key carrying one band's own top edge on the days its figure is a memory.
  *
- * Prefixed, so it can never collide with a band key: an account id is a cuid and a
- * category is one word, and neither starts with this.
+ * Prefixed, so it can never collide with a band key: an account id is a cuid or a ULID
+ * and a category is one word, and neither starts with this.
  */
 function staleKey(key: string): string {
   return `stale:${key}`;

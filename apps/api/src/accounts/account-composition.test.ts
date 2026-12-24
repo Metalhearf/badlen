@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_STACK_BANDS } from '@badlen/shared';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { AccountPerformanceService } from './account-performance.service';
 import { overWindow } from './period-param';
 
@@ -44,6 +44,14 @@ const account = (
   createdAt: day('2020-01-01'),
 });
 
+/** A reader, with the columns a user row cannot go without. */
+const reader = (id: string) => ({
+  id,
+  email: `${id}@b.test`,
+  username: id,
+  passwordHash: 'x',
+});
+
 const balance = (id: string, accountId: string, date: string, amount: string) => ({
   id,
   accountId,
@@ -56,10 +64,10 @@ const balance = (id: string, accountId: string, date: string, amount: string) =>
  * savings category comes in: one alive, one settled before it was archived, one archived
  * with money still stated on it, and one that never held anything at all.
  */
-function passbooks() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
-  db.seed('account', [
+async function passbooks() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [reader('alice')]);
+  await seed('Account', [
     account('acc-live', 'savings', { name: 'Livret A', institution: 'Banque du Toucan' }),
     account('acc-settled', 'savings', {
       name: 'Livret A',
@@ -73,7 +81,7 @@ function passbooks() {
     }),
     account('acc-empty', 'savings', { name: 'LEP' }),
   ]);
-  db.seed('manualBalance', [
+  await seed('ManualBalance', [
     balance('b1', 'acc-live', '2026-01-01', '24452'),
     balance('b2', 'acc-live', '2026-02-01', '24979'),
     // Emptied on the way out: its band falls to zero and tells no story at all.
@@ -83,7 +91,7 @@ function passbooks() {
     balance('b5', 'acc-left', '2026-01-01', '1200'),
     balance('b6', 'acc-left', '2026-02-15', '1500'),
   ]);
-  return new AccountPerformanceService(db.client());
+  return new AccountPerformanceService(db);
 }
 
 /** The days a caller would be drawing: the first of each month of a short window. */
@@ -102,7 +110,7 @@ describe("A category's bands", () => {
     // Two "Livret A" in one category is ordinary, and the name alone would draw the same
     // row twice. The two columns travel apart so the drawing joins them; what matters
     // here is that both are sent.
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     expect(res).not.toBeNull();
     const live = res!.bands.find((b) => b.key === 'acc-live');
@@ -112,7 +120,7 @@ describe("A category's bands", () => {
   });
 
   it('gives no band to an account that never carries anything', async () => {
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     // The LEP has no balance on file at all, so its band would be five zeros: a legend
     // row the reader has to read before they can skip it.
@@ -121,7 +129,7 @@ describe("A category's bands", () => {
   });
 
   it('lets the account settled before being archived fall to zero, unmarked', async () => {
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     // Settled, then closed: the band is drawn while it held something and is simply
     // absent afterwards. Nothing to confess: a zero is not a claim.
@@ -131,7 +139,7 @@ describe("A category's bands", () => {
   });
 
   it("says from which day a closed unsettled account's band is a memory", async () => {
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     // The last figure typed on it is 1 500 on 15 February, and it was closed. Every day
     // after that the valuer holds that figure, by design, and no new one is coming, so
@@ -141,7 +149,7 @@ describe("A category's bands", () => {
   });
 
   it('does not mark the live account whose last figure is old', async () => {
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     // Its figure is three months old on the last drawn day and that is an ordinary thing:
     // the account is open and the next statement will move it. The mark is about a figure
@@ -150,7 +158,7 @@ describe("A category's bands", () => {
   });
 
   it("makes the sum of the bands the category's curve, day by day", async () => {
-    const res = await passbooks().compositionOf('alice', ['livret'], DATES);
+    const res = await (await passbooks()).compositionOf('alice', ['livret'], DATES);
 
     // Computed here by hand off the six stated balances rather than from the service, so
     // this asserts the arithmetic and not its own output. The valuer holds the last figure
@@ -169,7 +177,7 @@ describe("A category's bands", () => {
     // The whole legitimacy of the drawing: a reader clicking from a band into that
     // account has to meet the band. Both come from `historyValuer`, and this is the
     // assertion that keeps them there rather than the intention that they should be.
-    const svc = passbooks();
+    const svc = await passbooks();
     const res = await svc.compositionOf('alice', ['livret'], DATES);
 
     let compared = 0;
@@ -192,11 +200,11 @@ describe("A category's bands", () => {
   });
 
   it('serves nothing when there are not two bands to show', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
-    db.seed('account', [account('acc-a', 'checking'), account('acc-b', 'checking')]);
-    db.seed('manualBalance', [balance('b1', 'acc-a', '2026-01-01', '900')]);
-    const svc = new AccountPerformanceService(db.client());
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [reader('alice')]);
+    await seed('Account', [account('acc-a', 'checking'), account('acc-b', 'checking')]);
+    await seed('ManualBalance', [balance('b1', 'acc-a', '2026-01-01', '900')]);
+    const svc = new AccountPerformanceService(db);
 
     // Two accounts on file, one of them carrying something: a single band the width of
     // the curve decomposes nothing, so no decomposition is offered. Same rule the wealth
@@ -207,22 +215,19 @@ describe("A category's bands", () => {
   });
 
   it("serves nothing of another reader's accounts", async () => {
-    const db = new FakePrisma();
-    db.seed('user', [
-      { id: 'alice', email: 'a@b.test', role: 'user' },
-      { id: 'bob', email: 'b@b.test', role: 'user' },
-    ]);
-    db.seed('account', [
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [reader('alice'), reader('bob')]);
+    await seed('Account', [
       { ...account('acc-bob-1', 'savings'), userId: 'bob' },
       { ...account('acc-bob-2', 'savings'), userId: 'bob' },
     ]);
-    db.seed('manualBalance', [
+    await seed('ManualBalance', [
       balance('b1', 'acc-bob-1', '2026-01-01', '900'),
       balance('b2', 'acc-bob-2', '2026-01-01', '800'),
     ]);
 
     expect(
-      await new AccountPerformanceService(db.client()).compositionOf('alice', ['livret'], DATES),
+      await new AccountPerformanceService(db).compositionOf('alice', ['livret'], DATES),
     ).toBeNull();
   });
 });
@@ -232,9 +237,9 @@ describe('The fold past ten bands', () => {
    * Thirteen passbooks: eleven small ones, one that is most of the category today, and
    * one that was most of it in January and has been empty ever since.
    */
-  function crowd() {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
+  async function crowd() {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [reader('alice')]);
     const accounts = [];
     const balances = [];
     for (let i = 0; i < 11; i++) {
@@ -247,13 +252,13 @@ describe('The fold past ten bands', () => {
     accounts.push(account('acc-past', 'savings', { name: 'Ancien' }));
     balances.push(balance('bp1', 'acc-past', '2026-01-01', '40000'));
     balances.push(balance('bp2', 'acc-past', '2026-02-01', '0'));
-    db.seed('account', accounts);
-    db.seed('manualBalance', balances);
-    return new AccountPerformanceService(db.client());
+    await seed('Account', accounts);
+    await seed('ManualBalance', balances);
+    return new AccountPerformanceService(db);
   }
 
   it('folds the rest into one band and never draws more than ten', async () => {
-    const res = await crowd().compositionOf('alice', ['livret'], DATES);
+    const res = await (await crowd()).compositionOf('alice', ['livret'], DATES);
 
     expect(res!.bands).toHaveLength(MAX_STACK_BANDS);
     const fold = res!.bands[MAX_STACK_BANDS - 1]!;
@@ -265,7 +270,7 @@ describe('The fold past ten bands', () => {
   });
 
   it('keeps a band for the account that mattered, even if it is worth nothing today', async () => {
-    const res = await crowd().compositionOf('alice', ['livret'], DATES);
+    const res = await (await crowd()).compositionOf('alice', ['livret'], DATES);
 
     // Ranked on the largest figure the band ever reaches over the drawn days, not on the
     // last one. `acc-past` was four fifths of the category in January and is empty now:
@@ -277,7 +282,7 @@ describe('The fold past ten bands', () => {
   });
 
   it('sums into the folded band exactly what it hides', async () => {
-    const res = await crowd().compositionOf('alice', ['livret'], DATES);
+    const res = await (await crowd()).compositionOf('alice', ['livret'], DATES);
 
     // Four folded accounts, the four smallest: 100, 101, 102 and 103.
     expect(res!.byDate['2026-01-01']!['autres']).toBe('406.00');
@@ -290,7 +295,7 @@ describe('The fold past ten bands', () => {
   it('serves the same list and the same fold on two identical calls', async () => {
     // Two accounts of equal weight must not swap bands between two renders, which on
     // screen is a band changing colour for no reason: the comparator ends on the id.
-    const svc = crowd();
+    const svc = await crowd();
     const first = await svc.compositionOf('alice', ['livret'], DATES);
     const second = await svc.compositionOf('alice', ['livret'], DATES);
 
@@ -299,30 +304,29 @@ describe('The fold past ten bands', () => {
 });
 
 describe('The debt the real-estate band is drawn net of', () => {
-  function estate(loans: Array<{ id: string; linkedAccountId: string | null }>) {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
-    db.seed('account', [
+  async function estate(loans: Array<{ id: string; linkedAccountId: string | null }>) {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [reader('alice')]);
+    await seed('Account', [
       { ...account('house', 'real_estate'), realEstateKind: 'residence_principale' },
       { ...account('scpi', 'real_estate'), realEstateKind: 'scpi' },
       account('pea', 'pea'),
       ...loans.map((l) => ({ ...account(l.id, 'loan'), linkedAccountId: l.linkedAccountId })),
     ]);
-    db.seed(
-      'manualBalance',
+    await seed(
+      'ManualBalance',
       loans.flatMap((l, i) => [
         balance(`${l.id}-1`, l.id, '2026-01-01', String(100000 + i)),
         balance(`${l.id}-2`, l.id, '2026-03-01', String(98000 + i)),
       ]),
     );
-    return new AccountPerformanceService(db.client());
+    return new AccountPerformanceService(db);
   }
 
   it("counts a loan linked to a property, day by day, as that day's balance", async () => {
-    const res = await estate([{ id: 'mortgage', linkedAccountId: 'house' }]).securedDebtOf(
-      'alice',
-      DATES,
-    );
+    const res = await (
+      await estate([{ id: 'mortgage', linkedAccountId: 'house' }])
+    ).securedDebtOf('alice', DATES);
 
     expect(res!.map((d) => d.toFixed(2))).toEqual([
       '100000.00',
@@ -334,17 +338,21 @@ describe('The debt the real-estate band is drawn net of', () => {
   });
 
   it('leaves out a loan linked to nothing, or to paper real estate', async () => {
-    const res = await estate([
-      { id: 'mortgage', linkedAccountId: 'house' },
-      { id: 'car', linkedAccountId: null },
-      { id: 'paper', linkedAccountId: 'scpi' },
-    ]).securedDebtOf('alice', DATES);
+    const res = await (
+      await estate([
+        { id: 'mortgage', linkedAccountId: 'house' },
+        { id: 'car', linkedAccountId: null },
+        { id: 'paper', linkedAccountId: 'scpi' },
+      ])
+    ).securedDebtOf('alice', DATES);
 
     expect(res![0]!.toFixed(2)).toBe('100000.00');
   });
 
   it('answers nothing when no property carries a loan', async () => {
-    const res = await estate([{ id: 'car', linkedAccountId: null }]).securedDebtOf('alice', DATES);
+    const res = await (
+      await estate([{ id: 'car', linkedAccountId: null }])
+    ).securedDebtOf('alice', DATES);
 
     expect(res).toBeNull();
   });
@@ -352,12 +360,14 @@ describe('The debt the real-estate band is drawn net of', () => {
 
 describe('The composition of quoted accounts', () => {
   it('values the drawn days on the quotes from the first of them on', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
-    db.seed('account', [account('acc-a', 'cto'), account('acc-b', 'pea')]);
-    db.seed('asset', [{ id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' }]);
-    db.seed(
-      'holding',
+    const { db, seed, sql, statements } = await emptyDatabase();
+    await seed('User', [reader('alice')]);
+    await seed('Account', [account('acc-a', 'cto'), account('acc-b', 'pea')]);
+    await seed('Asset', [
+      { id: 'fund', userId: 'alice', name: 'Fund', kind: 'etf', currency: 'EUR' },
+    ]);
+    await seed(
+      'Holding',
       ['acc-a', 'acc-b'].map((accountId, i) => ({
         id: `h-${accountId}`,
         accountId,
@@ -369,24 +379,17 @@ describe('The composition of quoted accounts', () => {
       })),
     );
     // Ten years of weekday quotes.
-    const quotes = [];
-    for (let t = day('2016-01-01').getTime(); t <= day('2026-05-31').getTime(); t += 86_400_000) {
-      const weekday = new Date(t).getUTCDay();
-      if (weekday === 0 || weekday === 6) continue;
-      quotes.push({
-        id: `p${t}`,
-        assetId: 'fund',
-        date: new Date(t),
-        price: '10',
-        currency: 'EUR',
-      });
-    }
-    quotes.at(-1)!.price = '12';
-    db.seed('priceHistory', quotes);
-    const client = db.client();
-    const read = vi.spyOn(client.priceHistory, 'findMany');
+    await sql(
+      `INSERT INTO "PriceHistory" (id, "assetId", date, price, currency)
+       SELECT 'p' || extract(epoch FROM d)::bigint, 'fund', d, 10, 'EUR'
+       FROM generate_series('2016-01-01'::timestamp, '2026-05-31'::timestamp, interval '1 day') AS d
+       WHERE extract(isodow FROM d) < 6`,
+    );
+    await sql(
+      `UPDATE "PriceHistory" SET price = 12 WHERE date = (SELECT max(date) FROM "PriceHistory")`,
+    );
 
-    const res = await new AccountPerformanceService(client).compositionOf(
+    const res = await new AccountPerformanceService(db).compositionOf(
       'alice',
       ['investissement'],
       ['2026-05-30', '2026-05-31'],
@@ -397,6 +400,10 @@ describe('The composition of quoted accounts', () => {
       '2026-05-30': { 'acc-a': '12.00', 'acc-b': '24.00' },
       '2026-05-31': { 'acc-a': '12.00', 'acc-b': '24.00' },
     });
-    expect(((await read.mock.results[0]!.value) as unknown[]).length).toBe(0);
+    // Ten years are on file and the drawn days are the last two: the history is read from
+    // the first of them on, and the quote each line stands on before it is read apart.
+    const history = statements().filter((q) => q.includes('FROM "public"."PriceHistory"'));
+    expect(history).toHaveLength(1);
+    expect(history[0]).toContain('"PriceHistory"."date" >= $');
   });
 });

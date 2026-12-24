@@ -4,11 +4,10 @@ import { createHmac, generateKeyPairSync, randomBytes, randomUUID } from 'node:c
 import { BadRequestException, Logger } from '@nestjs/common';
 import { canonicalTransactionSchema, type CanonicalTransaction } from '@badlen/shared';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import type { ImportService } from '../import/import.service';
 import { utcToday, ymd } from '../common/date-utc';
 import { SettingsService } from '../settings/settings.service';
-import { Prisma } from '../generated/prisma/client';
 import { BankSyncService, nextReadAfter, readsLeftToday, toCanonical } from './bank-sync.service';
 import type { EbTransaction } from './enable-banking.client';
 
@@ -85,48 +84,83 @@ function bank(answers: Record<string, () => Response> = {}) {
   return { calls, fetch };
 }
 
-function setup({
+/** The reader's enablebanking key, sealed as the credentials screen stores it. */
+function keyOf(secrets: SecretCryptoService, userId: string, id: string, label: string) {
+  return {
+    id,
+    userId,
+    provider: 'enablebanking',
+    label,
+    ...secrets.encrypt(PEM, secretContext.credential(userId, 'enablebanking')),
+  };
+}
+
+/** A line as the import stores it. */
+function stored(accountId: string, x: CanonicalTransaction) {
+  return {
+    accountId,
+    date: new Date(x.date),
+    amount: x.amount,
+    label: x.label,
+    searchText: x.label,
+    dedupHash: randomUUID(),
+  };
+}
+
+/** An account a session reads through, which the link leaves reading through the connector. */
+const modeOf = (connectorMeta: unknown) =>
+  connectorMeta && typeof connectorMeta === 'object' && 'sessionId' in connectorMeta
+    ? 'connector'
+    : undefined;
+
+async function setup({
   enabled = true,
   connectorMeta = undefined as object | undefined,
   accounts = [] as Record<string, unknown>[],
+  readers = ['u1'],
 } = {}) {
   const key = randomBytes(32).toString('base64');
   const secrets = new SecretCryptoService({ get: () => key, getOrThrow: () => key } as never);
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', isDemo: false }]);
-  db.seed('account', [
-    { id: 'acc', userId: 'u1', name: 'Courant', type: 'checking', currency: 'EUR', connectorMeta },
-    ...accounts,
-  ]);
-  db.seed('transaction', []);
-  db.seed('manualBalance', []);
-  db.seed('appSetting', []);
-  db.seed('credential', [
-    {
-      id: 'c1',
-      userId: 'u1',
-      provider: 'enablebanking',
-      label: 'app-id',
-      ...secrets.encrypt(PEM, secretContext.credential('u1', 'enablebanking')),
-    },
-  ]);
+  const db = await emptyDatabase();
+  await db.seed(
+    'User',
+    readers.map((id) => ({
+      id,
+      email: `${id}@example.test`,
+      username: id,
+      passwordHash: 'x',
+      isDemo: false,
+    })),
+  );
+  await db.seed(
+    'Account',
+    [
+      {
+        id: 'acc',
+        userId: 'u1',
+        name: 'Courant',
+        type: 'checking',
+        currency: 'EUR',
+        connectorMeta,
+      },
+      ...accounts,
+    ].map((a) => ({ name: a.id, syncMode: modeOf(a.connectorMeta), ...a })),
+  );
+  await db.seed('Credential', [keyOf(secrets, 'u1', 'c1', 'app-id')]);
   // Writes each line it has not seen, as the statement import's dedup does.
   const imports = {
     importCanonical: vi.fn(async (_u: string, accountId: string, l: CanonicalTransaction[]) => {
-      const fresh = l.filter(
-        (x) =>
-          !db
-            .rows('transaction')
-            .some((r) => r.accountId === accountId && r.label === x.label && r.amount === x.amount),
+      const seen = await db.sql<{ label: string; amount: string }>(
+        `SELECT label, amount FROM "Transaction" WHERE "accountId" = $1`,
+        [accountId],
       );
-      await db.client().transaction.createMany({
-        data: fresh.map((x) => ({
-          accountId,
-          date: new Date(x.date),
-          amount: x.amount,
-          label: x.label,
-        })),
-      });
+      const fresh = l.filter(
+        (x) => !seen.some((r) => r.label === x.label && Number(r.amount) === Number(x.amount)),
+      );
+      await db.seed(
+        'Transaction',
+        fresh.map((x) => stored(accountId, x)),
+      );
       return { received: l.length, imported: fresh.length };
     }),
   };
@@ -138,11 +172,11 @@ function setup({
     JWT_ACCESS_SECRET: 'a-test-secret-of-some-length',
   };
   const service = new BankSyncService(
-    db.client() as never,
+    db.db,
     secrets,
     imports as unknown as ImportService,
     { get: (k: string) => values[k] } as never,
-    new SettingsService(db.client() as never),
+    new SettingsService(db.db),
     snapshots as never,
   );
   return { service, imports, db, snapshots, secrets };
@@ -156,15 +190,24 @@ async function stateOf(service: BankSyncService, calls: { path: string; body: un
   return { state, nonce };
 }
 
-const meta = (db: FakePrisma, id = 'acc') =>
-  db.rows('account').find((a) => a.id === id)!.connectorMeta as Record<string, string>;
+const meta = async (db: TestDatabase, id = 'acc') =>
+  (
+    await db.sql<{ connectorMeta: Record<string, string> }>(
+      `SELECT "connectorMeta" FROM "Account" WHERE id = $1`,
+      [id],
+    )
+  )[0]!.connectorMeta;
+const rows = (db: TestDatabase, table: string) => db.sql(`SELECT * FROM "${table}"`);
 const page = (outcome = 'reliee') => `${WEB}/reglages/synchronisations?banque=${outcome}`;
 
 afterEach(() => vi.restoreAllMocks());
 
-const unlinked = (db: FakePrisma, id: string) => {
-  const a = db.rows('account').find((r) => r.id === id)!;
-  return a.syncMode === 'manual' && a.connectorMeta === Prisma.DbNull;
+const unlinked = async (db: TestDatabase, id: string) => {
+  const [a] = await db.sql<{ syncMode: string; connectorMeta: unknown }>(
+    `SELECT "syncMode", "connectorMeta" FROM "Account" WHERE id = $1`,
+    [id],
+  );
+  return a!.syncMode === 'manual' && a!.connectorMeta === null;
 };
 
 describe('nextReadAfter', () => {
@@ -208,18 +251,18 @@ describe('toCanonical', () => {
 
 describe('the authorisation round trip', () => {
   it('drops the starts left unfinished for an hour each time another one begins', async () => {
-    const { service, db } = setup();
+    const { service, db } = await setup();
     bank();
     const old = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    db.seed('appSetting', [{ key: 'bank_sync_nonce:stale', value: old }]);
+    await db.seed('AppSetting', [{ key: 'bank_sync_nonce:stale', value: old }]);
     await service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
-    const left = db.rows('appSetting').map((r) => r.key as string);
+    const left = (await rows(db, 'AppSetting')).map((r) => r.key as string);
     expect(left.filter((k) => k.startsWith('bank_sync_nonce:'))).toHaveLength(1);
     expect(left).not.toContain('bank_sync_nonce:stale');
   });
 
   it('sends the reader to the bank, then links the current account and reads its whole history on the way back', async () => {
-    const { service, imports, db } = setup();
+    const { service, imports, db } = await setup();
     const { calls } = bank();
     const psu = { ip: '203.0.113.9', userAgent: 'test' };
 
@@ -244,7 +287,7 @@ describe('the authorisation round trip', () => {
 
     expect(back).toBe(page());
     expect(calls.find((c) => c.path === '/sessions')!.body).toEqual({ code: 'code-1' });
-    expect(meta(db)).toMatchObject({
+    expect(await meta(db)).toMatchObject({
       sessionId: SESSION,
       accountUid: CURRENT.uid,
       identificationHash: 'hash-current',
@@ -262,7 +305,7 @@ describe('the authorisation round trip', () => {
 
   it('renews every account the bank still knows by its hash, under the new identifiers', async () => {
     const old = { provider: 'enablebanking', sessionId: randomUUID(), accountUid: randomUUID() };
-    const { service, db } = setup({
+    const { service, db } = await setup({
       connectorMeta: { ...old, identificationHash: 'hash-current', from: '2026-01-01' },
       accounts: [
         {
@@ -294,12 +337,12 @@ describe('the authorisation round trip', () => {
 
     expect(await service.finish({ code: 'code-2', state }, {}, nonce)).toBe(page());
 
-    expect(meta(db)).toMatchObject({
+    expect(await meta(db)).toMatchObject({
       sessionId: SESSION,
       accountUid: CURRENT.uid,
       from: '2026-01-01',
     });
-    expect(meta(db, 'savings')).toMatchObject({
+    expect(await meta(db, 'savings')).toMatchObject({
       sessionId: SESSION,
       accountUid: SAVINGS.uid,
       from: '2026-01-05',
@@ -311,7 +354,7 @@ describe('the authorisation round trip', () => {
   });
 
   it('turns back a forged, stale or refused return without a call, and a bad session without a write', async () => {
-    const { service, db, imports } = setup();
+    const { service, db, imports } = await setup();
     const { calls } = bank({
       'POST /sessions': () => reply(200, { session_id: '../x', accounts: [CURRENT] }),
     });
@@ -336,30 +379,30 @@ describe('the authorisation round trip', () => {
 
     // The session identifier goes into a path of the provider's API: only a UUID passes.
     expect(await back({ code: 'c' }, await stateOf(service, calls))).toBe(page('echec'));
-    expect(meta(db) ?? null).toBeNull();
+    expect(await meta(db)).toBeNull();
     expect(imports.importCanonical).not.toHaveBeenCalled();
   });
 
   it('links nothing when only a card is offered', async () => {
-    const { service, db } = setup();
+    const { service, db } = await setup();
     const { calls } = bank({
       'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [CARD] }),
     });
     const { state, nonce } = await stateOf(service, calls);
     expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('aucun'));
-    expect(meta(db) ?? null).toBeNull();
+    expect(await meta(db)).toBeNull();
     expect(calls.some((c) => c.path.includes('/transactions'))).toBe(false);
   });
 
   it('says the first read failed on a linked account, keeps why, and keeps the history owed', async () => {
-    const { service, db } = setup();
+    const { service, db } = await setup();
     const { calls } = bank({
       [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}),
     });
     const { state, nonce } = await stateOf(service, calls);
 
     expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('lecture-echouee'));
-    expect(meta(db)).toMatchObject({ sessionId: SESSION, history: 'pending' });
+    expect(await meta(db)).toMatchObject({ sessionId: SESSION, history: 'pending' });
     expect((await service.status('u1')).accounts[0]).toMatchObject({
       linked: true,
       failure: { reason: 'unavailable' },
@@ -371,7 +414,7 @@ describe('the authorisation round trip', () => {
     bank();
     vi.useFakeTimers({ now: Date.now() + 2 * 3_600_000, toFake: ['Date'] });
     await service.sync('u1', 'acc', {});
-    expect(meta(db)).toMatchObject({ from: '2000-01-01', history: 'pending' });
+    expect(await meta(db)).toMatchObject({ from: '2000-01-01', history: 'pending' });
     expect((await service.status('u1')).accounts[0]).toMatchObject({
       failure: null,
       historyOwed: true,
@@ -381,7 +424,7 @@ describe('the authorisation round trip', () => {
 
   it('links every account of a renewal when one read fails, and links a choice whose read fails', async () => {
     const old = { provider: 'enablebanking', sessionId: randomUUID(), accountUid: randomUUID() };
-    const { service, db } = setup({
+    const { service, db } = await setup({
       connectorMeta: { ...old, identificationHash: 'hash-current', from: '2026-01-01' },
       accounts: [
         {
@@ -400,24 +443,21 @@ describe('the authorisation round trip', () => {
     const { state, nonce } = await stateOf(service, calls);
 
     expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('lecture-echouee'));
-    expect(meta(db)).toMatchObject({ sessionId: SESSION, failed: { reason: 'unavailable' } });
-    expect(meta(db, 'savings')).toMatchObject({ sessionId: SESSION, history: 'complete' });
-    expect(meta(db, 'savings')).toHaveProperty('lastRead');
+    expect(await meta(db)).toMatchObject({ sessionId: SESSION, failed: { reason: 'unavailable' } });
+    expect(await meta(db, 'savings')).toMatchObject({ sessionId: SESSION, history: 'complete' });
+    expect(await meta(db, 'savings')).toHaveProperty('lastRead');
 
     vi.restoreAllMocks();
     const offer = { sessionId: SESSION, authorizedAt: new Date().toISOString() };
-    await db.client().account.update({
-      where: { id: 'acc' },
-      data: {
-        connectorMeta: {
-          provider: 'enablebanking',
-          pending: { ...offer, accounts: [{ ...CURRENT, name: null }] },
-        },
+    await db.sql(`UPDATE "Account" SET "connectorMeta" = $1 WHERE id = 'acc'`, [
+      {
+        provider: 'enablebanking',
+        pending: { ...offer, accounts: [{ ...CURRENT, name: null }] },
       },
-    });
+    ]);
     bank({ [`GET /accounts/${CURRENT.uid}/transactions`]: () => reply(500, {}) });
     expect(await service.choose('u1', 'acc', CURRENT.uid, {})).toEqual({ read: false });
-    expect(meta(db)).toMatchObject({ accountUid: CURRENT.uid, history: 'pending' });
+    expect(await meta(db)).toMatchObject({ accountUid: CURRENT.uid, history: 'pending' });
   });
 
   it('labels two current accounts of one holder by product and last IBAN digits', async () => {
@@ -436,7 +476,7 @@ describe('the authorisation round trip', () => {
       details: null,
       account_id: { iban: 'FR7612345678901234567894567' },
     };
-    const { service } = setup();
+    const { service } = await setup();
     const { calls } = bank({
       'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [first, second] }),
     });
@@ -452,7 +492,7 @@ describe('the authorisation round trip', () => {
 
   it('keeps the offered accounts for the hour when two current ones leave a choice, and links the one picked', async () => {
     const other = { ...CURRENT, uid: randomUUID(), identification_hash: 'h2', name: 'Joint' };
-    const { service, db, imports } = setup();
+    const { service, db, imports } = await setup();
     const { calls } = bank({
       'POST /sessions': () =>
         reply(200, {
@@ -487,18 +527,18 @@ describe('the authorisation round trip', () => {
 
     await expect(service.choose('u1', 'acc', CARD.uid, {})).rejects.toMatchObject({ status: 409 });
     expect(await service.choose('u1', 'acc', other.uid, {})).toEqual({ read: true });
-    expect(meta(db)).toMatchObject({
+    expect(await meta(db)).toMatchObject({
       sessionId: SESSION,
       accountUid: other.uid,
       from: '2000-01-01',
     });
-    expect(meta(db)).not.toHaveProperty('pending');
+    expect(await meta(db)).not.toHaveProperty('pending');
     expect(imports.importCanonical).toHaveBeenCalledOnce();
     expect((await service.status('u1')).accounts[0]).toMatchObject({ linked: true, choices: [] });
   });
 
   it('refuses a choice once the hour is over', async () => {
-    const { service } = setup({
+    const { service } = await setup({
       connectorMeta: {
         provider: 'enablebanking',
         pending: {
@@ -517,7 +557,7 @@ describe('the authorisation round trip', () => {
   });
 
   it('names the missing return address when the application does not accept it', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     bank({ 'POST /auth': () => reply(422, { error: 'REDIRECT_URI_NOT_ALLOWED' }) });
     await expect(
       service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {}),
@@ -530,12 +570,12 @@ describe('the authorisation round trip', () => {
   it('starts nothing for an unknown bank, or while the option is off', async () => {
     const { calls } = bank();
     await expect(
-      setup().service.start('u1', 'acc', { name: 'Autre', country: 'FR' }, {}),
+      (await setup()).service.start('u1', 'acc', { name: 'Autre', country: 'FR' }, {}),
     ).rejects.toMatchObject({ status: 400 });
     expect(calls.some((c) => c.path === '/auth')).toBe(false);
     calls.length = 0;
     await expect(
-      setup({ enabled: false }).service.start(
+      (await setup({ enabled: false })).service.start(
         'u1',
         'acc',
         { name: 'Banque Fictive', country: 'FR' },
@@ -548,7 +588,7 @@ describe('the authorisation round trip', () => {
 
 describe('what the screens read', () => {
   it('lists the banks of a country, and starts nothing on an account that is not a current one', async () => {
-    const { service } = setup({
+    const { service } = await setup({
       accounts: [{ id: 'pea', userId: 'u1', name: 'PEA', type: 'pea', currency: 'EUR' }],
     });
     const { calls } = bank();
@@ -561,7 +601,7 @@ describe('what the screens read', () => {
   });
 
   it('answers an unavailable bank, not an error, when the list or the link is not one', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     const start = () => service.start('u1', 'acc', { name: 'Banque Fictive', country: 'FR' }, {});
     for (const answers of <Record<string, () => Response>[]>[
       { 'GET /aspsps': () => reply(200, {}) },
@@ -586,8 +626,8 @@ describe('what the screens read', () => {
   });
 
   it('answers disabled, and refuses every call, once an administrator turns the option off', async () => {
-    const { service, db } = setup({ connectorMeta: { provider: 'enablebanking' } });
-    db.seed('appSetting', [{ key: 'bank_sync_enabled', value: 'false' }]);
+    const { service, db } = await setup({ connectorMeta: { provider: 'enablebanking' } });
+    await db.seed('AppSetting', [{ key: 'bank_sync_enabled', value: 'false' }]);
     const { calls } = bank();
     expect(await service.status('u1')).toEqual({ enabled: false, accounts: [] });
     await expect(service.banks('u1', 'FR', {})).rejects.toMatchObject({ status: 403 });
@@ -610,7 +650,7 @@ describe('the history within the hour', () => {
       [10 * 60_000, '2000-01-01'],
       [2 * 3_600_000, ymd(new Date(Date.now() - 89 * 86_400_000))],
     ] as const) {
-      const { service } = setup({ connectorMeta: linked(new Date(Date.now() - ago)) });
+      const { service } = await setup({ connectorMeta: linked(new Date(Date.now() - ago)) });
       const { calls } = bank();
       await expect(service.sync('u1', 'acc', {})).resolves.toMatchObject({ from, received: 1 });
       expect(calls.find((c) => c.path.includes('/transactions'))!.path).toContain(
@@ -625,18 +665,18 @@ describe('the history within the hour', () => {
       [2 * 3_600_000, 'pending'],
       [10 * 60_000, 'complete'],
     ] as const) {
-      const { service, db } = setup({
+      const { service, db } = await setup({
         connectorMeta: { ...linked(new Date(Date.now() - ago)), history: 'pending' },
       });
       bank();
       await service.sync('u1', 'acc', {});
-      expect(meta(db)).toMatchObject({ from: '2000-01-01', history });
+      expect(await meta(db)).toMatchObject({ from: '2000-01-01', history });
       vi.restoreAllMocks();
     }
   });
 
   it('maps the refusals to what the reader can do, and writes nothing', async () => {
-    const { service, imports } = setup({ connectorMeta: linked(new Date()) });
+    const { service, imports } = await setup({ connectorMeta: linked(new Date()) });
     for (const [answer, status] of [
       [reply(200, { status: 'EXPIRED', accounts: [] }), 409],
       [reply(422, { error: 'EXPIRED_SESSION' }), 409],
@@ -683,37 +723,41 @@ describe('the reads after the first', () => {
           line({ status: 'PDNG', transaction_amount: { amount: '5.00', currency: 'EUR' } }),
         ],
       });
-  const withBase = () => {
-    const ctx = setup({ connectorMeta: linked() });
-    ctx.db.seed('manualBalance', [
+  const withBase = async () => {
+    const ctx = await setup({ connectorMeta: linked() });
+    await ctx.db.seed('ManualBalance', [
       { id: 'b0', accountId: 'acc', date: new Date('2026-10-01'), balance: '100.00' },
     ]);
     return ctx;
   };
-  const point = (db: FakePrisma) =>
-    db.rows('manualBalance').find((b) => +b.date === +utcToday())?.balance ?? null;
+  const point = async (db: TestDatabase) =>
+    (
+      await db.sql<{ balance: string }>(`SELECT balance FROM "ManualBalance" WHERE date = $1`, [
+        utcToday(),
+      ])
+    )[0]?.balance ?? null;
   const READ = `GET /accounts/${CURRENT.uid}/transactions`;
   const BALANCES = `GET /accounts/${CURRENT.uid}/balances`;
 
   it('writes the booked balance as the day point when it equals the last one plus the lines since', async () => {
-    const { service, db, snapshots } = withBase();
+    const { service, db, snapshots } = await withBase();
     bank({ [READ]: lines('12.50'), [BALANCES]: balances('87.50', '82.50') });
 
     await service.sync('u1', 'acc', {});
 
-    expect(point(db)).toBe('87.50');
+    expect(await point(db)).toBe('87.50');
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith('u1', utcToday());
     expect(snapshots.runForUser).toHaveBeenCalledWith('u1');
     expect((await service.status('u1')).accounts[0]).toMatchObject({ gap: null });
   });
 
   it('writes nothing while the bank counts a line it has not listed, and the point once it does', async () => {
-    const { service, db, snapshots } = withBase();
+    const { service, db, snapshots } = await withBase();
     // The expected balance matches what Badlen has, and is still never written.
     bank({ [READ]: lines('12.50'), [BALANCES]: balances('57.50', '87.50') });
     await service.sync('u1', 'acc', {});
 
-    expect(point(db)).toBeNull();
+    expect(await point(db)).toBeNull();
     expect(snapshots.rewriteFrom).not.toHaveBeenCalled();
     expect((await service.status('u1')).accounts[0]!.gap).toMatchObject({
       bank: '57.50',
@@ -725,15 +769,15 @@ describe('the reads after the first', () => {
     bank({ [READ]: lines('12.50', '30.00'), [BALANCES]: balances('57.50', '52.50') });
     await service.sync('u1', 'acc', {});
 
-    expect(point(db)).toBe('57.50');
+    expect(await point(db)).toBe('57.50');
     expect((await service.status('u1')).accounts[0]!.gap).toBeNull();
   });
 
   it('calls a gap that outlasts a day of reads a divergence, still writing nothing', async () => {
-    const { service, db } = withBase();
+    const { service, db } = await withBase();
     bank({ [READ]: lines('12.50'), [BALANCES]: balances('57.50', '57.50') });
     await service.sync('u1', 'acc', {});
-    const since = meta(db).gap as unknown as { since: string };
+    const since = (await meta(db)).gap as unknown as { since: string };
 
     vi.useFakeTimers({ now: Date.now() + 2 * 86_400_000, toFake: ['Date'] });
     await service.sync('u1', 'acc', {});
@@ -741,12 +785,14 @@ describe('the reads after the first', () => {
     vi.useRealTimers();
 
     expect(gap).toMatchObject({ since: since.since, lasting: true });
-    expect(db.rows('manualBalance')).toHaveLength(1);
+    expect(await rows(db, 'ManualBalance')).toHaveLength(1);
   });
 
   it('resumes a week before the last read rather than from the first day', async () => {
     const lastRead = new Date(Date.now() - 10 * 86_400_000);
-    const { service } = setup({ connectorMeta: linked({ lastRead: lastRead.toISOString() }) });
+    const { service } = await setup({
+      connectorMeta: linked({ lastRead: lastRead.toISOString() }),
+    });
     const { calls } = bank();
     await expect(service.sync('u1', 'acc', {})).resolves.toMatchObject({
       from: ymd(new Date(lastRead.getTime() - 7 * 86_400_000)),
@@ -759,7 +805,7 @@ describe('the reads after the first', () => {
   it('reads each linked account on schedule without the reader present, and stops at the first 429', async () => {
     const other = randomUUID();
     const stale = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const { service, db } = setup({
+    const { service, db } = await setup({
       connectorMeta: linked(),
       accounts: [
         ['acc2', linked({ accountUid: other })],
@@ -790,13 +836,14 @@ describe('the reads after the first', () => {
 
     ({ calls } = bank());
     await service.readAll();
-    expect(reads(calls)).toEqual([CURRENT.uid, other]);
+    // Both, in the order the table gives them: the refusal above rewrote the first one's row.
+    expect(reads(calls).sort()).toEqual([CURRENT.uid, other].sort());
     expect(calls.every((c) => !('Psu-Ip-Address' in c.headers))).toBe(true);
-    expect(meta(db, 'picking')).toEqual({ provider: 'enablebanking' });
+    expect(await meta(db, 'picking')).toEqual({ provider: 'enablebanking' });
   });
 
   it('keeps a consent the bank withdrew early, for the screens, and leaves the account out of the schedule', async () => {
-    const { service } = setup({ connectorMeta: linked() });
+    const { service } = await setup({ connectorMeta: linked() });
     bank({ [`GET /sessions/${SESSION}`]: () => reply(200, { status: 'REVOKED', accounts: [] }) });
     await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 409 });
     expect((await service.status('u1')).accounts[0]).toMatchObject({ reconnect: true });
@@ -808,7 +855,7 @@ describe('the reads after the first', () => {
   });
 
   it('keeps why a read failed for the screens, until a read succeeds', async () => {
-    const { service } = setup({ connectorMeta: linked() });
+    const { service } = await setup({ connectorMeta: linked() });
     bank({ [READ]: () => reply(500, {}) });
     await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
     expect((await service.status('u1')).accounts[0]).toMatchObject({
@@ -827,30 +874,40 @@ describe('the reads after the first', () => {
   });
 
   it('forgets the link on disconnect, keeps the lines, and closes the session once no account reads through it', async () => {
-    const { service, db } = setup({
+    const { service, db } = await setup({
       connectorMeta: linked(),
       accounts: [
         { id: 'acc2', userId: 'u1', type: 'checking', currency: 'EUR', connectorMeta: linked() },
       ],
     });
-    db.seed('transaction', [{ id: 't1', accountId: 'acc', amount: '-1', label: 'x' }]);
+    await db.seed('Transaction', [
+      {
+        id: 't1',
+        accountId: 'acc',
+        date: new Date('2026-10-01'),
+        amount: '-1',
+        label: 'x',
+        searchText: 'x',
+        dedupHash: 't1',
+      },
+    ]);
     let { calls } = bank();
     await service.disconnect('u1', 'acc');
-    expect(unlinked(db, 'acc')).toBe(true);
-    expect(db.rows('transaction')).toHaveLength(1);
+    expect(await unlinked(db, 'acc')).toBe(true);
+    expect(await rows(db, 'Transaction')).toHaveLength(1);
     expect(calls).toEqual([]);
 
     vi.restoreAllMocks();
     ({ calls } = bank({ [`DELETE /sessions/${SESSION}`]: () => reply(500, {}) }));
     await service.disconnect('u1', 'acc2');
     expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([`DELETE /sessions/${SESSION}`]);
-    expect(unlinked(db, 'acc2')).toBe(true);
+    expect(await unlinked(db, 'acc2')).toBe(true);
     await expect(service.disconnect('u1', 'acc2')).rejects.toMatchObject({ status: 400 });
   });
 
   it('reads an archived account neither on schedule nor on demand', async () => {
-    const { service, db } = setup({ connectorMeta: linked() });
-    await db.client().account.update({ where: { id: 'acc' }, data: { archivedAt: new Date() } });
+    const { service, db } = await setup({ connectorMeta: linked() });
+    await db.sql(`UPDATE "Account" SET "archivedAt" = now() WHERE id = 'acc'`);
     const { calls } = bank();
     await service.readAll();
     await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 409 });
@@ -861,7 +918,7 @@ describe('the reads after the first', () => {
   });
 
   it('reads nothing on schedule while the option is off', async () => {
-    const { service } = setup({ enabled: false, connectorMeta: linked() });
+    const { service } = await setup({ enabled: false, connectorMeta: linked() });
     const { calls } = bank();
     await service.readAll();
     expect(calls).toEqual([]);
@@ -885,7 +942,7 @@ describe('the security audit of 2026-11-04', () => {
 
   it('M2: a 429 skips only the refused reader, not the accounts of the next one', async () => {
     const theirs = randomUUID();
-    const { service, db, secrets } = setup({
+    const { service, db, secrets } = await setup({
       connectorMeta: linked(),
       accounts: [
         {
@@ -903,20 +960,9 @@ describe('the security audit of 2026-11-04', () => {
           connectorMeta: linked({ accountUid: theirs }),
         },
       ],
+      readers: ['u1', 'u2'],
     });
-    db.seed('user', [
-      { id: 'u1', isDemo: false },
-      { id: 'u2', isDemo: false },
-    ]);
-    db.client().credential.create({
-      data: {
-        ...db.rows('credential')[0],
-        ...secrets.encrypt(PEM, secretContext.credential('u2', 'enablebanking')),
-        id: 'c2',
-        userId: 'u2',
-        label: 'app-id-2',
-      },
-    });
+    await db.seed('Credential', [keyOf(secrets, 'u2', 'c2', 'app-id-2')]);
     const { calls } = bank({ [READ]: () => reply(429, { error: 'ASPSP_RATE_LIMIT_EXCEEDED' }) });
     await service.readAll();
     expect(
@@ -926,7 +972,7 @@ describe('the security audit of 2026-11-04', () => {
 
   it('a refused or missing key skips the rest of its reader for the slot, not the next reader', async () => {
     const theirs = randomUUID();
-    const { service, db, secrets } = setup({
+    const { service, db, secrets } = await setup({
       connectorMeta: linked(),
       accounts: [
         ...[1, 2, 3].map((i) => ({
@@ -944,20 +990,9 @@ describe('the security audit of 2026-11-04', () => {
           connectorMeta: linked({ accountUid: theirs }),
         },
       ],
+      readers: ['u1', 'u2'],
     });
-    db.seed('user', [
-      { id: 'u1', isDemo: false },
-      { id: 'u2', isDemo: false },
-    ]);
-    db.client().credential.create({
-      data: {
-        ...db.rows('credential')[0],
-        ...secrets.encrypt(PEM, secretContext.credential('u2', 'enablebanking')),
-        id: 'c2',
-        userId: 'u2',
-        label: 'app-id-2',
-      },
-    });
+    await db.seed('Credential', [keyOf(secrets, 'u2', 'c2', 'app-id-2')]);
     const kid = (c: { headers: Record<string, string> }) =>
       JSON.parse(
         Buffer.from(c.headers.Authorization!.split(' ')[1]!.split('.')[0]!, 'base64url').toString(),
@@ -978,28 +1013,27 @@ describe('the security audit of 2026-11-04', () => {
     await service.readAll();
     expect(calls.filter((c) => kid(c) === 'app-id')).toHaveLength(1);
     expect(reads(calls).map((c) => c.path.split('/')[2])).toEqual([theirs]);
-    expect(['acc1', 'acc2', 'acc3'].map((id) => meta(db, id).failed)).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
+    expect(
+      await Promise.all(['acc1', 'acc2', 'acc3'].map(async (id) => (await meta(db, id)).failed)),
+    ).toEqual([undefined, undefined, undefined]);
 
     // No key at all: nothing reaches the bank for u1, and u2 is still read.
     vi.restoreAllMocks();
-    await db.client().credential.deleteMany({ where: { userId: 'u1' } });
+    await db.sql(`DELETE FROM "Credential" WHERE "userId" = 'u1'`);
+    // The pass reads in the order the table gives, and the mark above moved its row to the
+    // end: which of u1's links is tried first is not the point, that it is the only one.
+    const links = () => Promise.all(['acc', 'acc1', 'acc2', 'acc3'].map((id) => meta(db, id)));
+    const before = await links();
     ({ calls } = bank());
     await service.readAll();
     expect(calls.every((c) => kid(c) === 'app-id-2')).toBe(true);
     expect(reads(calls).map((c) => c.path.split('/')[2])).toEqual([theirs]);
-    expect(['acc1', 'acc2', 'acc3'].map((id) => meta(db, id).failed)).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
+    const after = await links();
+    expect(after.filter((m, i) => JSON.stringify(m) !== JSON.stringify(before[i]))).toHaveLength(1);
   });
 
   it('F1: a state is used once, and only in the browser that started it', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     const { calls } = bank();
     const { state, nonce } = await stateOf(service, calls);
     expect(nonce).toEqual(expect.any(String));
@@ -1016,7 +1050,7 @@ describe('the security audit of 2026-11-04', () => {
   });
 
   it('I2: a state signed with the session secret itself is refused', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     const { calls } = bank();
     const { state, nonce } = await stateOf(service, calls);
     const body = state.split('.')[0]!;
@@ -1030,26 +1064,25 @@ describe('the security audit of 2026-11-04', () => {
   });
 
   it('F2: a disconnect during a read leaves the account disconnected', async () => {
-    const { service, db } = setup({ connectorMeta: linked() });
+    const { service, db } = await setup({ connectorMeta: linked() });
     bank({
       [READ]: (async () => {
-        await db.client().account.update({
-          where: { id: 'acc' },
-          data: { syncMode: 'manual', connectorMeta: null },
-        });
+        await db.sql(
+          `UPDATE "Account" SET "syncMode" = 'manual', "connectorMeta" = NULL WHERE id = 'acc'`,
+        );
         return reply(200, { transactions: [line()] });
       }) as never,
     });
     await service.sync('u1', 'acc', {});
-    expect(db.rows('account').find((a) => a.id === 'acc')!.connectorMeta).toBeNull();
+    expect(await meta(db)).toBeNull();
     // Nor does what that read brought back land in it.
-    expect(db.rows('transaction')).toEqual([]);
-    expect(db.rows('manualBalance')).toEqual([]);
+    expect(await rows(db, 'Transaction')).toEqual([]);
+    expect(await rows(db, 'ManualBalance')).toEqual([]);
   });
 
   it('a disconnect during a scheduled pass is not undone by dropping an expired offer', async () => {
     const stale = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const { service, db } = setup({
+    const { service, db } = await setup({
       connectorMeta: linked(),
       accounts: [
         {
@@ -1066,19 +1099,18 @@ describe('the security audit of 2026-11-04', () => {
     });
     bank({
       [READ]: (async () => {
-        await db.client().account.update({
-          where: { id: 'later' },
-          data: { syncMode: 'manual', connectorMeta: null },
-        });
+        await db.sql(
+          `UPDATE "Account" SET "syncMode" = 'manual', "connectorMeta" = NULL WHERE id = 'later'`,
+        );
         return reply(200, { transactions: [] });
       }) as never,
     });
     await service.readAll();
-    expect(meta(db, 'later')).toBeNull();
+    expect(await meta(db, 'later')).toBeNull();
   });
 
   it('F3: every bank call carries a deadline, and a timeout reads as an unavailable bank', async () => {
-    const { service } = setup({ connectorMeta: linked() });
+    const { service } = await setup({ connectorMeta: linked() });
     const { calls } = bank({
       [READ]: () => {
         throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
@@ -1094,7 +1126,7 @@ describe('the security audit of 2026-11-04', () => {
 
   it('F3: stops on a continuation key seen before, and past a page cap, importing nothing', async () => {
     for (const keyOf of [() => 'same-key', (n: number) => `key-${n}`]) {
-      const { service, imports } = setup({ connectorMeta: linked() });
+      const { service, imports } = await setup({ connectorMeta: linked() });
       let pages = 0;
       // Ends by itself after 400 pages, so the code from before this fix stops too.
       bank({
@@ -1132,19 +1164,24 @@ describe('the security audit of 2026-11-04', () => {
       // Read as a session the bank closed, it would ask the reader to authorise again.
       { [SESSION_PATH]: html },
     ]) {
-      const { service, imports, db } = setup({ connectorMeta: linked({ history: 'pending' }) });
+      const { service, imports, db } = await setup({
+        connectorMeta: linked({ history: 'pending' }),
+      });
       bank(answers);
       await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 502 });
       expect(imports.importCanonical).not.toHaveBeenCalled();
-      expect(meta(db)).toMatchObject({ history: 'pending', failed: { reason: 'unavailable' } });
-      expect(meta(db)).not.toHaveProperty('lastRead');
-      expect(meta(db)).not.toHaveProperty('reconnect');
+      expect(await meta(db)).toMatchObject({
+        history: 'pending',
+        failed: { reason: 'unavailable' },
+      });
+      expect(await meta(db)).not.toHaveProperty('lastRead');
+      expect(await meta(db)).not.toHaveProperty('reconnect');
       vi.restoreAllMocks();
     }
   });
 
   it('leaves a balance it cannot read out of the check, and still reads the lines', async () => {
-    const { service, imports, db } = setup({ connectorMeta: linked() });
+    const { service, imports, db } = await setup({ connectorMeta: linked() });
     bank({
       [`GET /accounts/${CURRENT.uid}/balances`]: () =>
         reply(200, {
@@ -1156,24 +1193,20 @@ describe('the security audit of 2026-11-04', () => {
     });
     await service.sync('u1', 'acc', {});
     expect(imports.importCanonical).toHaveBeenCalledOnce();
-    expect(meta(db)).not.toHaveProperty('failed');
-    expect(meta(db).gap).toBeUndefined();
+    expect(await meta(db)).not.toHaveProperty('failed');
+    expect((await meta(db)).gap).toBeUndefined();
   });
 
   it('F4: a line the schema refuses is skipped and counted, never logged, and the rest comes in', async () => {
-    const { service, imports, db } = setup({ connectorMeta: linked() });
+    const { service, imports, db } = await setup({ connectorMeta: linked() });
     // As the real import does: one bad line refuses the batch.
     imports.importCanonical.mockImplementation(async (_u, accountId, l) => {
       if (!canonicalTransactionSchema.array().safeParse(l).success)
         throw new BadRequestException(`Ligne 1 : le montant "${l[0]!.amount}"`);
-      await db.client().transaction.createMany({
-        data: l.map((x) => ({
-          accountId,
-          date: new Date(x.date),
-          amount: x.amount,
-          label: x.label,
-        })),
-      });
+      await db.seed(
+        'Transaction',
+        l.map((x) => stored(accountId, x)),
+      );
       return { received: l.length, imported: l.length };
     });
     const warn = vi.spyOn(Logger.prototype, 'warn');
@@ -1195,7 +1228,7 @@ describe('the security audit of 2026-11-04', () => {
   });
 
   it('F4: a refusal is logged by its status and code, never by the message the bank wrote', async () => {
-    const { service } = setup({ connectorMeta: linked() });
+    const { service } = await setup({ connectorMeta: linked() });
     const warn = vi.spyOn(Logger.prototype, 'warn');
     bank({
       [READ]: () =>
@@ -1211,7 +1244,7 @@ describe('the security audit of 2026-11-04', () => {
   });
 
   it('F4: only a key problem reads as one; a refusal of anything else does not', async () => {
-    const { service, imports } = setup({ connectorMeta: linked() });
+    const { service, imports } = await setup({ connectorMeta: linked() });
     imports.importCanonical.mockRejectedValue(new BadRequestException('not a key problem'));
     bank();
     await expect(service.sync('u1', 'acc', {})).rejects.toMatchObject({ status: 400 });

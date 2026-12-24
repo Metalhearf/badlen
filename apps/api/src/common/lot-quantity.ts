@@ -1,5 +1,6 @@
+import type { CodecField } from '@prisma/orm-postgres/orm-client';
 import { Decimal } from 'decimal.js';
-import type { Prisma } from '../generated/prisma/client';
+import type { Contract } from '../prisma/contract';
 
 // A line with lots is answered by them; one without keeps its stated figures, which nothing
 // here overwrites, so deleting the last lot restores them. A quantity is never negative.
@@ -7,46 +8,29 @@ import type { Prisma } from '../generated/prisma/client';
 /** The line a lot belongs to: one account and one security. */
 export const lotKey = (accountId: string, assetId: string): string => `${accountId} ${assetId}`;
 
-/** A total order: an average cost depends on what came before, and a restore ties on date and createdAt. */
-const LOT_ORDER = [{ date: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }];
+type LotOrderFields = {
+  date: CodecField<Contract, 'pg/timestamp-date@1'>;
+  createdAt: CodecField<Contract, 'pg/timestamp-date@1'>;
+  id: CodecField<Contract, 'pg/text@1'>;
+};
 
-/** The same total order newest first, for the reads that list the last orders passed. */
-const LOT_ORDER_DESC = [
-  { date: 'desc' as const },
-  { createdAt: 'desc' as const },
-  { id: 'desc' as const },
+/**
+ * The order every walk of the lot table reads in (`.orderBy(LOT_WALK)`): an average cost
+ * depends on what came before, and a restore ties on date and createdAt
+ * (`lot-order.test.ts`). A read that only sums or counts asks for no order.
+ */
+export const LOT_WALK = [
+  (t: LotOrderFields) => t.date.asc(),
+  (t: LotOrderFields) => t.createdAt.asc(),
+  (t: LotOrderFields) => t.id.asc(),
 ];
 
-/** `walk` for a running figure, `newest` for a stable `take`, `unordered` for sums and counts only. */
-export type LotReadOrder = 'walk' | 'newest' | 'unordered';
-
-/** Just enough of the Prisma client to read the lot table, so a test can stand in for it. */
-export interface LotTable {
-  trade: {
-    findMany(args: {
-      where: Prisma.TradeWhereInput;
-      orderBy?: Prisma.TradeOrderByWithRelationInput[];
-      take?: number;
-      select?: Prisma.TradeSelect;
-    }): Promise<unknown[]>;
-  };
-}
-
-/** The one read of the lot table: the order decides cost basis and realized gain (`lot-order.test.ts`). */
-export async function readLots<S extends Prisma.TradeSelect | undefined = undefined>(
-  db: LotTable,
-  args: { where: Prisma.TradeWhereInput; order: LotReadOrder; select?: S; take?: number },
-): Promise<Prisma.TradeGetPayload<{ select: S }>[]> {
-  const rows = await db.trade.findMany({
-    where: args.where,
-    ...(args.order === 'unordered'
-      ? {}
-      : { orderBy: args.order === 'walk' ? LOT_ORDER : LOT_ORDER_DESC }),
-    ...(args.take === undefined ? {} : { take: args.take }),
-    ...(args.select === undefined ? {} : { select: args.select }),
-  });
-  return rows as Prisma.TradeGetPayload<{ select: S }>[];
-}
+/** The same total order newest first, for the reads that list the last orders passed. */
+export const LOT_NEWEST = [
+  (t: LotOrderFields) => t.date.desc(),
+  (t: LotOrderFields) => t.createdAt.desc(),
+  (t: LotOrderFields) => t.id.desc(),
+];
 
 /**
  * Which way a lot moves: `+1` for a buy, `-1` for a sell. Anything but `sell` is a buy, so

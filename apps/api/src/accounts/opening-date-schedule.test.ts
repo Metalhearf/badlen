@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { CreateAccountDto, PatchAccountDto } from './dto';
@@ -26,15 +26,14 @@ import { utcToday, ymd } from '../common/date-utc';
  */
 
 const USER = 'user-1';
-const dec = (v: string) => ({ toString: () => v });
 const me = { id: USER } as never;
 const unreachable = null as never;
 
 /** A flat worth 300 000, and the mortgage that funds it: 200 000 at 2.4% over 240 months. */
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [
     {
       id: 'acc-flat',
       userId: USER,
@@ -53,8 +52,8 @@ function world() {
       type: 'loan',
       currency: 'EUR',
       openedAt: new Date('2015-01-15T00:00:00.000Z'),
-      loanOriginalPrincipal: dec('200000'),
-      loanRatePct: dec('2.4'),
+      loanOriginalPrincipal: '200000',
+      loanRatePct: '2.4',
       loanTermMonths: 240,
       linkedAccountId: 'acc-flat',
       archivedAt: null,
@@ -73,17 +72,17 @@ function world() {
       archivedAt: null,
     },
   ]);
-  db.seed('manualBalance', [
-    { id: 'b1', accountId: 'acc-flat', balance: dec('300000'), date: new Date('2026-06-30') },
-    { id: 'b2', accountId: 'acc-loan', balance: dec('142350.5'), date: new Date('2026-06-30') },
-    { id: 'b3', accountId: 'acc-bare', balance: dec('8000'), date: new Date('2026-06-30') },
+  await db.seed('ManualBalance', [
+    { id: 'b1', accountId: 'acc-flat', balance: '300000', date: new Date('2026-06-30') },
+    { id: 'b2', accountId: 'acc-loan', balance: '142350.5', date: new Date('2026-06-30') },
+    { id: 'b3', accountId: 'acc-bare', balance: '8000', date: new Date('2026-06-30') },
   ]);
   return db;
 }
 
-function controller(db: FakePrisma) {
+function controller(db: TestDatabase) {
   const service = new AccountsService(
-    db.client(),
+    db.db,
     unreachable,
     unreachable,
     unreachable,
@@ -97,13 +96,20 @@ function controller(db: FakePrisma) {
 }
 
 /** What /immobilier would draw for the flat, computed by the service that draws it. */
-async function property(db: FakePrisma) {
-  const res = await new RealEstateService(db.client() as never).computeForUser(USER);
+async function property(db: TestDatabase) {
+  const res = await new RealEstateService(db.db).computeForUser(USER);
   return { flat: res.properties.find((p) => p.accountId === 'acc-flat')!, totals: res.totals };
 }
 
-const openedAt = (db: FakePrisma, id: string) =>
-  db.rows('account').find((a) => a.id === id)!.openedAt;
+const openedAt = async (db: TestDatabase, id: string) =>
+  (await db.db.orm.public.Account.where({ id }).select('openedAt').first())!.openedAt;
+
+const accountIds = async (db: TestDatabase) =>
+  (
+    await db.db.orm.public.Account.select('id')
+      .orderBy((a) => a.id.asc())
+      .all()
+  ).map((a) => a.id);
 
 /**
  * The body as the route leaves it, validation included.
@@ -138,7 +144,7 @@ describe("a loan's start day", () => {
    * property's figures do not move by a cent.
    */
   it('is cleared without skewing anything on the property it funds', async () => {
-    const db = world();
+    const db = await world();
     const before = await property(db);
     // The starting point: the debt really is counted in what the page shows.
     expect(before.flat.loan).not.toBeNull();
@@ -146,7 +152,7 @@ describe("a loan's start day", () => {
     expect(before.totals.debt).toBeGreaterThan(0);
 
     await controller(db).patch(me, 'acc-loan', { openedAt: '' });
-    expect(openedAt(db, 'acc-loan')).toBeNull();
+    expect(await openedAt(db, 'acc-loan')).toBeNull();
 
     const after = await property(db);
     // The schedule is gone, the debt is not: that is the whole difference.
@@ -158,15 +164,15 @@ describe("a loan's start day", () => {
   });
 
   it('is cleared on a loan carrying no schedule too', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).patch(me, 'acc-bare', { openedAt: '' });
-    expect(openedAt(db, 'acc-bare')).toBeNull();
+    expect(await openedAt(db, 'acc-bare')).toBeNull();
   });
 
   /* The principal is the next door onto the same state, and it goes through for the same
      reason. `who-answers-the-debt.test.ts` holds the three of them one by one. */
   it('lets the principal be cleared too, without moving the debt', async () => {
-    const db = world();
+    const db = await world();
     const before = await property(db);
     const { refused, body } = await through({ loanOriginalPrincipal: '0' });
     expect(refused).toEqual([]);
@@ -187,11 +193,11 @@ describe("a loan's start day", () => {
   });
 
   it('lets a loan leaving the property be cleared in the same save', async () => {
-    const db = world();
+    const db = await world();
     const { refused, body } = await through({ openedAt: '', linkedAccountId: '' });
     expect(refused).toEqual([]);
     await controller(db).patch(me, 'acc-loan', body);
-    expect(openedAt(db, 'acc-loan')).toBeNull();
+    expect(await openedAt(db, 'acc-loan')).toBeNull();
   });
 
   /**
@@ -203,13 +209,13 @@ describe("a loan's start day", () => {
    * the two doors contradict each other.
    */
   it('accepts a first instalment to come and refuses a purchase to come', async () => {
-    const db = world();
+    const db = await world();
     const ahead = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
     await controller(db).patch(me, 'acc-bare', { openedAt: ahead });
-    expect(openedAt(db, 'acc-bare')).toEqual(new Date(`${ahead}T00:00:00.000Z`));
+    expect(await openedAt(db, 'acc-bare')).toEqual(new Date(`${ahead}T00:00:00.000Z`));
 
-    db.seed('account', [
+    await db.seed('Account', [
       {
         id: 'acc-watch',
         userId: USER,
@@ -222,7 +228,7 @@ describe("a loan's start day", () => {
       },
     ]);
     await expect(controller(db).patch(me, 'acc-watch', { openedAt: ahead })).rejects.toThrow();
-    expect(openedAt(db, 'acc-watch')).toEqual(new Date('2021-04-12T00:00:00.000Z'));
+    expect(await openedAt(db, 'acc-watch')).toEqual(new Date('2021-04-12T00:00:00.000Z'));
   });
 
   /* The day the route serves is the day the reader typed. The amortization snaps to the
@@ -230,7 +236,7 @@ describe("a loan's start day", () => {
      publishing it would put the first back into a field where the reader typed the
      fifteenth, and the next save would write it to the column without a word. */
   it('serves the day as it was entered, without snapping it to the first of the month', async () => {
-    const { loan } = (await property(world())).flat;
+    const { loan } = (await property(await world())).flat;
     expect(loan!.startDate).toBe('2015-01-15');
     // The schedule itself does start on the first of the month.
     expect(loan!.schedule!.points[0]!.date).toBe('2015-01-01');
@@ -251,8 +257,8 @@ const utcDayPlus = (days: number) => ymd(new Date(utcToday().getTime() + days * 
  * longer refuse a day somebody is living through.
  */
 describe('today, on the other side of Greenwich', () => {
-  const envelope = (db: FakePrisma) =>
-    db.seed('account', [
+  const envelope = (db: TestDatabase) =>
+    db.seed('Account', [
       {
         id: 'acc-av',
         userId: USER,
@@ -266,20 +272,20 @@ describe('today, on the other side of Greenwich', () => {
     ]);
 
   it('accepts the day the reader calls today, a night ahead of Greenwich', async () => {
-    const db = world();
-    envelope(db);
+    const db = await world();
+    await envelope(db);
     const theirToday = utcDayPlus(1);
 
     await controller(db).patch(me, 'acc-av', { openedAt: theirToday });
-    expect(openedAt(db, 'acc-av')).toEqual(new Date(`${theirToday}T00:00:00.000Z`));
+    expect(await openedAt(db, 'acc-av')).toEqual(new Date(`${theirToday}T00:00:00.000Z`));
   });
 
   /* The refusal stays a refusal: two days ahead, no calendar on the planet is there. */
   it('still refuses a day nobody is living yet', async () => {
-    const db = world();
-    envelope(db);
+    const db = await world();
+    await envelope(db);
     await expect(controller(db).patch(me, 'acc-av', { openedAt: utcDayPlus(2) })).rejects.toThrow();
-    expect(openedAt(db, 'acc-av')).toBeNull();
+    expect(await openedAt(db, 'acc-av')).toBeNull();
   });
 });
 
@@ -294,8 +300,8 @@ describe('today, on the other side of Greenwich', () => {
  */
 describe('the date that travels with the creation', () => {
   it('leaves no account behind when the day is refused', async () => {
-    const db = world();
-    const listBefore = db.rows('account').map((a) => a.id);
+    const db = await world();
+    const listBefore = await accountIds(db);
     const { refused, body } = await through(
       { name: "Louis d'or 20F", type: 'object', openedAt: utcDayPlus(220) },
       CreateAccountDto,
@@ -304,11 +310,11 @@ describe('the date that travels with the creation', () => {
 
     await expect(controller(db).create(me, body)).rejects.toThrow();
 
-    expect(db.rows('account').map((a) => a.id)).toEqual(listBefore);
+    expect(await accountIds(db)).toEqual(listBefore);
   });
 
   it('writes the stated day without a second request', async () => {
-    const db = world();
+    const db = await world();
     const { refused, body } = await through(
       { name: 'Montre', type: 'object', openedAt: '2021-04-12' },
       CreateAccountDto,
@@ -316,7 +322,7 @@ describe('the date that travels with the creation', () => {
     expect(refused).toEqual([]);
 
     const created = (await controller(db).create(me, body)) as { id: string };
-    expect(openedAt(db, created.id)).toEqual(new Date('2021-04-12T00:00:00.000Z'));
+    expect(await openedAt(db, created.id)).toEqual(new Date('2021-04-12T00:00:00.000Z'));
   });
 });
 
@@ -330,8 +336,8 @@ describe('the date that travels with the creation', () => {
  */
 describe('a day that does not exist', () => {
   it('is refused on creation, and nothing is created', async () => {
-    const db = world();
-    const listBefore = db.rows('account').map((a) => a.id);
+    const db = await world();
+    const listBefore = await accountIds(db);
     const { refused, body } = await through(
       { name: 'Prêt immobilier', type: 'loan', openedAt: '2026-02-29' },
       CreateAccountDto,
@@ -340,18 +346,18 @@ describe('a day that does not exist', () => {
 
     await expect(controller(db).create(me, body)).rejects.toThrow(/calendrier/);
 
-    expect(db.rows('account').map((a) => a.id)).toEqual(listBefore);
+    expect(await accountIds(db)).toEqual(listBefore);
   });
 
   it('is refused on correction, and the column keeps the stated day', async () => {
-    const db = world();
+    const db = await world();
     await expect(controller(db).patch(me, 'acc-bare', { openedAt: '2026-02-29' })).rejects.toThrow(
       /calendrier/,
     );
-    expect(openedAt(db, 'acc-bare')).toEqual(new Date('2020-09-01T00:00:00.000Z'));
+    expect(await openedAt(db, 'acc-bare')).toEqual(new Date('2020-09-01T00:00:00.000Z'));
 
     // The 29 February of a leap year does exist, and is written as it was typed.
     await controller(db).patch(me, 'acc-bare', { openedAt: '2024-02-29' });
-    expect(openedAt(db, 'acc-bare')).toEqual(new Date('2024-02-29T00:00:00.000Z'));
+    expect(await openedAt(db, 'acc-bare')).toEqual(new Date('2024-02-29T00:00:00.000Z'));
   });
 });

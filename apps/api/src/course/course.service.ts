@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { toJson } from '../common/json';
+import { DB, type Db } from '../prisma/db';
 
 /** Sections ticked off, by chapter slug. */
 type ReadState = Record<string, number[]>;
@@ -130,10 +130,10 @@ const payload = (row: { read: unknown; quiz: unknown; lessons: unknown }) => ({
  */
 @Injectable()
 export class CourseService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async get(userId: string): Promise<CourseProgressPayload> {
-    const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
+    const row = await this.db.orm.public.CourseProgress.where({ userId }).first();
     if (!row) return { read: {}, quiz: {}, lessons: null };
     return {
       read: sanitizeRead(row.read),
@@ -158,7 +158,7 @@ export class CourseService {
   ): Promise<CourseProgressPayload> {
     let lessons: LessonState | null | undefined;
     if (body.lessons !== undefined) {
-      const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
+      const row = await this.db.orm.public.CourseProgress.where({ userId }).first();
       const stored = sanitizeLessons(row?.lessons);
       lessons = sanitizeLessons(body.lessons);
       if ((lessons?.resets ?? 0) !== (stored?.resets ?? 0)) {
@@ -174,16 +174,14 @@ export class CourseService {
       }
     }
     const data = {
-      ...(body.read !== undefined && { read: sanitizeRead(body.read) }),
-      ...(body.quiz !== undefined && { quiz: sanitizeQuiz(body.quiz) }),
-      ...(lessons !== undefined && {
-        lessons: (lessons as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
-      }),
+      ...(body.read !== undefined && { read: toJson(sanitizeRead(body.read)) }),
+      ...(body.quiz !== undefined && { quiz: toJson(sanitizeQuiz(body.quiz)) }),
+      ...(lessons !== undefined && { lessons: toJson(lessons) }),
     };
-    const row = await this.prisma.courseProgress.upsert({
-      where: { userId },
+    const row = await this.db.orm.public.CourseProgress.upsert({
       create: { userId, ...data },
       update: data,
+      conflictOn: ['userId'],
     });
     return payload(row);
   }
@@ -193,14 +191,18 @@ export class CourseService {
    * counting the reset, so a device still holding the old place drops it rather than send it back.
    */
   async reset(userId: string): Promise<CourseProgressPayload> {
-    const row = await this.prisma.courseProgress.findUnique({ where: { userId } });
+    const row = await this.db.orm.public.CourseProgress.where({ userId }).first();
     const resets = (sanitizeLessons(row?.lessons)?.resets ?? 0) + 1;
-    const data = { read: {}, quiz: {}, lessons: { done: [], answers: {}, reviews: {}, resets } };
+    const data = {
+      read: toJson({}),
+      quiz: toJson({}),
+      lessons: toJson({ done: [], answers: {}, reviews: {}, resets }),
+    };
     return payload(
-      await this.prisma.courseProgress.upsert({
-        where: { userId },
+      await this.db.orm.public.CourseProgress.upsert({
         create: { userId, ...data },
         update: data,
+        conflictOn: ['userId'],
       }),
     );
   }

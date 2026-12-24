@@ -1,6 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { fakePriceReads } from '../common/fake-prices';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { PositionsService } from './positions.service';
 
 /** Only `compositionForAsset` reaches the ETF composition service, and nothing here calls it. */
@@ -18,37 +17,30 @@ const unusedComposition = null as never;
  * Every expectation below is written as its own arithmetic. Nothing here is copied
  * out of the service's answer.
  */
-function makeService(holdings: unknown[], prices: unknown[]) {
-  const prisma = {
-    holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-    $queryRaw: fakePriceReads(prices),
-    trade: { findMany: vi.fn().mockResolvedValue([]), groupBy: vi.fn().mockResolvedValue([]) },
-  };
-  return new PositionsService(prisma as never, unusedComposition);
+async function build(lines: ReturnType<typeof line>[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'acc', userId: 'u1', name: 'PEA', type: 'pea' }]);
+  await seed(
+    'Asset',
+    lines.map((l) => ({ id: `a-${l.id}`, userId: 'u1', name: l.id, ticker: l.id, kind: 'etf' })),
+  );
+  await seed(
+    'Holding',
+    lines.map((l) => ({ id: l.id, accountId: 'acc', assetId: `a-${l.id}`, quantity: l.value })),
+  );
+  await seed(
+    'PriceHistory',
+    lines
+      .filter((l) => l.priced)
+      .map((l) => ({ assetId: `a-${l.id}`, price: '1', date: new Date('2026-08-17') })),
+  );
+  return new PositionsService(db, unusedComposition);
 }
 
 /** One line worth `value`, priced at a euro a unit so the quantity is the value. */
 function line(id: string, value: string, priced = true) {
-  return {
-    holding: {
-      id,
-      assetId: `a-${id}`,
-      quantity: new Decimal(value),
-      costBasis: null,
-      asset: { name: id, ticker: id, isin: null, kind: 'etf' },
-      account: { name: 'PEA', type: 'pea' },
-    },
-    price: priced
-      ? { assetId: `a-${id}`, price: new Decimal('1'), date: new Date('2026-08-17') }
-      : null,
-  };
-}
-
-function build(lines: ReturnType<typeof line>[]) {
-  return makeService(
-    lines.map((l) => l.holding),
-    lines.map((l) => l.price).filter((p) => p !== null),
-  );
+  return { id, value, priced };
 }
 
 describe("a line's share of the book", () => {
@@ -66,7 +58,7 @@ describe("a line's share of the book", () => {
    * question about the number, so the number is here.
    */
   it('is not rounded on the way out, so nobody rounds it twice', async () => {
-    const svc = build([line('cible', '60349'), line('reste', '39651')]);
+    const svc = await build([line('cible', '60349'), line('reste', '39651')]);
     const rows = (await svc.computeForUser('u1')).positions;
     const top = rows.find((p) => p.id === 'cible')!;
 
@@ -77,7 +69,7 @@ describe("a line's share of the book", () => {
   });
 
   it('adds up to a hundred over the whole book', async () => {
-    const svc = build([line('a', '4321.07'), line('b', '1234.56'), line('c', '99.99')]);
+    const svc = await build([line('a', '4321.07'), line('b', '1234.56'), line('c', '99.99')]);
     const rows = (await svc.computeForUser('u1')).positions;
     const total = rows.reduce((s, p) => s + p.weight!, 0);
     expect(total).toBeCloseTo(100, 9);
@@ -86,7 +78,7 @@ describe("a line's share of the book", () => {
   });
 
   it('gives the heaviest line the heaviest share, and puts it first', async () => {
-    const svc = build([line('petit', '10'), line('gros', '1000'), line('moyen', '100')]);
+    const svc = await build([line('petit', '10'), line('gros', '1000'), line('moyen', '100')]);
     const rows = (await svc.computeForUser('u1')).positions;
     expect(rows.map((p) => p.id)).toEqual(['gros', 'moyen', 'petit']);
     const weights = rows.map((p) => p.weight!);
@@ -99,7 +91,7 @@ describe("a line's share of the book", () => {
    * sentence the advice page then wrote about a portfolio it could not value.
    */
   it('has no share to state when no line could be valued', async () => {
-    const svc = build([line('sans-prix', '10', false), line('autre', '5', false)]);
+    const svc = await build([line('sans-prix', '10', false), line('autre', '5', false)]);
     const rows = (await svc.computeForUser('u1')).positions;
     expect(rows).toHaveLength(2);
     expect(rows.map((p) => p.weight)).toEqual([null, null]);
@@ -111,7 +103,7 @@ describe("a line's share of the book", () => {
    * a real zero too. Still no denominator: the share is unknown, not a hundred.
    */
   it('has no share to state either when the whole book is worth zero', async () => {
-    const svc = build([line('vide', '0'), line('vide2', '0')]);
+    const svc = await build([line('vide', '0'), line('vide2', '0')]);
     const rows = (await svc.computeForUser('u1')).positions;
     expect(rows.map((p) => p.value)).toEqual(['0.00', '0.00']);
     expect(rows.map((p) => p.weight)).toEqual([null, null]);
@@ -124,7 +116,7 @@ describe("a line's share of the book", () => {
    * would be.
    */
   it('divides by the value there is, and says so through the unpriced count', async () => {
-    const svc = build([line('prix', '400'), line('sans', '600', false)]);
+    const svc = await build([line('prix', '400'), line('sans', '600', false)]);
     const res = await svc.computeForUser('u1');
     expect(res.positions.find((p) => p.id === 'prix')!.weight).toBe(100);
     expect(res.positions.find((p) => p.id === 'sans')!.weight).toBe(0);

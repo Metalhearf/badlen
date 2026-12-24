@@ -1,13 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
 import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
-import type { PrismaService } from '../prisma/prisma.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { MailService, type MailMessage } from '../mail/mail.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -29,11 +27,11 @@ beforeAll(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-function world(origin = 'https://wealth.example') {
+async function world(origin = 'https://wealth.example') {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(START);
-  const db = new FakePrisma();
-  db.seed('user', [
+  const db = await emptyDatabase();
+  await db.seed('User', [
     {
       id: 'u1',
       email: 'bill@example.test',
@@ -46,7 +44,7 @@ function world(origin = 'https://wealth.example') {
       preferences: { lang: 'fr' },
     },
   ]);
-  const prisma = db.client() as PrismaService;
+  const prisma = db.db;
   const values: Record<string, unknown> = {
     SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     WEB_ORIGIN: origin,
@@ -69,14 +67,24 @@ function world(origin = 'https://wealth.example') {
     return true;
   };
   const auth = {
-    requireUser: async (id: string) => db.rows('user').find((u) => u.id === id),
+    requireUser: (id: string) => prisma.orm.public.User.where({ id }).firstOrThrow(),
     requireSecondFactor: async () => undefined,
   } as unknown as AuthService;
   const handOver = new HandOverService(prisma, new ValuationService(prisma));
   const dataIo = new DataIoService(prisma, secrets, new BackupCryptoService());
   const relay = new RelayService(prisma, mail, secrets, auth, handOver, dataIo, config);
   const linkIn = (m: MailMessage) => /jeton=([\w-]+)/.exec(m.text)![1]!;
-  const events = () => db.rows('relayEvent').map((e) => e.kind);
+  /**
+   * The journal in the order it was written. Under the frozen clock its rows share their
+   * timestamps, and the table is only appended to until it holds more than it keeps, so the
+   * physical order is the written one.
+   */
+  const events = async () =>
+    (await db.sql<{ kind: string }>('SELECT kind FROM "RelayEvent" ORDER BY ctid')).map(
+      (e) => e.kind,
+    );
+  const theRelay = () => prisma.orm.public.Relay.where({ userId: 'u1' }).first();
+  const relays = () => prisma.orm.public.Relay.all();
   const at = async (n: number) => {
     vi.setSystemTime(day(n));
     await relay.run(day(n));
@@ -89,6 +97,8 @@ function world(origin = 'https://wealth.example') {
     sent,
     linkIn,
     events,
+    theRelay,
+    relays,
     at,
     refuse: (v: boolean) => (refusing = v),
     during: (fn: (() => Promise<void>) | null) => (during = fn),
@@ -96,7 +106,7 @@ function world(origin = 'https://wealth.example') {
 }
 
 /** Presses on "I am here", a second apart so the journal can order them. */
-async function presses(w: ReturnType<typeof world>, n: number) {
+async function presses(w: Awaited<ReturnType<typeof world>>, n: number) {
   for (let i = 0; i < n; i++) {
     vi.setSystemTime(Date.now() + 1000);
     await w.relay.alive('u1');
@@ -113,7 +123,7 @@ const SETUP = {
 };
 
 async function armed(useCode = true, withExport = false) {
-  const w = world();
+  const w = await world();
   const { code } = await w.relay.setUp('u1', { ...SETUP, useCode, withExport }, {});
   await w.relay.confirm(w.linkIn(w.sent[0]!));
   w.sent.length = 0;
@@ -122,7 +132,7 @@ async function armed(useCode = true, withExport = false) {
 
 describe('setting up the relay', () => {
   it('asks for the password, writes to the relative once, and answers the code once', async () => {
-    const w = world();
+    const w = await world();
     await expect(w.relay.setUp('u1', { ...SETUP, password: 'wrong' }, {})).rejects.toThrow();
     await expect(
       w.relay.setUp('u1', { ...SETUP, relativeEmail: 'BILL@example.test' }, {}),
@@ -134,7 +144,7 @@ describe('setting up the relay', () => {
     expect(w.sent[0]!.subject).toBe('Un rôle de proche vous est confié dans Badlen');
     expect(w.sent[0]!.text).toContain('/proche/confirmer?jeton=');
     expect(w.sent[0]!.text).not.toContain(code!);
-    expect(w.events()).toEqual(['armed']);
+    expect(await w.events()).toEqual(['armed']);
     // Nothing leaves before the relative confirms, so no date is promised either.
     expect((await w.relay.status('u1')).relay).toMatchObject({
       confirmedAt: null,
@@ -147,8 +157,10 @@ describe('setting up the relay', () => {
   });
 
   it('invites at most three relatives a day, and keeps the holder name out of the subject', async () => {
-    const w = world();
-    w.db.rows('user')[0]!.firstName = 'URGENT: call +00 0000 0000';
+    const w = await world();
+    await w.prisma.orm.public.User.where({ id: 'u1' }).updateAndCount({
+      firstName: 'URGENT: call +00 0000 0000',
+    });
     for (const n of [1, 2, 3]) {
       await w.relay.setUp('u1', { ...SETUP, relativeEmail: `r${n}@example.test` }, {});
     }
@@ -170,7 +182,7 @@ describe('setting up the relay', () => {
   });
 
   it('keeps its count through a hundred signs of life the same day', async () => {
-    const w = world();
+    const w = await world();
     for (const n of [1, 2, 3]) {
       await w.relay.setUp('u1', { ...SETUP, relativeEmail: `r${n}@example.test` }, {});
     }
@@ -194,19 +206,19 @@ describe('setting up the relay', () => {
   });
 
   it('attaches the export only under an opening code', async () => {
-    const w = world();
+    const w = await world();
     await expect(
       w.relay.setUp('u1', { ...SETUP, useCode: false, withExport: true }, {}),
     ).rejects.toThrow(/code d'ouverture/);
   });
 
   it('is not offered on an instance whose links only open on this machine', async () => {
-    const w = world('http://localhost:8080');
+    const w = await world('http://localhost:8080');
     await expect(w.relay.setUp('u1', SETUP, {})).rejects.toThrow(/cette machine/);
   });
 
   it('waits for the relative to confirm before counting anything', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', SETUP, {});
     w.sent.length = 0;
     await w.at(300);
@@ -214,18 +226,18 @@ describe('setting up the relay', () => {
   });
 
   it('lets the relative decline, which stops the relay and tells its owner', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', SETUP, {});
     const link = w.linkIn(w.sent[0]!);
     w.sent.length = 0;
     await w.relay.decline(link);
-    expect(w.db.rows('relay')).toEqual([]);
+    expect(await w.relays()).toEqual([]);
     expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
-    expect(w.events()).toEqual(['armed', 'declined']);
+    expect(await w.events()).toEqual(['armed', 'declined']);
   });
 
   it('tells the reader their letter was saved, relay or not, once an hour at most', async () => {
-    const w = world();
+    const w = await world();
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
     vi.setSystemTime(START);
     const controller = new HandOverController(w.handOver, w.relay);
@@ -246,20 +258,20 @@ describe('setting up the relay', () => {
   });
 
   it('keeps the invitation, once confirmed, for declining and nothing else', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', SETUP, {});
     const link = w.linkIn(w.sent[0]!);
     await w.relay.confirm(link);
     await expect(w.relay.confirm(link)).rejects.toThrow(/déjà accepté/);
     await w.relay.decline(link);
-    expect(w.db.rows('relay')).toEqual([]);
-    expect(w.events()).toEqual(['armed', 'confirmed', 'declined']);
+    expect(await w.relays()).toEqual([]);
+    expect(await w.events()).toEqual(['armed', 'confirmed', 'declined']);
   });
 });
 
 describe('a relay someone else may have set', () => {
   it('names the address in every notice to its owner, not only the name', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', SETUP, {});
     expect(w.sent[1]!.to).toBe('bill@example.test');
     expect(w.sent[1]!.text).toContain('claire@example.test');
@@ -278,7 +290,7 @@ describe('a relay someone else may have set', () => {
     expect(await holdRelay(w.prisma, 'u1')).toMatchObject({
       relativeEmail: 'claire@example.test',
     });
-    expect(w.events().at(-1)).toBe('held');
+    expect((await w.events()).at(-1)).toBe('held');
     expect((await w.relay.status('u1')).relay).toMatchObject({ phase: 'held', sendOn: null });
     await w.at(300);
     expect(w.sent).toEqual([]);
@@ -343,7 +355,7 @@ describe('the calendar, one step a night', () => {
     expect(pdf.toString('latin1')).toContain('/Encrypt');
     expect(notice!.to).toBe('bill@example.test');
     expect(notice!.subject).toBe('Votre dossier a été ouvert à Claire Lionnaire');
-    expect(w.events().slice(-5)).toEqual([
+    expect((await w.events()).slice(-5)).toEqual([
       'reminder',
       'reminder',
       'reminder',
@@ -374,7 +386,7 @@ describe('the calendar, one step a night', () => {
   });
 
   it('waits the silence the reader chose, then keeps the same reminders', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', { ...SETUP, silenceDays: 60 }, {});
     await w.relay.confirm(w.linkIn(w.sent[0]!));
     w.sent.length = 0;
@@ -396,7 +408,7 @@ describe('the calendar, one step a night', () => {
     vi.setSystemTime(day(95));
     const { code } = await w.relay.setUp('u1', { ...SETUP, silenceDays: 60 }, {});
     expect(code).toBeNull();
-    expect(w.events().slice(-2)).toEqual(['armed', 'silence']);
+    expect((await w.events()).slice(-2)).toEqual(['armed', 'silence']);
     expect((await w.relay.status('u1')).relay).toMatchObject({
       silenceDays: 60,
       withCode: true,
@@ -426,7 +438,7 @@ describe('the calendar, one step a night', () => {
     await expect(w.relay.aliveByLink(link)).rejects.toThrow();
     await w.at(193);
     expect(w.sent).toHaveLength(2);
-    expect(w.events().filter((e) => e === 'alive')).toEqual(['alive', 'alive']);
+    expect((await w.events()).filter((e) => e === 'alive')).toEqual(['alive', 'alive']);
   });
 
   it('keeps the step to try again tomorrow when the mail server refuses the letter', async () => {
@@ -434,11 +446,11 @@ describe('the calendar, one step a night', () => {
     for (const n of [90, 93, 97, 104]) await w.at(n);
     w.refuse(true);
     await w.at(111);
-    expect(w.db.rows('relay')[0]!.stage).toBe(4);
-    expect(w.events().at(-1)).toBe('send_failed');
+    expect((await w.theRelay())!.stage).toBe(4);
+    expect((await w.events()).at(-1)).toBe('send_failed');
     w.refuse(false);
     await w.at(112);
-    expect(w.db.rows('relay')[0]!.stage).toBe(5);
+    expect((await w.theRelay())!.stage).toBe(5);
   });
 
   it('starts over on a sign of life given while a send that then fails was under way', async () => {
@@ -449,16 +461,16 @@ describe('the calendar, one step a night', () => {
     await w.at(111);
     w.during(null);
     w.refuse(false);
-    expect(w.db.rows('relay')[0]!.stage).toBe(0);
+    expect((await w.theRelay())!.stage).toBe(0);
     await w.at(112);
-    expect(w.db.rows('relay')[0]!.stage).toBe(0);
+    expect((await w.theRelay())!.stage).toBe(0);
   });
 
   it('no longer starts over once the letter has left', async () => {
     const w = await armed();
     for (const n of [90, 93, 97, 104, 111]) await w.at(n);
     await recordLifeSign(w.prisma, 'u1', 'login');
-    expect(w.db.rows('relay')[0]!.stage).toBe(5);
+    expect((await w.theRelay())!.stage).toBe(5);
   });
 });
 
@@ -492,7 +504,7 @@ describe("the relative's copy", () => {
   });
 
   it('outlives the invitation: declining once the letter has left closes nothing', async () => {
-    const w = world();
+    const w = await world();
     await w.relay.setUp('u1', SETUP, {});
     const invite = w.linkIn(w.sent[0]!);
     await w.relay.confirm(invite);
@@ -518,15 +530,15 @@ describe('the opening code on paper', () => {
     const w = await armed();
     await expect(w.relay.openingCode('u1', { ...PROVED, password: 'wrong' }, {})).rejects.toThrow();
     expect((await w.relay.openingCode('u1', PROVED, {})).code).toBe(w.code);
-    expect(w.events().at(-1)).toBe('code_printed');
-    expect(JSON.stringify(w.db.rows('relayEvent'))).not.toContain(w.code!);
+    expect((await w.events()).at(-1)).toBe('code_printed');
+    expect(JSON.stringify(await w.prisma.orm.public.RelayEvent.all())).not.toContain(w.code!);
   });
 
   it('is drawn anew, which voids the old one and tells the reader', async () => {
     const w = await armed();
     const { code } = await w.relay.openingCode('u1', { ...PROVED, renew: true }, {});
     expect(code).not.toBe(w.code);
-    expect(w.events().at(-1)).toBe('code_renewed');
+    expect((await w.events()).at(-1)).toBe('code_renewed');
     expect(w.sent.map((m) => m.to)).toEqual(['bill@example.test']);
     expect(w.sent[0]!.text).toContain("l'ancien n'ouvre plus rien");
     expect(w.sent[0]!.text).not.toContain(code);
@@ -551,7 +563,7 @@ describe('the trial', () => {
   it("sends the relative's message to the reader alone, marked, and leaves the relay as it was", async () => {
     const w = await armed();
     await w.at(90);
-    const before = { ...w.db.rows('relay')[0] };
+    const before = await w.theRelay();
     w.sent.length = 0;
 
     await w.relay.trial('u1', 'correct horse', {});
@@ -565,8 +577,8 @@ describe('the trial', () => {
     expect(mail!.attachments!.map((a) => a.contentType)).toEqual(['application/pdf']);
     expect(mail!.attachments![0]!.content.toString('latin1')).toContain('/Encrypt');
     await expect(w.relay.dossier(w.linkIn(mail!))).rejects.toThrow();
-    expect(w.db.rows('relay')[0]).toEqual(before);
-    expect(w.events().at(-1)).toBe('trial_sent');
+    expect(await w.theRelay()).toEqual(before);
+    expect((await w.events()).at(-1)).toBe('trial_sent');
   });
 
   it('asks for the password, and allows three a day', async () => {
@@ -584,7 +596,7 @@ describe('the trial', () => {
     const w = await armed();
     w.refuse(true);
     await expect(w.relay.trial('u1', 'correct horse', {})).rejects.toThrow(/serveur de messagerie/);
-    expect(w.events()).not.toContain('trial_sent');
+    expect(await w.events()).not.toContain('trial_sent');
   });
 });
 
@@ -609,19 +621,16 @@ describe('the full export, attached', () => {
 
 describe('a failed run in the log', () => {
   it('names the database error without the query it carries', async () => {
-    const w = world();
-    const query =
-      'relay.findMany({ where: { userId: "u1", relativeEmail: "claire@example.test" } })';
-    w.prisma.relay.findMany = (() =>
-      Promise.reject(
-        new Prisma.PrismaClientKnownRequestError(query, { code: 'P1001', clientVersion: '7' }),
-      )) as never;
+    const w = await world();
+    // A real refusal from the server, on the run's first read: its table is gone.
+    await w.db.sql('ALTER TABLE "Relay" RENAME TO "RelayAway"');
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     try {
       await w.relay.runSafely();
-      expect(warn.mock.calls).toEqual([['Relay run failed: PrismaClientKnownRequestError P1001']]);
+      expect(warn.mock.calls).toEqual([['Relay run failed: SqlQueryError 42P01']]);
     } finally {
       warn.mockRestore();
+      await w.db.sql('ALTER TABLE "RelayAway" RENAME TO "Relay"');
     }
   });
 });

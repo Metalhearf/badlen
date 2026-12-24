@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { runWithLocale } from '../common/request-locale';
 import { PositionsController } from '../positions/positions.controller';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
@@ -26,7 +26,9 @@ import { overWindow } from './period-param';
  * That the rule holds on every other door is `badlen/take-the-point` in tools/eslint-rules.
  * It was two inventories in this file, read off the sources as text, and the text of a
  * commented-out call reads exactly like the call: `POST /accounts` stopped taking a point
- * with all 1 914 tests of this API still green.
+ * with all 1 914 tests of this API still green. The rule finds a write by walking its call
+ * chain back to `<client>.orm.public.<Model>`, so a write through a collection held in a
+ * variable is one it does not see, and the writers write every table through the full chain.
  */
 
 const ALICE = 'user-alice';
@@ -35,13 +37,15 @@ const user = { id: ALICE } as AuthUser;
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
 /** A PEA holding 100 shares bought for 9 000 EUR, quoted 90 for the last three days. */
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: ALICE, email: 'alice@example.test', role: 'user' }]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: ALICE, email: 'alice@example.test', username: 'alice', passwordHash: 'x' },
+  ]);
+  await db.seed('Account', [
     { id: 'acc', userId: ALICE, name: 'PEA', type: 'pea', currency: 'EUR', costBasis: '9000' },
   ]);
-  db.seed('asset', [
+  await db.seed('Asset', [
     {
       id: 'asset-etf',
       userId: ALICE,
@@ -65,7 +69,7 @@ function world() {
       currency: 'EUR',
     },
   ]);
-  db.seed('holding', [
+  await db.seed('Holding', [
     {
       id: 'hold-etf',
       accountId: 'acc',
@@ -87,8 +91,8 @@ function world() {
       worthlessAt: null,
     },
   ]);
-  db.seed(
-    'priceHistory',
+  await db.seed(
+    'PriceHistory',
     ['2026-07-29', '2026-07-30', '2026-07-31'].map((d, i) => ({
       id: `px-${i}`,
       assetId: 'asset-etf',
@@ -100,23 +104,25 @@ function world() {
   return db;
 }
 
-function stack(db: FakePrisma, quote: () => Promise<{ price: number; currency: string } | null>) {
-  const prisma = db.client();
+function stack(
+  { db }: TestDatabase,
+  quote: () => Promise<{ price: number; currency: string } | null>,
+) {
   const etfPrice = { getQuote: vi.fn(quote), getHistory: vi.fn() };
   const price = { getCryptoPricesEur: vi.fn().mockResolvedValue({}) };
-  const valuation = new ValuationService(prisma);
-  const snapshots = new SnapshotsService(prisma, valuation, price as never, etfPrice as never);
+  const valuation = new ValuationService(db);
+  const snapshots = new SnapshotsService(db, valuation, price as never, etfPrice as never);
   const positions = new PositionsController(
     { computeForUser: vi.fn(), getPosition: vi.fn(), getComposition: vi.fn() } as never,
-    new QuoteRefreshService(prisma, etfPrice as never, price as never),
+    new QuoteRefreshService(db, etfPrice as never, price as never),
     { create: vi.fn(), update: vi.fn(), remove: vi.fn() } as never,
     snapshots,
   );
-  const dashboard = new DashboardService(valuation, prisma, {
+  const dashboard = new DashboardService(valuation, db, {
     curveOfCategories: vi.fn(),
     securedDebtOf: vi.fn().mockResolvedValue(null),
   } as never);
-  return { prisma, snapshots, positions, dashboard, valuation, etfPrice };
+  return { snapshots, positions, dashboard, valuation, etfPrice };
 }
 
 /** What the wealth screen draws: the headline, the end of the curve and the pill. */
@@ -148,7 +154,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
   }
 
   it('moves the end of the curve and the pill by what the reader just gained', async () => {
-    const db = world();
+    const db = await world();
     const { snapshots, positions, dashboard } = stack(db, () =>
       Promise.resolve({ price: 110, currency: 'EUR' }),
     );
@@ -156,7 +162,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
 
     const before = await screen(dashboard);
     expect(before.header).toBe('9000.00');
-    expect(before.lastPoint).toMatchObject({ date: TODAY, net: '9000.00' });
+    expect(before.lastPoint).toMatchObject({ date: TODAY, net: '9000' });
     expect(before.change).toMatchObject({ abs: '0', pct: 0 });
 
     await runWithLocale('en', () => positions.refresh(user, 'hold-etf'));
@@ -165,7 +171,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
     // The 2 000 EUR the header gains is the whole of the defect: arriving alone, it
     // leaves a curve still ending at 9 000 beside a pill reading +0,00 EUR.
     expect(after.header).toBe('11000.00');
-    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '11000.00' });
+    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '11000' });
     expect(after.change?.abs).toBe('2000');
     expect(after.change?.pct).toBeCloseTo(22.22, 2);
     // And it says since when: three days of history under a window of a month, so the
@@ -176,7 +182,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
   });
 
   it('answers the row with the new quote, exactly as it did before', async () => {
-    const db = world();
+    const db = await world();
     const { positions } = stack(db, () => Promise.resolve({ price: 110, currency: 'EUR' }));
 
     const res = await runWithLocale('en', () => positions.refresh(user, 'hold-etf'));
@@ -185,7 +191,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
   });
 
   it('takes no point on a line no source can price', async () => {
-    const db = world();
+    const db = await world();
     const { snapshots, positions, dashboard, etfPrice } = stack(db, () =>
       Promise.resolve({ price: 110, currency: 'EUR' }),
     );
@@ -201,7 +207,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
   });
 
   it('takes no point when the click is refused for being too soon', async () => {
-    const db = world();
+    const db = await world();
     const { snapshots, positions, dashboard } = stack(db, () =>
       Promise.resolve({ price: 110, currency: 'EUR' }),
     );
@@ -218,7 +224,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
   });
 
   it('takes the point on a foreign quote without inventing a movement', async () => {
-    const db = world();
+    const db = await world();
     const { snapshots, positions, dashboard } = stack(db, () =>
       Promise.resolve({ price: 130, currency: 'USD' }),
     );
@@ -231,7 +237,7 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
     // because a row was written; taking it moves no figure that did not move.
     const after = await screen(dashboard);
     expect(after.header).toBe('9000.00');
-    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '9000.00' });
+    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '9000' });
     expect(after.change).toMatchObject({ abs: '0', pct: 0 });
   });
 });
@@ -249,18 +255,17 @@ describe('POST /data/import: the restore takes the point of the day', () => {
    * here it writes an account and a balance into the same database the curve is read
    * from, which is what a `personal` file arriving on an empty install does.
    */
-  function restoringController(db: FakePrisma) {
-    const prisma = db.client();
-    const valuation = new ValuationService(prisma);
+  function restoringController({ db, seed }: TestDatabase) {
+    const valuation = new ValuationService(db);
     const snapshots = new SnapshotsService(
-      prisma,
+      db,
       valuation,
       { getCryptoPricesEur: vi.fn() } as never,
       { getHistory: vi.fn() } as never,
     );
     const dataIo = {
       import: vi.fn(async () => {
-        db.seed('account', [
+        await seed('Account', [
           {
             id: 'acc-restored',
             userId: ALICE,
@@ -270,7 +275,7 @@ describe('POST /data/import: the restore takes the point of the day', () => {
             archivedAt: null,
           },
         ]);
-        db.seed('manualBalance', [
+        await seed('ManualBalance', [
           {
             id: 'bal-restored',
             accountId: 'acc-restored',
@@ -290,7 +295,7 @@ describe('POST /data/import: the restore takes the point of the day', () => {
     );
     return {
       controller,
-      dashboard: new DashboardService(valuation, prisma, {
+      dashboard: new DashboardService(valuation, db, {
         curveOfCategories: vi.fn(),
         securedDebtOf: vi.fn().mockResolvedValue(null),
       } as never),
@@ -298,8 +303,10 @@ describe('POST /data/import: the restore takes the point of the day', () => {
   }
 
   it('leaves a restored wealth with a point instead of an empty curve', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: ALICE, email: 'alice@example.test', role: 'user' }]);
+    const db = await emptyDatabase();
+    await db.seed('User', [
+      { id: ALICE, email: 'alice@example.test', username: 'alice', passwordHash: 'x' },
+    ]);
     const { controller, dashboard } = restoringController(db);
 
     expect((await screen(dashboard)).points).toBe(0);
@@ -310,6 +317,6 @@ describe('POST /data/import: the restore takes the point of the day', () => {
     // read a correct 400 000 EUR over an empty chart until the nightly job ran.
     const after = await screen(dashboard);
     expect(after.header).toBe('400000.00');
-    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '400000.00' });
+    expect(after.lastPoint).toMatchObject({ date: TODAY, net: '400000' });
   });
 });

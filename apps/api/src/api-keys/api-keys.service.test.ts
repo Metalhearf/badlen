@@ -1,80 +1,22 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
+import { emptyDatabase } from '../common/test-db';
 import { ApiKeysService } from './api-keys.service';
 
-/**
- * In-memory Prisma double for the `apiKey` model. Only the methods the service
- * touches are implemented; enough to exercise create / verify / revoke logic.
- */
-interface Row {
-  id: string;
-  userId: string;
-  name: string;
-  keyHash: string;
-  prefix: string;
-  scopes: string[];
-  expiresAt: Date | null;
-  lastUsedAt: Date | null;
-  revokedAt: Date | null;
-  createdAt: Date;
-}
-
-function makeService() {
-  const rows: Row[] = [];
-  let seq = 0;
-  const prisma = {
-    apiKey: {
-      create: ({ data }: { data: Partial<Row> }) => {
-        const row: Row = {
-          id: `k${++seq}`,
-          userId: data.userId!,
-          name: data.name!,
-          keyHash: data.keyHash!,
-          prefix: data.prefix!,
-          scopes: data.scopes ?? [],
-          expiresAt: data.expiresAt ?? null,
-          lastUsedAt: null,
-          revokedAt: null,
-          createdAt: new Date(),
-        };
-        rows.push(row);
-        return Promise.resolve(row);
-      },
-      findUnique: ({ where }: { where: { keyHash: string } }) =>
-        Promise.resolve(rows.find((r) => r.keyHash === where.keyHash) ?? null),
-      findMany: ({ where }: { where: { userId: string; revokedAt: null } }) =>
-        Promise.resolve(rows.filter((r) => r.userId === where.userId && r.revokedAt === null)),
-      update: ({ where, data }: { where: { id: string }; data: Partial<Row> }) => {
-        const row = rows.find((r) => r.id === where.id)!;
-        Object.assign(row, data);
-        return Promise.resolve(row);
-      },
-      updateMany: ({
-        where,
-        data,
-      }: {
-        where: { id: string; userId: string; revokedAt: null };
-        data: Partial<Row>;
-      }) => {
-        let count = 0;
-        for (const r of rows) {
-          if (r.id === where.id && r.userId === where.userId && r.revokedAt === null) {
-            Object.assign(r, data);
-            count++;
-          }
-        }
-        return Promise.resolve({ count });
-      },
-    },
-  };
-  return { svc: new ApiKeysService(prisma as never), rows };
+/** The service over the database, with its one reader and a way to read the stored key. */
+async function makeService() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  /** The one key a case creates, as stored. */
+  const stored = () => db.orm.public.ApiKey.firstOrThrow();
+  return { svc: new ApiKeysService(db), db, stored };
 }
 
 describe('ApiKeysService', () => {
   let svc: ApiKeysService;
 
-  beforeEach(() => {
-    ({ svc } = makeService());
+  beforeEach(async () => {
+    ({ svc } = await makeService());
   });
 
   it('creates a key, returns the raw key once and stores only its hash', async () => {
@@ -102,24 +44,25 @@ describe('ApiKeysService', () => {
   });
 
   it('bumps lastUsedAt on a successful verify', async () => {
-    const { svc: s, rows } = makeService();
+    const { svc: s, stored } = await makeService();
     const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] });
-    expect(rows[0]!.lastUsedAt).toBeNull();
+    expect((await stored()).lastUsedAt).toBeNull();
     await s.verify(created.key);
-    // update() runs fire-and-forget; give the microtask queue a tick.
-    await Promise.resolve();
-    expect(rows[0]!.lastUsedAt).not.toBeNull();
+    // The write runs fire-and-forget, so it lands after verify has answered.
+    await vi.waitFor(async () => expect((await stored()).lastUsedAt).not.toBeNull());
   });
 
   it('rejects an expired key', async () => {
-    const { svc: s, rows } = makeService();
+    const { svc: s, db } = await makeService();
     const created = await s.create('u1', {
       name: 'k',
       scopes: ['accounts:read'],
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     });
     // Force expiry in the stored row.
-    rows[0]!.expiresAt = new Date(Date.now() - 1000);
+    await db.orm.public.ApiKey.where({ id: created.id }).updateAll({
+      expiresAt: new Date(Date.now() - 1000),
+    });
     expect(await s.verify(created.key)).toBeNull();
   });
 
@@ -141,9 +84,10 @@ describe('ApiKeysService', () => {
   });
 
   it('stores the hash, not the plaintext', async () => {
-    const { svc: s, rows } = makeService();
+    const { svc: s, stored } = await makeService();
     const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] });
-    expect(rows[0]!.keyHash).toBe(createHash('sha256').update(created.key).digest('hex'));
-    expect(rows[0]!.keyHash).not.toBe(created.key);
+    const { keyHash } = await stored();
+    expect(keyHash).toBe(createHash('sha256').update(created.key).digest('hex'));
+    expect(keyHash).not.toBe(created.key);
   });
 });

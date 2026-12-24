@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { DB, type Db } from '../prisma/db';
 
 // Whether public sign-up is open. Admin-tunable at runtime; env is the default.
 export const REGISTRATION_KEY = 'registration_enabled';
@@ -14,18 +14,17 @@ export const forcedSymbolKey = (isin: string) => `quote_symbol:${isin}`;
 /** Runtime app settings stored as key/value, with an env-provided fallback. */
 @Injectable()
 export class SettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async getBool(key: string, fallback: boolean): Promise<boolean> {
-    const row = await this.prisma.appSetting.findUnique({ where: { key } });
+    const row = await this.db.orm.public.AppSetting.where({ key }).first();
     if (!row) return fallback;
     return row.value === 'true';
   }
 
   async setBool(key: string, value: boolean): Promise<void> {
     const v = String(value);
-    await this.prisma.appSetting.upsert({
-      where: { key },
+    await this.db.orm.public.AppSetting.upsert({
       create: { key, value: v },
       update: { value: v },
     });

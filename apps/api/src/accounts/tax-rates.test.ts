@@ -1,7 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { defaultTaxRates, taxRatesFor } from '@badlen/shared';
+import { emptyDatabase } from '../common/test-db';
+import type { Db } from '../prisma/db';
+import { toDecimal } from '../prisma/columns';
 import { AccountsService } from './accounts.service';
 import { PatchAccountDto } from './dto';
 
@@ -22,13 +25,17 @@ import { PatchAccountDto } from './dto';
  *  - a rate is a percentage. Past a hundred it is not one, and the column is a
  *    `Decimal(9,4)` rather than the `Decimal(38,2)` an amount travels in.
  *
- * The sibling of this file is `contribution-cap.test.ts`: same shape, same Prisma double,
- * for the other figure a reader declares on their account.
+ * The sibling of this file is `contribution-cap.test.ts`: same shape, for the other figure a
+ * reader declares on their account.
  */
 
-function accountsService(prisma: Record<string, unknown>) {
-  return new AccountsService(
-    prisma as never,
+/** One of the reader's life-insurance contracts, with no rate of its own unless given. */
+async function world(account: Record<string, unknown> = {}) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'acc', userId: 'u1', name: 'AV', type: 'av', ...account }]);
+  const svc = new AccountsService(
+    db,
     {} as never,
     {} as never,
     {} as never,
@@ -37,24 +44,19 @@ function accountsService(prisma: Record<string, unknown>) {
     {} as never,
     {} as never,
   );
+  return { db, svc };
 }
 
-/** A Prisma double holding one of the reader's life-insurance contracts. */
-function world(account: Record<string, unknown> = {}) {
-  const update = vi.fn().mockResolvedValue({});
-  const prisma = {
-    account: {
-      findFirst: vi.fn().mockResolvedValue({ id: 'acc', userId: 'u1', type: 'av', ...account }),
-      update,
-    },
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
+/** The three rate columns as the row holds them, after a PATCH. */
+async function stored(db: Db): Promise<Record<string, string | null>> {
+  const row = await db.orm.public.Account.where({ id: 'acc' })
+    .select('taxSocialPct', 'taxIncomePct', 'taxMaturedIncomePct')
+    .first();
+  return {
+    taxSocialPct: toDecimal(row!.taxSocialPct)?.toString() ?? null,
+    taxIncomePct: toDecimal(row!.taxIncomePct)?.toString() ?? null,
+    taxMaturedIncomePct: toDecimal(row!.taxMaturedIncomePct)?.toString() ?? null,
   };
-  return { svc: accountsService(prisma), update };
-}
-
-/** What the route wrote into the row, after a PATCH. */
-function written(update: ReturnType<typeof vi.fn>): Record<string, unknown> {
-  return (update.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
 }
 
 /**
@@ -83,13 +85,13 @@ async function through(payload: object) {
   return { refused, body };
 }
 
-/** What the service writes for a body that arrived through the route. */
-async function patched(payload: object) {
-  const { svc, update } = world();
+/** What the row holds once a body that arrived through the route is written. */
+async function patched(payload: object, account: Record<string, unknown> = {}) {
+  const { db, svc } = await world(account);
   const { refused, body } = await through(payload);
   expect(refused).toEqual([]);
   await svc.patch('u1', 'acc', body);
-  return written(update);
+  return stored(db);
 }
 
 describe('the rates the reader corrects on their account', () => {
@@ -111,12 +113,15 @@ describe('the rates the reader corrects on their account', () => {
     expect(data.taxSocialPct).toBe('15.5');
     // Absent, and not written at today's value: the column stays null, so the account
     // keeps following the shared table when a finance law moves it.
-    expect(data).not.toHaveProperty('taxIncomePct');
-    expect(data).not.toHaveProperty('taxMaturedIncomePct');
+    expect(data.taxIncomePct).toBeNull();
+    expect(data.taxMaturedIncomePct).toBeNull();
   });
 
   it('puts back to nothing, and not to zero, a rate the reader takes back', async () => {
-    const data = await patched({ taxSocialPct: '', taxIncomePct: '', taxMaturedIncomePct: '' });
+    const data = await patched(
+      { taxSocialPct: '', taxIncomePct: '', taxMaturedIncomePct: '' },
+      { taxSocialPct: '15.5', taxIncomePct: '11', taxMaturedIncomePct: '0' },
+    );
     expect(data.taxSocialPct).toBeNull();
     expect(data.taxIncomePct).toBeNull();
     expect(data.taxMaturedIncomePct).toBeNull();

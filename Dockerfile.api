@@ -37,19 +37,17 @@ COPY apps/api apps/api
 #     half the image for one command. apps/api/src/prisma/migrator.ts does that command's
 #     work instead, and migrator.live.test.ts proves the two leave the same database.
 #   - `--no-optional` drops the optional dependencies nothing here loads.
-#   - one generate is enough, and it has to come before the compile: the generator writes
-#     TypeScript into apps/api/src/generated/prisma, so `nest build` compiles it along
-#     with the rest into dist and `pnpm deploy` carries the compiled client. Nothing
-#     inside node_modules is generated any more, so nothing reinstalled from the store
-#     can throw the generated client away.
-RUN pnpm --filter @badlen/api exec prisma generate \
+#   - the contract has to be emitted before the compile: `prisma contract emit` writes
+#     apps/api/src/prisma/contract.json, which `nest build` copies into dist beside the
+#     client that reads it, and `pnpm deploy` carries it. The `deps` stage's install
+#     could not emit it: the schema was not copied in yet.
+RUN pnpm --filter @badlen/api contract:emit \
   && pnpm --filter @badlen/api build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app
-# Two bites `pnpm deploy` leaves in the closure: the packages an optional peer dragged
-# into the store with nothing linking to them, and the query compilers for the database
-# engines this application does not talk to. Both derive what they keep from the build's
-# own output rather than from a list written here, and both exit non-zero rather than
-# save nothing in silence. Copied as a single file so editing it rebuilds this layer
+# What `pnpm deploy` leaves in the closure with nothing linking to it: the packages an
+# optional peer dragged into the store. The script derives what it keeps from the
+# closure's own links rather than from a list written here, and exits non-zero rather
+# than save nothing in silence. Copied as a single file so editing it rebuilds this layer
 # alone. See tools/prune-runtime-image.mjs.
 COPY tools/prune-runtime-image.mjs tools/
 RUN node tools/prune-runtime-image.mjs /app

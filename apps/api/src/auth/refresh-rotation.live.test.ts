@@ -7,9 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { randomBytes } from 'node:crypto';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, openDatabase, type Db } from '../prisma/db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { SettingsService } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
@@ -38,7 +36,7 @@ import type { AppConfig } from '../config/configuration';
  *     -e POSTGRES_DB=rt -p 55496:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://rt:rt@127.0.0.1:55496/rt?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/refresh-rotation.live.test.ts
  *
  *   docker rm -fv badlen-db-refresh
@@ -51,7 +49,7 @@ const PASSWORD = 'correct-horse-battery-staple';
 const AT_ONCE = 8;
 const TRIALS = 5;
 
-let prisma: PrismaClient;
+let db: Db;
 const usernames: string[] = [];
 let seq = 0;
 
@@ -98,7 +96,7 @@ async function startApp(): Promise<{ app: NestExpressApplication; base: string }
       Reflector,
       { provide: ConfigService, useValue: fakeConfig() },
       { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
-      { provide: PrismaService, useValue: prisma as unknown as PrismaService },
+      { provide: DB, useValue: db },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
     ],
   }).compile();
@@ -143,17 +141,16 @@ describe.skipIf(!LIVE_DB_URL)('renewing one session from several requests at onc
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-    await prisma.$connect();
+    db = openDatabase(LIVE_DB_URL!);
     ({ app, base } = await startApp());
   });
 
   afterAll(async () => {
     await app?.close();
     if (usernames.length) {
-      await prisma.user.deleteMany({ where: { username: { in: usernames } } });
+      await db.orm.public.User.where((u) => u.username.in(usernames)).deleteAll();
     }
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   it('spends the token once, whoever else is carrying it', async () => {
@@ -175,9 +172,10 @@ describe.skipIf(!LIVE_DB_URL)('renewing one session from several requests at onc
 
       // The session is still one session: the losers opened none of their own, and the
       // winner renewed the row rather than writing a second one.
-      const live = await prisma.refreshToken.count({
-        where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
-      });
+      const now = new Date();
+      const { live } = await db.orm.public.RefreshToken.where({ userId, revokedAt: null })
+        .where((t) => t.expiresAt.gt(now))
+        .aggregate((a) => ({ live: a.count() }));
       expect(live, 'one live session after the renewal').toBe(1);
 
       // A losing attempt must not hand back a usable token either, or the race is free
@@ -196,17 +194,18 @@ describe.skipIf(!LIVE_DB_URL)('renewing one session from several requests at onc
     });
     expect(renewed.status).toBe(201);
     // Past the grace two racing tabs get, without waiting it out.
-    await prisma.refreshToken.updateMany({
-      where: { userId, revokedAt: { not: null } },
-      data: { revokedAt: new Date(Date.now() - 3_600_000) },
-    });
+    await db.orm.public.RefreshToken.where({ userId })
+      .where((t) => t.revokedAt.isNotNull())
+      .updateAll({ revokedAt: new Date(Date.now() - 3_600_000) });
 
     const replayed = await fetch(`${base}/api/auth/refresh`, {
       method: 'POST',
       headers: { cookie },
     });
     expect(replayed.status).toBe(401);
-    const live = await prisma.refreshToken.count({ where: { userId, revokedAt: null } });
+    const { live } = await db.orm.public.RefreshToken.where({ userId, revokedAt: null }).aggregate(
+      (a) => ({ live: a.count() }),
+    );
     expect(live, 'the session the copy was renewed into is over').toBe(0);
   });
 });

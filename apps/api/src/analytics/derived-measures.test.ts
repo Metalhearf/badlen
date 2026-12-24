@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
 import { AnalyticsService } from './analytics.service';
 import { trailingMonthIsPartial } from './perf-math';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
 
 /**
  * The measures derived from the chained monthly returns: the volatility, the Sharpe, the
@@ -28,37 +27,36 @@ import { fakePriceReads } from '../common/fake-prices';
  * exist printed as "at your high".
  */
 
-function makeSvc(snapshots: unknown[], trades: unknown[]) {
-  const prisma = {
-    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-    trade: { findMany: vi.fn().mockResolvedValue(trades) },
-    transaction: { findMany: vi.fn().mockResolvedValue([]) },
-    user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
-    holding: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([{ accountId: 'acc', assetId: 'a1', account: { type: 'pea' } }]),
-    },
-    // The one line of this fixture is quoted, so the money-in describes it (see
-    // `accounts/counted-cost.ts`): a line nothing quotes weighs zero in the value and
-    // its cost is left out with it, which is not what any convention here is about.
-    $queryRaw: fakePriceReads([
-      {
-        assetId: 'a1',
-        date: new Date('2025-01-31T00:00:00.000Z'),
-        price: new Decimal(100),
-        currency: 'EUR',
-      },
-    ]),
-  };
-  return new AnalyticsService(prisma as never);
+/** The reader `u`, one line `a1` held on the PEA `acc`, these points and these flows. */
+async function makeSvc(snapshots: ReturnType<typeof snap>[], trades: ReturnType<typeof flow>[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'acc', userId: 'u', name: 'PEA', type: 'pea' }]);
+  await seed('Asset', [{ id: 'a1', userId: 'u', kind: 'etf', name: 'World' }]);
+  await seed('Holding', [{ accountId: 'acc', assetId: 'a1', quantity: '1' }]);
+  // The one line of this fixture is quoted, so the money-in describes it (see
+  // `accounts/counted-cost.ts`): a line nothing quotes weighs zero in the value and
+  // its cost is left out with it, which is not what any convention here is about.
+  await seed('PriceHistory', [
+    { assetId: 'a1', date: new Date('2025-01-31T00:00:00.000Z'), price: '100', currency: 'EUR' },
+  ]);
+  await seed(
+    'NetWorthSnapshot',
+    snapshots.map((s) => ({ userId: 'u', ...s })),
+  );
+  await seed(
+    'Trade',
+    trades.map((t) => ({ userId: 'u', ...t })),
+  );
+  return new AnalyticsService(db);
 }
 
 /** A month-end point: the whole net worth is the invested bucket unless said otherwise. */
 const snap = (date: string, invested: number, net = invested) => ({
   date: new Date(`${date}T00:00:00.000Z`),
-  net: new Decimal(net),
-  liabilities: new Decimal(0),
+  gross: String(net),
+  net: String(net),
+  liabilities: '0',
   breakdown: { byCat: { investissement: invested.toFixed(2) } },
 });
 
@@ -67,8 +65,9 @@ const flow = (date: string, amount: number) => ({
   assetId: 'a1',
   date: new Date(`${date}T00:00:00.000Z`),
   side: amount < 0 ? 'sell' : 'buy',
-  quantity: new Decimal(1),
-  amount: new Decimal(Math.abs(amount)),
+  quantity: '1',
+  unitPrice: String(Math.abs(amount)),
+  amount: String(Math.abs(amount)),
   fee: null,
 });
 
@@ -90,15 +89,15 @@ describe('which months the volatility is allowed to measure', () => {
   it('measures the deviation over whole months and leaves the running one out', async () => {
     // The same book read on the 15th of May, the value unchanged since April: the fifth
     // observation is fifteen days of flat market, not a month of it.
-    const running = makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
-    const closed = makeSvc(wholeYear, opening);
-
+    const running = await makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
     expect((await running.performance('u')).summary.volatility).toBe(40);
+
+    const closed = await makeSvc(wholeYear, opening);
     expect((await closed.performance('u')).summary.volatility).toBe(40);
   });
 
   it('does not let a part of a month lower the deviation', async () => {
-    const running = makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
+    const running = await makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
 
     // Counting that fifteen-day zero as a fifth monthly observation gives a mean of zero
     // over five points, a variance of 0.04/4 and sqrt(0.01 x 12) = 0.3464: 34.64 %,
@@ -109,7 +108,7 @@ describe('which months the volatility is allowed to measure', () => {
 
   it('takes the running month in once it has closed', async () => {
     // May ends flat, and now it is a month: five observations, 34.64 %.
-    const closed = makeSvc([...wholeYear, snap('2025-05-31', 98010)], opening);
+    const closed = await makeSvc([...wholeYear, snap('2025-05-31', 98010)], opening);
 
     expect((await closed.performance('u')).summary.volatility).toBe(34.64);
   });
@@ -158,7 +157,7 @@ describe('what the year of the monthly grid compounds', () => {
       '2025-11-30',
       '2025-12-31',
     ];
-    const svc = makeSvc(
+    const svc = await makeSvc(
       dates.map((d, i) => snap(d, values[i]!)),
       [flow('2024-12-02', 100000)],
     );
@@ -182,7 +181,7 @@ describe('which return the Sharpe divides', () => {
     // Two whole months, -3.00 % then +3.334020 %, over 2024-12-31 -> 2025-02-28, which
     // is 59 days. The deviation of the two comes to 15.515119 % a year, and the chain
     // cumulates to 0.234020 %, annualized 1.456440 %.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [snap('2024-12-31', 100000), snap('2025-01-31', 97000), snap('2025-02-28', 100234)],
       [flow('2024-12-02', 100000)],
     );
@@ -204,7 +203,7 @@ describe('a fall below a peak that does not exist yet', () => {
     // A first flat bought on credit: the net worth starts two hundred thousand in the
     // red and climbs. The invested bucket is empty throughout, so nothing else on the
     // page has anything to say; the wealth curve does.
-    const svc = makeSvc(
+    const svc = await makeSvc(
       [
         snap('2025-01-31', 0, -200000),
         snap('2025-02-28', 0, -150000),
@@ -225,7 +224,7 @@ describe('a fall below a peak that does not exist yet', () => {
   });
 
   it('answers nothing at all when no point ever has a peak to fall from', async () => {
-    const svc = makeSvc([snap('2025-01-31', 0, -200000), snap('2025-02-28', 0, -150000)], []);
+    const svc = await makeSvc([snap('2025-01-31', 0, -200000), snap('2025-02-28', 0, -150000)], []);
     const { drawdown } = await svc.build('u');
 
     expect(drawdown.series.map((p) => p.dd)).toEqual([null, null]);

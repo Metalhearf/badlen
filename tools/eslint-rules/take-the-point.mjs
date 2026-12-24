@@ -1,18 +1,37 @@
 /** The Prisma writes a stored point can be made out of date by. */
 const WRITES = new Set([
   'create',
-  'createMany',
-  'update',
-  'updateMany',
+  'createAll',
+  'createAndCount',
+  'updateFirst',
+  'updateAll',
+  'updateAndCount',
   'upsert',
-  'delete',
-  'deleteMany',
+  'deleteFirst',
+  'deleteAll',
+  'deleteAndCount',
 ]);
+
+/** `Account` out of `db.orm.public.Account.where(…).select(…)`, or nothing off any other chain. */
+function modelOf(node) {
+  let part = node;
+  while (part) {
+    if (part.type === 'CallExpression') part = part.callee;
+    else if (part.type === 'MemberExpression' && !part.computed) {
+      const namespace = part.object;
+      const orm = namespace.type === 'MemberExpression' ? namespace.object : null;
+      if (orm?.type === 'MemberExpression' && !orm.computed && orm.property.name === 'orm')
+        return part.property.name;
+      part = part.object;
+    } else return null;
+  }
+  return null;
+}
 
 /** The decorators that open a door a reader changes something through. */
 const WRITE_ROUTES = new Set(['Post', 'Patch', 'Put', 'Delete']);
 
-/** `this.prisma.account.create` read back off the tree, or nothing when it is computed. */
+/** `this.snapshots.runForUser` read back off the tree, or nothing when it is computed. */
 function calleeName(node) {
   const parts = [];
   let part = node;
@@ -120,11 +139,16 @@ export const takeThePoint = {
       .filter((e) => under(e.file))
       .map((e) => ({ ...e, hits: 0 }));
 
-    /** `this.prisma.account.create(…)` and `tx.holding.deleteMany(…)` both read as writes. */
+    /**
+     * `this.db.orm.public.Account.create(…)` and `tx.orm.public.Holding.where(…).deleteAll()`
+     * both read as writes: the chain is walked back to the model the client's `orm` names.
+     */
     const writtenTable = (node) => {
-      const parts = (calleeName(node.callee) ?? '').split('.');
-      const [table, write] = parts.slice(-2);
-      return write && WRITES.has(write) && tables.has(table) ? table : null;
+      const callee = node.callee;
+      if (callee.type !== 'MemberExpression' || callee.computed) return null;
+      if (!WRITES.has(callee.property.name)) return null;
+      const model = modelOf(callee.object);
+      return model && tables.has(model) ? model : null;
     };
 
     /** The verb a method is reached by, or nothing when it is not a door at all. */

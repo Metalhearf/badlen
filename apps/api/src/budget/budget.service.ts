@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
 import {
   endOfUtcDay,
@@ -33,7 +33,7 @@ interface CheckingScope {
 
 @Injectable()
 export class BudgetService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async build(
     userId: string,
@@ -60,10 +60,7 @@ export class BudgetService {
 
     const flow = budgetFlow(txs, period, now, locale);
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { preferences: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId }).select('preferences').first();
     const dismissed = (user?.preferences as UserPreferences | null)?.dismissedRecurring ?? [];
     const recurring = await this.findRecurring(userId, scopedIds, period, now, new Set(dismissed));
 
@@ -126,11 +123,10 @@ export class BudgetService {
    * make sense of never empties the page.
    */
   private async checkingScope(userId: string, accountId?: string): Promise<CheckingScope> {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId, type: 'checking' },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, institution: true },
-    });
+    const accounts = await this.db.orm.public.Account.where({ userId, type: 'checking' })
+      .orderBy((a) => a.name.asc())
+      .select('id', 'name', 'institution')
+      .all();
     const selected = accountId && accounts.some((a) => a.id === accountId) ? accountId : null;
     return { accounts, selected, scopedIds: selected ? [selected] : accounts.map((a) => a.id) };
   }
@@ -150,7 +146,7 @@ export class BudgetService {
     period: BudgetPeriod,
     opts: { outflowsOnly?: boolean } = {},
   ): Promise<CountedTransaction[]> {
-    return countedTransactions(this.prisma, userId, {
+    return countedTransactions(this.db, userId, {
       accountIds: scopedIds,
       from: period.start,
       to: period.end,

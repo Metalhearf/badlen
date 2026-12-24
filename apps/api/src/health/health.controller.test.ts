@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { HealthController } from './health.controller';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
+import { openDatabase, type Db } from '../prisma/db';
 
 /**
  * What the container's health check reads.
@@ -23,17 +24,13 @@ function responseDouble() {
   };
 }
 
-function controller(queryRaw: () => Promise<unknown>) {
-  const prisma = { $queryRaw: vi.fn(queryRaw) } as unknown as PrismaService;
-  return new HealthController(prisma);
-}
+type Reply = Parameters<HealthController['check']>[0];
 
 describe('the health route', () => {
   it('answers 200 and db: up when the database answers', async () => {
     const res = responseDouble();
-    const body = await controller(async () => [{ '?column?': 1 }]).check(
-      res as unknown as Parameters<HealthController['check']>[0],
-    );
+    const { db } = await emptyDatabase();
+    const body = await new HealthController(db).check(res as unknown as Reply);
 
     expect(res.statusCode).toBe(200);
     expect(body).toEqual({ status: 'ok', db: 'up' });
@@ -41,11 +38,15 @@ describe('the health route', () => {
 
   it('answers 503 when the database does not', async () => {
     const res = responseDouble();
-    const body = await controller(async () => {
-      throw Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
-    }).check(res as unknown as Parameters<HealthController['check']>[0]);
+    // Port 1 refuses at once on any machine: a server that is not there.
+    const gone: Db = openDatabase('postgresql://badlen@127.0.0.1:1/badlen');
+    try {
+      const body = await new HealthController(gone).check(res as unknown as Reply);
 
-    expect(res.statusCode).toBe(503);
-    expect(body).toEqual({ status: 'degraded', db: 'down' });
+      expect(res.statusCode).toBe(503);
+      expect(body).toEqual({ status: 'degraded', db: 'down' });
+    } finally {
+      await gone.close();
+    }
   });
 });

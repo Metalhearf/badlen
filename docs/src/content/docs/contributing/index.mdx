@@ -34,7 +34,7 @@ names the pnpm, which Corepack installs for you.
   3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
      that package through its compiled output.
 
-  4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev`,
+  4. `pnpm --filter @badlen/api prisma:migrate` for the schema, then `pnpm dev`,
      which serves the API on `:3001` and the web app on `:5173`.
 </Steps>
 
@@ -69,8 +69,8 @@ of them was skipped there. Replay them as CI does, on a port of your own: `PG_PO
   The [REST API reference](/automation/api-reference/) comes from the controller, both
   language versions of it, and a test re-runs the generator and fails on any difference, so a
   route or a scope you change fails the API suite until `pnpm api:reference` rewrites them. The
-  Prisma client is generated too, so after editing `schema.prisma` regenerate it with
-  `pnpm --filter @badlen/api prisma:generate`.
+  Prisma contract the API's client runs by is generated too, so after editing `schema.prisma`
+  emit it again with `pnpm --filter @badlen/api contract:emit`.
 </Aside>
 
 ## Opening a pull request

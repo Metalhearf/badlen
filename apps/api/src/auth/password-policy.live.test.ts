@@ -8,10 +8,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { createHash, randomBytes } from 'node:crypto';
 import { cheapHash } from '../common/cheap-hash';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, openDatabase, type Db } from '../prisma/db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { SettingsService } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
@@ -53,7 +51,7 @@ import { readSource } from '../common/sources';
  *     -e POSTGRES_DB=pw -p 55437:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://pw:pw@127.0.0.1:55437/pw?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/password-policy.live.test.ts
  *
  *   docker rm -fv badlen-db-pw
@@ -83,7 +81,7 @@ const LEGACY_PASSWORD = 'dix-carac0';
 /** A password the new policy accepts, for the other end of every assertion. */
 const CONFORMING_PASSWORD = 'une phrase de passe bien assez longue';
 
-let prisma: PrismaClient;
+let db: Db;
 const usernames: string[] = [];
 let seq = 0;
 
@@ -133,7 +131,7 @@ async function startApp(): Promise<void> {
       Reflector,
       { provide: ConfigService, useValue: fakeConfig() },
       { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
-      { provide: PrismaService, useValue: prisma as unknown as PrismaService },
+      { provide: DB, useValue: db },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
     ],
   }).compile();
@@ -180,13 +178,11 @@ function sessionCookie(setCookie: string[]): string {
  */
 async function accountHolding(password: string, extra: { isDemo?: boolean } = {}): Promise<string> {
   const username = nextUsername();
-  await prisma.user.create({
-    data: {
-      email: `${username}@example.test`,
-      username,
-      passwordHash: await cheapHash(password),
-      isDemo: extra.isDemo ?? false,
-    },
+  await db.orm.public.User.create({
+    email: `${username}@example.test`,
+    username,
+    passwordHash: await cheapHash(password),
+    isDemo: extra.isDemo ?? false,
   });
   return username;
 }
@@ -202,12 +198,9 @@ async function accountHolding(password: string, extra: { isDemo?: boolean } = {}
  */
 async function resetTokenFor(username: string): Promise<string> {
   const token = randomBytes(32).toString('hex');
-  await prisma.user.update({
-    where: { username },
-    data: {
-      resetTokenHash: createHash('sha256').update(token).digest('hex'),
-      resetTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
-    },
+  await db.orm.public.User.where({ username }).updateAll({
+    resetTokenHash: createHash('sha256').update(token).digest('hex'),
+    resetTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
   });
   return token;
 }
@@ -225,17 +218,18 @@ async function signIn(username: string, password: string): Promise<string> {
 
 describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
-    await prisma.$connect();
+    db = openDatabase(LIVE_DB_URL!);
     await startApp();
   }, 60_000);
 
   afterAll(async () => {
     await app?.close();
     for (const username of usernames) {
-      await prisma.user.deleteMany({ where: { username } }).catch(() => undefined);
+      await db.orm.public.User.where({ username })
+        .deleteAndCount()
+        .catch(() => undefined);
     }
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   it('signs the demonstration account in on its four-character password', async () => {

@@ -1,4 +1,5 @@
 import { LOCALES, type Locale } from '@badlen/shared';
+import type { Queryable } from '../prisma/db';
 
 /** A record, so adding a `Locale` is a type error on every node rather than a half-translation. */
 export type TaxonomyName = Record<Locale, string>;
@@ -429,40 +430,28 @@ export function defaultName(locale: Locale, parentKey: string, childKey?: string
   return name[locale];
 }
 
-/** Enough of Prisma for both seeders, a new account and the demo, to share one tree. */
-interface CategoryWriter {
-  createMany(args: {
-    data: { userId: string; name: string; parentId?: string | null; seedKey?: string | null }[];
-    skipDuplicates?: boolean;
-  }): Promise<unknown>;
-  findMany(args: {
-    where: { userId: string; parentId: null };
-    select: { id: true; name: true; seedKey: true };
-  }): Promise<{ id: string; name: string; seedKey: string | null }[]>;
-}
-
 /**
  * Writes the default tree in two round trips, parents first. Only ever creates, so an
- * existing tree is left untouched; `locale` fixes its language for good.
+ * existing tree is left untouched; `locale` fixes its language for good. Shared by both
+ * seeders, a new account and the demo, so they lay down one tree.
  */
 export async function seedDefaultCategories(
-  category: CategoryWriter,
+  db: Queryable,
   userId: string,
   locale: Locale,
 ): Promise<void> {
-  await category.createMany({
-    data: DEFAULT_TAXONOMY.map((node) => ({
+  await db.orm.public.Category.createAndCount(
+    DEFAULT_TAXONOMY.map((node) => ({
       userId,
       name: node.name[locale],
       parentId: null,
       seedKey: node.key,
     })),
-    skipDuplicates: true,
-  });
-  const parents = await category.findMany({
-    where: { userId, parentId: null },
-    select: { id: true, name: true, seedKey: true },
-  });
+    { onConflict: 'skip' },
+  );
+  const parents = await db.orm.public.Category.where({ userId, parentId: null })
+    .select('id', 'name', 'seedKey')
+    .all();
   // By key: a parent already present may have been renamed.
   const idByKey = new Map(parents.filter((p) => p.seedKey).map((p) => [p.seedKey!, p.id]));
   const children = DEFAULT_TAXONOMY.flatMap((node) =>
@@ -475,5 +464,7 @@ export async function seedDefaultCategories(
   ).filter((c): c is { userId: string; name: string; parentId: string; seedKey: string } =>
     Boolean(c.parentId),
   );
-  if (children.length > 0) await category.createMany({ data: children, skipDuplicates: true });
+  if (children.length > 0) {
+    await db.orm.public.Category.createAndCount(children, { onConflict: 'skip' });
+  }
 }

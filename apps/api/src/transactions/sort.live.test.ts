@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Decimal } from 'decimal.js';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { TransactionsService, type TransactionPageQuery } from './transactions.service';
 
 /**
@@ -16,7 +15,7 @@ import { TransactionsService, type TransactionPageQuery } from './transactions.s
  *     -e POSTGRES_PASSWORD=sort -e POSTGRES_DB=sort -p 55486:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://sort:sort@127.0.0.1:55486/sort?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/transactions/sort.live.test.ts
  *
  *   docker rm -fv badlen-db-sort
@@ -27,7 +26,7 @@ const LIVE_DB_URL = process.env.LIVE_DB_URL;
 // Sizes that tie on both sides of zero, a zero, and a cent apart, over few days.
 const AMOUNTS = ['-50.00', '50.00', '-50.00', '0.00', '-0.01', '1180.00', '-1180.00', '12.30'];
 
-let prisma: PrismaClient;
+let db: Db;
 let transactions: TransactionsService;
 let userId = '';
 
@@ -52,38 +51,41 @@ async function walk(query: TransactionPageQuery, limit: number): Promise<Seen[]>
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  transactions = new TransactionsService(prisma as unknown as PrismaService);
-  const user = await prisma.user.create({
-    data: {
-      email: `sort-${process.pid}@example.test`,
-      passwordHash: 'x',
-      username: `s${process.pid}`,
-    },
+  db = openDatabase(LIVE_DB_URL);
+  transactions = new TransactionsService(db);
+  const user = await db.orm.public.User.create({
+    email: `sort-${process.pid}@example.test`,
+    passwordHash: 'x',
+    username: `s${process.pid}`,
   });
   userId = user.id;
-  const account = await prisma.account.create({
-    data: { userId, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId,
+    name: 'Compte courant',
+    type: 'checking',
+    currency: 'EUR',
   });
-  // One `createMany`, so every row shares its `createdAt`, as an import writes them.
-  await prisma.transaction.createMany({
-    data: Array.from({ length: 61 }, (_, i) => ({
+  // Every row with one `createdAt`, as an import writes them.
+  const createdAt = new Date();
+  await db.orm.public.Transaction.createAndCount(
+    Array.from({ length: 61 }, (_, i) => ({
       accountId: account.id,
       date: new Date(Date.UTC(2026, 5, 1 + (i % 4))),
-      amount: AMOUNTS[i % AMOUNTS.length]!,
+      amount: toBig(AMOUNTS[i % AMOUNTS.length]!),
       currency: 'EUR',
       label: `Opération ${i}`,
       searchText: `operation ${i}`,
       source: 'manual',
       dedupHash: `sort-${i}`,
+      createdAt,
     })),
-  });
+  );
 });
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  if (userId) await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
-  await prisma.$disconnect();
+  if (userId) await db.orm.public.User.where({ id: userId }).deleteAll();
+  await db.close();
 });
 
 describe.skipIf(!LIVE_DB_URL)('Statement sorting against a real PostgreSQL', () => {

@@ -1,12 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { and } from '@prisma/orm-postgres/orm-client';
 import { Decimal } from 'decimal.js';
 import type { Locale } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { msg, msgWith, type MessageKey } from '../common/errors';
 import { normalizeLabel } from '../transactions/auto-categorize';
 import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
@@ -109,28 +111,27 @@ export interface CategoryRuleRow {
 
 @Injectable()
 export class CategoriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async list(userId: string, locale: Locale) {
     await this.ensureDefaults(userId, locale);
-    return this.prisma.category.findMany({ where: { userId }, orderBy: { name: 'asc' } });
+    return this.db.orm.public.Category.where({ userId })
+      .orderBy((c) => c.name.asc())
+      .all();
   }
 
   async create(userId: string, name: string, parentId?: string | null) {
     if (parentId) {
       // Parent must belong to the user and be top-level (max 2 levels).
-      const parent = await this.prisma.category.findFirst({
-        where: { id: parentId, userId },
-        select: { parentId: true },
-      });
+      const parent = await this.db.orm.public.Category.where({ id: parentId, userId })
+        .select('parentId')
+        .first();
       if (!parent) throw new BadRequestException(msg('category.parentInvalid'));
       if (parent.parentId) throw new BadRequestException(msg('category.depthLimit'));
     }
     const clean = name.trim();
     await this.assertNameFree(userId, clean, parentId ?? null);
-    return this.prisma.category.create({
-      data: { userId, name: clean, parentId: parentId ?? null },
-    });
+    return this.db.orm.public.Category.create({ userId, name: clean, parentId: parentId ?? null });
   }
 
   /**
@@ -141,7 +142,7 @@ export class CategoriesService {
    * sub-categories and lets two top-level categories share a name. Neither half worked
    * for the reader. Duplicated top-level names came back as two identical lines in the
    * budget, each carrying part of the same spending; the half the index did bind came
-   * back as a `P2002` nobody caught, so a name already taken answered a 500.
+   * back as a unique violation nobody caught, so a name already taken answered a 500.
    *
    * Both halves are read here, before the write, and both answer 409 the way a balance
    * moved onto an occupied day already does. The comparison is `foldName`, the one
@@ -154,10 +155,9 @@ export class CategoriesService {
     parentId: string | null,
     exceptId?: string,
   ): Promise<void> {
-    const siblings = await this.prisma.category.findMany({
-      where: { userId, parentId },
-      select: { id: true, name: true },
-    });
+    const siblings = await this.db.orm.public.Category.where({ userId, parentId })
+      .select('id', 'name')
+      .all();
     const wanted = foldName(name);
     const taken = siblings.some((s) => s.id !== exceptId && foldName(s.name) === wanted);
     if (taken) throw new ConflictException(msg('category.duplicate'));
@@ -173,23 +173,23 @@ export class CategoriesService {
    * two-level display cannot draw.
    */
   async patch(userId: string, id: string, patch: { name?: string; parentId?: string | null }) {
-    const category = await this.prisma.category.findFirst({
-      where: { id, userId },
-      select: { id: true, name: true, parentId: true },
-    });
+    const category = await this.db.orm.public.Category.where({ id, userId })
+      .select('id', 'name', 'parentId')
+      .first();
     if (!category) throw new NotFoundException(msg('category.notFound'));
 
     if (patch.parentId) {
       if (patch.parentId === id) throw new BadRequestException(msg('category.parentInvalid'));
-      const parent = await this.prisma.category.findFirst({
-        where: { id: patch.parentId, userId },
-        select: { parentId: true },
-      });
+      const parent = await this.db.orm.public.Category.where({ id: patch.parentId, userId })
+        .select('parentId')
+        .first();
       if (!parent) throw new BadRequestException(msg('category.parentInvalid'));
       if (parent.parentId) throw new BadRequestException(msg('category.depthLimit'));
       // Moving a category that has children under a parent would make three levels.
-      const children = await this.prisma.category.count({ where: { userId, parentId: id } });
-      if (children > 0) throw new BadRequestException(msg('category.depthLimit'));
+      const children = await this.db.orm.public.Category.where({ userId, parentId: id }).aggregate(
+        (a) => ({ n: a.count() }),
+      );
+      if (children.n > 0) throw new BadRequestException(msg('category.depthLimit'));
     }
 
     // The name and the parent can move in the same call, so the collision is looked for
@@ -198,14 +198,13 @@ export class CategoriesService {
     const nextParentId = patch.parentId !== undefined ? patch.parentId || null : category.parentId;
     await this.assertNameFree(userId, nextName, nextParentId, id);
 
-    return this.prisma.category.update({
-      where: { id },
-      data: {
-        ...(patch.name !== undefined ? { name: nextName } : {}),
-        // An empty string lifts the category back to the top level.
-        ...(patch.parentId !== undefined ? { parentId: nextParentId } : {}),
-      },
+    const updated = await this.db.orm.public.Category.where({ id }).updateFirst({
+      ...(patch.name !== undefined ? { name: nextName } : {}),
+      // An empty string lifts the category back to the top level.
+      ...(patch.parentId !== undefined ? { parentId: nextParentId } : {}),
     });
+    if (!updated) throw new NotFoundException(msg('category.notFound'));
+    return updated;
   }
 
   /**
@@ -216,47 +215,46 @@ export class CategoriesService {
   async remove(userId: string, id: string, moveTo?: string): Promise<void> {
     // A deletion that matched nothing must not answer a success: a category belonging to
     // somebody else and a category that never existed would both read as "deleted".
-    const category = await this.prisma.category.findFirst({ where: { id, userId } });
+    const category = await this.db.orm.public.Category.where({ id, userId }).first();
     if (!category) throw new NotFoundException(msg('category.notFound'));
-    const children = await this.prisma.category.findMany({
-      where: { userId, parentId: id },
-      select: { id: true },
-    });
+    const children = await this.db.orm.public.Category.where({ userId, parentId: id })
+      .select('id')
+      .all();
     const gone = [id, ...children.map((c) => c.id)];
     if (moveTo) {
       const target = gone.includes(moveTo)
         ? null
-        : await this.prisma.category.findFirst({ where: { id: moveTo, userId } });
+        : await this.db.orm.public.Category.where({ id: moveTo, userId }).first();
       if (!target) throw new BadRequestException(msg('category.moveToInvalid'));
     }
-    await this.prisma.$transaction(async (tx) => {
-      await tx.transaction.updateMany({
-        where: { account: { userId }, categoryId: { in: gone } },
-        data: { categoryId: moveTo ?? null },
-      });
-      const rules = { userId, categoryId: { in: gone } };
-      if (moveTo) await tx.categoryRule.updateMany({ where: rules, data: { categoryId: moveTo } });
-      else await tx.categoryRule.deleteMany({ where: rules });
-      await tx.category.deleteMany({ where: { userId, id: { in: gone } } });
+    await this.db.transaction(async (tx) => {
+      await tx.orm.public.Transaction.where((t) =>
+        and(t.account.some({ userId }), t.categoryId.in(gone)),
+      ).updateAndCount({ categoryId: moveTo ?? null });
+      const rules = tx.orm.public.CategoryRule.where({ userId }).where((r) =>
+        r.categoryId.in(gone),
+      );
+      if (moveTo) await rules.updateAndCount({ categoryId: moveTo });
+      else await rules.deleteAndCount();
+      await tx.orm.public.Category.where({ userId })
+        .where((c) => c.id.in(gone))
+        .deleteAndCount();
     });
   }
 
   /** User's personal categorization rules, highest priority (then oldest) first. */
   async listRules(userId: string): Promise<CategoryRuleRow[]> {
-    const rules = await this.prisma.categoryRule.findMany({
-      where: { userId },
-      orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
-      include: {
-        category: { select: { name: true, parent: { select: { name: true } } } },
-      },
-    });
+    const rules = await this.db.orm.public.CategoryRule.where({ userId })
+      .orderBy([(r) => r.priority.desc(), (r) => r.createdAt.asc()])
+      .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')))
+      .all();
     return rules.map((r) => ({
       id: r.id,
       pattern: r.pattern,
       priority: r.priority,
       categoryId: r.categoryId,
-      categoryName: r.category.name,
-      parentName: r.category.parent?.name ?? null,
+      categoryName: r.category!.name,
+      parentName: r.category!.parent?.name ?? null,
     }));
   }
 
@@ -280,33 +278,33 @@ export class CategoriesService {
   ): Promise<CategoryRuleRow> {
     const trimmed = pattern.trim();
     if (!trimmed) throw new BadRequestException(msg('rule.emptyPattern'));
-    const category = await this.prisma.category.findFirst({
-      where: { id: categoryId, userId },
-      select: { name: true, parent: { select: { name: true } } },
-    });
+    const category = await this.db.orm.public.Category.where({ id: categoryId, userId })
+      .select('name')
+      .include('parent', (p) => p.select('name'))
+      .first();
     if (!category) throw new BadRequestException(msg('category.invalid'));
 
     const needle = normalizeLabel(trimmed);
-    const existing = await this.prisma.categoryRule.findMany({
-      where: { userId },
-      select: {
-        pattern: true,
-        category: { select: { name: true, parent: { select: { name: true } } } },
-      },
-    });
+    const existing = await this.db.orm.public.CategoryRule.where({ userId })
+      .select('pattern')
+      .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')))
+      .all();
     if (existing.length >= PERSONAL_RULES_MAX) {
       throw new BadRequestException(msgWith('rule.tooMany', String(PERSONAL_RULES_MAX)));
     }
     const clash = existing.find((r) => normalizeLabel(r.pattern) === needle);
     if (clash) {
-      const where = clash.category.parent
-        ? `${clash.category.parent.name} / ${clash.category.name}`
-        : clash.category.name;
+      const where = clash.category!.parent
+        ? `${clash.category!.parent.name} / ${clash.category!.name}`
+        : clash.category!.name;
       throw new ConflictException(msgWith('rule.duplicate', [clash.pattern, where]));
     }
 
-    const rule = await this.prisma.categoryRule.create({
-      data: { userId, pattern: trimmed, categoryId, priority },
+    const rule = await this.db.orm.public.CategoryRule.create({
+      userId,
+      pattern: trimmed,
+      categoryId,
+      priority,
     });
     // Return the same enriched shape as listRules so the client type is honest.
     return {
@@ -324,43 +322,38 @@ export class CategoriesService {
     id: string,
     patch: { categoryId?: string; priority?: number },
   ): Promise<CategoryRuleRow> {
-    const rule = await this.prisma.categoryRule.findFirst({
-      where: { id, userId },
-      select: { id: true },
-    });
+    const rule = await this.db.orm.public.CategoryRule.where({ id, userId }).select('id').first();
     if (!rule) throw new NotFoundException(msg('rule.notFound'));
     if (patch.categoryId !== undefined) {
-      const owned = await this.prisma.category.findFirst({
-        where: { id: patch.categoryId, userId },
-        select: { id: true },
-      });
+      const owned = await this.db.orm.public.Category.where({ id: patch.categoryId, userId })
+        .select('id')
+        .first();
       if (!owned) throw new BadRequestException(msg('category.invalid'));
     }
-    const updated = await this.prisma.categoryRule.update({
-      where: { id },
-      data: {
+    const updated = await this.db.orm.public.CategoryRule.include('category', (c) =>
+      c.select('name').include('parent', (p) => p.select('name')),
+    )
+      .where({ id })
+      .updateFirst({
         ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
         ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
-      },
-      include: { category: { select: { name: true, parent: { select: { name: true } } } } },
-    });
+      });
+    if (!updated) throw new NotFoundException(msg('rule.notFound'));
     return {
       id: updated.id,
       pattern: updated.pattern,
       priority: updated.priority,
       categoryId: updated.categoryId,
-      categoryName: updated.category.name,
-      parentName: updated.category.parent?.name ?? null,
+      categoryName: updated.category!.name,
+      parentName: updated.category!.parent?.name ?? null,
     };
   }
 
   async removeRule(userId: string, id: string): Promise<void> {
-    const rule = await this.prisma.categoryRule.findFirst({
-      where: { id, userId },
-      select: { id: true },
-    });
+    const rule = await this.db.orm.public.CategoryRule.where({ id, userId }).select('id').first();
     if (!rule) throw new NotFoundException(msg('rule.notFound'));
-    await this.prisma.categoryRule.delete({ where: { id } });
+    const deleted = await this.db.orm.public.CategoryRule.where({ id }).deleteAndCount();
+    if (deleted === 0) throw new NotFoundException(msg('rule.notFound'));
   }
 
   /**
@@ -393,7 +386,7 @@ export class CategoriesService {
     const end = bound(to, 'period.toFormat');
     if (start && end && start > end) throw new BadRequestException(msg('period.reversed'));
     return summarizeSpending(
-      await countedTransactions(this.prisma, userId, {
+      await countedTransactions(this.db, userId, {
         ...(start ? { from: start } : {}),
         ...(end ? { to: end } : {}),
         outflowsOnly: true,
@@ -409,15 +402,17 @@ export class CategoriesService {
    * older flat names survive this one arriving.
    */
   private async ensureDefaults(userId: string, locale: Locale): Promise<void> {
-    const count = await this.prisma.category.count({ where: { userId } });
+    const { count } = await this.db.orm.public.Category.where({ userId }).aggregate((a) => ({
+      count: a.count(),
+    }));
     if (count > 0) {
       // An account that has categories keeps every one of them, and gets the one thing
       // it may be missing: the seed key on the ones the tree can account for. This is
       // where an account that predates the column establishes it, at no cost to an
       // account that already has it (see `adoptSeedKeys`).
-      await adoptSeedKeys(this.prisma.category, userId);
+      await adoptSeedKeys(this.db, userId);
       return;
     }
-    await seedDefaultCategories(this.prisma.category, userId, locale);
+    await seedDefaultCategories(this.db, userId, locale);
   }
 }

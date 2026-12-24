@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import type { Queryable } from '../prisma/db';
 import { secretContext, type SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { EnableBankingClient, EnableBankingError } from './enable-banking.client';
@@ -21,13 +21,13 @@ export function bankSessionsOf(accounts: { connectorMeta: unknown }[]): Set<stri
  * or with a bank that does not answer, the act the reader asked for goes on regardless.
  */
 export async function closeBankSessions(
-  prisma: PrismaService,
+  db: Queryable,
   secrets: SecretCryptoService,
   userId: string,
   sessions: Iterable<string>,
 ): Promise<void> {
   await (
-    await bankSessionsCloser(prisma, secrets, userId, sessions)
+    await bankSessionsCloser(db, secrets, userId, sessions)
   )();
 }
 
@@ -37,30 +37,29 @@ export async function closeBankSessions(
  * key that opens, nothing was asked of the bank and every session stays as it was.
  */
 export async function bankSessionsCloser(
-  prisma: PrismaService,
+  db: Queryable,
   secrets: SecretCryptoService,
   userId: string,
   sessions: Iterable<string>,
 ): Promise<() => Promise<void>> {
   const ids = new Set(sessions);
   if (!ids.size) return async () => undefined;
-  const close = await deleter(prisma, secrets, userId, [...ids]);
+  const close = await deleter(db, secrets, userId, [...ids]);
   if (!close) return async () => undefined;
   return async () => {
     await close();
-    for (const a of await prisma.account.findMany({ where: { userId } })) {
+    for (const a of await db.orm.public.Account.where({ userId }).all()) {
       const [id] = bankSessionsOf([a]);
       if (!id || !ids.has(id)) continue;
-      await prisma.account.updateMany({
-        where: { id: a.id, connectorMeta: { equals: toJson(a.connectorMeta) } },
-        data: { connectorMeta: toJson({ ...(a.connectorMeta as object), reconnect: true }) },
-      });
+      await db.orm.public.Account.where({ id: a.id })
+        .where((x) => x.connectorMeta.eq(a.connectorMeta))
+        .updateAll({ connectorMeta: toJson({ ...(a.connectorMeta as object), reconnect: true }) });
     }
   };
 }
 
 async function deleter(
-  prisma: PrismaService,
+  db: Queryable,
   secrets: SecretCryptoService,
   userId: string,
   ids: string[],
@@ -70,9 +69,10 @@ async function deleter(
       `bank session close failed: ${err instanceof EnableBankingError ? err.status : (err as Error).name}`,
     );
   try {
-    const cred = await prisma.credential.findFirst({
-      where: { userId, provider: 'enablebanking' },
-    });
+    const cred = await db.orm.public.Credential.where({
+      userId,
+      provider: 'enablebanking',
+    }).first();
     if (!cred?.label) return null;
     const pem = secrets.decrypt(cred, secretContext.credential(userId, 'enablebanking'));
     const client = new EnableBankingClient(cred.label, pem);

@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { transactionSearchText } from '@badlen/shared';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { TransactionsService } from './transactions.service';
 import { ListTransactionsQueryDto } from './dto';
 import { msg } from '../common/errors';
@@ -30,14 +30,17 @@ const OTHER = 'user-2';
  * A small statement with everything a filter can bite on: two accounts, a two-level
  * taxonomy, both signs, three months, and rows left uncategorized on purpose.
  */
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER }, { id: OTHER }]);
-  db.seed('account', [
-    { id: 'acc', userId: USER, name: 'Compte courant', currency: 'EUR' },
-    { id: 'livret', userId: USER, name: 'Livret A', currency: 'EUR' },
+async function world(): Promise<TestDatabase> {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' },
+    { id: OTHER, email: 'b@example.test', username: 'b', passwordHash: 'x' },
   ]);
-  db.seed('category', [
+  await db.seed('Account', [
+    { id: 'acc', userId: USER, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+    { id: 'livret', userId: USER, name: 'Livret A', type: 'savings', currency: 'EUR' },
+  ]);
+  await db.seed('Category', [
     { id: 'c-home', userId: USER, name: 'Logement', parentId: null },
     { id: 'c-water', userId: USER, name: 'Eau', parentId: 'c-home' },
     { id: 'c-power', userId: USER, name: 'Énergie', parentId: 'c-home' },
@@ -70,9 +73,10 @@ function world() {
     // function every write path in the product calls. A fixture that left it out would seed
     // rows the search cannot see, and would prove nothing about the search.
     searchText: transactionSearchText(label),
+    dedupHash: id,
   });
 
-  db.seed('transaction', [
+  await db.seed('Transaction', [
     tx('t1', '2026-06-03', '-42.00', 'c-water', 'acc', 'Veolia facture'),
     tx('t2', '2026-06-17', '-88.00', 'c-power', 'acc', 'EDF prélèvement'),
     tx('t3', '2026-07-01', '-1200.00', 'c-home', 'acc', 'Loyer juillet'),
@@ -85,8 +89,8 @@ function world() {
   return db;
 }
 
-function service(db: FakePrisma) {
-  return new TransactionsService(db.client());
+function service(db: TestDatabase) {
+  return new TransactionsService(db.db);
 }
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
@@ -98,14 +102,14 @@ describe('the category filter', () => {
    * it was opened to show.
    */
   it('on a parent, brings back what is filed under its children too', async () => {
-    const page = await service(world()).page(USER, { categoryId: 'c-home' });
+    const page = await service(await world()).page(USER, { categoryId: 'c-home' });
 
     expect(ids(page.rows)).toEqual(['t1', 't2', 't3']);
     expect(page.total).toBe(3);
   });
 
   it('on a child, brings back that child alone', async () => {
-    const page = await service(world()).page(USER, { categoryId: 'c-water' });
+    const page = await service(await world()).page(USER, { categoryId: 'c-water' });
 
     expect(ids(page.rows)).toEqual(['t1']);
     expect(page.total).toBe(1);
@@ -117,10 +121,10 @@ describe('the category filter', () => {
    * that named a category belonging to somebody else.
    */
   it("refuses another reader's category rather than answering zero", async () => {
-    await expect(service(world()).page(USER, { categoryId: 'c-foreign' })).rejects.toThrow(
+    await expect(service(await world()).page(USER, { categoryId: 'c-foreign' })).rejects.toThrow(
       BadRequestException,
     );
-    await expect(service(world()).page(USER, { categoryId: 'jamais-vu' })).rejects.toThrow(
+    await expect(service(await world()).page(USER, { categoryId: 'jamais-vu' })).rejects.toThrow(
       BadRequestException,
     );
   });
@@ -128,7 +132,7 @@ describe('the category filter', () => {
 
 describe('the uncategorized filter', () => {
   it('brings back exactly the ones nothing files', async () => {
-    const page = await service(world()).page(USER, { uncategorized: true });
+    const page = await service(await world()).page(USER, { uncategorized: true });
 
     expect(ids(page.rows)).toEqual(['t5', 't6', 't7', 't8']);
     expect(page.total).toBe(4);
@@ -136,21 +140,21 @@ describe('the uncategorized filter', () => {
 
   it('refuses to be asked for alongside a category', async () => {
     await expect(
-      service(world()).page(USER, { uncategorized: true, categoryId: 'c-home' }),
+      service(await world()).page(USER, { uncategorized: true, categoryId: 'c-home' }),
     ).rejects.toThrow(BadRequestException);
   });
 });
 
 describe('the period filter', () => {
   it('takes both its bounds inclusive', async () => {
-    const page = await service(world()).page(USER, { from: '2026-07-01', to: '2026-07-20' });
+    const page = await service(await world()).page(USER, { from: '2026-07-01', to: '2026-07-20' });
 
     expect(ids(page.rows)).toEqual(['t3', 't4', 't5', 't6']);
     expect(page.total).toBe(4);
   });
 
   it('accepts one bound, and leaves the other open', async () => {
-    const svc = service(world());
+    const svc = service(await world());
 
     expect(ids((await svc.page(USER, { from: '2026-08-01' })).rows)).toEqual(['t7', 't8']);
     expect(ids((await svc.page(USER, { to: '2026-06-30' })).rows)).toEqual(['t1', 't2']);
@@ -158,7 +162,7 @@ describe('the period filter', () => {
 
   it('refuses a period whose end precedes its start', async () => {
     await expect(
-      service(world()).page(USER, { from: '2026-08-01', to: '2026-07-01' }),
+      service(await world()).page(USER, { from: '2026-08-01', to: '2026-07-01' }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -178,7 +182,7 @@ describe('the period filter', () => {
 
 describe('the direction filter', () => {
   it('separates money in from money out on the sign of the amount', async () => {
-    const svc = service(world());
+    const svc = service(await world());
 
     expect(ids((await svc.page(USER, { direction: 'in' })).rows)).toEqual(['t5', 't7']);
     expect(ids((await svc.page(USER, { direction: 'out' })).rows)).toEqual([
@@ -192,7 +196,7 @@ describe('the direction filter', () => {
 
   /** A movement of exactly zero is neither, and is claimed by neither. */
   it('files an operation of zero under neither', async () => {
-    const svc = service(world());
+    const svc = service(await world());
 
     const inn = await svc.page(USER, { direction: 'in' });
     const out = await svc.page(USER, { direction: 'out' });
@@ -203,7 +207,7 @@ describe('the direction filter', () => {
 
 describe('the spending filter', () => {
   it('takes a slice of the ring whole, children included, and the outflows only', async () => {
-    const svc = service(world());
+    const svc = service(await world());
 
     expect(ids((await svc.page(USER, { spending: 'c-home' })).rows)).toEqual(['t1', 't2', 't3']);
     expect(ids((await svc.page(USER, { spending: 'none' })).rows)).toEqual(['t6']);
@@ -211,8 +215,8 @@ describe('the spending filter', () => {
   });
 
   it('leaves out both legs of a transfer between two of the reader’s accounts', async () => {
-    const db = world();
-    db.seed('transaction', [
+    const db = await world();
+    await db.seed('Transaction', [
       {
         id: 'out',
         accountId: 'acc',
@@ -220,6 +224,8 @@ describe('the spending filter', () => {
         amount: '-500.00',
         label: 'VIR Livret A',
         categoryId: null,
+        searchText: transactionSearchText('VIR Livret A'),
+        dedupHash: 'out',
       },
       {
         id: 'in',
@@ -228,6 +234,8 @@ describe('the spending filter', () => {
         amount: '500.00',
         label: 'VIR depuis courant',
         categoryId: null,
+        searchText: transactionSearchText('VIR depuis courant'),
+        dedupHash: 'in',
       },
     ]);
 
@@ -235,7 +243,7 @@ describe('the spending filter', () => {
   });
 
   it('keeps to the period, on the same days the list reads', async () => {
-    const page = await service(world()).page(USER, {
+    const page = await service(await world()).page(USER, {
       spending: 'c-home',
       from: '2026-06-17',
       to: '2026-07-01',
@@ -247,7 +255,7 @@ describe('the spending filter', () => {
 
 describe('the filters combined', () => {
   it('add to each other rather than replacing each other', async () => {
-    const page = await service(world()).page(USER, {
+    const page = await service(await world()).page(USER, {
       categoryId: 'c-home',
       from: '2026-06-01',
       to: '2026-06-30',
@@ -259,14 +267,14 @@ describe('the filters combined', () => {
   });
 
   it('keep the free-text search alongside the rest', async () => {
-    const page = await service(world()).page(USER, { q: 'facture', categoryId: 'c-home' });
+    const page = await service(await world()).page(USER, { q: 'facture', categoryId: 'c-home' });
 
     expect(ids(page.rows)).toEqual(['t1']);
     expect(page.total).toBe(1);
   });
 
   it('keep the requested account alongside the rest', async () => {
-    const page = await service(world()).page(USER, { accountId: 'livret', direction: 'in' });
+    const page = await service(await world()).page(USER, { accountId: 'livret', direction: 'in' });
 
     expect(ids(page.rows)).toEqual(['t7']);
     expect(page.total).toBe(1);
@@ -278,7 +286,7 @@ describe('the filters combined', () => {
    * screen has to tell apart from an account with no operations at all.
    */
   it('answer zero without complaining when the combination finds nothing', async () => {
-    const page = await service(world()).page(USER, {
+    const page = await service(await world()).page(USER, {
       categoryId: 'c-food',
       direction: 'in',
     });

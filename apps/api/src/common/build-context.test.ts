@@ -48,10 +48,11 @@ const inContext = contextFilter();
 
 /**
  * Excluded from the context and still resolvable, because the image makes it itself
- * rather than carrying the host's copy: Dockerfile.api runs `prisma generate` before it
- * compiles the API. Anything else added here has to be built the same way.
+ * rather than carrying the host's copy: Dockerfile.api emits the Prisma contract
+ * (`contract:emit`) before it compiles the API. Anything else added here has to be built
+ * the same way.
  */
-const REGENERATED = [/^apps\/api\/src\/generated\//];
+const REGENERATED = [/^apps\/api\/src\/prisma\/contract\.(json|d\.ts)$/];
 
 /** Read a tsconfig, whose comments JSON.parse would choke on. */
 function readTsconfig(path: string): { exclude?: string[]; include?: string[] } {

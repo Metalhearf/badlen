@@ -2,8 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { PatchAccountDto } from '../accounts/dto';
@@ -32,7 +31,6 @@ import { RealEstateService } from './real-estate.service';
 const USER = 'user-1';
 const me = { id: USER } as never;
 const unreachable = null as never;
-const dec = (v: string) => ({ toString: () => v });
 
 /** The day the figures above were measured, so the model's own numbers are reproducible. */
 const TODAY = new Date('2026-09-07T12:00:00.000Z');
@@ -43,10 +41,12 @@ afterEach(() => vi.useRealTimers());
  * The reader of the audit: a home part-repaid early, a SCPI on credit, a car loan and a
  * loan whose term they never filled in. 246 000 of stated debt, four different ways.
  */
-function world() {
+async function world() {
   vi.useFakeTimers({ now: TODAY, toFake: ['Date'] });
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: USER, email: 'a@example.test', username: 'a', role: 'user', passwordHash: 'x' },
+  ]);
   const account = (over: Record<string, unknown>) => ({
     userId: USER,
     currency: 'EUR',
@@ -60,7 +60,7 @@ function world() {
     archivedAt: null,
     ...over,
   });
-  db.seed('account', [
+  await db.seed('Account', [
     account({
       id: 'home',
       name: 'Residence principale',
@@ -74,8 +74,8 @@ function world() {
       name: 'Pret residence',
       type: 'loan',
       openedAt: new Date('2021-01-01T00:00:00.000Z'),
-      loanOriginalPrincipal: dec('240000'),
-      loanRatePct: dec('3'),
+      loanOriginalPrincipal: '240000',
+      loanRatePct: '3',
       loanTermMonths: 300,
       linkedAccountId: 'home',
     }),
@@ -85,8 +85,8 @@ function world() {
       name: 'Pret SCPI',
       type: 'loan',
       openedAt: new Date('2024-01-01T00:00:00.000Z'),
-      loanOriginalPrincipal: dec('40000'),
-      loanRatePct: dec('2.5'),
+      loanOriginalPrincipal: '40000',
+      loanRatePct: '2.5',
       loanTermMonths: 180,
       linkedAccountId: 'scpi',
     }),
@@ -95,8 +95,8 @@ function world() {
       name: 'Pret auto',
       type: 'loan',
       openedAt: new Date('2025-01-01T00:00:00.000Z'),
-      loanOriginalPrincipal: dec('15000'),
-      loanRatePct: dec('5'),
+      loanOriginalPrincipal: '15000',
+      loanRatePct: '5',
       loanTermMonths: 60,
     }),
     // The term is the one thing they never filled in.
@@ -105,12 +105,12 @@ function world() {
       name: 'Pret travaux',
       type: 'loan',
       openedAt: new Date('2025-06-01T00:00:00.000Z'),
-      loanOriginalPrincipal: dec('20000'),
-      loanRatePct: dec('4'),
+      loanOriginalPrincipal: '20000',
+      loanRatePct: '4',
     }),
   ]);
-  db.seed(
-    'manualBalance',
+  await db.seed(
+    'ManualBalance',
     [
       ['home', '300000'],
       ['mortgage', '180000'],
@@ -121,16 +121,16 @@ function world() {
     ].map(([accountId, balance], i) => ({
       id: `b${i}`,
       accountId,
-      balance: dec(balance!),
+      balance,
       date: new Date('2026-01-01T00:00:00.000Z'),
     })),
   );
   return db;
 }
 
-function controller(db: FakePrisma) {
+function controller(db: TestDatabase) {
   const service = new AccountsService(
-    db.client(),
+    db.db,
     unreachable,
     unreachable,
     unreachable,
@@ -169,26 +169,9 @@ async function through(payload: object) {
  * accounts `ValuationService` values. Equal is the invariant; every assertion below is
  * some form of it.
  */
-async function debtOnBothScreens(db: FakePrisma) {
-  const re = await new RealEstateService(db.client() as never).computeForUser(USER);
-  const balances = db.rows('manualBalance');
-  const rows = db.rows('account').map((a) => ({
-    ...a,
-    holdings: [],
-    manualBalances: balances
-      .filter((b) => b.accountId === a.id)
-      .sort((x, y) => (y.date as Date).getTime() - (x.date as Date).getTime())
-      .slice(0, 1),
-    costBasis: null,
-    contributionsEur: null,
-    contributionsStatedAt: null,
-  }));
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(rows) },
-    $queryRaw: fakePriceReads([]),
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  const v = await new ValuationService(prisma as never).computeForUser(USER);
+async function debtOnBothScreens(db: TestDatabase) {
+  const re = await new RealEstateService(db.db).computeForUser(USER);
+  const v = await new ValuationService(db.db).computeForUser(USER);
   const netWorth = v.accounts
     .filter((a) => a.type === 'loan')
     .reduce((s, a) => s - Number(a.valueEur), 0);
@@ -203,7 +186,7 @@ async function debtOnBothScreens(db: FakePrisma) {
 
 describe('what the real-estate route answers about the debt', () => {
   it('sums the stated balances, to the same total as the wealth screen', async () => {
-    const seen = await debtOnBothScreens(world());
+    const seen = await debtOnBothScreens(await world());
 
     // The four stated balances, as the reader entered them.
     expect(seen.immobilier).toBe(246_000);
@@ -229,7 +212,7 @@ describe('what the real-estate route answers about the debt', () => {
    * The model is still published, named for what it is.
    */
   it('lets the stated balance beat what the schedule predicted', async () => {
-    const seen = await debtOnBothScreens(world());
+    const seen = await debtOnBothScreens(await world());
 
     expect(seen.home.loan!.remainingBalance).toBe(180_000);
     expect(seen.home.loan!.schedule!.modelledBalance).toBeCloseTo(200_168.57, 2);
@@ -245,7 +228,7 @@ describe('what the real-estate route answers about the debt', () => {
    */
   describe('the six gestures that emptied the debt off the page', () => {
     /** What the screen has to show, whatever became of the schedule. */
-    const unchanged = async (db: FakePrisma) => {
+    const unchanged = async (db: TestDatabase) => {
       const seen = await debtOnBothScreens(db);
       expect(seen.immobilier).toBe(246_000);
       expect(seen.netWorth).toBe(246_000);
@@ -255,7 +238,7 @@ describe('what the real-estate route answers about the debt', () => {
     };
 
     it("1. clearing the loan's start day", async () => {
-      const db = world();
+      const db = await world();
       const { refused, body } = await through({ openedAt: '' });
       expect(refused).toEqual([]);
       await controller(db).patch(me, 'mortgage', body);
@@ -267,7 +250,7 @@ describe('what the real-estate route answers about the debt', () => {
     });
 
     it('2. setting its principal to zero', async () => {
-      const db = world();
+      const db = await world();
       const { refused, body } = await through({ loanOriginalPrincipal: '0' });
       expect(refused).toEqual([]);
       await controller(db).patch(me, 'mortgage', body);
@@ -276,7 +259,7 @@ describe('what the real-estate route answers about the debt', () => {
     });
 
     it('3. removing its term', async () => {
-      const db = world();
+      const db = await world();
       // Zero is refused by the route before the service (`@Min(1)`): the door that exists
       // is the cleared column, which `@IsOptional` lets through.
       expect((await through({ loanTermMonths: 0 })).refused).toEqual(['loanTermMonths']);
@@ -288,7 +271,7 @@ describe('what the real-estate route answers about the debt', () => {
     });
 
     it('4. archiving the loan', async () => {
-      const db = world();
+      const db = await world();
       await controller(db).patch(me, 'mortgage', { archived: true });
 
       const seen = await unchanged(db);
@@ -299,7 +282,7 @@ describe('what the real-estate route answers about the debt', () => {
     });
 
     it('5. archiving the property and reactivating it', async () => {
-      const db = world();
+      const db = await world();
       const ctrl = controller(db);
       await ctrl.patch(me, 'home', { archived: true });
       // While the property was archived the card offered to clear the loan's start day:
@@ -314,7 +297,7 @@ describe('what the real-estate route answers about the debt', () => {
     });
 
     it('6. creating the loan with no start day, then stating its balance by hand', async () => {
-      const db = world();
+      const db = await world();
       const ctrl = controller(db);
       const flat = await ctrl.create(me, {
         name: 'Studio',
@@ -336,9 +319,9 @@ describe('what the real-estate route answers about the debt', () => {
       expect(studio.schedule).toBeNull();
       expect(studio.remainingBalance).toBe(100_000);
       // And the property it funds does carry its debt.
-      const walls = (
-        await new RealEstateService(db.client() as never).computeForUser(USER)
-      ).properties.find((p) => p.accountId === flat.id)!;
+      const walls = (await new RealEstateService(db.db).computeForUser(USER)).properties.find(
+        (p) => p.accountId === flat.id,
+      )!;
       expect(walls.equity).toBe(50_000);
     });
   });
@@ -349,7 +332,7 @@ describe('what the real-estate route answers about the debt', () => {
    * same figure off a balance written negative.
    */
   it('reads a negative stated balance the way the net worth reads it', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).addBalance(me, 'mortgage', { balance: '-180000' });
 
     const seen = await debtOnBothScreens(db);
@@ -368,7 +351,7 @@ describe('what the real-estate route answers about the debt', () => {
    * so rather than the shelf.
    */
   it('counts an archived loan on both sides, and a settled one on neither', async () => {
-    const db = world();
+    const db = await world();
     const ctrl = controller(db);
 
     await ctrl.patch(me, 'car', { archived: true });

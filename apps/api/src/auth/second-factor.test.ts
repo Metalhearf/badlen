@@ -1,14 +1,15 @@
 // @vitest-environment node
-// Nothing renders and nothing connects: an in-memory table stands in for the database so
-// that "the rows are still there" is a fact this file can assert rather than describe.
-import { describe, it, expect, beforeAll } from 'vitest';
+// Nothing renders: the rows sit in the in-process database, so that "the rows are still
+// there" is a fact this file can assert rather than describe.
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { cheapHash } from '../common/cheap-hash';
 import { generateSync } from 'otplib';
 import { AuthService, hashRecoveryCode } from './auth.service';
 import { generateTotpSecret, verifyTotpCode } from './totp';
 import { WipeService } from '../data-io/wipe.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
+import { textList } from '../prisma/columns';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 
 /**
@@ -18,8 +19,8 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
  * The four cases below are the whole contract, and the third is the one this file exists
  * for. A guard that refuses a wrong code and destroys the data anyway would pass a test
  * that only checked the exception, so each refusal is asserted twice: the message the
- * reader is given, and the rows that are still standing afterwards. The counting double
- * makes the second assertion possible at all.
+ * reader is given, and the rows that are still standing afterwards, counted in the
+ * database itself.
  *
  * The fourth case earns its place for a symmetric reason: a recovery code that is
  * accepted but not spent is a code that works forever, which is the one thing a one-time
@@ -65,95 +66,117 @@ interface Row {
   investorProfile: unknown;
 }
 
+/** The table behind each count, by the name the erasure's report gives it. */
+const TABLES = {
+  account: 'Account',
+  asset: 'Asset',
+  holding: 'Holding',
+  manualBalance: 'ManualBalance',
+  transaction: 'Transaction',
+  deletedTransaction: 'DeletedTransaction',
+  trade: 'Trade',
+  category: 'Category',
+  categoryRule: 'CategoryRule',
+  netWorthSnapshot: 'NetWorthSnapshot',
+  priceHistory: 'PriceHistory',
+  credential: 'Credential',
+  goal: 'Goal',
+} as const;
+
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
 /**
- * A user table with the financial rows hanging off it, and a ledger of every destructive
- * call that reached it.
+ * A user with the financial rows hanging off it.
  *
  * The counts are deliberately fixed and non-zero: a wipe that ran against an empty
  * database is indistinguishable from one that never ran, which is exactly the confusion
  * the third case has to be immune to.
  */
-function makeWorld(user: Partial<Row> = {}) {
-  const row: Row = {
-    id: 'u1',
-    passwordHash,
-    isDemo: false,
-    totpEnabled: false,
-    totpSecret: null,
-    recoveryCodes: [],
-    investorProfile: { salary: 42000 },
-    ...user,
-  };
-  /** What the erasure would take. One entry per table it deletes from. */
-  const tables: Record<string, number> = {
-    account: 3,
-    asset: 2,
-    holding: 4,
-    manualBalance: 5,
-    transaction: 120,
-    deletedTransaction: 7,
-    trade: 6,
-    category: 9,
-    categoryRule: 11,
-    netWorthSnapshot: 365,
-    priceHistory: 4000,
-    credential: 1,
-    goal: 3,
-  };
-  let userDeleted = false;
-
-  const table = (name: string) => ({
-    count: () => Promise.resolve(tables[name]),
-    // Read for the bank sessions an erasure closes; none of these accounts has one.
-    findMany: () => Promise.resolve([]),
-    deleteMany: () => {
-      tables[name] = 0;
-      return Promise.resolve({ count: 0 });
+async function makeWorld(user: Partial<Row> = {}) {
+  const { db, seed, sql } = await emptyDatabase();
+  await seed('User', [
+    {
+      id: 'u1',
+      email: 'u1@example.test',
+      username: 'u1',
+      passwordHash,
+      isDemo: false,
+      totpEnabled: false,
+      totpSecret: null,
+      recoveryCodes: [],
+      investorProfile: { salary: 42000 },
+      ...user,
     },
-  });
-
-  const prisma = {
-    user: {
-      findUnique: () => Promise.resolve(row),
-      update: ({ data }: { data: Partial<Row> }) => {
-        if (data.recoveryCodes) row.recoveryCodes = data.recoveryCodes;
-        if ('investorProfile' in data) row.investorProfile = null;
-        return Promise.resolve(row);
-      },
-      updateMany: ({ data }: { data: Partial<Row> }) => {
-        Object.assign(row, data);
-        return Promise.resolve({ count: 1 });
-      },
-      count: () => Promise.resolve(0),
-      delete: () => {
-        userDeleted = true;
-        return Promise.resolve(row);
-      },
-    },
-    account: table('account'),
-    asset: table('asset'),
-    holding: table('holding'),
-    manualBalance: table('manualBalance'),
-    transaction: table('transaction'),
-    deletedTransaction: table('deletedTransaction'),
-    trade: table('trade'),
-    category: table('category'),
-    categoryRule: table('categoryRule'),
-    netWorthSnapshot: table('netWorthSnapshot'),
-    priceHistory: table('priceHistory'),
-    credential: table('credential'),
-    goal: table('goal'),
-    // The erasure hands its deletions to one transaction; the promises are already
-    // running by the time they arrive, which is the same thing Prisma's array form does.
-    $transaction: (ops: Promise<unknown>[] | ((tx: unknown) => Promise<unknown>)) =>
-      Array.isArray(ops) ? Promise.all(ops) : ops(prisma),
-    // The recovery code's spend: removed only while it is still there.
-    $executeRaw: (_sql: TemplateStringsArray, stored: string) => {
-      if (!row.recoveryCodes.includes(stored)) return Promise.resolve(0);
-      row.recoveryCodes = row.recoveryCodes.filter((c) => c !== stored);
-      return Promise.resolve(1);
-    },
-  } as unknown as PrismaService;
+  ]);
+  await seed(
+    'Account',
+    upTo(3).map((i) => ({ id: `acc-${i}`, userId: 'u1', name: `Account ${i}`, type: 'checking' })),
+  );
+  await seed(
+    'Asset',
+    upTo(2).map((i) => ({ id: `asset-${i}`, userId: 'u1', kind: 'etf', name: `Fund ${i}` })),
+  );
+  await seed('Holding', [
+    { accountId: 'acc-1', assetId: 'asset-1', quantity: '1' },
+    { accountId: 'acc-1', assetId: 'asset-2', quantity: '1' },
+    { accountId: 'acc-2', assetId: 'asset-1', quantity: '1' },
+    { accountId: 'acc-2', assetId: 'asset-2', quantity: '1' },
+  ]);
+  await seed(
+    'ManualBalance',
+    upTo(5).map((d) => ({
+      accountId: 'acc-3',
+      date: new Date(Date.UTC(2024, 0, d)),
+      balance: '100',
+    })),
+  );
+  await sql(
+    `INSERT INTO "Transaction" (id, "accountId", date, amount, label, "searchText", "dedupHash")
+     SELECT 'tx-' || g, 'acc-1', timestamp '2024-01-01' + g * interval '1 day', -10,
+            'Line ' || g, 'line ' || g, 'line-' || g
+     FROM generate_series(1, 120) g`,
+  );
+  await seed(
+    'DeletedTransaction',
+    upTo(7).map((i) => ({ accountId: 'acc-1', dedupHash: `gone-${i}` })),
+  );
+  await seed(
+    'Trade',
+    upTo(6).map((d) => ({
+      userId: 'u1',
+      accountId: 'acc-2',
+      date: new Date(Date.UTC(2024, 0, d)),
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '10',
+      amount: '10',
+    })),
+  );
+  await seed(
+    'Category',
+    upTo(9).map((i) => ({ id: `cat-${i}`, userId: 'u1', name: `Category ${i}` })),
+  );
+  await seed(
+    'CategoryRule',
+    upTo(11).map((i) => ({ userId: 'u1', pattern: `rule ${i}`, categoryId: 'cat-1' })),
+  );
+  await sql(
+    `INSERT INTO "NetWorthSnapshot" (id, "userId", date, gross, liabilities, net)
+     SELECT 'nw-' || g, 'u1', timestamp '2024-01-01' + g * interval '1 day', 100, 0, 100
+     FROM generate_series(1, 365) g`,
+  );
+  await sql(
+    `INSERT INTO "PriceHistory" (id, "assetId", date, price)
+     SELECT 'px-' || g, 'asset-' || (1 + g % 2), timestamp '2010-01-01' + g * interval '1 day', 10
+     FROM generate_series(1, 4000) g`,
+  );
+  await seed('Credential', [
+    { userId: 'u1', provider: 'moralis', ciphertext: 'c', iv: 'i', authTag: 't' },
+  ]);
+  await seed(
+    'Goal',
+    upTo(3).map((i) => ({ userId: 'u1', name: `Goal ${i}`, targetAmount: '1000' })),
+  );
 
   // A crypto double that hands back the secret the codes were generated from, so the
   // TOTP verification under test is the real one and only the storage is faked.
@@ -162,13 +185,27 @@ function makeWorld(user: Partial<Row> = {}) {
     decrypt: () => secret,
   } as unknown as SecretCryptoService;
 
-  const auth = new AuthService(prisma, {} as never, {} as never, secrets, {} as never);
+  const auth = new AuthService(db, {} as never, {} as never, secrets, {} as never);
+  const reader = () => db.orm.public.User.where({ id: 'u1' }).first();
   return {
-    row,
     auth,
-    wipe: new WipeService(prisma, auth, secrets),
+    wipe: new WipeService(db, auth, secrets),
+    /** The reader's row as it stands right now. */
+    row: async () => {
+      const row = await reader();
+      if (!row) throw new Error('the reader is gone');
+      return { ...row, recoveryCodes: textList(row.recoveryCodes) };
+    },
     /** Every financial table, as it stands right now. */
-    counts: () => ({ ...tables }),
+    counts: async () =>
+      Object.fromEntries(
+        await Promise.all(
+          Object.entries(TABLES).map(async ([key, table]) => {
+            const [counted] = await sql<{ n: number }>(`SELECT count(*)::int AS n FROM "${table}"`);
+            return [key, counted!.n] as const;
+          }),
+        ),
+      ),
     /** What the tables held before anything ran. */
     intact: {
       account: 3,
@@ -185,7 +222,7 @@ function makeWorld(user: Partial<Row> = {}) {
       credential: 1,
       goal: 3,
     },
-    userDeleted: () => userDeleted,
+    userDeleted: async () => (await reader()) === null,
   };
 }
 
@@ -198,56 +235,54 @@ const withTwoFactor = async () => ({
 
 describe('DELETE /data/financial, second factor', () => {
   it('asks for nothing beyond the password when the reader has no 2FA', async () => {
-    const w = makeWorld();
+    const w = await makeWorld();
     const report = await w.wipe.wipeFinancialData('u1', PASSWORD);
     expect(report.deleted.transactions).toBe(120);
-    // The tables the service names itself. The rest go by database cascade, which this
-    // double does not replay: what matters here is that the erasure ran at all.
-    expect(w.counts().account).toBe(0);
-    expect(w.counts().credential).toBe(0);
-    expect(w.counts().netWorthSnapshot).toBe(0);
-    expect(w.row.investorProfile).toBeNull();
+    // The tables the service names itself, and the rest that go by database cascade.
+    const counts = await w.counts();
+    expect(Object.values(counts).every((n) => n === 0)).toBe(true);
+    expect((await w.row()).investorProfile).toBeNull();
   });
 
   it('accepts a live authenticator code when the reader has 2FA', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     const report = await w.wipe.wipeFinancialData('u1', PASSWORD, { code: liveCode() });
     expect(report.deleted.accounts).toBe(3);
-    expect(w.counts().account).toBe(0);
+    expect((await w.counts()).account).toBe(0);
   });
 
   it('refuses a wrong code, says which one was wrong, and destroys nothing', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await expect(
       w.wipe.wipeFinancialData('u1', PASSWORD, { code: staleCode() }),
     ).rejects.toMatchObject({ message: 'Code invalide' });
     // The assertion this file is for: every table still holds what it held, and the
     // questionnaire with the salary in it is still there too.
-    expect(w.counts()).toEqual(w.intact);
-    expect(w.row.investorProfile).toEqual({ salary: 42000 });
+    expect(await w.counts()).toEqual(w.intact);
+    expect((await w.row()).investorProfile).toEqual({ salary: 42000 });
     // And the code was refused rather than a recovery code being quietly spent for it.
-    expect(w.row.recoveryCodes).toHaveLength(1);
+    expect((await w.row()).recoveryCodes).toHaveLength(1);
   });
 
   it('refuses with no code at all, and destroys nothing', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await expect(w.wipe.wipeFinancialData('u1', PASSWORD)).rejects.toMatchObject({
       message: 'Code requis',
     });
-    expect(w.counts()).toEqual(w.intact);
+    expect(await w.counts()).toEqual(w.intact);
   });
 
   it('accepts a recovery code, and spends it', async () => {
-    const w = makeWorld(await withTwoFactor());
-    expect(w.row.recoveryCodes).toHaveLength(1);
+    const w = await makeWorld(await withTwoFactor());
+    expect((await w.row()).recoveryCodes).toHaveLength(1);
     await w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY });
-    expect(w.counts().account).toBe(0);
+    expect((await w.counts()).account).toBe(0);
     // One-time means one time: the hash is gone from the stored set.
-    expect(w.row.recoveryCodes).toHaveLength(0);
+    expect((await w.row()).recoveryCodes).toHaveLength(0);
   });
 
   it('refuses a recovery code that has already been spent, with its own message', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY });
     await expect(
       w.wipe.wipeFinancialData('u1', PASSWORD, { recoveryCode: RECOVERY }),
@@ -255,48 +290,51 @@ describe('DELETE /data/financial, second factor', () => {
   });
 
   it('refuses a wrong password before looking at the code, so no recovery code is spent', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await expect(
       w.wipe.wipeFinancialData('u1', OTHER_PASSWORD, { recoveryCode: RECOVERY }),
     ).rejects.toMatchObject({ message: 'Mot de passe incorrect' });
-    expect(w.row.recoveryCodes).toHaveLength(1);
-    expect(w.counts()).toEqual(w.intact);
+    expect((await w.row()).recoveryCodes).toHaveLength(1);
+    expect(await w.counts()).toEqual(w.intact);
   });
 });
 
 describe('DELETE /auth/me, second factor', () => {
   it('asks for nothing beyond the password when the reader has no 2FA', async () => {
-    const w = makeWorld();
+    const w = await makeWorld();
     await w.auth.deleteAccount('u1', PASSWORD);
-    expect(w.userDeleted()).toBe(true);
+    expect(await w.userDeleted()).toBe(true);
   });
 
   it('accepts a live authenticator code when the reader has 2FA', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await w.auth.deleteAccount('u1', PASSWORD, { code: liveCode() });
-    expect(w.userDeleted()).toBe(true);
+    expect(await w.userDeleted()).toBe(true);
   });
 
   it('refuses a wrong code and leaves the account standing', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await expect(w.auth.deleteAccount('u1', PASSWORD, { code: staleCode() })).rejects.toThrow(
       UnauthorizedException,
     );
-    expect(w.userDeleted()).toBe(false);
+    expect(await w.userDeleted()).toBe(false);
   });
 
   it('refuses with no code at all and leaves the account standing', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
     await expect(w.auth.deleteAccount('u1', PASSWORD)).rejects.toMatchObject({
       message: 'Code requis',
     });
-    expect(w.userDeleted()).toBe(false);
+    expect(await w.userDeleted()).toBe(false);
   });
 
   it('accepts a recovery code, and spends it', async () => {
-    const w = makeWorld(await withTwoFactor());
+    const w = await makeWorld(await withTwoFactor());
+    // The spend lands before the deletion, so the row it lands on is gone with the account.
+    const spent = vi.spyOn(w.auth, 'consumeRecoveryCode');
     await w.auth.deleteAccount('u1', PASSWORD, { recoveryCode: RECOVERY });
-    expect(w.userDeleted()).toBe(true);
-    expect(w.row.recoveryCodes).toHaveLength(0);
+    expect(await w.userDeleted()).toBe(true);
+    await expect(spent.mock.results[0]!.value).resolves.toBe(true);
+    spent.mockRestore();
   });
 });

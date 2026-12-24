@@ -1,10 +1,16 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './decorators';
 import { msg } from '../common/errors';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db, type Queryable } from '../prisma/db';
 
 /**
  * Marks a 401 as about the session, not what was typed: the browser renews and retries
@@ -19,15 +25,14 @@ export const SESSION_401 = 'session';
  * kept working until the access token expired. No `sid`, or a purged row: over.
  */
 export async function sessionIsLive(
-  prisma: PrismaService,
+  db: Queryable,
   userId: string,
   sessionId?: string,
 ): Promise<boolean> {
   if (!sessionId) return false;
-  const session = await prisma.refreshToken.findUnique({
-    where: { id: sessionId },
-    select: { userId: true, revokedAt: true, expiresAt: true },
-  });
+  const session = await db.orm.public.RefreshToken.where({ id: sessionId })
+    .select('userId', 'revokedAt', 'expiresAt')
+    .first();
   return (
     session !== null &&
     session.userId === userId &&
@@ -41,7 +46,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -61,7 +66,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const { sub, sid } = await this.jwt.verifyAsync<{ sub: string; sid?: string }>(token);
-      if (!(await sessionIsLive(this.prisma, sub, sid))) throw new Error('session ended');
+      if (!(await sessionIsLive(this.db, sub, sid))) throw new Error('session ended');
       (req as Request & { user: { id: string } }).user = { id: sub };
       return true;
     } catch {

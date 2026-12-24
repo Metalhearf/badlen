@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import {
   BALANCE_CHANGE_KINDS,
@@ -8,9 +9,10 @@ import {
   sumAmounts,
   type BalanceChangeKind,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
-import { lotSign, readLots } from '../common/lot-quantity';
+import { LOT_NEWEST, lotSign } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
 
 /**
@@ -20,7 +22,7 @@ import { ymd } from '../common/date-utc';
  */
 @Injectable()
 export class MovementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   /** The newest `limit` movements, newest month first; `total` tells a partial last month. */
   async list(
@@ -31,90 +33,84 @@ export class MovementsService {
     if (accountIds.length === 0) return { months: [], total: 0 };
 
     // Scoped to the caller too, so an id borrowed from another reader matches nothing.
-    const where = {
-      cash: { accountId: { in: accountIds }, account: { userId } },
-      lots: { accountId: { in: accountIds }, userId },
-      balances: { accountId: { in: accountIds }, account: { userId } },
-    };
+    const { Transaction, Trade, ManualBalance, Holding } = this.db.orm.public;
+    const cashIn = Transaction.where((t) => t.accountId.in(accountIds)).where((t) =>
+      t.account.some({ userId }),
+    );
+    const lotsIn = Trade.where((t) => t.accountId.in(accountIds)).where({ userId });
 
     const [cash, lots, balances, cashTotal, lotTotal] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: where.cash,
+      cashIn
         // `id` breaks ties on the day and on a `createMany`'s `createdAt`, for a stable top N.
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-        take: limit,
-        select: {
-          id: true,
-          date: true,
-          amount: true,
-          currency: true,
-          label: true,
-          type: true,
-          fee: true,
-          tax: true,
-          note: true,
-          categoryId: true,
-          category: { select: { name: true } },
-          account: { select: { id: true, name: true } },
-        },
-      }),
-      readLots(this.prisma, {
-        where: where.lots,
-        order: 'newest',
-        take: limit,
-        select: {
-          id: true,
-          date: true,
-          side: true,
-          quantity: true,
-          unitPrice: true,
-          amount: true,
-          fee: true,
-          assetId: true,
-          securityName: true,
-          asset: { select: { name: true } },
-          account: { select: { id: true, name: true } },
-        },
-      }),
+        .orderBy([(t) => t.date.desc(), (t) => t.createdAt.desc(), (t) => t.id.desc()])
+        .limit(limit)
+        .select(
+          'id',
+          'date',
+          'amount',
+          'currency',
+          'label',
+          'type',
+          'fee',
+          'tax',
+          'note',
+          'categoryId',
+        )
+        .include('category', (c) => c.select('name'))
+        .include('account', (a) => a.select('id', 'name'))
+        .all(),
+      lotsIn
+        .orderBy(LOT_NEWEST)
+        .limit(limit)
+        .select(
+          'id',
+          'date',
+          'side',
+          'quantity',
+          'unitPrice',
+          'amount',
+          'fee',
+          'assetId',
+          'securityName',
+        )
+        .include('asset', (a) => a.select('name'))
+        .include('account', (a) => a.select('id', 'name'))
+        .all(),
       // Whole: a step needs the balance before it, so a cut read would undercount `total`.
-      this.prisma.manualBalance.findMany({
-        where: where.balances,
+      ManualBalance.where((m) => m.accountId.in(accountIds))
+        .where((m) => m.account.some({ userId }))
         // Oldest first, per account: a step is read forward from the balance before it.
-        orderBy: [{ accountId: 'asc' }, { date: 'asc' }],
-        select: {
-          id: true,
-          date: true,
-          balance: true,
-          changeKind: true,
-          account: { select: { id: true, name: true } },
-        },
-      }),
-      this.prisma.transaction.count({ where: where.cash }),
-      this.prisma.trade.count({ where: where.lots }),
+        .orderBy([(m) => m.accountId.asc(), (m) => m.date.asc()])
+        .select('id', 'date', 'balance', 'changeKind')
+        .include('account', (a) => a.select('id', 'name'))
+        .all(),
+      cashIn.aggregate((a) => ({ n: a.count() })),
+      lotsIn.aggregate((a) => ({ n: a.count() })),
     ]);
 
     // The holding a lot is edited on, which the lot never names; one statement for all.
     const lines = lots.length
-      ? await this.prisma.holding.findMany({
-          where: { accountId: { in: accountIds }, account: { userId } },
-          select: { id: true, accountId: true, assetId: true },
-        })
+      ? await Holding.where((h) => h.accountId.in(accountIds))
+          .where((h) => h.account.some({ userId }))
+          .select('id', 'accountId', 'assetId')
+          .all()
       : [];
     const lineOf = new Map(lines.map((h) => [`${h.accountId} ${h.assetId}`, h.id]));
 
     const latest = await this.latestPrices(lots);
-    const steps = balanceSteps(balances);
+    // A refined include is typed nullable whatever the relation; `accountId` is required.
+    const steps = balanceSteps(balances.map((b) => ({ ...b, account: b.account! })));
 
     const rows = [
-      ...cash.map((t) => this.cashRow(t)),
-      ...lots.map((l) => this.lotRow(l, lineOf, latest)),
+      ...cash.map((t) => this.cashRow({ ...t, account: t.account! })),
+      ...lots.map((l) => this.lotRow({ ...l, account: l.account! }, lineOf, latest)),
       ...steps.slice(0, limit),
     ]
       // Each source brought its newest `limit`, so the merge's head is the union's.
       .sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1))
       .slice(0, limit);
 
-    return { months: groupByMonth(rows), total: cashTotal + lotTotal + steps.length };
+    return { months: groupByMonth(rows), total: cashTotal.n + lotTotal.n + steps.length };
   }
 
   /**
@@ -127,25 +123,24 @@ export class MovementsService {
     const assetIds = [...new Set(lots.flatMap((l) => (l.assetId ? [l.assetId] : [])))];
     if (assetIds.length === 0) return new Map();
 
-    const last = await this.prisma.priceHistory.groupBy({
-      by: ['assetId'],
-      where: { assetId: { in: assetIds }, currency: VALUATION_CURRENCY },
-      _max: { date: true },
+    const euroRows = this.db.orm.public.PriceHistory.where((p) => p.assetId.in(assetIds)).where({
+      currency: VALUATION_CURRENCY,
     });
-    const days = last.flatMap((g) => (g._max.date ? [g._max.date] : []));
+    const last = await euroRows.groupBy('assetId').aggregate((a) => ({ day: a.max('date') }));
+    const days = last.flatMap((g) => (g.day ? [g.day] : []));
     if (days.length === 0) return new Map();
 
-    const rows = await this.prisma.priceHistory.findMany({
-      where: { assetId: { in: assetIds }, currency: VALUATION_CURRENCY, date: { in: days } },
-      select: { assetId: true, date: true, price: true },
-    });
+    const rows = await euroRows
+      .where((p) => p.date.in(days))
+      .select('assetId', 'date', 'price')
+      .all();
     // Matched on the pair: one security's last day is an ordinary day for another.
     const byPair = new Map(
-      rows.map((r) => [`${r.assetId} ${r.date.toISOString()}`, new Decimal(r.price.toString())]),
+      rows.map((r) => [`${r.assetId} ${r.date.toISOString()}`, toDecimal(r.price)]),
     );
     const out = new Map<string, Decimal>();
     for (const g of last) {
-      const price = g._max.date && byPair.get(`${g.assetId} ${g._max.date.toISOString()}`);
+      const price = g.day && byPair.get(`${g.assetId} ${g.day.toISOString()}`);
       if (price) out.set(g.assetId, price);
     }
     return out;
@@ -182,7 +177,7 @@ export class MovementsService {
     latest: Map<string, Decimal>,
   ): MovementRow {
     const sell = lotSign(l.side) === -1;
-    const unit = new Decimal(l.unitPrice.toString());
+    const unit = toDecimal(l.unitPrice);
     const last = l.assetId ? latest.get(l.assetId) : undefined;
     return {
       kind: 'lot',
@@ -307,7 +302,7 @@ interface PersistedLot {
   date: Date;
   side: string;
   quantity: { toString(): string };
-  unitPrice: { toString(): string };
+  unitPrice: BigNumber;
   amount: { toString(): string };
   fee: { toString(): string } | null;
   assetId: string | null;

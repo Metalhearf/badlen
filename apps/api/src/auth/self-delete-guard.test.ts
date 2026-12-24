@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { cheapHash } from '../common/cheap-hash';
+import { emptyDatabase } from '../common/test-db';
 import { AuthService } from './auth.service';
 
 /**
@@ -28,51 +29,37 @@ beforeAll(async () => {
   hash = await cheapHash(PASSWORD);
 });
 
-/** The two `where` shapes the deletion policy asks for, on an in-memory table. */
-function matches(row: Row, where: Record<string, unknown>): boolean {
-  if (typeof where.role === 'string' && row.role !== where.role) return false;
-  if (typeof where.isDemo === 'boolean' && row.isDemo !== where.isDemo) return false;
-  const id = where.id as { not?: string } | undefined;
-  if (id?.not !== undefined && row.id === id.not) return false;
-  return true;
-}
-
-function makeService(rows: Row[], meanwhile?: () => void) {
-  const deleted: string[] = [];
-  const prisma: Record<string, unknown> = {
-    $executeRaw: () => Promise.resolve(0),
-    // The locked read of `refuseLastAdmin`: the real administrators.
-    $queryRaw: () => Promise.resolve(rows.filter((r) => r.role === 'admin' && !r.isDemo)),
-    $transaction: (run: (tx: unknown) => Promise<unknown>) => run(prisma),
-    // Read for the bank sessions a deletion closes; none of these readers has one.
-    account: {
-      findMany: () => {
-        meanwhile?.();
-        return Promise.resolve([]);
-      },
-    },
-    user: {
-      findUnique: ({ where }: { where: { id: string } }) =>
-        Promise.resolve(rows.find((r) => r.id === where.id) ?? null),
-      count: ({ where }: { where: Record<string, unknown> }) =>
-        Promise.resolve(rows.filter((r) => matches(r, where)).length),
-      delete: ({ where }: { where: { id: string } }) => {
-        const i = rows.findIndex((r) => r.id === where.id);
-        deleted.push(where.id);
-        rows.splice(i, 1);
-        return Promise.resolve({ id: where.id });
-      },
-    },
-  };
+/**
+ * The readers in the database, and the service. `openedMeanwhile` signs up once the
+ * advisory check has answered, before the deletion itself.
+ */
+async function makeService(rows: Row[], openedMeanwhile?: Row) {
+  const { db, seed } = await emptyDatabase();
+  // Two rows of a case may share a name, and the column is unique.
+  const insert = (list: Row[]) =>
+    seed(
+      'User',
+      list.map((r) => ({ ...r, email: `${r.id}@example.test`, username: `${r.username}-${r.id}` })),
+    );
+  await insert(rows);
   // jwt, config and secrets are untouched by the deletion paths.
-  const service = new AuthService(
-    prisma as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
-  return { service, deleted };
+  const service = new AuthService(db, {} as never, {} as never, {} as never, {} as never);
+  if (openedMeanwhile) {
+    const check = service.accountDeletion.bind(service);
+    vi.spyOn(service, 'accountDeletion').mockImplementation(async (userId) => {
+      const answer = await check(userId);
+      await insert([openedMeanwhile]);
+      return answer;
+    });
+  }
+  /** The accounts still standing, by id. */
+  const remaining = async () =>
+    (
+      await db.orm.public.User.orderBy((u) => u.id.asc())
+        .select('id')
+        .all()
+    ).map((u) => u.id);
+  return { service, remaining };
 }
 
 const user = (over: Partial<Row> = {}): Row => ({
@@ -90,7 +77,7 @@ const demo = (over: Partial<Row> = {}) =>
 
 describe('deleting your own account as the last administrator', () => {
   it('refuses when other real users would be left with no administration', async () => {
-    const { service, deleted } = makeService([
+    const { service, remaining } = await makeService([
       admin({ id: 'a1' }),
       user({ id: 'u2', username: 'bill' }),
     ]);
@@ -100,52 +87,52 @@ describe('deleting your own account as the last administrator', () => {
       lastRealUser: false,
     });
     await expect(service.deleteAccount('a1', PASSWORD)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(deleted).toEqual([]);
+    expect(await remaining()).toEqual(['a1', 'u2']);
   });
 
   it('allows the sole real user, administrator or not, and really deletes', async () => {
-    const { service, deleted } = makeService([admin({ id: 'a1' })]);
+    const { service, remaining } = await makeService([admin({ id: 'a1' })]);
     await expect(service.accountDeletion('a1')).resolves.toEqual({
       allowed: true,
       lastRealUser: true,
     });
     await service.deleteAccount('a1', PASSWORD);
-    expect(deleted).toEqual(['a1']);
+    expect(await remaining()).toEqual([]);
   });
 
   it('allows the last administrator when the only other account is the demonstration', async () => {
-    const { service, deleted } = makeService([admin({ id: 'a1' }), demo()]);
+    const { service, remaining } = await makeService([admin({ id: 'a1' }), demo()]);
     await expect(service.accountDeletion('a1')).resolves.toEqual({
       allowed: true,
       lastRealUser: true,
     });
     await service.deleteAccount('a1', PASSWORD);
-    expect(deleted).toEqual(['a1']);
+    expect(await remaining()).toEqual(['demo']);
   });
 
   // The demonstration account is not a real administrator either: it
   // administers nothing, so its badge must not stand in for the last real one.
   it('still refuses when the only other administrator is the demonstration account', async () => {
-    const { service, deleted } = makeService([
+    const { service, remaining } = await makeService([
       admin({ id: 'a1' }),
       demo({ role: 'admin' }),
       user({ id: 'u2', username: 'bill' }),
     ]);
     await expect(service.deleteAccount('a1', PASSWORD)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(deleted).toEqual([]);
+    expect(await remaining()).toEqual(['a1', 'demo', 'u2']);
   });
 
   it('counts an account opened between the check and the deletion', async () => {
-    const rows = [admin({ id: 'a1' })];
-    const { service, deleted } = makeService(rows, () => {
-      if (rows.length === 1) rows.push(user({ id: 'u2', username: 'bill' }));
-    });
+    const { service, remaining } = await makeService(
+      [admin({ id: 'a1' })],
+      user({ id: 'u2', username: 'bill' }),
+    );
     await expect(service.deleteAccount('a1', PASSWORD)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(deleted).toEqual([]);
+    expect(await remaining()).toEqual(['a1', 'u2']);
   });
 
   it('leaves an ordinary user free to go', async () => {
-    const { service, deleted } = makeService([
+    const { service, remaining } = await makeService([
       admin({ id: 'a1' }),
       user({ id: 'u2', username: 'bill' }),
     ]);
@@ -154,11 +141,11 @@ describe('deleting your own account as the last administrator', () => {
       lastRealUser: false,
     });
     await service.deleteAccount('u2', PASSWORD);
-    expect(deleted).toEqual(['u2']);
+    expect(await remaining()).toEqual(['a1']);
   });
 
   it('refuses the demonstration account, as before', async () => {
-    const { service, deleted } = makeService([demo(), user({ id: 'u2' })]);
+    const { service, remaining } = await makeService([demo(), user({ id: 'u2' })]);
     await expect(service.accountDeletion('demo')).resolves.toEqual({
       allowed: false,
       blockedBy: 'demo',
@@ -167,21 +154,21 @@ describe('deleting your own account as the last administrator', () => {
     await expect(service.deleteAccount('demo', PASSWORD)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
-    expect(deleted).toEqual([]);
+    expect(await remaining()).toEqual(['demo', 'u2']);
   });
 
   it('refuses before the password is looked at, and still checks it when allowed', async () => {
-    const blocked = makeService([admin({ id: 'a1' }), user({ id: 'u2' })]);
+    const blocked = await makeService([admin({ id: 'a1' }), user({ id: 'u2' })]);
     // A wrong password on a refused deletion answers the refusal, not "wrong password":
     // the reader must learn the decision without having typed anything.
     await expect(blocked.service.deleteAccount('a1', 'wrong')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
 
-    const allowed = makeService([admin({ id: 'a1' })]);
+    const allowed = await makeService([admin({ id: 'a1' })]);
     await expect(allowed.service.deleteAccount('a1', 'wrong')).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
-    expect(allowed.deleted).toEqual([]);
+    expect(await allowed.remaining()).toEqual(['a1']);
   });
 });

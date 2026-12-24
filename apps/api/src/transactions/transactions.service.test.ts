@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
+import { transactionSearchText } from '@badlen/shared';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { TransactionsService } from './transactions.service';
 import { suggestMerchantPattern } from './merchant-pattern';
 
@@ -30,129 +31,137 @@ interface RuleRow {
   pattern: string;
   categoryId: string;
   id?: string;
+  priority?: number;
 }
 
+const USER = 'u1';
+
+/** An operation on the reader's current account, as the table holds it. */
+const operation = (r: TxRow) => ({
+  id: r.id,
+  accountId: 'a1',
+  label: r.label,
+  amount: String(r.amount),
+  date: new Date(r.date ?? '2026-01-05T00:00:00.000Z'),
+  categoryId: r.categoryId,
+  searchText: transactionSearchText(r.label),
+  dedupHash: r.id,
+});
+
+/** The writes the client sent, to one table or to any. */
+const writes = (db: TestDatabase, table?: string) =>
+  db
+    .statements()
+    .filter(
+      (s) => /^(INSERT|UPDATE|DELETE)\b/.test(s) && (!table || s.includes(`"public"."${table}"`)),
+    );
+
+/** The reads of `table` itself, not of a relation another read brings along. */
+const reads = (db: TestDatabase, table: string) =>
+  db.statements().filter((s) => s.startsWith(`SELECT "${table}".`));
+
 /**
- * Fake PrismaService: transaction.findMany applies the categoryId filter (like
- * the database would) to stay faithful to the behavior, updateMany returns the
- * number of targeted ids, and category.findMany/create/update simulate resolving the
- * categories. categoryRule.findMany returns the user's rules, and matchCategory is
- * the real ruleset (integration of both).
+ * One reader with one current account, the tree and the rules a case states, and its
+ * operations, in the database the service reads. `matchCategory` is the real ruleset, so
+ * what is proven is both layers together, read back the way a reader would see them.
  *
- * `category.findMany` answers two different reads and tells them apart the way the
- * database would, by the `where` it is given: the whole tree of the user, which is what
- * `adoptSeedKeys` and the resolver walk, and the rows of a list of ids, which is how the
- * personal-rule branch looks names up. `parentId` is normalized to null on the way in,
- * because a top-level category is `parentId: null` in the database and `undefined` in
- * half the cases below, and the passes that separate parents from children read it.
+ * Rules are written in the order listed, a second apart, so at equal priority the first
+ * listed is the oldest and wins. A row filed under a category the case does not list
+ * (`deja`) gets a bare one of that id: the column is a foreign key, and a name the tree
+ * does not know changes nothing for the ruleset.
  */
-function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = []) {
-  const existing: CatRow[] = [...seedCats];
-  let seq = 0;
-  const created: CatRow[] = [];
-  const prisma = {
-    transaction: {
-      findMany: vi.fn(
-        async ({
-          where,
-        }: {
-          where: { categoryId?: null; id?: { not?: string; in?: string[] } };
-          select?: unknown;
-        }) => {
-          const rows = (
-            where.categoryId === null ? txRows.filter((r) => r.categoryId === null) : txRows
+async function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = []) {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [{ id: 'a1', userId: USER, name: 'Compte courant', type: 'checking' }]);
+  const listed = new Set(seedCats.map((c) => c.id));
+  const unlisted = [
+    ...new Set(
+      txRows.flatMap((r) => (r.categoryId && !listed.has(r.categoryId) ? [r.categoryId] : [])),
+    ),
+  ];
+  await db.seed('Category', [
+    ...seedCats.map((c) => ({
+      id: c.id,
+      userId: USER,
+      name: c.name,
+      parentId: c.parentId ?? null,
+      seedKey: c.seedKey ?? null,
+    })),
+    ...unlisted.map((id) => ({ id, userId: USER, name: id })),
+  ]);
+  await db.seed(
+    'CategoryRule',
+    rules.map((r, i) => ({
+      id: r.id ?? `rule-${i}`,
+      userId: USER,
+      pattern: r.pattern,
+      categoryId: r.categoryId,
+      priority: r.priority ?? 0,
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)),
+    })),
+  );
+  await db.seed('Transaction', txRows.map(operation));
+
+  const seeded = new Set([...listed, ...unlisted]);
+  const filedAtStart: Record<string, string | null> = Object.fromEntries(
+    txRows.map((r) => [r.id, r.categoryId]),
+  );
+  /** Each operation's category, as the table holds it now. */
+  const filing = async (): Promise<Record<string, string | null>> =>
+    Object.fromEntries(
+      (
+        await db.sql<{ id: string; categoryId: string | null }>(
+          'SELECT id, "categoryId" FROM "Transaction"',
+        )
+      ).map((r) => [r.id, r.categoryId]),
+    );
+  return {
+    db,
+    svc: new TransactionsService(db.db),
+    filing,
+    /** The operations whose category changed since `before`, the seeded one by default. */
+    touched: async (before = filedAtStart) =>
+      Object.entries(await filing())
+        .filter(([id, categoryId]) => categoryId !== (before[id] ?? null))
+        .map(([id]) => id),
+    /**
+     * The categories the service wrote, in the order it wrote them. The table has no
+     * timestamp; its physical order is that order, since nothing here deletes a row or
+     * rewrites one it created.
+     */
+    created: async () =>
+      (
+        await db.sql<{ id: string; name: string; parentId: string | null; seedKey: string | null }>(
+          'SELECT id, name, "parentId", "seedKey" FROM "Category" ORDER BY ctid',
+        )
+      ).filter((c) => !seeded.has(c.id)),
+    /** The seed keys the service wrote on the categories the case seeded, in seed order. */
+    keyed: async () => {
+      const now = new Map(
+        (
+          await db.sql<{ id: string; seedKey: string | null }>(
+            'SELECT id, "seedKey" FROM "Category"',
           )
-            // `id: { not }` is how the offer keeps the operation being filed out of its
-            // count of the others. A fake that ignored it would let the offer say
-            // "1 other" about the very row on screen and still pass here.
-            .filter((r) => r.id !== where.id?.not)
-            .filter((r) => !where.id?.in || where.id.in.includes(r.id));
-          // `amount` is a Decimal column, so the fake answers what Prisma answers: an
-          // object with `toNumber`. A fake handing back a plain number would let a
-          // service that forgot the conversion pass here and throw in production.
-          return rows.map((r) => ({
-            id: r.id,
-            label: r.label,
-            amount: new Decimal(r.amount),
-            date: new Date(r.date ?? '2026-01-05T00:00:00.000Z'),
-            currency: 'EUR',
-            type: null,
-            fee: null,
-            tax: null,
-            note: null,
-            categoryId: r.categoryId,
-            category: null,
-            accountId: 'a1',
-            account: { id: 'a1', name: 'Compte courant' },
-          }));
-        },
-      ),
-      updateMany: vi.fn(
-        async ({
-          where,
-        }: {
-          where: { id: { in: string[] } };
-          data: { categoryId: string | null };
-        }) => ({ count: where.id.in.length }),
-      ),
-    },
-    category: {
-      findMany: vi.fn(async ({ where }: { where: { id?: { in: string[] }; userId?: string } }) => {
-        const rows = where.id ? existing.filter((c) => where.id!.in.includes(c.id)) : existing;
-        return rows.map((c) => ({
-          ...c,
-          parentId: c.parentId ?? null,
-          seedKey: c.seedKey ?? null,
-          parent: c.parentId ? { name: existing.find((p) => p.id === c.parentId)!.name } : null,
-        }));
-      }),
-      create: vi.fn(
-        async ({
-          data,
-        }: {
-          data: { name: string; parentId: string | null; seedKey: string | null };
-        }) => {
-          const row = {
-            id: `new-${++seq}`,
-            name: data.name,
-            parentId: data.parentId,
-            seedKey: data.seedKey,
-          };
-          created.push(row);
-          existing.push(row);
-          return row;
-        },
-      ),
-      update: vi.fn(
-        async ({ where, data }: { where: { id: string }; data: { seedKey: string } }) => {
-          const row = existing.find((c) => c.id === where.id)!;
-          row.seedKey = data.seedKey;
-          return row;
-        },
-      ),
-    },
-    categoryRule: {
-      // Enriched the way `ruleSuggestion` asks for it (an id and the category the rule
-      // files under), which `autoCategorize` simply does not read.
-      findMany: vi.fn(async () =>
-        rules.map((r, i) => {
-          const cat = existing.find((c) => c.id === r.categoryId);
-          return {
-            id: r.id ?? `rule-${i}`,
-            pattern: r.pattern,
-            categoryId: r.categoryId,
-            category: {
-              name: cat?.name ?? r.categoryId,
-              parent: cat?.parentId
-                ? { name: existing.find((p) => p.id === cat.parentId)!.name }
-                : null,
-            },
-          };
-        }),
-      ),
+        ).map((c) => [c.id, c.seedKey]),
+      );
+      return seedCats
+        .filter((c) => now.get(c.id) !== (c.seedKey ?? null))
+        .map((c) => [c.id, now.get(c.id)]);
     },
   };
-  return { svc: new TransactionsService(prisma as never), prisma, created };
+}
+
+/** Another reader, with an uncategorized operation any run of the first one would file. */
+async function stranger(db: TestDatabase) {
+  await db.seed('User', [{ id: 'u2', email: 'b@example.test', username: 'b', passwordHash: 'x' }]);
+  await db.seed('Account', [{ id: 'a2', userId: 'u2', name: 'Compte courant', type: 'checking' }]);
+  await db.seed('Transaction', [
+    {
+      ...operation({ id: 'theirs', label: 'CB FRANPRIX', categoryId: null, amount: -20 }),
+      accountId: 'a2',
+    },
+  ]);
 }
 
 describe('TransactionsService.autoCategorize', () => {
@@ -174,7 +183,7 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't4', label: 'RETRAIT DAB 01/03/26', categoryId: null, amount: -20 },
       { id: 't5', label: 'CBAEURXGQJATOU', categoryId: null, amount: -20 }, // no match -> ignored
     ];
-    const { svc } = makeService(txRows, allCats);
+    const { svc } = await makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
 
     expect(res.scanned).toBe(5);
@@ -194,16 +203,14 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
       { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 }, // already categorized -> excluded
     ];
-    const { svc, prisma } = makeService(txRows, allCats);
+    const { svc, db, touched } = await makeService(txRows, allCats);
+    // Another reader's operation, which a run of this one's must neither read nor file.
+    await stranger(db);
     const res = await svc.autoCategorize('u1');
 
-    // The where clause targets categoryId: null and the user.
-    const where = prisma.transaction.findMany.mock.calls[0]![0].where;
-    expect(where).toMatchObject({ account: { userId: 'u1' }, categoryId: null });
     // Only t1 is seen then updated.
     expect(res.scanned).toBe(1);
-    expect(prisma.transaction.updateMany).toHaveBeenCalledTimes(1);
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].where.id.in).toEqual(['t1']);
+    expect(await touched()).toEqual(['t1']);
   });
 
   it('with overwrite: considers every operation, with no categoryId filter', async () => {
@@ -211,16 +218,16 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
       { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 },
     ];
-    const { svc, prisma } = makeService(txRows, allCats);
+    const { svc, db, filing } = await makeService(txRows, allCats);
+    // Still the reader's own operations only.
+    await stranger(db);
     const res = await svc.autoCategorize('u1', { overwrite: true });
 
-    const where = prisma.transaction.findMany.mock.calls[0]![0].where;
-    expect(where).not.toHaveProperty('categoryId');
-    expect(where).toMatchObject({ account: { userId: 'u1' } });
     // Both operations are scanned and recategorized.
     expect(res.scanned).toBe(2);
     expect(res.byCategory).toEqual({ 'Vie quotidienne > Alimentation': 2 });
     expect(res.categorized).toBe(2);
+    expect(await filing()).toEqual({ t1: 'c-alim', t2: 'c-alim', theirs: null });
   });
 
   it('creates the missing category on the fly, and its parent with it', async () => {
@@ -229,16 +236,17 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't2', label: 'CB UBER *EATS', categoryId: null, amount: -20 }, // neither level exists
     ];
     // Everyday life and its Alimentation are there; the outings parent is not.
-    const { svc, prisma, created } = makeService(txRows, [
+    const { svc, created } = await makeService(txRows, [
       { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
       { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
     ]);
     const res = await svc.autoCategorize('u1');
 
     // Two rows for one missing leaf: a child cannot be created without its parent.
-    expect(prisma.category.create).toHaveBeenCalledTimes(2);
-    expect(created.map((c) => c.name)).toEqual(['Loisirs et sorties', 'Restaurants et bars']);
-    expect(created[1]!.parentId).toBe(created[0]!.id);
+    const rows = await created();
+    expect(rows).toHaveLength(2);
+    expect(rows.map((c) => c.name)).toEqual(['Loisirs et sorties', 'Restaurants et bars']);
+    expect(rows[1]!.parentId).toBe(rows[0]!.id);
     // The created categories are indeed used for the updates.
     expect(res.byCategory).toEqual({
       'Vie quotidienne > Alimentation': 1,
@@ -260,7 +268,7 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 'c-perso', name: 'Courses de proximité', parentId: null },
     ];
     const rules: RuleRow[] = [{ pattern: 'monoprix', categoryId: 'c-perso' }];
-    const { svc, prisma } = makeService(txRows, cats, rules);
+    const { svc, filing } = await makeService(txRows, cats, rules);
     const res = await svc.autoCategorize('u1');
 
     expect(res.scanned).toBe(2);
@@ -270,11 +278,8 @@ describe('TransactionsService.autoCategorize', () => {
       'Vie quotidienne > Alimentation': 1,
       'Courses de proximité': 1,
     });
-    // The personal update targets t1 -> c-perso.
-    const personalUpdate = prisma.transaction.updateMany.mock.calls.find(
-      (c) => c[0].data.categoryId === 'c-perso',
-    );
-    expect(personalUpdate![0].where.id.in).toEqual(['t1']);
+    // The personal rule filed t1 -> c-perso.
+    expect(await filing()).toEqual({ t1: 'c-perso', t2: 'c-alim' });
   });
 
   it('personal rule: matches a substring, blind to case and accents', async () => {
@@ -285,7 +290,7 @@ describe('TransactionsService.autoCategorize', () => {
     const cats: CatRow[] = [{ id: 'c-perso', name: 'Bars', parentId: null }];
     // Accented, lowercase pattern must still match "LEA CAFE" in the normalized label.
     const rules: RuleRow[] = [{ pattern: 'léa café', categoryId: 'c-perso' }];
-    const { svc } = makeService(txRows, cats, rules);
+    const { svc } = await makeService(txRows, cats, rules);
     const res = await svc.autoCategorize('u1');
 
     expect(res.byCategory).toEqual({ Bars: 1 });
@@ -300,13 +305,13 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 'c-a', name: 'Cat A' },
       { id: 'c-b', name: 'Cat B' },
     ];
-    // Service loads rules ordered by priority; the fake returns them already ordered,
-    // so the first match (highest priority) wins.
+    // Both match. Written lower priority first, so only the priority can make `super`
+    // the first match, which wins.
     const rules: RuleRow[] = [
-      { pattern: 'super', categoryId: 'c-a' },
-      { pattern: 'shop', categoryId: 'c-b' },
+      { pattern: 'shop', categoryId: 'c-b', priority: 1 },
+      { pattern: 'super', categoryId: 'c-a', priority: 2 },
     ];
-    const { svc } = makeService(txRows, cats, rules);
+    const { svc } = await makeService(txRows, cats, rules);
     const res = await svc.autoCategorize('u1');
 
     expect(res.byCategory).toEqual({ 'Cat A': 1 });
@@ -329,29 +334,26 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 'c-rev', name: 'Revenus', parentId: null },
       { id: 'c-allo', name: 'Allocations et aides', parentId: 'c-rev' },
     ];
-    const { svc, prisma } = makeService(txRows, cats);
+    const { svc, touched } = await makeService(txRows, cats);
     const res = await svc.autoCategorize('u1');
 
     expect(res.scanned).toBe(2);
     expect(res.byCategory).toEqual({ 'Revenus > Allocations et aides': 1 });
     expect(res.categorized).toBe(1);
     // The credit, and only it.
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].where.id.in).toEqual(['t2']);
-    // And the amount is really read off the row: read whole, with no select to forget it
-    // in, or the guard above would be decided on `undefined`.
-    expect(prisma.transaction.findMany.mock.calls[0]![0].select).toBeUndefined();
+    expect(await touched()).toEqual(['t2']);
   });
 
   it('resolves no category when nothing matches', async () => {
     const txRows: TxRow[] = [{ id: 't1', label: 'CBAEURXGQJATOU', categoryId: null, amount: -20 }];
-    const { svc, prisma } = makeService(txRows, allCats);
+    const { svc, db } = await makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
 
     expect(res.scanned).toBe(1);
     expect(res.categorized).toBe(0);
     expect(res.byCategory).toEqual({});
-    expect(prisma.category.findMany).not.toHaveBeenCalled();
-    expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+    expect(reads(db, 'Category')).toEqual([]);
+    expect(writes(db)).toEqual([]);
   });
 });
 
@@ -373,7 +375,7 @@ describe('the category the reader renamed', () => {
 
   it('is filed into, and no second one appears', async () => {
     // The account as it is after the seeding: every category carries its key.
-    const { svc, prisma, created } = makeService(
+    const { svc, created, filing } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Habitation', parentId: null, seedKey: 'logement' },
@@ -382,17 +384,16 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(prisma.category.create).not.toHaveBeenCalled();
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     // Counted under the name the reader gave it, not under the one the rule names.
     expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+    expect((await filing()).t1).toBe('c-nrj');
   });
 
   it('is recognized by its children when the rename predates the column', async () => {
     // The same account, before `seedKey` existed: nothing carries a key, and the name of
     // the parent no longer matches anything. What is left is the shape underneath.
-    const { svc, prisma, created } = makeService(
+    const { svc, created, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Habitation', parentId: null },
@@ -402,14 +403,10 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
     // And the keys are now on the rows, so this costs nothing the next time.
-    const written = prisma.category.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.seedKey,
-    ]);
-    expect(written).toEqual([
+    expect(await keyed()).toEqual([
       ['c-home', 'logement'],
       ['c-nrj', 'logement/energie'],
       ['c-rent', 'logement/loyer-et-charges'],
@@ -420,14 +417,14 @@ describe('the category the reader renamed', () => {
     // The other half of the same defect: the create route refuses `Logement` when
     // `logement` exists, and a catch-up looking up by exact name writes it anyway, where
     // the route compares folded. Both go through the key.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [EDF],
       [{ id: 'c-home', name: 'logement', parentId: null }],
     );
     const res = await svc.autoCategorize('u1');
 
     // Nothing at the top level: the row that carries the name is the one filed into.
-    expect(created.filter((c) => c.parentId === null)).toEqual([]);
+    expect((await created()).filter((c) => c.parentId === null)).toEqual([]);
     expect(res.byCategory).toEqual({ 'logement > Énergie': 1 });
   });
 
@@ -437,7 +434,7 @@ describe('the category the reader renamed', () => {
     // than hidden: `Électricité et gaz` keeps its name and everything filed under it,
     // and the tree's `Énergie` is written beside it. The parent is where the key does
     // reach, which is why no second `Logement` appears.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Logement', parentId: null },
@@ -447,7 +444,7 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created.map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
+    expect((await created()).map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
     expect(res.byCategory).toEqual({ 'Logement > Énergie': 1 });
   });
 
@@ -458,19 +455,22 @@ describe('the category the reader renamed', () => {
     // run just opened as a branch the reader has been pruning, and drops February's
     // water bill onto `Logement` while January's electricity went to `Logement >
     // Énergie`. The same import, twice, must file the same way.
-    const txs: TxRow[] = [{ ...EDF }];
-    const { svc, created } = makeService(txs, [{ id: 'c-home', name: 'Logement', parentId: null }]);
+    const { svc, db, created } = await makeService(
+      [EDF],
+      [{ id: 'c-home', name: 'Logement', parentId: null }],
+    );
 
     const january = await svc.autoCategorize('u1');
     expect(january.byCategory).toEqual({ 'Logement > Énergie': 1 });
 
     // February: the electricity bill is filed now, and the water bill arrives.
-    txs[0]!.categoryId = 'new-1';
-    txs.push({ id: 't2', label: 'PRLV VEOLIA EAU', categoryId: null, amount: -40 });
+    await db.seed('Transaction', [
+      operation({ id: 't2', label: 'PRLV VEOLIA EAU', categoryId: null, amount: -40 }),
+    ]);
     const february = await svc.autoCategorize('u1');
 
     expect(february.byCategory).toEqual({ 'Logement > Eau': 1 });
-    expect(created.map((c) => [c.name, c.parentId])).toEqual([
+    expect((await created()).map((c) => [c.name, c.parentId])).toEqual([
       ['Énergie', 'c-home'],
       ['Eau', 'c-home'],
     ]);
@@ -485,7 +485,7 @@ describe('the category the reader renamed', () => {
     // wins, or the migration would freeze the mistake it exists to repair: the reader's
     // category would stay keyless and empty for ever while the bills kept arriving in
     // the one they thought they had made disappear.
-    const { svc, prisma, created } = makeService(
+    const { svc, created, filing, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Habitation', parentId: null },
@@ -499,13 +499,9 @@ describe('the category the reader renamed', () => {
     const res = await svc.autoCategorize('u1');
 
     expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+    expect((await filing()).t1).toBe('c-nrj');
     // The reader's branch is the one that got the keys, top and children.
-    const written = prisma.category.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.seedKey,
-    ]);
-    expect(written).toEqual([
+    expect(await keyed()).toEqual([
       ['c-home', 'logement'],
       ['c-nrj', 'logement/energie'],
       ['c-rent', 'logement/loyer-et-charges'],
@@ -513,7 +509,7 @@ describe('the category the reader renamed', () => {
     ]);
     // And the duplicate is left exactly as it stands: no key, nothing merged into it,
     // nothing taken out of it. Removing it is the reader's to do, not this function's.
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
   });
 
   it('files two levels deep on an account seeded with the ten flat names', async () => {
@@ -526,7 +522,7 @@ describe('the category the reader renamed', () => {
     // `Impôts & taxes` is the check that this is one behaviour and not two: its
     // spelling keeps it from being adopted, so it goes down as a fresh parent, and it
     // must file exactly as deep as the branches that were adopted.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [EDF, { id: 't2', label: 'PRLV URSSAF', categoryId: null, amount: -300 }],
       [
         { id: 'c-food', name: 'Alimentation', parentId: null },
@@ -541,10 +537,12 @@ describe('the category the reader renamed', () => {
       'Impôts et taxes > Cotisations sociales': 1,
     });
     // The reader's flat `Logement` is the one filed under, not a second one beside it.
-    expect(created.map((c) => [c.name, c.parentId])).toEqual([
-      ['Énergie', 'c-home'],
+    // Written in the list's order, newest operation first, so the URSSAF branch comes first.
+    const rows = await created();
+    expect(rows.map((c) => [c.name, c.parentId])).toEqual([
       ['Impôts et taxes', null],
-      ['Cotisations sociales', 'new-2'],
+      ['Cotisations sociales', rows[0]!.id],
+      ['Énergie', 'c-home'],
     ]);
   });
 
@@ -566,13 +564,13 @@ describe('the category the reader renamed', () => {
     // So nothing is written and the target is not resolved. The operation stays
     // uncategorized, which the reader sees and repairs in one gesture: visible
     // incompleteness over apparent correctness.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [{ id: 't1', label: 'CARREFOUR MARKET', categoryId: null, amount: -54 }],
       [{ id: 'c-moves', name: 'Vie quotidienne', parentId: null, seedKey: 'mouvements-internes' }],
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res).toMatchObject({ scanned: 1, categorized: 0, byCategory: {} });
   });
 
@@ -586,7 +584,7 @@ describe('the category the reader renamed', () => {
     // counting in the donut and the budget, which read the parent: the same euro spent
     // on one screen and moved on the other. Nothing is resolved, the bills stay
     // uncategorized, and the reader sees them.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [{ id: 't1', label: 'VEOLIA EAU', categoryId: null, amount: -38 }],
       [
         { id: 'c-home', name: 'Logement', parentId: null, seedKey: 'logement' },
@@ -600,7 +598,7 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res).toMatchObject({ scanned: 1, categorized: 0, byCategory: {} });
   });
 
@@ -614,7 +612,7 @@ describe('the category the reader renamed', () => {
     // and the database filter all answer `logement` for it, and no family's key ends up
     // under another family's parent. Refusing it would only leave the EDF bills
     // uncategorized on every import, for ever.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Logement', parentId: null, seedKey: 'logement' },
@@ -623,7 +621,7 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res).toMatchObject({
       scanned: 1,
       categorized: 1,
@@ -639,7 +637,7 @@ describe('the category the reader renamed', () => {
     // branch it would take them out of the spending figures on top, since a non-expense
     // family is money moved and not money spent. That floor is the whole guard, and it
     // is the same one for every family.
-    const { svc, prisma } = makeService(
+    const { svc, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-bank', name: 'Banque', parentId: null },
@@ -648,7 +646,7 @@ describe('the category the reader renamed', () => {
     );
     await svc.autoCategorize('u1');
 
-    expect(prisma.category.update).not.toHaveBeenCalled();
+    expect(await keyed()).toEqual([]);
   });
 
   it('keeps an exact name against a single child of the same branch', async () => {
@@ -657,7 +655,7 @@ describe('the category the reader renamed', () => {
     // `Eau`. Zero against one is not shape beating a name: it is one incidental child
     // taking a whole branch and every bill after it, since the resolver looks the key up
     // and would find `Maison` for ever.
-    const { svc, prisma, created } = makeService(
+    const { svc, created, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Logement', parentId: null },
@@ -667,13 +665,9 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    const written = prisma.category.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.seedKey,
-    ]);
-    expect(written).toEqual([['c-home', 'logement']]);
+    expect(await keyed()).toEqual([['c-home', 'logement']]);
     expect(res.byCategory).toEqual({ 'Logement > Énergie': 1 });
-    expect(created.map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
+    expect((await created()).map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
   });
 
   it('is not outweighed by one branch name a rival holds twice', async () => {
@@ -686,7 +680,7 @@ describe('the category the reader renamed', () => {
     // as the `Habitation` the reader actually renamed. Counting rows instead of names
     // would make the coincidence outweigh the real thing, and every housing bill after
     // it would land in `Maison` while the reader's own branch stayed keyless for ever.
-    const { svc, prisma } = makeService(
+    const { svc, filing, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Habitation', parentId: null },
@@ -701,14 +695,10 @@ describe('the category the reader renamed', () => {
     const res = await svc.autoCategorize('u1');
 
     expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+    expect((await filing()).t1).toBe('c-nrj');
     // The key went to the reader's branch, and nothing of theirs under `Maison` was
     // claimed by the tree.
-    const written = prisma.category.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.seedKey,
-    ]);
-    expect(written).toEqual([
+    expect(await keyed()).toEqual([
       ['c-home', 'logement'],
       ['c-rent', 'logement/loyer-et-charges'],
       ['c-nrj', 'logement/energie'],
@@ -723,7 +713,7 @@ describe('the category the reader renamed', () => {
     // fresh `Mouvements internes` beside it, which is the duplicate the seed key exists
     // to prevent, and from then on the new one was outside the spending figures while
     // everything they had actually filed counted as spending again.
-    const { svc, prisma, created } = makeService(
+    const { svc, created, filing, keyed } = await makeService(
       [{ id: 't1', label: 'RETRAIT DAB CARREFOUR', categoryId: null, amount: -60 }],
       [
         { id: 'c-tr', name: 'Transferts', parentId: null },
@@ -734,16 +724,12 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res.byCategory).toEqual({ "Transferts > Retrait d'espèces": 1 });
-    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-cash');
+    expect((await filing()).t1).toBe('c-cash');
     // The key is on the reader's row, which is what keeps `isNonExpense` answering true
     // for it and for everything under it.
-    const written = prisma.category.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.seedKey,
-    ]);
-    expect(written).toEqual([
+    expect(await keyed()).toEqual([
       ['c-tr', 'mouvements-internes'],
       ['c-vir', 'mouvements-internes/virement-entre-mes-comptes'],
       ['c-cash', 'mouvements-internes/retrait-d-especes'],
@@ -758,7 +744,7 @@ describe('the category the reader renamed', () => {
     // that nothing downstream reads: the donut, the budget and the non-expense exclusion
     // all look one parent up and no further, so those euros would quietly stop being
     // counted. Two levels, never three.
-    const { svc, created } = makeService(
+    const { svc, created } = await makeService(
       [EDF],
       [
         { id: 'c-other', name: 'Autre', parentId: null },
@@ -767,14 +753,14 @@ describe('the category the reader renamed', () => {
     );
     const res = await svc.autoCategorize('u1');
 
-    expect(created).toEqual([]);
+    expect(await created()).toEqual([]);
     expect(res.byCategory).toEqual({ 'Autre > Logement': 1 });
   });
 
   it('leaves a category the reader made themselves without a key', async () => {
     // It has no origin in the tree, and handing it one would put it under the ruleset's
     // claim: the next run would file somebody else's electricity into it.
-    const { svc, prisma } = makeService(
+    const { svc, keyed } = await makeService(
       [EDF],
       [
         { id: 'c-home', name: 'Logement', parentId: null },
@@ -784,8 +770,7 @@ describe('the category the reader renamed', () => {
     );
     await svc.autoCategorize('u1');
 
-    const keyed = prisma.category.update.mock.calls.map((c) => c[0].where.id);
-    expect(keyed).toEqual(['c-home']);
+    expect((await keyed()).map(([id]) => id)).toEqual(['c-home']);
   });
 });
 
@@ -817,7 +802,7 @@ describe('TransactionsService.ruleSuggestion', () => {
   ];
 
   it("offers the label's merchant and counts the other uncategorized rows", async () => {
-    const { svc } = makeService(rows, OFFER_CATS);
+    const { svc } = await makeService(rows, OFFER_CATS);
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
       excludeId: 't1',
@@ -830,7 +815,7 @@ describe('TransactionsService.ruleSuggestion', () => {
   });
 
   it('does not count the operation being filed', async () => {
-    const { svc } = makeService(rows, OFFER_CATS);
+    const { svc } = await makeService(rows, OFFER_CATS);
     const withExclusion = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
       excludeId: 't1',
@@ -840,7 +825,7 @@ describe('TransactionsService.ruleSuggestion', () => {
   });
 
   it('follows the pattern the reader corrected', async () => {
-    const { svc } = makeService(rows, OFFER_CATS);
+    const { svc } = await makeService(rows, OFFER_CATS);
     // Narrowed by hand to the second shape only: one row, not three.
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
@@ -852,7 +837,9 @@ describe('TransactionsService.ruleSuggestion', () => {
   });
 
   it('names the rule that already carries the pattern, offering no second one', async () => {
-    const { svc } = makeService(rows, OFFER_CATS, [{ pattern: 'relay', categoryId: 'c-resto' }]);
+    const { svc } = await makeService(rows, OFFER_CATS, [
+      { pattern: 'relay', categoryId: 'c-resto' },
+    ]);
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
       excludeId: 't1',
@@ -867,7 +854,7 @@ describe('TransactionsService.ruleSuggestion', () => {
   });
 
   it('offers nothing when the label carries no merchant', async () => {
-    const { svc } = makeService(rows, OFFER_CATS);
+    const { svc } = await makeService(rows, OFFER_CATS);
     const res = await svc.ruleSuggestion('u1', { label: 'CARTE 05/09/25 CB*0000' });
     expect(res).toEqual({ pattern: null, otherUncategorized: 0, existingRule: null });
   });
@@ -885,7 +872,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
   ];
 
   it('files only the operations the requested pattern matches', async () => {
-    const { svc, prisma } = makeService(rows, OFFER_CATS, [
+    const { svc, touched } = await makeService(rows, OFFER_CATS, [
       { pattern: 'RELAY', categoryId: 'c-resto' },
     ]);
     const res = await svc.autoCategorize('u1', { pattern: 'RELAY' });
@@ -893,10 +880,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     expect(res.scanned).toBe(3);
     expect(res.categorized).toBe(3);
     expect(res.byCategory).toEqual({ 'Loisirs et sorties > Restaurants et bars': 3 });
-    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
-      (c) => c[0]!.where.id.in as string[],
-    );
-    expect(touched.sort()).toEqual(['t2', 't3', 't4']);
+    expect((await touched()).sort()).toEqual(['t2', 't3', 't4']);
   });
 
   /**
@@ -911,14 +895,11 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
    */
   it('never touches an operation that already carries a category', async () => {
     for (const opts of [{ pattern: 'RELAY' }, {}, { pattern: 'relay' }]) {
-      const { svc, prisma } = makeService(rows, OFFER_CATS, [
+      const { svc, touched } = await makeService(rows, OFFER_CATS, [
         { pattern: 'RELAY', categoryId: 'c-resto' },
       ]);
       await svc.autoCategorize('u1', opts);
-      const touched = prisma.transaction.updateMany.mock.calls.flatMap(
-        (c) => c[0]!.where.id.in as string[],
-      );
-      expect(touched).not.toContain('t5');
+      expect(await touched()).not.toContain('t5');
     }
   });
 
@@ -926,7 +907,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     const accented: TxRow[] = [
       { id: 'a1', label: 'CB Chez Léa Café FACT 010121', categoryId: null, amount: -12 },
     ];
-    const { svc } = makeService(accented, OFFER_CATS, [
+    const { svc } = await makeService(accented, OFFER_CATS, [
       { pattern: 'CHEZ LEA CAFE', categoryId: 'c-resto' },
     ]);
     const res = await svc.autoCategorize('u1', { pattern: 'chez lea cafe' });
@@ -934,12 +915,12 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
   });
 
   it('a pattern matching nothing files nothing', async () => {
-    const { svc, prisma } = makeService(rows, OFFER_CATS, [
+    const { svc, db } = await makeService(rows, OFFER_CATS, [
       { pattern: 'RELAY', categoryId: 'c-resto' },
     ]);
     const res = await svc.autoCategorize('u1', { pattern: 'MANUCURIST' });
     expect(res).toMatchObject({ scanned: 0, categorized: 0, byCategory: {} });
-    expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+    expect(writes(db, 'Transaction')).toEqual([]);
   });
 });
 
@@ -966,17 +947,14 @@ describe('the merchant filed once, on the next import', () => {
       { id: 'new2', label: 'CARTE 03/02/26 RELAY 4 CB*0000', categoryId: null, amount: -2.9 },
       { id: 'new3', label: 'CB LA BINOUZE FACT 020226', categoryId: null, amount: -18 },
     ];
-    const { svc, prisma } = makeService(imported, OFFER_CATS, [
+    const { svc, touched } = await makeService(imported, OFFER_CATS, [
       { pattern: pattern!, categoryId: 'c-resto' },
     ]);
 
     // The ordinary whole-account run, the one the Categories page button posts.
     const res = await svc.autoCategorize('u1');
     expect(res.byCategory['Loisirs et sorties > Restaurants et bars']).toBe(2);
-    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
-      (c) => c[0]!.where.id.in as string[],
-    );
-    expect(touched.sort()).toEqual(['new1', 'new2']);
+    expect((await touched()).sort()).toEqual(['new1', 'new2']);
   });
 });
 
@@ -1000,12 +978,10 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
   const rule = [{ pattern: 'RELAY', categoryId: 'c-resto' }];
 
   it('proposes without writing anything, a category the tree lacks included', async () => {
-    const { svc, prisma } = makeService(rows(), cats, rule);
+    const { svc, db } = await makeService(rows(), cats, rule);
     const proposals = await svc.previewAutoCategorize('u1');
 
-    expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
-    expect(prisma.category.create).not.toHaveBeenCalled();
-    expect(prisma.category.update).not.toHaveBeenCalled();
+    expect(writes(db)).toEqual([]);
     const byId = Object.fromEntries(proposals.map((p) => [p.id, p]));
     expect(Object.keys(byId).sort()).toEqual(['t1', 't2', 't3']);
     expect(byId.t1).toMatchObject({
@@ -1026,21 +1002,24 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
   });
 
   it('writes only the kept proposals, creating a missing category only then', async () => {
-    const { svc, prisma } = makeService(rows(), cats, rule);
+    const { svc, db, touched, created } = await makeService(rows(), cats, rule);
     const proposals = await svc.previewAutoCategorize('u1');
     const kept = proposals.filter((p) => p.id !== 't1').map(({ id, stamp }) => ({ id, stamp }));
 
     const res = await svc.applyAutoCategorize('u1', kept);
 
     expect(res).toEqual({ categorized: 2, stale: 0 });
-    const writes = prisma.transaction.updateMany.mock.calls.map((c) => c[0]!);
-    expect(writes.flatMap((w) => w.where.id.in as string[]).sort()).toEqual(['t2', 't3']);
-    expect(writes.every((w) => (w.where as { categoryId?: null }).categoryId === null)).toBe(true);
-    expect(prisma.category.create).toHaveBeenCalledTimes(2);
+    expect((await touched()).sort()).toEqual(['t2', 't3']);
+    // Each write is held to the uncategorized rows again, so a row filed between the
+    // check and the write keeps its category: no state of a sequential test can show it.
+    const filed = writes(db, 'Transaction');
+    expect(filed.length).toBeGreaterThan(0);
+    expect(filed.every((w) => w.includes('"Transaction"."categoryId" IS NULL'))).toBe(true);
+    expect(await created()).toHaveLength(2);
   });
 
   it('files a corrected line under the category the reader picked, if it is theirs', async () => {
-    const { svc, prisma } = makeService(rows(), cats, rule);
+    const { svc, db, touched, filing } = await makeService(rows(), cats, rule);
     const proposals = await svc.previewAutoCategorize('u1');
     const t1 = proposals.find((p) => p.id === 't1');
     const t2 = proposals.find((p) => p.id === 't2');
@@ -1051,20 +1030,19 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
     ]);
 
     expect(res).toEqual({ categorized: 1, stale: 1 });
-    const writes = prisma.transaction.updateMany.mock.calls.map((c) => c[0]!);
-    expect(writes).toHaveLength(1);
-    expect(writes[0]).toMatchObject({
-      where: { id: { in: ['t1'] } },
-      data: { categoryId: 'c-out' },
-    });
+    expect(writes(db, 'Transaction')).toHaveLength(1);
+    expect(await touched()).toEqual(['t1']);
+    expect((await filing()).t1).toBe('c-out');
   });
 
   it('leaves an operation edited or categorized since the preview', async () => {
-    const live = rows();
-    const { svc, prisma } = makeService(live, cats, rule);
+    const { svc, db, touched, filing } = await makeService(rows(), cats, rule);
     const proposals = await svc.previewAutoCategorize('u1');
-    live[0]!.label = 'CB FRANPRIX 1024 REMBOURSEMENT';
-    live[1]!.categoryId = 'c-daily';
+    await db.sql(
+      `UPDATE "Transaction" SET label = 'CB FRANPRIX 1024 REMBOURSEMENT' WHERE id = 't1'`,
+    );
+    await db.sql(`UPDATE "Transaction" SET "categoryId" = 'c-daily' WHERE id = 't2'`);
+    const before = await filing();
 
     const res = await svc.applyAutoCategorize(
       'u1',
@@ -1072,9 +1050,6 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
     );
 
     expect(res).toEqual({ categorized: 1, stale: 2 });
-    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
-      (c) => c[0]!.where.id.in as string[],
-    );
-    expect(touched).toEqual(['t3']);
+    expect(await touched(before)).toEqual(['t3']);
   });
 });

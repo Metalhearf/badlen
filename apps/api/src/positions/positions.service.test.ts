@@ -1,74 +1,132 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { fakePriceReads } from '../common/fake-prices';
-import { Decimal } from 'decimal.js';
+import { emptyDatabase } from '../common/test-db';
+import type { Db } from '../prisma/db';
 import { PositionsService } from './positions.service';
 
 /** Only `compositionForAsset` reaches the ETF composition service, and nothing here calls it. */
 const unusedComposition = null as never;
 
+const USER = 'u1';
+
+interface Line {
+  id: string;
+  assetId: string;
+  quantity: string;
+  costBasis: string | null;
+  feesTotal?: string | null;
+  asset: { name: string; ticker: string; isin: string | null; kind: string; ter?: string | null };
+  account: { name: string; type: string };
+}
+
+type Price = { assetId: string; price: string; date: Date };
+
+interface Lot {
+  assetId: string | null;
+  side: string;
+  quantity: string;
+  amount: string;
+  date: Date;
+  unitPrice?: string;
+  securityName?: string;
+  asset?: { name: string } | null;
+  account?: { name: string };
+}
+
 /**
- * Minimal fake PrismaService: the summary reads holding.findMany,
- * priceHistory.findMany and trade.findMany. Amounts are Decimal like in Prisma.
+ * The reader's lines, prices and lots, seeded. Two readers share the lot table: the
+ * realized-gain walk and the recent-movements list, which shows each lot with its asset
+ * and its account. So a lot that names neither goes on the account of the line holding
+ * its asset (else one called `Compte`) and on an asset called `Ligne`, and each test
+ * writes only the columns its own assertion is about.
  */
-function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?: unknown[] }) {
-  const prisma = {
-    holding: { findMany: vi.fn().mockResolvedValue(fixtures.holdings) },
-    $queryRaw: fakePriceReads(fixtures.prices),
-    trade: {
-      // Two readers share this table: the realized-gain walk, which asks for every
-      // lot in date order, and the recent-movements list, which asks for the last
-      // ten with their asset and their account joined. One fixture serves both, so
-      // the double fills in what the second one selects and each test writes only
-      // the columns its own assertion is about. `take` is honoured because the cap
-      // is part of what the movements list promises.
-      findMany: vi.fn(async (args?: { take?: number }) => {
-        const rows = (fixtures.trades ?? []).map((t) => ({
-          unitPrice: new Decimal('0'),
-          securityName: null,
-          asset: { name: 'Ligne' },
-          account: { name: 'Compte' },
-          ...(t as object),
-        }));
-        return args?.take === undefined ? rows : rows.slice(0, args.take);
-      }),
-      groupBy: vi.fn().mockResolvedValue([]),
-    },
-  };
-  return { svc: new PositionsService(prisma as never, unusedComposition), prisma };
+async function makeService(fixtures: { holdings: Line[]; prices: Price[]; trades?: Lot[] }) {
+  const { db, seed } = await emptyDatabase();
+  const lots = fixtures.trades ?? [];
+  const lineAccount = new Map(fixtures.holdings.map((h) => [h.assetId, h.account.name]));
+  const accountOf = (t: Lot) =>
+    t.account?.name ?? (t.assetId && lineAccount.get(t.assetId)) ?? 'Compte';
+
+  const accounts = new Map(fixtures.holdings.map((h) => [h.account.name, h.account.type]));
+  for (const t of lots) if (!accounts.has(accountOf(t))) accounts.set(accountOf(t), 'cto');
+  const assets = new Map<string, Record<string, unknown>>(
+    fixtures.holdings.map((h) => [h.assetId, { id: h.assetId, ...h.asset }]),
+  );
+  for (const t of lots) {
+    if (t.assetId && !assets.has(t.assetId)) {
+      assets.set(t.assetId, { id: t.assetId, name: t.asset?.name ?? 'Ligne', kind: 'etf' });
+    }
+  }
+
+  await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed(
+    'Account',
+    [...accounts].map(([name, type]) => ({ id: `acc-${name}`, userId: USER, name, type })),
+  );
+  await seed(
+    'Asset',
+    [...assets.values()].map((a) => ({ ...a, userId: USER })),
+  );
+  await seed(
+    'Holding',
+    fixtures.holdings.map((h) => ({
+      id: h.id,
+      accountId: `acc-${h.account.name}`,
+      assetId: h.assetId,
+      quantity: h.quantity,
+      costBasis: h.costBasis,
+      feesTotal: h.feesTotal ?? null,
+    })),
+  );
+  await seed('PriceHistory', fixtures.prices);
+  await seed(
+    'Trade',
+    lots.map((t) => ({
+      userId: USER,
+      accountId: `acc-${accountOf(t)}`,
+      assetId: t.assetId,
+      side: t.side,
+      quantity: t.quantity,
+      unitPrice: t.unitPrice ?? '0',
+      amount: t.amount,
+      date: t.date,
+      securityName: t.securityName ?? null,
+    })),
+  );
+  return { svc: new PositionsService(db, unusedComposition) };
 }
 
 describe('PositionsService.computeForUser', () => {
   // Two lines: an ETF (with cost basis) and a crypto (without).
-  function fixtures() {
+  function fixtures(): { holdings: Line[]; prices: Price[] } {
     const holdings = [
       {
         id: 'h-etf',
         assetId: 'a-etf',
-        quantity: new Decimal('10'),
-        costBasis: new Decimal('1000'),
+        quantity: '10',
+        costBasis: '1000',
         asset: { name: 'Mappemonde Actions', ticker: 'CW8', isin: 'ZZTESTETF018', kind: 'etf' },
         account: { name: 'PEA', type: 'pea' },
       },
       {
         id: 'h-btc',
         assetId: 'a-btc',
-        quantity: new Decimal('0.5'),
+        quantity: '0.5',
         costBasis: null,
         asset: { name: 'Bitcoin', ticker: 'BTC', isin: null, kind: 'crypto' },
         account: { name: 'Portefeuille BTC', type: 'crypto_wallet' },
       },
     ];
-    // Prices sorted by date desc (like the query). The first per asset = the current price.
+    // The newest price of an asset is its current price.
     const prices = [
-      { assetId: 'a-etf', price: new Decimal('150'), date: new Date('2026-07-20') },
-      { assetId: 'a-etf', price: new Decimal('140'), date: new Date('2026-07-19') },
-      { assetId: 'a-btc', price: new Decimal('2000'), date: new Date('2026-07-20') },
+      { assetId: 'a-etf', price: '150', date: new Date('2026-07-20') },
+      { assetId: 'a-etf', price: '140', date: new Date('2026-07-19') },
+      { assetId: 'a-btc', price: '2000', date: new Date('2026-07-20') },
     ];
     return { holdings, prices };
   }
 
   it('computes the value, unit cost and gain of each line', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
 
     const etf = res.positions.find((p) => p.id === 'h-etf')!;
@@ -98,23 +156,22 @@ describe('PositionsService.computeForUser', () => {
     for (let d = 0; d < 200; d++) {
       prices.push({
         assetId: 'a-etf',
-        price: new Decimal(100 + d),
+        price: String(100 + d),
         date: new Date(2026, 0, 1 + d),
       });
     }
-    const { svc } = makeService({
+    const { svc } = await makeService({
       holdings: [
         {
           id: 'h-etf',
           assetId: 'a-etf',
-          quantity: new Decimal('2'),
+          quantity: '2',
           costBasis: null,
           asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf' },
           account: { name: 'PEA', type: 'pea' },
         },
       ],
-      // The service reads them newest first.
-      prices: [...prices].reverse(),
+      prices,
     });
     const res = await svc.computeForUser('u1');
     const spark = res.positions[0]!.spark;
@@ -133,19 +190,19 @@ describe('PositionsService.computeForUser', () => {
     // A crypto quantity with eighteen decimals and a cost basis that does not divide:
     // the PRU the row shows is a division rounded to the cent, so the correction form
     // starts from the stored strings.
-    const { svc } = makeService({
+    const { svc } = await makeService({
       holdings: [
         {
           id: 'h-btc',
           assetId: 'a-btc',
-          quantity: new Decimal('0.123456789012345678'),
-          costBasis: new Decimal('1000.01'),
-          feesTotal: new Decimal('12.30'),
+          quantity: '0.123456789012345678',
+          costBasis: '1000.01',
+          feesTotal: '12.30',
           asset: { name: 'Bitcoin', ticker: 'BTC', isin: null, kind: 'crypto', ter: null },
           account: { name: 'Portefeuille', type: 'crypto_wallet' },
         },
       ],
-      prices: [{ assetId: 'a-btc', price: new Decimal('90000'), date: new Date('2026-07-20') }],
+      prices: [{ assetId: 'a-btc', price: '90000', date: new Date('2026-07-20') }],
     });
     const row = (await svc.computeForUser('u1')).positions[0]!;
     expect(row.editable).toEqual({
@@ -165,14 +222,14 @@ describe('PositionsService.computeForUser', () => {
   });
 
   it("carries the fund's TER among the correctable values", async () => {
-    const { svc } = makeService({
+    const { svc } = await makeService({
       holdings: [
         {
           id: 'h-etf',
           assetId: 'a-etf',
-          quantity: new Decimal('10'),
+          quantity: '10',
           costBasis: null,
-          asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: new Decimal('0.38') },
+          asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: '0.38' },
           account: { name: 'PEA', type: 'pea' },
         },
       ],
@@ -191,7 +248,7 @@ describe('PositionsService.computeForUser', () => {
   it('sums the latent gain, and leaves the realized one unknown with no dated lot', async () => {
     // Nothing in the product writes a dated lot, so a reader who typed their lines
     // by hand has none. Answering 0 would tell them they sold nothing at a gain.
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     expect(res.summary.unrealized).toBe('500.00');
     expect(res.summary.realized).toBeNull();
@@ -199,7 +256,7 @@ describe('PositionsService.computeForUser', () => {
   });
 
   it('computes weights that add up to about 100 %', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // 1500 + 1000 = 2500 -> 60% / 40%.
     // A valued book weighs every line: a null here is the defect, not a zero.
@@ -211,13 +268,13 @@ describe('PositionsService.computeForUser', () => {
   });
 
   it('sorts the positions by descending value', async () => {
-    const { svc } = makeService(fixtures());
+    const { svc } = await makeService(fixtures());
     const res = await svc.computeForUser('u1');
     expect(res.positions.map((p) => p.id)).toEqual(['h-etf', 'h-btc']);
   });
 
   it('answers a summary of zeros with no position', async () => {
-    const { svc } = makeService({ holdings: [], prices: [] });
+    const { svc } = await makeService({ holdings: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.positions).toHaveLength(0);
     expect(res.summary).toEqual({ unrealized: '0.00', realized: null, total: null });
@@ -230,26 +287,26 @@ describe('PositionsService.computeForUser', () => {
       {
         assetId: 'a-etf',
         side: 'buy',
-        quantity: new Decimal('10'),
-        amount: new Decimal('1000'),
+        quantity: '10',
+        amount: '1000',
         date: new Date('2020-01-01'),
       },
       {
         assetId: 'a-etf',
         side: 'buy',
-        quantity: new Decimal('10'),
-        amount: new Decimal('1400'),
+        quantity: '10',
+        amount: '1400',
         date: new Date('2021-01-01'),
       },
       {
         assetId: 'a-etf',
         side: 'sell',
-        quantity: new Decimal('10'),
-        amount: new Decimal('1500'),
+        quantity: '10',
+        amount: '1500',
         date: new Date('2023-01-01'),
       },
     ];
-    const { svc } = makeService({ holdings: [], prices: [], trades });
+    const { svc } = await makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
     expect(res.summary.realized).toBe('300.00');
     // No holdings -> unrealized 0, total = realized.
@@ -262,12 +319,12 @@ describe('PositionsService.computeForUser', () => {
       {
         assetId: 'a-btc',
         side: 'sell',
-        quantity: new Decimal('1'),
-        amount: new Decimal('500'),
+        quantity: '1',
+        amount: '500',
         date: new Date('2022-01-01'),
       },
     ];
-    const { svc } = makeService({ holdings: [], prices: [], trades });
+    const { svc } = await makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
     expect(res.summary.realized).toBe('0.00');
     expect(res.summary.total).toBe('0.00');
@@ -279,17 +336,19 @@ describe('PositionsService.computeForUser', () => {
       {
         assetId: 'a-etf',
         side: 'buy',
-        quantity: new Decimal('10'),
-        amount: new Decimal('1000'),
+        quantity: '10',
+        amount: '1000',
         date: new Date('2020-01-01'),
       },
     ];
-    const held = await makeService({ ...fixtures(), trades: buyOnly }).svc.computeForUser('u1');
+    const held = await (
+      await makeService({ ...fixtures(), trades: buyOnly })
+    ).svc.computeForUser('u1');
     expect(held.summary.realized).toBe('0.00');
     expect(held.summary.total).toBe('500.00');
 
     // Same portfolio, no lot at all: the figure is not zero, it is unknown.
-    const typed = await makeService(fixtures()).svc.computeForUser('u1');
+    const typed = await (await makeService(fixtures())).svc.computeForUser('u1');
     expect(typed.summary.realized).toBeNull();
     expect(typed.summary.total).toBeNull();
   });
@@ -307,16 +366,14 @@ describe('PositionsService.computeForUser', () => {
     const trades = Array.from({ length: 12 }, (_, i) => ({
       assetId: 'a-etf',
       side: 'buy',
-      quantity: new Decimal('1'),
-      unitPrice: new Decimal(`${100 + i}`),
-      amount: new Decimal(`${100 + i}`),
+      quantity: '1',
+      unitPrice: `${100 + i}`,
+      amount: `${100 + i}`,
       date: new Date(`2026-${String(i + 1).padStart(2, '0')}-01`),
       asset: { name: 'Mappemonde Actions' },
       account: { name: 'PEA' },
     }));
-    // Newest first is the order the query asks Postgres for, so the double is
-    // handed the rows already reversed.
-    const { svc } = makeService({ holdings: [], prices: [], trades: [...trades].reverse() });
+    const { svc } = await makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
 
     expect(res.movements).toHaveLength(10);
@@ -336,16 +393,16 @@ describe('PositionsService.computeForUser', () => {
     // A restored file can carry a lot whose security never resolved. It is still a
     // movement, and dropping it would make the list disagree with the realized gain
     // walked from the same table.
-    const { svc } = makeService({
+    const { svc } = await makeService({
       holdings: [],
       prices: [],
       trades: [
         {
           assetId: null,
           side: 'sell',
-          quantity: new Decimal('2'),
-          unitPrice: new Decimal('50'),
-          amount: new Decimal('100'),
+          quantity: '2',
+          unitPrice: '50',
+          amount: '100',
           date: new Date('2026-05-04'),
           asset: null,
           securityName: 'ORPEA',
@@ -369,7 +426,7 @@ describe('PositionsService.computeForUser', () => {
 
   it('serves an empty list when no lot is recorded', async () => {
     // The state most readers are in: nothing in the product writes a Trade.
-    const res = await makeService(fixtures()).svc.computeForUser('u1');
+    const res = await (await makeService(fixtures())).svc.computeForUser('u1');
     expect(res.movements).toEqual([]);
   });
 });
@@ -390,18 +447,19 @@ describe('the two fee figures of a position row', () => {
       {
         id: 'h-etf',
         assetId: 'a-etf',
-        quantity: new Decimal('200'),
-        costBasis: new Decimal('28000'),
-        feesTotal: new Decimal('12.00'),
-        asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: new Decimal('0.2') },
+        quantity: '200',
+        costBasis: '28000',
+        feesTotal: '12.00',
+        asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: '0.2' },
         account: { name: 'PEA', type: 'pea' },
       },
     ],
-    prices: [{ assetId: 'a-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+    prices: [{ assetId: 'a-etf', price: '150', date: new Date('2026-07-20') }],
   });
 
   it('reports the typed fees and the fund charges as two separate figures', async () => {
-    const row = (await makeService(withBoth()).svc.computeForUser('u1')).positions[0]!;
+    const { svc } = await makeService(withBoth());
+    const row = (await svc.computeForUser('u1')).positions[0]!;
 
     // 200 x 150 = 30 000 of value, 0.2% of which is 60 a year of charges nobody typed.
     expect(row.value).toBe('30000.00');
@@ -419,9 +477,9 @@ describe('the two fee figures of a position row', () => {
 
   it('leaves the euro figure null on a line whose only fee fact is the fund charge', async () => {
     const f = withBoth();
-    const holding = { ...(f.holdings[0] as Record<string, unknown>), feesTotal: null };
-    const row = (await makeService({ ...f, holdings: [holding] }).svc.computeForUser('u1'))
-      .positions[0]!;
+    const holding = { ...f.holdings[0]!, feesTotal: null };
+    const { svc } = await makeService({ ...f, holdings: [holding] });
+    const row = (await svc.computeForUser('u1')).positions[0]!;
 
     // Null, not 60, and not 0 either: the reader typed no brokerage fee, and the 0.2%
     // the fund charges has never been turned into euros already paid anywhere.
@@ -430,6 +488,13 @@ describe('the two fee figures of a position row', () => {
     expect(row.value).toBe('30000.00');
   });
 });
+
+/** What an asset's row holds of its composition, as the next reader of it sees it. */
+function storedComposition(db: Db, assetId: string) {
+  return db.orm.public.Asset.where({ id: assetId })
+    .select('composition', 'compositionFetchedAt')
+    .first();
+}
 
 /**
  * The one refresh this product performs while serving a GET, and the account it may not
@@ -440,11 +505,7 @@ describe('the two fee figures of a position row', () => {
 describe('PositionsService.compositionForAsset, on the demonstration account', () => {
   const FETCHED = { sectors: [{ key: 'tech', pct: 40 }], holdings: [], source: 'yahoo' };
 
-  function makeComposition(isDemo: boolean, cached?: { at: Date }) {
-    const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ isDemo }) },
-      asset: { update: vi.fn().mockResolvedValue({}) },
-    };
+  async function makeComposition(isDemo: boolean, cached?: { at: Date }) {
     const composition = { fetch: vi.fn().mockResolvedValue(FETCHED) };
     const asset = {
       id: 'a-etf',
@@ -456,9 +517,14 @@ describe('PositionsService.compositionForAsset, on the demonstration account', (
         : null,
       compositionFetchedAt: cached?.at ?? null,
     };
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [
+      { id: asset.userId, email: 'a@example.test', username: 'a', passwordHash: 'x', isDemo },
+    ]);
+    await seed('Asset', [{ ...asset, name: 'Mappemonde Actions' }]);
     return {
-      svc: new PositionsService(prisma as never, composition as never),
-      prisma,
+      svc: new PositionsService(db, composition as never),
+      stored: () => storedComposition(db, asset.id),
       composition,
       asset,
     };
@@ -468,30 +534,36 @@ describe('PositionsService.compositionForAsset, on the demonstration account', (
   const lastYear = () => ({ at: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000) });
 
   it('writes nothing and asks no provider for it', async () => {
-    const { svc, prisma, composition, asset } = makeComposition(true, lastYear());
+    const { svc, stored, composition, asset } = await makeComposition(true, lastYear());
 
     const answer = await svc.compositionForAsset(asset);
 
-    expect(prisma.asset.update).not.toHaveBeenCalled();
+    expect(await stored()).toEqual({
+      composition: asset.composition,
+      compositionFetchedAt: asset.compositionFetchedAt,
+    });
     expect(composition.fetch).not.toHaveBeenCalled();
     // And the screen keeps showing what the row holds, unrefreshed, rather than nothing.
     expect(answer!.sectors).toEqual([{ key: 'sante', pct: 10 }]);
   });
 
   it('answers nothing at all when that account has no cache to show', async () => {
-    const { svc, prisma, asset } = makeComposition(true);
+    const { svc, stored, asset } = await makeComposition(true);
 
     expect(await svc.compositionForAsset(asset)).toBeNull();
-    expect(prisma.asset.update).not.toHaveBeenCalled();
+    expect(await stored()).toEqual({ composition: null, compositionFetchedAt: null });
   });
 
   it('still refreshes it for an ordinary reader, which is what the cache is for', async () => {
-    const { svc, prisma, composition, asset } = makeComposition(false, lastYear());
+    const { svc, stored, composition, asset } = await makeComposition(false, lastYear());
 
     const answer = await svc.compositionForAsset(asset);
 
     expect(composition.fetch).toHaveBeenCalledWith('CW8');
-    expect(prisma.asset.update).toHaveBeenCalledTimes(1);
+    expect(await stored()).toEqual({
+      composition: FETCHED,
+      compositionFetchedAt: new Date(answer!.fetchedAt),
+    });
     expect(answer!.sectors).toEqual(FETCHED.sectors);
   });
 });
@@ -502,13 +574,10 @@ describe('PositionsService.compositionForAsset, when the source has nothing', ()
   });
 
   it('asks again only once the hour is up', async () => {
+    const { db, seed } = await emptyDatabase();
     vi.useFakeTimers();
-    const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ isDemo: false }) },
-      asset: { update: vi.fn() },
-    };
     const composition = { fetch: vi.fn().mockResolvedValue(null) };
-    const svc = new PositionsService(prisma as never, composition as never);
+    const svc = new PositionsService(db, composition as never);
     const asset = {
       id: 'a-stock',
       userId: 'u1',
@@ -517,6 +586,8 @@ describe('PositionsService.compositionForAsset, when the source has nothing', ()
       composition: null,
       compositionFetchedAt: null,
     };
+    await seed('User', [{ id: 'u1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+    await seed('Asset', [{ ...asset, name: 'Airbus' }]);
 
     expect(await svc.compositionForAsset(asset)).toBeNull();
     expect(await svc.compositionForAsset(asset)).toBeNull();
@@ -525,6 +596,9 @@ describe('PositionsService.compositionForAsset, when the source has nothing', ()
     vi.advanceTimersByTime(60 * 60 * 1000);
     await svc.compositionForAsset(asset);
     expect(composition.fetch).toHaveBeenCalledTimes(2);
-    expect(prisma.asset.update).not.toHaveBeenCalled();
+    expect(await storedComposition(db, asset.id)).toEqual({
+      composition: null,
+      compositionFetchedAt: null,
+    });
   });
 });

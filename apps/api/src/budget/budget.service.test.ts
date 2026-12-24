@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import { transactionSearchText } from '@badlen/shared';
 import {
   averagingWindow,
   budgetFlow,
@@ -9,9 +10,37 @@ import {
   normalizeIncomeSource,
 } from './budget-math';
 import { BudgetService } from './budget.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 
 const NOW = new Date('2026-07-21T10:30:00.000Z');
+
+/** The reader `u1`, their current accounts and the operations a case states. */
+async function budgetOf(
+  accounts: { id: string; name: string }[],
+  operations: {
+    id: string;
+    accountId: string;
+    date: Date;
+    amount: string;
+    label: string;
+    categoryId?: string | null;
+  }[],
+  preferences?: Record<string, unknown>,
+): Promise<BudgetService> {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
+    { id: 'u1', email: 'a@example.test', username: 'a', passwordHash: 'x', preferences },
+  ]);
+  await seed(
+    'Account',
+    accounts.map((a) => ({ ...a, userId: 'u1', type: 'checking' })),
+  );
+  await seed(
+    'Transaction',
+    operations.map((t) => ({ ...t, searchText: transactionSearchText(t.label), dedupHash: t.id })),
+  );
+  return new BudgetService(db);
+}
 
 function ymd(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -203,11 +232,6 @@ describe('normalizeIncomeSource', () => {
  */
 describe('the buckets the budget invents', () => {
   const build = async (locale: 'fr' | 'en') => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1' }]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Compte', institution: null },
-    ]);
     // No category on any row, so everything lands in the catch-all; one salary
     // inflow; ten other counterparties so the tail folds into the "other" bucket.
     // Their names carry no digit: a token with one in it reads as a reference
@@ -252,8 +276,7 @@ describe('the buckets the budget invents', () => {
         categoryId: null,
       });
     });
-    db.seed('transaction', rows);
-    const service = new BudgetService(db.client() as never);
+    const service = await budgetOf([{ id: 'a1', name: 'Compte' }], rows);
     return service.build('u1', { window: '3m' } as never, NOW, locale);
   };
 
@@ -280,7 +303,9 @@ describe('the buckets the budget invents', () => {
   });
 
   it('leaves the amounts alone whichever language answers', async () => {
-    const [fr, en] = await Promise.all([build('fr'), build('en')]);
+    // One after the other: each build starts from an emptied database.
+    const fr = await build('fr');
+    const en = await build('en');
     expect(en.income).toBe(fr.income);
     expect(en.expenses).toBe(fr.expenses);
     expect(en.available).toBe(fr.available);
@@ -301,23 +326,17 @@ describe('the per-month reading of a long period', () => {
     rows: { date: string; amount: string; label?: string }[],
     now = NOW,
   ) => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1' }]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Compte', institution: null },
-    ]);
-    db.seed(
-      'transaction',
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Compte' }],
       rows.map((r, i) => ({
         id: `t${i}`,
         accountId: 'a1',
         date: new Date(r.date),
         amount: r.amount,
         label: r.label ?? 'CB DIVERS',
-        categoryId: null,
       })),
     );
-    return new BudgetService(db.client() as never).build('u1', query as never, now, 'fr');
+    return service.build('u1', query as never, now, 'fr');
   };
 
   it('refuses a period that ends before it starts, as the operations list does', async () => {
@@ -430,59 +449,57 @@ describe('the cards and the trend chart, on one month', () => {
   const JUNE = '2026-06';
 
   /** Two current accounts, a salary, two charges, and one transfer between them. */
-  const reader = () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1' }]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant A', institution: null },
-      { id: 'a2', userId: 'u1', type: 'checking', name: 'Courant B', institution: null },
-    ]);
-    db.seed('transaction', [
-      {
-        id: 't1',
-        accountId: 'a1',
-        date: new Date('2026-06-02'),
-        amount: '2600',
-        label: 'Salaire',
-        categoryId: null,
-      },
-      {
-        id: 't2',
-        accountId: 'a1',
-        date: new Date('2026-06-12'),
-        amount: '-420',
-        label: 'Courses',
-        categoryId: null,
-      },
-      {
-        id: 't3',
-        accountId: 'a2',
-        date: new Date('2026-06-05'),
-        amount: '-900',
-        label: 'Loyer',
-        categoryId: null,
-      },
-      // The two legs of one transfer, filed under no category, labelled the way a
-      // French bank labels one.
-      {
-        id: 't4',
-        accountId: 'a1',
-        date: new Date('2026-06-10'),
-        amount: '-500',
-        label: 'Virement vers Courant B',
-        categoryId: null,
-      },
-      {
-        id: 't5',
-        accountId: 'a2',
-        date: new Date('2026-06-10'),
-        amount: '500',
-        label: 'Virement depuis Courant A',
-        categoryId: null,
-      },
-    ]);
-    return new BudgetService(db.client() as never);
-  };
+  const reader = () =>
+    budgetOf(
+      [
+        { id: 'a1', name: 'Courant A' },
+        { id: 'a2', name: 'Courant B' },
+      ],
+      [
+        {
+          id: 't1',
+          accountId: 'a1',
+          date: new Date('2026-06-02'),
+          amount: '2600',
+          label: 'Salaire',
+          categoryId: null,
+        },
+        {
+          id: 't2',
+          accountId: 'a1',
+          date: new Date('2026-06-12'),
+          amount: '-420',
+          label: 'Courses',
+          categoryId: null,
+        },
+        {
+          id: 't3',
+          accountId: 'a2',
+          date: new Date('2026-06-05'),
+          amount: '-900',
+          label: 'Loyer',
+          categoryId: null,
+        },
+        // The two legs of one transfer, filed under no category, labelled the way a
+        // French bank labels one.
+        {
+          id: 't4',
+          accountId: 'a1',
+          date: new Date('2026-06-10'),
+          amount: '-500',
+          label: 'Virement vers Courant B',
+          categoryId: null,
+        },
+        {
+          id: 't5',
+          accountId: 'a2',
+          date: new Date('2026-06-10'),
+          amount: '500',
+          label: 'Virement depuis Courant A',
+          categoryId: null,
+        },
+      ],
+    );
 
   /** The cards over exactly one calendar month, which is the shape the page offers. */
   const cards = (service: BudgetService, accountId?: string) =>
@@ -507,7 +524,7 @@ describe('the cards and the trend chart, on one month', () => {
   };
 
   it('counts the transfer between the reader’s own accounts once on neither side', async () => {
-    const service = reader();
+    const service = await reader();
     const [built, point] = await Promise.all([cards(service), chart(service)]);
 
     // The salary and the two charges, and nothing of the €500 that only moved.
@@ -525,30 +542,27 @@ describe('the cards and the trend chart, on one month', () => {
   });
 
   it('rounds a savings rate on a half the same way on both sides', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1' }]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
-    ]);
-    db.seed('transaction', [
-      {
-        id: 'in',
-        accountId: 'a1',
-        date: new Date('2026-06-02'),
-        amount: '1000',
-        label: 'Salaire',
-        categoryId: null,
-      },
-      {
-        id: 'out',
-        accountId: 'a1',
-        date: new Date('2026-06-12'),
-        amount: '-855',
-        label: 'Loyer',
-        categoryId: null,
-      },
-    ]);
-    const service = new BudgetService(db.client() as never);
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [
+        {
+          id: 'in',
+          accountId: 'a1',
+          date: new Date('2026-06-02'),
+          amount: '1000',
+          label: 'Salaire',
+          categoryId: null,
+        },
+        {
+          id: 'out',
+          accountId: 'a1',
+          date: new Date('2026-06-12'),
+          amount: '-855',
+          label: 'Loyer',
+          categoryId: null,
+        },
+      ],
+    );
     const [built, point] = await Promise.all([cards(service), chart(service)]);
 
     // 145 / 1000 is 14.5 % exactly; in doubles it is 14.499999999999998.
@@ -557,7 +571,7 @@ describe('the cards and the trend chart, on one month', () => {
   });
 
   it('narrows to the selected account on both sides of the screen', async () => {
-    const service = reader();
+    const service = await reader();
     const [built, point] = await Promise.all([cards(service, 'a2'), chart(service, 'a2')]);
 
     // Courant B holds the rent and the receiving leg of the transfer. The leg is not
@@ -576,7 +590,7 @@ describe('the cards and the trend chart, on one month', () => {
   });
 
   it('falls back to every account when the selection names one that is not the reader’s', async () => {
-    const service = reader();
+    const service = await reader();
     const [built, point] = await Promise.all([
       cards(service, 'somebody-elses-account'),
       chart(service, 'somebody-elses-account'),
@@ -608,24 +622,19 @@ describe('the trend chart on a day that used to overflow', () => {
   }
 
   /** One current account, with a salary on the first day of the oldest month asked for. */
-  const reader = (oldestMonth: string) => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1' }]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
-    ]);
-    db.seed('transaction', [
-      {
-        id: 't1',
-        accountId: 'a1',
-        date: new Date(`${oldestMonth}-01T00:00:00.000Z`),
-        amount: '2600',
-        label: 'Salaire',
-        categoryId: null,
-      },
-    ]);
-    return new BudgetService(db.client() as never);
-  };
+  const reader = (oldestMonth: string) =>
+    budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [
+        {
+          id: 't1',
+          accountId: 'a1',
+          date: new Date(`${oldestMonth}-01T00:00:00.000Z`),
+          amount: '2600',
+          label: 'Salaire',
+        },
+      ],
+    );
 
   const days = [
     ['a 31st of a 31-day month', '2026-03-31T10:30:00.000Z'],
@@ -641,14 +650,14 @@ describe('the trend chart on a day that used to overflow', () => {
     it(`draws its 24 buckets on ${name}`, async () => {
       const now = new Date(iso);
       const months = expectedMonths(now);
-      const rows = await reader(months[0]).series('u1', 24, now);
+      const rows = await (await reader(months[0])).series('u1', 24, now);
       expect(rows.map((r) => r.month)).toEqual(months);
     });
 
     it(`reads back as far as its oldest bucket on ${name}`, async () => {
       const now = new Date(iso);
       const months = expectedMonths(now);
-      const rows = await reader(months[0]).series('u1', 24, now);
+      const rows = await (await reader(months[0])).series('u1', 24, now);
       // The operation sits on the first day of the 24th month back: it is in the
       // chart only if the query's lower bound reached it and its bucket exists.
       expect(rows[0]).toMatchObject({ month: months[0], income: 2600 });
@@ -658,29 +667,18 @@ describe('the trend chart on a day that used to overflow', () => {
 
 describe('a recurring expense the reader dismissed', () => {
   it('is marked, and the whole stored list comes back to change it from', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [
-      { id: 'u1', preferences: { dismissedRecurring: ['Salle de sport', 'Ailleurs'] } },
-    ]);
-    db.seed('account', [
-      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
-    ]);
-    db.seed(
-      'transaction',
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
       ['2026-05-05', '2026-06-05', '2026-07-05'].map((day, i) => ({
         id: `t${i}`,
         accountId: 'a1',
         date: new Date(`${day}T00:00:00.000Z`),
         amount: '-35',
         label: 'PRLV SALLE DE SPORT',
-        categoryId: null,
       })),
+      { dismissedRecurring: ['Salle de sport', 'Ailleurs'] },
     );
-    const out = await new BudgetService(db.client() as never).build(
-      'u1',
-      {},
-      new Date('2026-07-20T12:00:00.000Z'),
-    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
     expect(out.recurring).toEqual([
       expect.objectContaining({ label: 'Salle de sport', dismissed: true }),
     ]);

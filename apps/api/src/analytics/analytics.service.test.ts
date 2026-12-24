@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Decimal } from 'decimal.js';
 import {
   accountCategoryOf,
   ACCOUNT_TYPES,
@@ -8,40 +7,71 @@ import {
   accountTypeLabel,
 } from '@badlen/shared';
 import { AnalyticsService } from './analytics.service';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
+
+/** A month-end point as stored; the gross is the net unless a debt is named. */
+interface Point {
+  date: Date;
+  net: string;
+  gross?: string;
+  liabilities?: string;
+  breakdown: { byCat: Record<string, string> };
+}
 
 /**
- * Faux PrismaService: netWorthSnapshot.findMany for the history, and user.findUnique for
- * the preferences blob the milestone ladder reads its custom rung out of. net is a Decimal
- * like Prisma returns, breakdown is the JSON object with a byCat map of category -> value
- * string.
+ * The reader `user-1`, their net-worth history, and the preferences blob the milestone
+ * ladder reads its custom rung out of. breakdown is the JSON object with a byCat map of
+ * category -> value string.
  */
-function makeService(snapshots: unknown[], preferences: unknown = null) {
-  const prisma = {
-    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-    user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
+async function makeService(snapshots: Point[], preferences: unknown = null) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [reader('user-1', preferences)]);
+  await seed('NetWorthSnapshot', pointsOf('user-1', snapshots));
+  return new AnalyticsService(db);
+}
+
+function reader(id: string, preferences: unknown = null) {
+  return {
+    id,
+    email: `${id}@example.test`,
+    username: id,
+    passwordHash: 'x',
+    isDemo: id === 'demo',
+    preferences,
   };
-  return new AnalyticsService(prisma as never);
+}
+
+function pointsOf(userId: string, snapshots: Point[]) {
+  return snapshots.map((s) => ({ userId, gross: s.net, liabilities: '0', ...s }));
+}
+
+/** A stored quote, in the currency the valuation reads. */
+interface Quote {
+  assetId: string;
+  date: Date;
+  price: string;
+  currency: string;
 }
 
 /** One EUR quote per held line, so a fixture silent about prices is a quoted book. */
-function pricedLike(held: unknown[]): unknown[] {
-  return (held as { assetId?: string }[])
+function pricedLike(held: HeldLine[]): Quote[] {
+  return held
     .filter((h) => h.assetId)
     .map((h) => ({
       assetId: h.assetId,
       date: new Date('2025-03-31T00:00:00.000Z'),
-      price: new Decimal(100),
+      price: '100',
       currency: 'EUR',
     }));
 }
 
-// One snapshot row as Prisma returns it: Decimal columns plus the breakdown JSON.
+// One snapshot row as stored: the decimal columns plus the breakdown JSON.
 function mk(date: string, net: number, byCat: Record<string, number>, liabilities = 0) {
   return {
     date: new Date(`${date}T00:00:00.000Z`),
-    net: new Decimal(net),
-    liabilities: new Decimal(liabilities),
+    gross: (net + liabilities).toFixed(2),
+    net: String(net),
+    liabilities: String(liabilities),
     breakdown: {
       byCat: Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)])),
     },
@@ -87,7 +117,7 @@ function fixtures() {
 
 describe('AnalyticsService.build', () => {
   it('samples one point per month with total/titres/liquidites', async () => {
-    const svc = makeService(fixtures());
+    const svc = await makeService(fixtures());
     const res = await svc.build('user-1');
 
     // The rate a caller gets when it names none, and the rate the projections page opens
@@ -110,7 +140,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('reports allocation drift as percentages that sum to ~100', async () => {
-    const svc = makeService(fixtures());
+    const svc = await makeService(fixtures());
     const res = await svc.build('user-1');
 
     // All five categories appear somewhere in the series.
@@ -137,7 +167,7 @@ describe('AnalyticsService.build', () => {
   // user and net worth for the demonstration account (property carried net of its loan).
   // One denominator instead: gross assets.
   it('divides the drift by gross assets, with the loan line out of the sum', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       mk(
         '2026-07-31',
         137176.13,
@@ -159,7 +189,7 @@ describe('AnalyticsService.build', () => {
   // A checking account at -1200 gives `courant -0.5 %` beside `immobilier 100.5 %` unless
   // it is held out of the shares, and a 100 % stacked chart can draw neither.
   it('never returns a negative share when a category is in the red', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       mk(
         '2026-07-31',
         115476.13,
@@ -180,7 +210,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('names the outstanding debt on the series, so the gap to the net line is not a mystery', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       mk(
         '2026-07-31',
         137176.13,
@@ -198,7 +228,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('computes drawdown from the running peak, deepest at the trough', async () => {
-    const svc = makeService(fixtures());
+    const svc = await makeService(fixtures());
     const res = await svc.build('user-1');
 
     // Peak 55000 at 2025-04, trough 45000 at 2025-05 -> -18.18%.
@@ -214,7 +244,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('marks reached milestones and projects the rest into the future', async () => {
-    const svc = makeService(fixtures());
+    const svc = await makeService(fixtures());
     const res = await svc.build('user-1');
 
     const at = (threshold: number) => res.milestones.find((m) => m.threshold === threshold)!;
@@ -233,7 +263,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('reads its default rungs off the distribution, and stops at the million', async () => {
-    const res = await makeService(fixtures()).build('user-1');
+    const res = await (await makeService(fixtures())).build('user-1');
 
     // The share is what makes a rung mean something, so every rung read off the deciles
     // carries one, in the order the deciles come in.
@@ -247,7 +277,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('slides the reader s own rung into the ladder, in order', async () => {
-    const res = await makeService(fixtures(), { customMilestone: '90000' }).build('user-1');
+    const res = await (await makeService(fixtures(), { customMilestone: '90000' })).build('user-1');
 
     const own = res.milestones.filter((m) => m.custom);
     expect(own).toHaveLength(1);
@@ -262,7 +292,9 @@ describe('AnalyticsService.build', () => {
   });
 
   it('takes over a default rung rather than drawing two dots on one figure', async () => {
-    const res = await makeService(fixtures(), { customMilestone: '148100' }).build('user-1');
+    const res = await (
+      await makeService(fixtures(), { customMilestone: '148100' })
+    ).build('user-1');
 
     expect(res.milestones.filter((m) => m.threshold === 148100)).toHaveLength(1);
     const median = res.milestones.find((m) => m.threshold === 148100)!;
@@ -272,7 +304,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('marks the reader s own rung reached when they are already past it', async () => {
-    const res = await makeService(fixtures(), { customMilestone: '20000' }).build('user-1');
+    const res = await (await makeService(fixtures(), { customMilestone: '20000' })).build('user-1');
 
     const own = res.milestones.find((m) => m.custom)!;
     expect(own.threshold).toBe(20000);
@@ -282,7 +314,9 @@ describe('AnalyticsService.build', () => {
 
   it('ignores a stored rung that is empty, zero or not a figure', async () => {
     for (const stored of ['', '0', 'plus tard', null, undefined]) {
-      const res = await makeService(fixtures(), { customMilestone: stored }).build('user-1');
+      const res = await (
+        await makeService(fixtures(), { customMilestone: stored })
+      ).build('user-1');
       expect(res.milestones.some((m) => m.custom)).toBe(false);
       expect(res.milestones).toHaveLength(10);
     }
@@ -290,7 +324,7 @@ describe('AnalyticsService.build', () => {
 
   it('dates nothing, and divides by nothing, on a net worth at zero or in the red', async () => {
     const flat = [mk('2025-01-31', 0, {}), mk('2025-02-28', -4000, { courant: -4000 }, 4000)];
-    const res = await makeService(flat, { customMilestone: '10000' }).build('user-1');
+    const res = await (await makeService(flat, { customMilestone: '10000' })).build('user-1');
 
     expect(res.milestones).toHaveLength(11);
     for (const m of res.milestones) {
@@ -300,7 +334,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('does not project when the rate is zero', async () => {
-    const svc = makeService(fixtures());
+    const svc = await makeService(fixtures());
     const res = await svc.build('user-1', 0);
     const future = res.milestones.find((m) => m.threshold === 148100)!;
     expect(future.reached).toBeNull();
@@ -309,14 +343,102 @@ describe('AnalyticsService.build', () => {
 });
 
 /**
- * Faux PrismaService for performance(): mocks the three reads it touches,
- * netWorthSnapshot / trade / transaction findMany.
+ * A held line, on the account named after its type unless it names one, and on a security
+ * of the same id; `asset` is what that security carries.
  */
-function makePerfService(
-  snapshots: unknown[],
-  trades: unknown[],
-  txFees: unknown[] = [],
-  held: unknown[] = [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
+interface HeldLine {
+  accountId?: string;
+  assetId: string;
+  costBasis?: string | null;
+  feesTotal?: string | null;
+  account: { type: string };
+  asset?: { ter: string; currency: string };
+}
+
+/** A dated lot on a line: one account and one security. */
+interface Lot {
+  accountId: string;
+  assetId: string;
+  date: Date;
+  side: string;
+  quantity: string;
+  unitPrice: string;
+  amount: string;
+  fee: string;
+}
+
+interface Book {
+  snapshots: Point[];
+  trades: Lot[];
+  held: HeldLine[];
+  prices: Quote[];
+}
+
+/**
+ * A reader and their book: the month-end points, the lots, the held lines with the accounts
+ * and securities they sit on, and the stored quotes. A reader other than `user-1` gets
+ * account and security ids of their own, and the demo reader is the demonstration account.
+ */
+async function seedBook(
+  seed: TestDatabase['seed'],
+  userId: string,
+  book: Book,
+  preferences: unknown = null,
+) {
+  const own = (id: string) => (userId === 'user-1' ? id : `${id}-${userId}`);
+  const lines = book.held.map((h) => ({ ...h, accountId: h.accountId ?? `acc-${h.account.type}` }));
+  await seed('User', [reader(userId, preferences)]);
+  await seed(
+    'Account',
+    [...new Map(lines.map((l) => [l.accountId, l.account.type]))].map(([id, type]) => ({
+      id: own(id),
+      userId,
+      name: id,
+      type,
+    })),
+  );
+  await seed(
+    'Asset',
+    [...new Map(lines.map((l) => [l.assetId, l.asset]))].map(([id, asset]) => ({
+      id: own(id),
+      userId,
+      kind: 'etf',
+      name: id,
+      ter: asset?.ter,
+      currency: asset?.currency,
+    })),
+  );
+  await seed(
+    'Holding',
+    lines.map((l) => ({
+      accountId: own(l.accountId),
+      assetId: own(l.assetId),
+      quantity: '1',
+      costBasis: l.costBasis,
+      feesTotal: l.feesTotal,
+    })),
+  );
+  await seed(
+    'PriceHistory',
+    book.prices.map((q) => ({ ...q, assetId: own(q.assetId) })),
+  );
+  await seed('NetWorthSnapshot', pointsOf(userId, book.snapshots));
+  await seed(
+    'Trade',
+    book.trades.map((t) => ({
+      ...t,
+      userId,
+      accountId: own(t.accountId),
+      assetId: own(t.assetId),
+    })),
+  );
+}
+
+/** The reader `user-1` and their book, for performance(). */
+async function perfWorld(
+  snapshots: Point[],
+  trades: Lot[],
+  held: HeldLine[] = [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
   etfPrice?: unknown,
   // The preferences blob the reference index is read out of. Only reached when a price
   // source is wired, since a page with no comparison to draw does not ask for one.
@@ -325,24 +447,23 @@ function makePerfService(
   // (see `accounts/counted-cost.ts`). Left out, every held line gets one, so a fixture
   // silent about prices is a fully quoted book and the figures below are the ones this
   // file has always asserted. A fixture about the unquoted line passes its own rows.
-  prices?: unknown[],
+  prices?: Quote[],
 ) {
-  const prisma = {
-    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-    trade: { findMany: vi.fn().mockResolvedValue(trades) },
-    transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
-    holding: { findMany: vi.fn().mockResolvedValue(held) },
-    user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
-    $queryRaw: fakePriceReads(prices ?? pricedLike(held)),
-  };
-  return new AnalyticsService(prisma as never, etfPrice as never);
+  const world = await emptyDatabase();
+  const book = { snapshots, trades, held, prices: prices ?? pricedLike(held) };
+  await seedBook(world.seed, 'user-1', book, preferences);
+  return { world, book, svc: new AnalyticsService(world.db, etfPrice as never) };
+}
+
+async function makePerfService(...args: Parameters<typeof perfWorld>) {
+  return (await perfWorld(...args)).svc;
 }
 
 // Deposit 1000 in Jan and 1000 in Feb, invested value grows to 2100 then 2300.
 function perfFixtures() {
   const snap = (date: string, net: number, invest: number) => ({
     date: new Date(`${date}T00:00:00.000Z`),
-    net: new Decimal(net),
+    net: String(net),
     breakdown: { byCat: { investissement: invest.toFixed(2) } },
   });
   const snapshots = [
@@ -358,9 +479,10 @@ function perfFixtures() {
     assetId: 'a1',
     date: new Date(`${date}T00:00:00.000Z`),
     side: 'buy',
-    quantity: new Decimal(1),
-    amount: new Decimal(amount),
-    fee: new Decimal(5),
+    quantity: '1',
+    unitPrice: String(amount),
+    amount: String(amount),
+    fee: '5',
   });
   const trades = [buy('2025-01-15', 1000), buy('2025-02-15', 1000)];
   return { snapshots, trades };
@@ -369,7 +491,7 @@ function perfFixtures() {
 describe('AnalyticsService.performance', () => {
   it('sums net investment contributions from Trade lots', async () => {
     const { snapshots, trades } = perfFixtures();
-    const svc = makePerfService(snapshots, trades);
+    const svc = await makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
 
     expect(res.summary.contributionsNet).toBe(2000);
@@ -386,7 +508,7 @@ describe('AnalyticsService.performance', () => {
 
   it('computes Modified Dietz monthly returns and chains them (TTWR)', async () => {
     const { snapshots, trades } = perfFixtures();
-    const svc = makePerfService(snapshots, trades);
+    const svc = await makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
 
     const row = res.monthly.find((m) => m.year === 2025)!;
@@ -407,7 +529,7 @@ describe('AnalyticsService.performance', () => {
 
   it('returns a finite IRR for a simple deposit-then-grow case', async () => {
     const { snapshots, trades } = perfFixtures();
-    const svc = makePerfService(snapshots, trades);
+    const svc = await makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
 
     expect(res.summary.tri).not.toBeNull();
@@ -417,7 +539,7 @@ describe('AnalyticsService.performance', () => {
 
   it('builds an annual table with organic gain and household apports', async () => {
     const { snapshots, trades } = perfFixtures();
-    const svc = makePerfService(snapshots, trades);
+    const svc = await makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
 
     const y = res.annual.find((a) => a.year === 2025)!;
@@ -452,13 +574,12 @@ describe('AnalyticsService.performance', () => {
       // from the same call and the summary says which source answered, because two figures
       // of unlike provenance side by side have to name themselves.
       const { snapshots } = perfFixtures();
-      const svc = makePerfService(
+      const svc = await makePerfService(
         snapshots,
         [],
-        [],
         [
-          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
-          { assetId: 'a2', costBasis: new Decimal(800), account: { type: 'cto' } },
+          { assetId: 'a1', costBasis: '1200', account: { type: 'pea' } },
+          { assetId: 'a2', costBasis: '800', account: { type: 'cto' } },
         ],
       );
       const res = await svc.performance('user-1');
@@ -492,12 +613,11 @@ describe('AnalyticsService.performance', () => {
       // money-in would come back short by its whole cost: a gain nobody made. Nothing is
       // said instead.
       const { snapshots } = perfFixtures();
-      const svc = makePerfService(
+      const svc = await makePerfService(
         snapshots,
         [],
-        [],
         [
-          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
+          { assetId: 'a1', costBasis: '1200', account: { type: 'pea' } },
           { assetId: 'a2', costBasis: null, account: { type: 'cto' } },
         ],
       );
@@ -521,15 +641,10 @@ describe('AnalyticsService.performance', () => {
       // a figure that describes neither book. The fallback is for a total absence of lots
       // and nothing short of it.
       const { snapshots, trades } = perfFixtures();
-      const svc = makePerfService(
-        snapshots,
-        trades,
-        [],
-        [
-          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
-          { assetId: 'a2', costBasis: new Decimal(800), account: { type: 'cto' } },
-        ],
-      );
+      const svc = await makePerfService(snapshots, trades, [
+        { assetId: 'a1', costBasis: '1200', account: { type: 'pea' } },
+        { assetId: 'a2', costBasis: '800', account: { type: 'cto' } },
+      ]);
       const res = await svc.performance('user-1');
 
       expect(res.lotCoverage).toEqual({
@@ -552,10 +667,12 @@ describe('AnalyticsService.performance', () => {
       // reading 0.0 % is claiming perfect stability.
       const { snapshots, trades } = perfFixtures();
       // Three month ends chain two returns: there is a dispersion, and it is stated.
-      const measured = await makePerfService(snapshots, trades).performance('user-1');
+      const measured = await (await makePerfService(snapshots, trades)).performance('user-1');
       expect(measured.summary.volatility).toBeGreaterThan(0);
       // Two month ends chain one: nothing to measure.
-      const single = await makePerfService(snapshots.slice(0, 2), trades).performance('user-1');
+      const single = await (
+        await makePerfService(snapshots.slice(0, 2), trades)
+      ).performance('user-1');
       expect(single.summary.volatility).toBeNull();
     });
   });
@@ -575,7 +692,7 @@ describe('AnalyticsService.performance', () => {
     function mixedFixtures(cryptoLots = true) {
       const snap = (date: string, invest: number, crypto: number) => ({
         date: new Date(`${date}T00:00:00.000Z`),
-        net: new Decimal(invest + crypto),
+        net: String(invest + crypto),
         breakdown: { byCat: { investissement: invest.toFixed(2), crypto: crypto.toFixed(2) } },
       });
       const snapshots = [
@@ -588,9 +705,10 @@ describe('AnalyticsService.performance', () => {
         assetId,
         date: new Date(`${date}T00:00:00.000Z`),
         side: 'buy',
-        quantity: new Decimal(1),
-        amount: new Decimal(amount),
-        fee: new Decimal(5),
+        quantity: '1',
+        unitPrice: String(amount),
+        amount: String(amount),
+        fee: '5',
       });
       const trades = [
         buy('2025-01-15', 1000, 'acc-pea', 'a1'),
@@ -604,7 +722,7 @@ describe('AnalyticsService.performance', () => {
         {
           accountId: 'acc-coins',
           assetId: 'c1',
-          feesTotal: new Decimal(30),
+          feesTotal: '30',
           account: { type: 'crypto_wallet' },
         },
       ];
@@ -613,7 +731,7 @@ describe('AnalyticsService.performance', () => {
 
     it('scopes value, flows and fees to the invested bucket, lots or no lots', async () => {
       const { snapshots, trades, held } = mixedFixtures();
-      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+      const res = await (await makePerfService(snapshots, trades, held)).performance('user-1');
 
       // The coins are worth more than the securities on the last month end, and none of
       // their 5 000 of dated buys is money in as far as this page is concerned.
@@ -639,7 +757,7 @@ describe('AnalyticsService.performance', () => {
 
     it('does not blank the page over a crypto line with no lot of its own', async () => {
       const { snapshots, trades, held } = mixedFixtures(false);
-      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+      const res = await (await makePerfService(snapshots, trades, held)).performance('user-1');
 
       // Were the coins judged on their lots rather than on their bucket, this lotless
       // line would count as an invested line without lots, which silences every figure.
@@ -662,7 +780,7 @@ describe('AnalyticsService.performance', () => {
     function ctoFixtures() {
       const snap = (date: string, invest: number) => ({
         date: new Date(`${date}T00:00:00.000Z`),
-        net: new Decimal(invest),
+        net: String(invest),
         breakdown: { byCat: { investissement: invest.toFixed(2) } },
       });
       const snapshots = [
@@ -681,9 +799,10 @@ describe('AnalyticsService.performance', () => {
         assetId,
         date: new Date(`${date}T00:00:00.000Z`),
         side: 'buy',
-        quantity: new Decimal(1),
-        amount: new Decimal(amount),
-        fee: new Decimal(fee),
+        quantity: '1',
+        unitPrice: String(amount),
+        amount: String(amount),
+        fee: String(fee),
       });
       const trades = [
         buy('2025-01-15', 1000, 'acc-pea', 'a1', 5),
@@ -695,7 +814,7 @@ describe('AnalyticsService.performance', () => {
         {
           accountId: 'acc-cto',
           assetId: 'b1',
-          feesTotal: new Decimal(40),
+          feesTotal: '40',
           account: { type: 'cto' },
         },
       ];
@@ -704,7 +823,7 @@ describe('AnalyticsService.performance', () => {
 
     it('counts a securities account exactly like a PEA, in flows, coverage and fees', async () => {
       const { snapshots, trades, held } = ctoFixtures();
-      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+      const res = await (await makePerfService(snapshots, trades, held)).performance('user-1');
 
       // The 500 bought on the CTO is money in, and the line is one of the lines the
       // coverage waits for. A page that really covered the two French wrappers only
@@ -737,11 +856,9 @@ describe('AnalyticsService.performance', () => {
       expect([...invested].sort()).toEqual(['av', 'cto', 'pea']);
 
       for (const locale of LOCALES) {
-        const res = await makePerfService(snapshots, trades, [], held).performance(
-          'user-1',
-          undefined,
-          locale,
-        );
+        const res = await (
+          await makePerfService(snapshots, trades, held)
+        ).performance('user-1', undefined, locale);
         const note = res.note!.toLowerCase();
         // Every account the figures are made of is named, by the label the account
         // picker shows for it, so the reader can tell whether theirs is in.
@@ -783,7 +900,7 @@ describe('AnalyticsService.performance', () => {
 
   it('returns a null benchmark when no ETF price service is wired', async () => {
     const { snapshots, trades } = perfFixtures();
-    const svc = makePerfService(snapshots, trades);
+    const svc = await makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
     expect(res.benchmark).toBeNull();
   });
@@ -791,7 +908,7 @@ describe('AnalyticsService.performance', () => {
   it('builds a benchmark rebased to 100 with both return figures', async () => {
     const { snapshots, trades } = perfFixtures();
     const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
-    const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+    const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
     const res = await svc.performance('user-1');
 
     expect(res.benchmark).not.toBeNull();
@@ -829,7 +946,7 @@ describe('AnalyticsService.performance', () => {
     it('reads the stored preference and fetches that tracker', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf(closes);
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice, {
         benchmark: 'sp500',
       });
 
@@ -843,7 +960,7 @@ describe('AnalyticsService.performance', () => {
     it('lets the request name an index for that answer only', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf(closes);
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice, {
         benchmark: 'sp500',
       });
 
@@ -859,7 +976,7 @@ describe('AnalyticsService.performance', () => {
       // not an empty card.
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf(closes);
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice, {
         benchmark: 'nikkei-eventually',
       });
 
@@ -873,15 +990,12 @@ describe('AnalyticsService.performance', () => {
       // No price source: the card is absent whatever the reader chose, so the preference
       // is not worth a query.
       const { snapshots, trades } = perfFixtures();
-      const svc = makePerfService(snapshots, trades);
-      const prisma = (
-        svc as unknown as { prisma: { user: { findUnique: ReturnType<typeof vi.fn> } } }
-      ).prisma;
+      const { world, svc } = await perfWorld(snapshots, trades);
 
       const res = await svc.performance('user-1');
 
       expect(res.benchmark).toBeNull();
-      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(world.statements().filter((s) => s.includes('"User"'))).toEqual([]);
     });
 
     /**
@@ -902,7 +1016,7 @@ describe('AnalyticsService.performance', () => {
       };
       const answers: Awaited<ReturnType<AnalyticsService['performance']>>[] = [];
       for (const [key, closes] of Object.entries(perIndex)) {
-        const svc = makePerfService(snapshots, trades, [], onePeaLine, closesOf(closes), {
+        const svc = await makePerfService(snapshots, trades, onePeaLine, closesOf(closes), {
           benchmark: key,
         });
         answers.push(await svc.performance('user-1'));
@@ -929,14 +1043,11 @@ describe('AnalyticsService.performance', () => {
   describe('the reference series is kept for the day', () => {
     afterEach(() => vi.useRealTimers());
     const at = (iso: string) => vi.useFakeTimers({ now: new Date(iso), toFake: ['Date'] });
-    const userRow = (svc: AnalyticsService) =>
-      (svc as unknown as { prisma: { user: { findUnique: ReturnType<typeof vi.fn> } } }).prisma.user
-        .findUnique;
 
     it('fetches once a day, and again the next day', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
 
       at('2026-10-27T08:00:00Z');
       const first = await svc.performance('user-1');
@@ -953,7 +1064,7 @@ describe('AnalyticsService.performance', () => {
     it('keeps the last series while Yahoo fails, and waits before asking again', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
       at('2026-10-27T08:00:00Z');
       const fresh = await svc.performance('user-1');
 
@@ -972,7 +1083,7 @@ describe('AnalyticsService.performance', () => {
     it('draws no comparison when Yahoo fails on a cold cache', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = { getHistory: vi.fn().mockRejectedValue(new Error('timeout')) };
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
 
       const res = await svc.performance('user-1');
 
@@ -983,11 +1094,10 @@ describe('AnalyticsService.performance', () => {
     it('never reaches out for the demo account, which draws what a reader fetched', async () => {
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
-      userRow(svc).mockImplementation(async ({ where }: { where: { id: string } }) => ({
-        preferences: null,
-        isDemo: where.id === 'demo',
-      }));
+      const { world, book, svc } = await perfWorld(snapshots, trades, onePeaLine, etfPrice);
+      // The same book on the demonstration account, so the two comparisons can differ only
+      // by the series each was drawn against.
+      await seedBook(world.seed, 'demo', book);
 
       at('2026-10-27T08:00:00Z');
       expect((await svc.performance('demo')).benchmark).toBeNull();
@@ -1021,7 +1131,7 @@ describe('AnalyticsService.performance', () => {
           ],
         }),
       };
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
 
       const res = await svc.performance('user-1');
 
@@ -1036,7 +1146,7 @@ describe('AnalyticsService.performance', () => {
       // value is carried forward, which is what a month with no close already gets.
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf({ '2025-01': 100, '2025-02': 0, '2025-03': 121 });
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
 
       const res = await svc.performance('user-1');
 
@@ -1050,7 +1160,7 @@ describe('AnalyticsService.performance', () => {
       // is what puts that month on screen instead of leaving it to be guessed.
       const { snapshots, trades } = perfFixtures();
       const etfPrice = closesOf({ '2025-02': 110, '2025-03': 121 });
-      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+      const svc = await makePerfService(snapshots, trades, onePeaLine, etfPrice);
 
       const b = (await svc.performance('user-1')).benchmark!;
 
@@ -1065,9 +1175,9 @@ describe('AnalyticsService.performance', () => {
    * What summary.feesTotal is made of. Not the real cost of ownership, "TER included": it
    * is the brokerage of the invested lines and nothing else, because the fund's ongoing
    * charges are a percentage on the Asset, which this query does not even select, and no
-   * code anywhere turns one into euros already paid. The first case gives the holding double
-   * a nested asset carrying a TER, so a reducer that read it would show; the second reads
-   * the query itself, since a figure cannot include a column it never asked for.
+   * code anywhere turns one into euros already paid. The first case puts a TER on the line's
+   * Asset, so a reducer that read it would show; the second reads the queries themselves,
+   * since a figure cannot include a column it never asked for.
    *
    * Per line the brokerage comes from the line's dated lots as soon as it carries one, which
    * is what the first case is on: two lots at 5 against 12 typed on the same line.
@@ -1075,19 +1185,21 @@ describe('AnalyticsService.performance', () => {
   describe('what the cost-of-ownership figure is made of', () => {
     // A 30 000 line charging 0.20 % a year, carrying two dated lots at 5 of brokerage each,
     // and 12 typed in the form before those lots existed.
-    const heldWithTer = [
+    const heldWithTer: HeldLine[] = [
       {
         accountId: 'acc-pea',
         assetId: 'a1',
-        feesTotal: new Decimal(12),
+        feesTotal: '12',
         account: { type: 'pea' },
-        asset: { ter: new Decimal('0.2'), currency: 'EUR' },
+        asset: { ter: '0.2', currency: 'EUR' },
       },
     ];
 
     it('sums the brokerage only, leaving the fund charges out', async () => {
       const { snapshots, trades } = perfFixtures();
-      const res = await makePerfService(snapshots, trades, [], heldWithTer).performance('user-1');
+      const res = await (
+        await makePerfService(snapshots, trades, heldWithTer)
+      ).performance('user-1');
 
       expect(res.summary.feesTotal).toBe(10); // the two lots
       expect(res.summary.feesTotal).not.toBe(12); // the amount typed, kept but unread
@@ -1099,27 +1211,20 @@ describe('AnalyticsService.performance', () => {
 
     it('never asks the database for the TER it is said to include', async () => {
       const { snapshots, trades } = perfFixtures();
-      const prisma = {
-        netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-        trade: { findMany: vi.fn().mockResolvedValue(trades) },
-        transaction: { findMany: vi.fn().mockResolvedValue([]) },
-        holding: { findMany: vi.fn().mockResolvedValue(heldWithTer) },
-        $queryRaw: fakePriceReads(pricedLike(heldWithTer)),
-      };
-      await new AnalyticsService(prisma as never).performance('user-1');
+      const { world, svc } = await perfWorld(snapshots, trades, heldWithTer);
+      await svc.performance('user-1');
 
-      const select = prisma.holding.findMany.mock.calls[0]![0].select as Record<string, unknown>;
+      const holdingReads = world.statements().filter((s) => s.includes('FROM "public"."Holding"'));
+      expect(holdingReads).toHaveLength(1);
+      const read = holdingReads[0]!;
+      const columns = [...read.matchAll(/"Holding"\."(\w+)" AS/g)].map((m) => m[1]);
       // What the fee book, the coverage, the undated money-in and the rule deciding which
       // lines the money-in describes need, and no route to the Asset.
-      expect(Object.keys(select).sort()).toEqual([
-        'account',
-        'accountId',
-        'assetId',
-        'costBasis',
-        'feesTotal',
-        'worthlessAt',
-      ]);
-      expect(select.asset).toBeUndefined();
+      expect(
+        [...columns, ...(read.includes(') AS "account" FROM') ? ['account'] : [])].sort(),
+      ).toEqual(['account', 'accountId', 'assetId', 'costBasis', 'feesTotal', 'worthlessAt']);
+      expect(read).not.toContain('"Asset"');
+      expect(world.statements().join('\n')).not.toContain('"ter"');
     });
   });
 });

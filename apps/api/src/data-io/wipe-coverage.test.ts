@@ -4,7 +4,7 @@ import { cheapHash } from '../common/cheap-hash';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AuthService } from '../auth/auth.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type ModelName, type TestDatabase } from '../common/test-db';
 import { WipeService } from './wipe.service';
 import { KEPT, NEITHER, WIPED, deletedByHand } from './wipe-inventory';
 
@@ -16,12 +16,11 @@ import { KEPT, NEITHER, WIPED, deletedByHand } from './wipe-inventory';
  * check the service by looking for the text of each call in wipe.service.ts: commenting
  * out the line that deletes the goals left the text in the file, so the erasure stopped
  * taking a reader's goals and all 1 793 tests of this API stayed green. The route is run
- * here instead, against a Prisma double that applies `where` the way the database does,
- * and every model the inventory says goes by hand is asked to be empty afterwards.
+ * here instead, against the in-process PostgreSQL of common/test-db.ts, and every model
+ * the inventory says goes by hand is asked to be empty afterwards.
  *
- * What the double cannot say is the cascades: a referential action does not exist in one,
- * so the six models carried by the schema are still standing here. That half is proved
- * against a real PostgreSQL in common/tenant-isolation.live.test.ts.
+ * The six models carried by the schema's cascades are not seeded here: that half is
+ * proved against a PostgreSQL server in common/tenant-isolation.live.test.ts.
  */
 
 const ALICE = 'user-alice';
@@ -43,29 +42,30 @@ function schemaModels(): string[] {
 /**
  * One row in every table the service names itself, for each of the two readers.
  *
- * Both of them, and that is not a detail: a `deleteMany` written without its `userId` is
+ * Both of them, and that is not a detail: a delete written without its `userId` is
  * invisible on a table where the neighbour owns nothing, so the fixture rather than the
  * assertion is what decides whether this file can see the defect at all.
  */
-function world(hash: string) {
-  const db = new FakePrisma();
+async function world(hash: string) {
+  const db = await emptyDatabase();
   const pair = <T extends Record<string, unknown>>(make: (user: string, tag: string) => T) => [
     make(ALICE, 'alice'),
     make(BOB, 'bob'),
   ];
-  db.seed(
-    'user',
+  await db.seed(
+    'User',
     pair((userId, tag) => ({
       id: userId,
       email: `${tag}@example.test`,
+      username: tag,
       role: 'user',
       isDemo: false,
       passwordHash: hash,
       investorProfile: { salary: 3000, fixedExpenses: 1200, taxRate: 30 },
     })),
   );
-  db.seed(
-    'account',
+  await db.seed(
+    'Account',
     pair((userId, tag) => ({
       id: `acc-${tag}`,
       userId,
@@ -74,24 +74,31 @@ function world(hash: string) {
       currency: 'EUR',
     })),
   );
-  db.seed(
-    'asset',
+  await db.seed(
+    'Asset',
     pair((userId, tag) => ({ id: `asset-${tag}`, userId, name: 'ETF', kind: 'etf' })),
   );
-  db.seed(
-    'category',
+  await db.seed(
+    'Category',
     pair((userId, tag) => ({ id: `cat-${tag}`, userId, name: 'Courses', parentId: null })),
   );
-  db.seed(
-    'categoryRule',
+  await db.seed(
+    'CategoryRule',
     pair((userId, tag) => ({ id: `rule-${tag}`, userId, categoryId: `cat-${tag}`, pattern: 'x' })),
   );
-  db.seed(
-    'netWorthSnapshot',
-    pair((userId, tag) => ({ id: `snap-${tag}`, userId, date: new Date('2026-01-01'), net: '1' })),
+  await db.seed(
+    'NetWorthSnapshot',
+    pair((userId, tag) => ({
+      id: `snap-${tag}`,
+      userId,
+      date: new Date('2026-01-01'),
+      gross: '1',
+      liabilities: '0',
+      net: '1',
+    })),
   );
-  db.seed(
-    'credential',
+  await db.seed(
+    'Credential',
     pair((userId, tag) => ({
       id: `cred-${tag}`,
       userId,
@@ -101,8 +108,8 @@ function world(hash: string) {
       authTag: 't',
     })),
   );
-  db.seed(
-    'goal',
+  await db.seed(
+    'Goal',
     pair((userId, tag) => ({
       id: `goal-${tag}`,
       userId,
@@ -113,35 +120,42 @@ function world(hash: string) {
     })),
   );
   // The two tables the erasure must leave alone, one row each, for the same reason.
-  db.seed(
-    'apiKey',
-    pair((userId, tag) => ({ id: `key-${tag}`, userId, name: 'cli', hash: 'h' })),
+  await db.seed(
+    'ApiKey',
+    pair((userId, tag) => ({
+      id: `key-${tag}`,
+      userId,
+      name: 'cli',
+      keyHash: `h-${tag}`,
+      prefix: 'sk_a1b2c3',
+    })),
   );
-  db.seed(
-    'courseProgress',
-    pair((userId, tag) => ({ id: `course-${tag}`, userId, sectionId: 's1' })),
+  await db.seed(
+    'CourseProgress',
+    pair((userId, tag) => ({ id: `course-${tag}`, userId, lessons: { done: ['s1'] } })),
   );
-  db.seed(
-    'userAchievement',
+  await db.seed(
+    'UserAchievement',
     pair((userId, tag) => ({ id: `ach-${tag}`, userId, key: 'first_account' })),
   );
-  db.seed(
-    'lifeEvent',
-    pair((userId, tag) => ({ id: `event-${tag}`, userId, type: 'family.marriage' })),
+  await db.seed(
+    'LifeEvent',
+    pair((userId, tag) => ({
+      id: `event-${tag}`,
+      userId,
+      type: 'family.marriage',
+      startsOn: new Date('2026-01-01'),
+    })),
   );
   return db;
 }
 
-/** `rows` is typed by the double's own model union; the inventory speaks plain strings. */
-type Model = Parameters<FakePrisma['rows']>[0];
-const rowsOf = (db: FakePrisma, delegate: string) => db.rows(delegate as Model);
+/** One reader's rows of a model, read past the client: a model's table bears its name. */
+const rowsOf = (db: TestDatabase, model: string, userId: string) =>
+  db.sql(`SELECT * FROM "${model}" WHERE "userId" = $1`, [userId]);
 
-const wipe = (db: FakePrisma) =>
-  new WipeService(
-    db.client(),
-    new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
-    secrets,
-  );
+const wipe = ({ db }: TestDatabase) =>
+  new WipeService(db, new AuthService(db, unreachable, unreachable, secrets, unreachable), secrets);
 
 describe('what an erasure takes, and what it leaves', () => {
   let hash: string;
@@ -169,47 +183,32 @@ describe('what an erasure takes, and what it leaves', () => {
   });
 
   it('really empties every table the inventory says it takes by hand', async () => {
-    const db = world(hash);
-    const delegates = deletedByHand();
+    const db = await world(hash);
+    const models = deletedByHand();
     // A fixture missing a table would pass the loop below in silence.
-    for (const delegate of delegates)
-      expect(
-        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
-        delegate,
-      ).toHaveLength(1);
+    for (const model of models) expect(await rowsOf(db, model, ALICE), model).toHaveLength(1);
 
     await wipe(db).wipeFinancialData(ALICE, PASSWORD);
 
-    for (const delegate of delegates) {
-      expect(
-        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
-        delegate,
-      ).toEqual([]);
-      // And the neighbour's row is still there, which is what catches a `deleteMany`
-      // written without its `where`.
-      expect(
-        rowsOf(db, delegate).filter((r) => r.userId === BOB),
-        delegate,
-      ).toHaveLength(1);
+    for (const model of models) {
+      expect(await rowsOf(db, model, ALICE), model).toEqual([]);
+      // And the neighbour's row is still there, which is what catches a delete written
+      // without its `userId`.
+      expect(await rowsOf(db, model, BOB), model).toHaveLength(1);
     }
   });
 
   it('leaves every table the inventory says it keeps', async () => {
-    const db = world(hash);
+    const db = await world(hash);
     // Four of the six: `User` has its own test below, and `RefreshToken` is not in
     // this fixture. Each name is checked against KEPT rather than trusted, so a model
     // moved to the other list cannot leave this loop asserting nothing.
-    const kept = ['apiKey', 'courseProgress', 'userAchievement', 'lifeEvent'];
-    const delegates = Object.keys(KEPT).map((m) => m[0]!.toLowerCase() + m.slice(1));
-    for (const delegate of kept) expect(delegates, delegate).toContain(delegate);
+    const kept: ModelName[] = ['ApiKey', 'CourseProgress', 'UserAchievement', 'LifeEvent'];
+    for (const model of kept) expect(Object.keys(KEPT), model).toContain(model);
 
     await wipe(db).wipeFinancialData(ALICE, PASSWORD);
 
-    for (const delegate of kept)
-      expect(
-        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
-        delegate,
-      ).toHaveLength(1);
+    for (const model of kept) expect(await rowsOf(db, model, ALICE), model).toHaveLength(1);
   });
 
   /**
@@ -222,20 +221,19 @@ describe('what an erasure takes, and what it leaves', () => {
    * say who the reader is are never in the same write.
    */
   it('clears the investor questionnaire, and nothing else of the User row', async () => {
-    const db = world(hash);
-    const before = { ...db.rows('user').find((r) => r.id === ALICE)! };
+    const db = await world(hash);
+    const { User } = db.db.orm.public;
+    const before = (await User.where({ id: ALICE }).first())!;
 
     await wipe(db).wipeFinancialData(ALICE, PASSWORD);
 
-    const after = db.rows('user').find((r) => r.id === ALICE)!;
-    // `Prisma.DbNull` and not `null`, which Prisma reads as "leave the column alone" on a
-    // nullable Json field: the plain literal would have kept the salary.
+    const after = (await User.where({ id: ALICE }).first())!;
     expect(after.investorProfile).not.toEqual(before.investorProfile);
     expect(JSON.stringify(after.investorProfile ?? null)).not.toContain('salary');
-    for (const column of ['email', 'passwordHash', 'role', 'isDemo'])
+    for (const column of ['email', 'passwordHash', 'role', 'isDemo'] as const)
       expect(after[column], column).toEqual(before[column]);
     // And the neighbour's questionnaire is untouched.
-    expect(db.rows('user').find((r) => r.id === BOB)!.investorProfile).toEqual(
+    expect((await User.where({ id: BOB }).first())!.investorProfile).toEqual(
       before.investorProfile,
     );
   });

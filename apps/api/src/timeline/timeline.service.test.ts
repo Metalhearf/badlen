@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { PrismaService } from '../prisma/prisma.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { TimelineService } from './timeline.service';
 
 const USER = 'user-1';
@@ -20,9 +19,20 @@ const account = (id: string, type: string, extra: Record<string, unknown> = {}) 
   ...extra,
 });
 
-function world(investorProfile: Record<string, unknown> | null, preferences: unknown = null) {
-  const db = new FakePrisma();
-  db.seed('user', [
+const operation = (id: string, date: Date, amount: string, label: string) => ({
+  id,
+  accountId: 'cc',
+  date,
+  amount,
+  label,
+  categoryId: null,
+  searchText: label,
+  dedupHash: id,
+});
+
+async function world(investorProfile: Record<string, unknown> | null, preferences: unknown = null) {
+  const db = await emptyDatabase();
+  await db.seed('User', [
     {
       id: USER,
       email: 'a@example.test',
@@ -33,12 +43,12 @@ function world(investorProfile: Record<string, unknown> | null, preferences: unk
       preferences,
     },
   ]);
-  return { db, timeline: new TimelineService(db.client() as PrismaService) };
+  return { ...db, timeline: new TimelineService(db.db) };
 }
 
 describe('the timeline, derived from what the reader already stated', () => {
   it('dates a birth, a retirement at the chosen age and the full rate', async () => {
-    const { timeline } = world({ birthDate: '1988-06-15', retirementAge: 63 });
+    const { timeline } = await world({ birthDate: '1988-06-15', retirementAge: 63 });
     const { birthDate, items } = await timeline.build(USER);
     expect(birthDate).toBe('1988-06-15');
     const byKey = Object.fromEntries(items.map((i) => [i.key, i]));
@@ -52,16 +62,17 @@ describe('the timeline, derived from what the reader already stated', () => {
   });
 
   it('proposes the legal age when none is chosen, and nothing for someone retired', async () => {
-    const legal = (await world({ birthDate: '1990-01-10' }).timeline.build(USER)).items;
+    const legal = (await (await world({ birthDate: '1990-01-10' })).timeline.build(USER)).items;
     expect(legal.find((i) => i.key === 'profile:retirement')?.age).toBe(64);
-    const retired = (await world({ birthDate: '1950-01-10', pro: 'retraite' }).timeline.build(USER))
-      .items;
+    const retired = (
+      await (await world({ birthDate: '1950-01-10', pro: 'retraite' })).timeline.build(USER)
+    ).items;
     expect(retired.map((i) => i.key)).toEqual(['profile:birth']);
   });
 
   it('turns accounts into openings, purchases, loans and tax thresholds', async () => {
-    const { db, timeline } = world(null, { hiddenTimeline: ['account:cto:opened'] });
-    db.seed('account', [
+    const { seed, timeline } = await world(null, { hiddenTimeline: ['account:cto:opened'] });
+    await seed('Account', [
       account('pea', 'pea', { openedAt: day('2016-10-01') }),
       account('av', 'av', { openedAt: day('2019-10-01'), archivedAt: day('2020-01-01') }),
       account('house', 'real_estate', { openedAt: day('2015-10-01'), address: '12 rue des Lilas' }),
@@ -91,14 +102,15 @@ describe('the timeline, derived from what the reader already stated', () => {
   });
 
   it('dates a goal by its horizon, and leaves an undated one out', async () => {
-    const { db, timeline } = world(null);
-    db.seed('goal', [
+    const { seed, timeline } = await world(null);
+    await seed('Goal', [
       {
         id: 'bike',
         userId: USER,
         kind: 'project',
         name: 'Vélo',
         horizonMonths: 12,
+        targetAmount: '800',
         createdAt: day('2026-04-12'),
       },
       {
@@ -107,6 +119,7 @@ describe('the timeline, derived from what the reader already stated', () => {
         kind: 'project',
         name: 'Lave-linge',
         horizonMonths: null,
+        targetAmount: '800',
         createdAt: day('2026-04-12'),
       },
       {
@@ -115,6 +128,7 @@ describe('the timeline, derived from what the reader already stated', () => {
         kind: 'cushion',
         name: 'cushion',
         horizonMonths: null,
+        targetAmount: '800',
         createdAt: day('2026-04-12'),
       },
     ]);
@@ -124,8 +138,11 @@ describe('the timeline, derived from what the reader already stated', () => {
   });
 
   it("reads nobody else's accounts", async () => {
-    const { db, timeline } = world(null);
-    db.seed('account', [
+    const { seed, timeline } = await world(null);
+    await seed('User', [
+      { id: 'user-2', email: 'b@example.test', username: 'b', passwordHash: 'x' },
+    ]);
+    await seed('Account', [
       { ...account('x', 'pea', { openedAt: day('2016-10-01') }), userId: 'user-2' },
     ]);
     expect((await timeline.build(USER)).items).toEqual([]);
@@ -133,8 +150,8 @@ describe('the timeline, derived from what the reader already stated', () => {
 });
 
 describe('an event the reader states', () => {
-  const state = (body: Record<string, unknown>) =>
-    world(null).timeline.createEvent(USER, {
+  const state = async (body: Record<string, unknown>) =>
+    (await world(null)).timeline.createEvent(USER, {
       type: 'work.job',
       startsOn: '2010-09-01',
       ...body,
@@ -162,7 +179,7 @@ describe('an event the reader states', () => {
   });
 
   it('replaces the retirement the profile gives with the one the reader dated', async () => {
-    const { timeline } = world({ birthDate: '1988-06-15' });
+    const { timeline } = await world({ birthDate: '1988-06-15' });
     const { items } = await timeline.createEvent(USER, {
       type: 'work.retirement',
       startsOn: '2050-01-01',
@@ -175,8 +192,8 @@ describe('an event the reader states', () => {
 
 describe('what a stated event or a property dates further on', () => {
   it("counts a child's majority, a donation's renewal, and a rental's two gain thresholds", async () => {
-    const { db, timeline } = world(null);
-    db.seed('account', [
+    const { seed, timeline } = await world(null);
+    await seed('Account', [
       account('studio', 'real_estate', { openedAt: day('2021-10-01'), realEstateKind: 'locatif' }),
       account('home', 'real_estate', {
         openedAt: day('2015-10-01'),
@@ -207,17 +224,11 @@ describe('what a stated event or a property dates further on', () => {
 
 describe('the large one-off expenses offered as events', () => {
   it('offers a big expense once, never a habit or a small one, and stays out of the way of a stated event', async () => {
-    const { db, timeline } = world(null);
-    db.seed('account', [account('cc', 'checking')]);
-    const tx = (id: string, date: string, amount: string, label: string) => ({
-      id,
-      accountId: 'cc',
-      date: day(date),
-      amount,
-      label,
-      categoryId: null,
-    });
-    db.seed('transaction', [
+    const { seed, timeline } = await world(null);
+    await seed('Account', [account('cc', 'checking')]);
+    const tx = (id: string, date: string, amount: string, label: string) =>
+      operation(id, day(date), amount, label);
+    await seed('Transaction', [
       tx('car', '2023-05-12', '-9500.00', 'Garage Martin'),
       tx('tax1', '2025-06-15', '-1147.00', 'Taxe foncière'),
       tx('tax2', '2026-06-15', '-1183.00', 'Taxe foncière'),
@@ -229,7 +240,7 @@ describe('the large one-off expenses offered as events', () => {
         transactionId: 'car',
         date: '2023-05-12',
         label: 'Garage Martin',
-        amount: '-9500.00',
+        amount: '-9500',
         accountId: 'cc',
       },
     ]);
@@ -247,18 +258,11 @@ describe('the large one-off expenses offered as events', () => {
 
   it('offers three, and one called not notable gives its place to the next', async () => {
     const big = ['car', 'roof', 'piano', 'boat', 'kitchen'];
-    const { db, timeline } = world(null, { dismissedSuggestions: ['roof', 'gone'] });
-    db.seed('account', [account('cc', 'checking')]);
-    db.seed(
-      'transaction',
-      big.map((id, i) => ({
-        id,
-        accountId: 'cc',
-        date: day(`202${i}-03-10`),
-        amount: `-${9000 - i * 1000}.00`,
-        label: id,
-        categoryId: null,
-      })),
+    const { seed, timeline } = await world(null, { dismissedSuggestions: ['roof', 'gone'] });
+    await seed('Account', [account('cc', 'checking')]);
+    await seed(
+      'Transaction',
+      big.map((id, i) => operation(id, day(`202${i}-03-10`), `-${9000 - i * 1000}.00`, id)),
     );
     const { suggestions, dismissedSuggestions } = await timeline.build(USER);
     expect(suggestions.map((s) => s.transactionId)).toEqual(['car', 'piano', 'boat']);
@@ -268,18 +272,13 @@ describe('the large one-off expenses offered as events', () => {
 
   it('pages through the rest without repeating one, then goes down a floor', async () => {
     const amounts = { car: 9000, piano: 7000, boat: 6000, kitchen: 5000, sofa: 800, bike: 600 };
-    const { db, timeline } = world(null, { dismissedSuggestions: ['roof', 'sofa'] });
-    db.seed('account', [account('cc', 'checking')]);
-    db.seed(
-      'transaction',
-      Object.entries({ ...amounts, roof: 8000 }).map(([id, eur], i) => ({
-        id,
-        accountId: 'cc',
-        date: day(`20${10 + i}-03-10`),
-        amount: `-${eur}.00`,
-        label: id,
-        categoryId: null,
-      })),
+    const { seed, timeline } = await world(null, { dismissedSuggestions: ['roof', 'sofa'] });
+    await seed('Account', [account('cc', 'checking')]);
+    await seed(
+      'Transaction',
+      Object.entries({ ...amounts, roof: 8000 }).map(([id, eur], i) =>
+        operation(id, day(`20${10 + i}-03-10`), `-${eur}.00`, id),
+      ),
     );
     const first = await timeline.build(USER);
     expect(first.suggestions.map((s) => s.transactionId)).toEqual(['car', 'piano', 'boat']);
@@ -296,28 +295,21 @@ describe('the large one-off expenses offered as events', () => {
 
   it('stays linear in the rows, however many ids were set aside and events stated', async () => {
     const ids = Array.from({ length: 40_000 }, (_, i) => `gone${i}`);
-    const { db, timeline } = world(null, { dismissedSuggestions: ids });
-    db.seed('account', [account('cc', 'checking')]);
-    db.seed(
-      'transaction',
-      Array.from({ length: 20_000 }, (_, i) => ({
-        id: `t${i}`,
-        accountId: 'cc',
-        date: new Date(Date.UTC(1990, 0, 1 + i)),
-        amount: `-${2000 + i}.00`,
-        label: `achat ${i}`,
-        categoryId: null,
-      })),
+    const { seed, sql, timeline } = await world(null, { dismissedSuggestions: ids });
+    await seed('Account', [account('cc', 'checking')]);
+    // One statement a table: a row at a time, the seeding would take longer than the call.
+    await sql(
+      `INSERT INTO "Transaction" ("id", "accountId", "date", "amount", "label", "searchText", "dedupHash")
+       SELECT 't' || i, 'cc', TIMESTAMP '1990-01-01' + i * INTERVAL '1 day', -(2000 + i),
+              'achat ' || i, 'achat ' || i, 't' || i
+       FROM generate_series(0, 19999) AS i`,
     );
     // Every other year stated, so the scan meets both near and far rows.
-    db.seed(
-      'lifeEvent',
-      Array.from({ length: 20_000 }, (_, i) => ({
-        id: `e${i}`,
-        userId: USER,
-        type: 'purchase.car',
-        startsOn: new Date(Date.UTC(1990 + 2 * (i % 30), 0, 1)),
-      })),
+    await sql(
+      `INSERT INTO "LifeEvent" ("id", "userId", "type", "startsOn", "updatedAt")
+       SELECT 'e' || i, $1, 'purchase.car', make_timestamp(1990 + 2 * (i % 30), 1, 1, 0, 0, 0), now()
+       FROM generate_series(0, 19999) AS i`,
+      [USER],
     );
     const started = performance.now();
     const page = await timeline.suggestionPage(USER, { skip: 0, floor: 1500 });

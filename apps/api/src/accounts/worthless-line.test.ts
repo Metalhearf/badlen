@@ -1,9 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, expect, it } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsService } from './accounts.service';
 import { PatchHoldingDto } from './dto';
 import { ValuationService } from './valuation.service';
@@ -31,68 +29,81 @@ import { utcToday } from '../common/date-utc';
 
 const priceRow = (assetId: string, price: string, date: string) => ({
   assetId,
-  price: new Decimal(price),
+  price,
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
-function account(over: Record<string, unknown>) {
-  return {
-    id: 'acc',
-    name: 'PEA',
-    type: 'pea',
-    institution: null,
-    costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    createdAt: new Date('2021-01-01'),
-    holdings: [],
-    manualBalances: [],
-    ...over,
-  };
+/** A line of the PEA, and the security it holds: an ETF in euros unless a case says otherwise. */
+interface Line {
+  id?: string;
+  assetId: string;
+  quantity: string;
+  costBasis: string | null;
+  worthlessAt?: Date | null;
+  kind?: string;
+  currency?: string;
 }
 
 const holding = (
   assetId: string,
   quantity: string,
   costBasis: string | null,
-  over: Record<string, unknown> = {},
-) => ({
-  assetId,
-  quantity: new Decimal(quantity),
-  costBasis: costBasis === null ? null : new Decimal(costBasis),
-  worthlessAt: null,
-  asset: { kind: 'etf', currency: 'EUR' },
-  ...over,
-});
+  over: Partial<Line> = {},
+): Line => ({ assetId, quantity, costBasis, ...over });
 
-function valuationService(accounts: unknown[], prices: unknown[]) {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    $queryRaw: fakePriceReads(prices),
-    // No dated lot anywhere in this file: every line below is held in the quantity that
-    // was stated, which is the state the cases here are about.
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  return new ValuationService(prisma as never);
+/** Alice's PEA holding these lines, quoted these days, with these dated lots. */
+async function seeded(
+  lines: Line[],
+  prices: ReturnType<typeof priceRow>[],
+  lots: Record<string, unknown>[] = [],
+) {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: 'u1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await t.seed('Account', [
+    { id: 'acc', userId: 'u1', name: 'PEA', type: 'pea', createdAt: new Date('2021-01-01') },
+  ]);
+  await t.seed(
+    'Asset',
+    lines.map((l) => ({
+      id: l.assetId,
+      userId: 'u1',
+      name: l.id ?? l.assetId,
+      ticker: l.id ?? null,
+      kind: l.kind ?? 'etf',
+      currency: l.currency ?? 'EUR',
+    })),
+  );
+  await t.seed(
+    'Holding',
+    lines.map((l) => ({
+      id: l.id,
+      accountId: 'acc',
+      assetId: l.assetId,
+      quantity: l.quantity,
+      costBasis: l.costBasis,
+      worthlessAt: l.worthlessAt ?? null,
+    })),
+  );
+  await t.seed('PriceHistory', prices);
+  await t.seed(
+    'Trade',
+    lots.map((l) => ({ userId: 'u1', accountId: 'acc', ...l })),
+  );
+  return t;
+}
+
+async function valuationService(lines: Line[], prices: ReturnType<typeof priceRow>[]) {
+  // No dated lot anywhere in this file: every line below is held in the quantity that
+  // was stated, which is the state the cases here are about.
+  return new ValuationService((await seeded(lines, prices)).db);
 }
 
 const DECLARED = new Date('2026-07-28T09:12:00.000Z');
 
 describe('ValuationService: a line declared worthless is worth zero, and says so', () => {
   it('is worth zero despite a stored quote, because the declaration beats the source', async () => {
-    const svc = valuationService(
-      [
-        account({
-          holdings: [
-            holding('a-live', '10', '1000'),
-            holding('a-dead', '20', '3000', { worthlessAt: DECLARED }),
-          ],
-        }),
-      ],
+    const svc = await valuationService(
+      [holding('a-live', '10', '1000'), holding('a-dead', '20', '3000', { worthlessAt: DECLARED })],
       // The dead line still has a stored price: the last one before it fell. That is
       // exactly the figure the declaration exists to replace, so if it leaked into the
       // total this line would be worth 20 x 40 = 800 EUR.
@@ -103,15 +114,11 @@ describe('ValuationService: a line declared worthless is worth zero, and says so
   });
 
   it('is not counted among the unpriced lines: the total is complete', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
-        account({
-          holdings: [
-            holding('a-live', '10', '1000'),
-            holding('a-dead', '20', '3000', { worthlessAt: DECLARED }),
-            holding('a-mute', '5', null),
-          ],
-        }),
+        holding('a-live', '10', '1000'),
+        holding('a-dead', '20', '3000', { worthlessAt: DECLARED }),
+        holding('a-mute', '5', null),
       ],
       [priceRow('a-live', '150', '2026-07-20')],
     );
@@ -135,15 +142,8 @@ describe('ValuationService: a line declared worthless is worth zero, and says so
   });
 
   it('keeps the loss: the amount invested still counts against a value of zero', async () => {
-    const svc = valuationService(
-      [
-        account({
-          holdings: [
-            holding('a-live', '10', '1000'),
-            holding('a-dead', '20', '3000', { worthlessAt: DECLARED }),
-          ],
-        }),
-      ],
+    const svc = await valuationService(
+      [holding('a-live', '10', '1000'), holding('a-dead', '20', '3000', { worthlessAt: DECLARED })],
       [priceRow('a-live', '150', '2026-07-20')],
     );
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
@@ -156,15 +156,12 @@ describe('ValuationService: a line declared worthless is worth zero, and says so
   });
 
   it("does not charge a dead line's currency to the missing conversions", async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
-        account({
-          holdings: [
-            holding('a-dead', '20', '3000', {
-              worthlessAt: DECLARED,
-              asset: { kind: 'stock', currency: 'USD' },
-            }),
-          ],
+        holding('a-dead', '20', '3000', {
+          worthlessAt: DECLARED,
+          kind: 'stock',
+          currency: 'USD',
         }),
       ],
       [],
@@ -177,33 +174,20 @@ describe('ValuationService: a line declared worthless is worth zero, and says so
 });
 
 describe('PositionsService: the dead line shows zero, not a dash', () => {
-  function positions(holdings: unknown[], prices: unknown[]) {
-    const prisma = {
-      holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-      $queryRaw: fakePriceReads(prices),
-      trade: {
-        findMany: vi.fn().mockResolvedValue([]),
-        groupBy: vi.fn().mockResolvedValue([]),
-      },
-    };
-    return new PositionsService(prisma as never, {} as never);
+  async function positions(lines: Line[], prices: ReturnType<typeof priceRow>[]) {
+    return new PositionsService((await seeded(lines, prices)).db, {} as never);
   }
 
-  const line = (id: string, assetId: string, over: Record<string, unknown> = {}) => ({
+  const line = (id: string, assetId: string, over: Partial<Line> = {}): Line => ({
     id,
     assetId,
-    quantity: new Decimal('20'),
-    costBasis: new Decimal('3000'),
-    feesTotal: null,
-    accountId: 'acc',
-    worthlessAt: null,
-    asset: { name: id, ticker: id, isin: null, kind: 'etf', ter: null, currency: 'EUR' },
-    account: { name: 'PEA', type: 'pea', openedAt: null },
+    quantity: '20',
+    costBasis: '3000',
     ...over,
   });
 
   it('serves a value of zero with an absent quote, which nothing else does', async () => {
-    const svc = positions(
+    const svc = await positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED }), line('h-mute', 'a-mute')],
       [priceRow('a-dead', '40', '2026-07-02')],
     );
@@ -225,7 +209,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
   });
 
   it('counts the whole loss in the latent gain', async () => {
-    const svc = positions([line('h-dead', 'a-dead', { worthlessAt: DECLARED })], []);
+    const svc = await positions([line('h-dead', 'a-dead', { worthlessAt: DECLARED })], []);
     const res = await svc.computeForUser('u1');
 
     expect(res.positions[0]!.gainAbs).toBe('-3000.00');
@@ -234,7 +218,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
   });
 
   it("separates the two zeros in the total's counters", async () => {
-    const svc = positions(
+    const svc = await positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED }), line('h-mute', 'a-mute')],
       [],
     );
@@ -245,7 +229,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
   });
 
   it("drops the line's curve to zero instead of leaving it on its last quote", async () => {
-    const svc = positions(
+    const svc = await positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED })],
       [priceRow('a-dead', '40', '2026-07-02'), priceRow('a-dead', '50', '2026-06-02')],
     );
@@ -258,35 +242,22 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
   });
 
   it('ends the detail curve at zero and reads every lot as a total loss', async () => {
-    const dead = line('h-dead', 'a-dead', { worthlessAt: DECLARED });
-    const prisma = {
-      holding: { findFirst: vi.fn().mockResolvedValue(dead) },
-      priceHistory: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            priceRow('a-dead', '50', '2026-06-02'),
-            priceRow('a-dead', '40', '2026-07-02'),
-          ]),
-      },
-      trade: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: 'lot',
-            date: new Date('2026-01-05T00:00:00.000Z'),
-            side: 'buy',
-            quantity: new Decimal('20'),
-            unitPrice: new Decimal('150'),
-            amount: new Decimal('3000'),
-            fee: null,
-          },
-        ]),
-      },
-    };
-    const detail = await new PositionsService(prisma as never, {} as never).getPosition(
-      'u1',
-      'h-dead',
+    const t = await seeded(
+      [line('h-dead', 'a-dead', { worthlessAt: DECLARED })],
+      [priceRow('a-dead', '50', '2026-06-02'), priceRow('a-dead', '40', '2026-07-02')],
+      [
+        {
+          id: 'lot',
+          assetId: 'a-dead',
+          date: new Date('2026-01-05T00:00:00.000Z'),
+          side: 'buy',
+          quantity: '20',
+          unitPrice: '150',
+          amount: '3000',
+        },
+      ],
     );
+    const detail = await new PositionsService(t.db, {} as never).getPosition('u1', 'h-dead');
     // Month ends: July's last word is the declaration, not the quote of the 2nd.
     expect(detail.history.map((p) => p.value)).toEqual([1000, 0]);
     expect(detail.history.at(-1)!.date).toBe('2026-07-28');
@@ -305,16 +276,18 @@ describe('The route that declares, and the one that takes it back', () => {
    */
   const LAST_QUOTE = new Date('2026-03-10T00:00:00.000Z');
 
-  function world(
+  async function world(
     prices: Date[] = [LAST_QUOTE, new Date('2026-03-09T00:00:00.000Z')],
     declaredAt: Date | null = null,
   ) {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-    db.seed('account', [{ id: 'acc-cto', userId: USER, name: 'CTO', type: 'cto' }]);
-    db.seed('asset', [{ id: 'asset-x', userId: USER, name: 'Wirecard', kind: 'stock' }]);
-    db.seed(
-      'priceHistory',
+    const db = await emptyDatabase();
+    await db.seed('User', [
+      { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' },
+    ]);
+    await db.seed('Account', [{ id: 'acc-cto', userId: USER, name: 'CTO', type: 'cto' }]);
+    await db.seed('Asset', [{ id: 'asset-x', userId: USER, name: 'Wirecard', kind: 'stock' }]);
+    await db.seed(
+      'PriceHistory',
       prices.map((date, i) => ({
         id: `price-${i}`,
         assetId: 'asset-x',
@@ -323,7 +296,7 @@ describe('The route that declares, and the one that takes it back', () => {
         currency: 'EUR',
       })),
     );
-    db.seed('holding', [
+    await db.seed('Holding', [
       {
         id: 'hold-x',
         accountId: 'acc-cto',
@@ -339,9 +312,9 @@ describe('The route that declares, and the one that takes it back', () => {
     return db;
   }
 
-  const service = (db: FakePrisma) =>
+  const service = (db: TestDatabase) =>
     new AccountsService(
-      db.client(),
+      db.db,
       unreachable,
       unreachable,
       unreachable,
@@ -350,38 +323,42 @@ describe('The route that declares, and the one that takes it back', () => {
       unreachable,
       unreachable,
     );
-  const row = (db: FakePrisma) => db.rows('holding').find((h) => h.id === 'hold-x')!;
+  const row = async (db: TestDatabase) =>
+    (await db.db.orm.public.Holding.where({ id: 'hold-x' }).first())!;
 
   it('dates the declaration from the last known quote, not from the day it was entered', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
     // Declared in August, dated March: the day the reader said so is not the day the
     // share died, and the second one is the one the history needs.
-    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
+    expect((await row(db)).worthlessAt).toEqual(LAST_QUOTE);
   });
 
   it('does not move the date again on the next save', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
-    const first = row(db).worthlessAt as Date;
+    const first = (await row(db)).worthlessAt;
+    await db.seed('PriceHistory', [
+      { assetId: 'asset-x', date: new Date('2026-04-01T00:00:00.000Z'), price: '40' },
+    ]);
 
     // Re-saving the same form must not move the date, and must not go looking for a
     // fresher quote either: the declaration was already dated once.
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { quantity: '20', worthless: true });
-    expect(row(db).worthlessAt).toBe(first);
+    expect((await row(db)).worthlessAt).toEqual(first);
   });
 
   it('takes the newest known quote, not the first one to hand', async () => {
-    const db = world([
+    const db = await world([
       new Date('2026-01-20T00:00:00.000Z'),
       LAST_QUOTE,
       new Date('2026-02-11T00:00:00.000Z'),
     ]);
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
-    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
+    expect((await row(db)).worthlessAt).toEqual(LAST_QUOTE);
   });
 
   it('falls back on today when the line never had a single quote', async () => {
@@ -389,11 +366,11 @@ describe('The route that declares, and the one that takes it back', () => {
     // there is nothing to deduce from. Today is not a guess: the reader really did
     // say so today. Inventing a plausible past date would be the one thing worse
     // than the date being late.
-    const db = world([]);
+    const db = await world([]);
     const svc = service(db);
     const before = utcToday();
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
-    expect(row(db).worthlessAt).toEqual(before);
+    expect((await row(db)).worthlessAt).toEqual(before);
   });
 
   it('leaves a declaration already recorded alone', async () => {
@@ -402,39 +379,39 @@ describe('The route that declares, and the one that takes it back', () => {
     // move curves they never asked to move, and the day they wrote is at least a
     // day something really happened on.
     const WRITTEN = new Date('2026-08-01T09:12:00.000Z');
-    const db = world(undefined, WRITTEN);
+    const db = await world(undefined, WRITTEN);
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { quantity: '25', worthless: true });
-    expect(row(db).worthlessAt).toEqual(WRITTEN);
+    expect((await row(db)).worthlessAt).toEqual(WRITTEN);
   });
 
   it('resets the date when the reader states it again', async () => {
     // Which is the way out for one of those: taking the declaration back and making
     // it again recomputes the day from the prices. The form says exactly that next
     // to the box.
-    const db = world(undefined, new Date('2026-08-01T09:12:00.000Z'));
+    const db = await world(undefined, new Date('2026-08-01T09:12:00.000Z'));
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: false });
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
-    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
+    expect((await row(db)).worthlessAt).toEqual(LAST_QUOTE);
   });
 
   it('takes the declaration back when the reader unticks it', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: false });
-    expect(row(db).worthlessAt).toBeNull();
+    expect((await row(db)).worthlessAt).toBeNull();
   });
 
   it('an absent key leaves the state alone', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
     // A form that only corrects a quantity must not undeclare a dead line by omission.
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { quantity: '25' });
-    expect(row(db).worthlessAt).toBeInstanceOf(Date);
-    expect(row(db).quantity).toBe('25');
+    expect((await row(db)).worthlessAt).toBeInstanceOf(Date);
+    expect((await row(db)).quantity.toString()).toBe('25');
   });
 
   it('refuses anything but a boolean', async () => {

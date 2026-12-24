@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { cheapHash } from '../common/cheap-hash';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import type { Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { SettingsService } from '../settings/settings.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import { AuthService, hashToken } from './auth.service';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
@@ -14,10 +13,8 @@ import type { AppConfig } from '../config/configuration';
  * `POST /auth/demo` opens the demonstration account only where it is seeded, which
  * `validateEnv` never allows in production: a real instance has no such door.
  */
-function makeController(seeded: boolean) {
-  const prisma = {
-    appSetting: { findUnique: () => Promise.resolve(null) },
-  } as unknown as PrismaService;
+async function makeController(seeded: boolean) {
+  const { db } = await emptyDatabase();
   const issued: string[] = [];
   const auth = {
     findDemoUser: () => Promise.resolve({ id: 'demo-1', username: 'demo' }),
@@ -34,7 +31,7 @@ function makeController(seeded: boolean) {
     get: (key: keyof AppConfig) =>
       key === 'DEMO_SEED_ENABLED' ? seeded : key === 'REGISTRATION_ENABLED',
   } as unknown as ConfigService<AppConfig, true>;
-  const ctrl = new AuthController(auth, config, new SettingsService(prisma));
+  const ctrl = new AuthController(auth, config, new SettingsService(db));
   const req = { headers: {}, ip: '127.0.0.1' } as unknown as Request;
   const res = { cookie: () => undefined } as unknown as Response;
   return { ctrl, req, res, issued };
@@ -42,19 +39,19 @@ function makeController(seeded: boolean) {
 
 describe('demo sign-in gate', () => {
   it('refuses the demo login where the demonstration is not seeded', async () => {
-    const { ctrl, req, res, issued } = makeController(false);
+    const { ctrl, req, res, issued } = await makeController(false);
     await expect(ctrl.demoLogin(req, res)).rejects.toBeInstanceOf(ForbiddenException);
     expect(issued).toEqual([]);
   });
 
   it('signs the demo account in where it is seeded', async () => {
-    const { ctrl, req, res, issued } = makeController(true);
+    const { ctrl, req, res, issued } = await makeController(true);
     await ctrl.demoLogin(req, res);
     expect(issued).toEqual(['demo-1']);
   });
 
   it('says nothing of a demonstration on the sign-in screen', async () => {
-    const { ctrl } = makeController(true);
+    const { ctrl } = await makeController(true);
     await expect(ctrl.authConfig()).resolves.toEqual({ registrationEnabled: true });
   });
 });
@@ -65,8 +62,8 @@ describe('demo sign-in gate', () => {
  */
 describe('the demonstration account behind its switch', () => {
   async function makeAuth(seeded: boolean) {
-    const db = new FakePrisma();
-    db.seed('user', [
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [
       {
         id: 'demo-1',
         email: 'demo@example.test',
@@ -76,7 +73,7 @@ describe('the demonstration account behind its switch', () => {
         totpEnabled: false,
       },
     ]);
-    db.seed('refreshToken', [
+    await seed('RefreshToken', [
       {
         id: 's1',
         userId: 'demo-1',
@@ -96,7 +93,7 @@ describe('the demonstration account behind its switch', () => {
       true
     >;
     return new AuthService(
-      db.client() as PrismaService,
+      db,
       { signAsync: () => Promise.resolve('access') } as never,
       config,
       {} as never,

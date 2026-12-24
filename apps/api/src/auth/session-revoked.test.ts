@@ -5,7 +5,7 @@ import type { JwtService } from '@nestjs/jwt';
 import type { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { MailService } from '../mail/mail.service';
 import type { AppConfig } from '../config/configuration';
@@ -36,13 +36,22 @@ const live = (): Session => ({
   expiresAt: new Date(Date.now() + 86_400_000),
 });
 
-function guardOver(session: Session | null): JwtAuthGuard {
+async function guardOver(session: Session | null): Promise<JwtAuthGuard> {
+  const { db, seed } = await emptyDatabase();
+  await seed(
+    'User',
+    ['u1', 'u2'].map((id) => ({
+      id,
+      email: `${id}@example.test`,
+      username: id,
+      passwordHash: 'x',
+    })),
+  );
+  if (session) await seed('RefreshToken', [{ id: 's1', tokenHash: 'h', ...session }]);
   return new JwtAuthGuard(
     { verifyAsync: () => Promise.resolve({ sub: 'u1', sid: 's1' }) } as unknown as JwtService,
     { getAllAndOverride: () => false } as unknown as Reflector,
-    {
-      refreshToken: { findUnique: () => Promise.resolve(session) },
-    } as unknown as PrismaService,
+    db,
   );
 }
 
@@ -57,7 +66,7 @@ const context = () =>
 
 describe('an access token whose session ended', () => {
   it('is let through while its session stands', async () => {
-    await expect(guardOver(live()).canActivate(context())).resolves.toBe(true);
+    await expect((await guardOver(live())).canActivate(context())).resolves.toBe(true);
   });
 
   it.each([
@@ -65,14 +74,14 @@ describe('an access token whose session ended', () => {
     ['expired on its own', { ...live(), expiresAt: new Date(Date.now() - 1000) }],
     ["another account's", { ...live(), userId: 'u2' }],
   ])('is refused when the session row is %s', async (_what, session) => {
-    await expect(guardOver(session).canActivate(context())).rejects.toBeInstanceOf(
+    await expect((await guardOver(session)).canActivate(context())).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
   });
 
   /** The cleanup service deletes a revoked row two days later: still ended. */
   it('is refused when the session row is gone altogether', async () => {
-    await expect(guardOver(null).canActivate(context())).rejects.toBeInstanceOf(
+    await expect((await guardOver(null)).canActivate(context())).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
   });
@@ -83,28 +92,25 @@ describe('an access token whose session ended', () => {
    * marker, and the browser renews against the refresh cookie the deploy left standing.
    */
   it('is refused when the token names no session at all', async () => {
+    const { db, statements } = await emptyDatabase();
     const guard = new JwtAuthGuard(
       { verifyAsync: () => Promise.resolve({ sub: 'u1' }) } as unknown as JwtService,
       { getAllAndOverride: () => false } as unknown as Reflector,
-      {
-        refreshToken: {
-          findUnique: () => {
-            throw new Error('a token without a session must not be looked up');
-          },
-        },
-      } as unknown as PrismaService,
+      db,
     );
     await expect(guard.canActivate(context())).rejects.toBeInstanceOf(UnauthorizedException);
+    // A token without a session is not looked up.
+    expect(statements()).toEqual([]);
   });
 });
 
 describe('the pair a sign-in hands out', () => {
   it('signs the access token with the session row it just created', async () => {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
     let signed: Record<string, unknown> = {};
     const service = new AuthService(
-      {
-        refreshToken: { create: () => Promise.resolve({ id: 'the-row' }) },
-      } as unknown as PrismaService,
+      db,
       {
         signAsync: (payload: Record<string, unknown>) => {
           signed = payload;
@@ -117,6 +123,7 @@ describe('the pair a sign-in hands out', () => {
     );
 
     await service.issueTokens('u1');
-    expect(signed).toEqual({ sub: 'u1', sid: 'the-row' });
+    const [row] = await db.orm.public.RefreshToken.all();
+    expect(signed).toEqual({ sub: 'u1', sid: row!.id });
   });
 });

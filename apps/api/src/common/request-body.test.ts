@@ -16,7 +16,8 @@ import { msg, msgWith } from './errors';
 import { ObjectBodyValidationPipe } from './request-pipeline';
 import { CrossSiteWritesGuard, fromAnotherSite } from './cross-site-writes.guard';
 import { ApiKeysService } from '../api-keys/api-keys.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB } from '../prisma/db';
+import { emptyDatabase } from './test-db';
 
 const WEB_ORIGIN = 'https://wealth.example';
 
@@ -51,22 +52,7 @@ const API_KEY = 'sk_probe';
       provide: ApiKeysService,
       useValue: { verify: async (key: string) => (key === API_KEY ? { userId: 'u1' } : null) },
     },
-    {
-      provide: PrismaService,
-      useValue: {
-        refreshToken: {
-          findUnique: async ({ where }: { where: { id: string } }) =>
-            ({
-              s1: { userId: 'u1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) },
-              ended: {
-                userId: 'u1',
-                revokedAt: new Date(),
-                expiresAt: new Date(Date.now() + 60_000),
-              },
-            })[where.id] ?? null,
-        },
-      },
-    },
+    { provide: DB, useValue: null },
     { provide: APP_GUARD, useClass: CrossSiteWritesGuard },
   ],
 })
@@ -77,7 +63,17 @@ let base: string;
 let session: string;
 
 beforeAll(async () => {
-  const moduleRef = await Test.createTestingModule({ imports: [ProbeModule] }).compile();
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  const expiresAt = new Date(Date.now() + 60_000);
+  await seed('RefreshToken', [
+    { id: 's1', userId: 'u1', tokenHash: 'h-s1', expiresAt },
+    { id: 'ended', userId: 'u1', tokenHash: 'h-ended', expiresAt, revokedAt: new Date() },
+  ]);
+  const moduleRef = await Test.createTestingModule({ imports: [ProbeModule] })
+    .overrideProvider(DB)
+    .useValue(db)
+    .compile();
   app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
     logger: false,

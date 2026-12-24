@@ -262,16 +262,17 @@ const stringLiteral = (text) => text.replace(/^'(.*)'$/s, '$1');
 const INDENT = '  ';
 
 /**
- * A type as JSON sees it, which is not always as TypeScript writes it: a `Decimal` and a
- * `Date` both leave here as strings, because that is what `JSON.stringify` makes of them
- * and a caller parsing the response has no Decimal and no Date to receive.
+ * A type as JSON sees it, which is not always as TypeScript writes it: a decimal (a
+ * column's `BigNumber`, or a `Decimal` the API computed) and a `Date` all leave here as
+ * strings, because that is what `JSON.stringify` makes of them and a caller parsing the
+ * response has no BigNumber, Decimal or Date to receive.
  */
 function wire(type, checker, depth, seen) {
   const alias = type.aliasSymbol?.getName();
   if (alias === 'JsonValue' || alias === 'InputJsonValue') return 'json';
 
   const name = type.getSymbol()?.getName();
-  if (name === 'Decimal') return 'string (decimal)';
+  if (name === 'Decimal' || name === 'BigNumber') return 'string (decimal)';
   if (name === 'Date') return 'string (ISO 8601)';
 
   const f = ts.TypeFlags;

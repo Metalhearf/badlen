@@ -1,23 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
-import { Prisma, PrismaClient } from '../generated/prisma/client';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
 import { INVENTORY } from './backup-inventory';
 import { DataIoService } from './data-io.service';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { BackupCryptoService } from '../crypto/backup-crypto.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 
 /**
  * The backup, proven against a real PostgreSQL rather than against a stand-in.
  *
  * Skipped unless `LIVE_DB_URL` is set, because it needs a database it is allowed to
- * destroy. Everything else in this repo's suites runs against a fake Prisma, which can
- * only ever prove that the code does what the fake was told to expect. This one fills a
- * real cluster, takes real exports, watches the volume be deleted, restores into an
- * empty database and compares the two, column by column.
+ * destroy. The other suites share one in-process database that never outlives the run.
+ * This one fills a real cluster, takes real exports, watches the volume be deleted,
+ * restores into an empty database and compares the two, column by column.
  *
  * It runs in two phases, because destroying the volume happens between them and no test
  * process should be doing that to itself. From the repository root, with a spare port
@@ -28,7 +27,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  *     postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://rt:rt@127.0.0.1:55432/rt?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_PHASE=seed pnpm exec vitest run src/data-io/roundtrip.live.test.ts
  *
  *   docker rm -f badlen-db-roundtrip && docker volume rm badlen-roundtrip-pgdata
@@ -100,14 +99,20 @@ const NEVER_CARRIED = Object.keys(INVENTORY).filter(
 /** What the plain file leaves behind on top: the credentials only a sealed file carries. */
 const PLAIN_LEAVES_BEHIND = [...NEVER_CARRIED, 'Credential'];
 
+/** A filter on one model: its own columns, or a relation that has to hold a match. */
+type Owner = Row | ((t: Record<string, { some(filter: Row): unknown }>) => unknown);
+
+/** Every model read alike, by its name: the one filter and every row it matches. */
+type Readable = { where(filter: Owner): { all(): PromiseLike<Row[]> } };
+
 /** Where a model's rows of one reader are, or null for the instance's own table. */
-function ownedWhere(model: string, userId: string): object | null {
+function ownedWhere(model: string, userId: string): Owner | null {
   const { carried, leftOut } = INVENTORY[model]!;
   const has = (column: string) => column in carried || column in leftOut;
   if (model === 'User') return { id: userId };
   if (has('userId')) return { userId };
-  if (has('accountId')) return { account: { userId } };
-  if (has('assetId')) return { asset: { userId } };
+  if (has('accountId')) return (t) => t.account!.some({ userId });
+  if (has('assetId')) return (t) => t.asset!.some({ userId });
   return null;
 }
 
@@ -118,12 +123,9 @@ function ownedWhere(model: string, userId: string): object | null {
  * typing it here. Ids are new after a restore, so a foreign key is compared by what it
  * points at, and a row inside an account keeps the account it sits in.
  */
-async function ownedBy(prisma: PrismaClient, userId: string): Promise<Owned> {
-  const table = prisma as unknown as Record<string, { findMany(q: object): Promise<Row[]> }>;
-  const read = (model: string) =>
-    table[model[0]!.toLowerCase() + model.slice(1)]!.findMany({
-      where: ownedWhere(model, userId),
-    });
+async function ownedBy(db: Db, userId: string): Promise<Owned> {
+  const table = db.orm.public as unknown as Record<string, Readable>;
+  const read = (model: string) => table[model]!.where(ownedWhere(model, userId)!).all();
   const categories = await read('Category');
   const catName = new Map(categories.map((c) => [c.id, c.name]));
   const named = new Map<unknown, string>([
@@ -137,7 +139,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Owned> {
   const plain = (v: unknown): unknown =>
     v instanceof Date
       ? v.toISOString()
-      : Prisma.Decimal.isDecimal(v)
+      : BigNumber.isBigNumber(v)
         ? v.toString()
         : Array.isArray(v)
           ? v.map(plain)
@@ -199,17 +201,15 @@ function proves(model: string, column: string, v: unknown): boolean {
  * operations, a fund with a TER, a line with fees, a loan pointing at the property it
  * funds, an archived account, a category tree, a gravestone.
  */
-async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Promise<string> {
-  const { id: userId } = await prisma.user.create({
-    data: {
-      email: 'roundtrip@example.test',
-      username: 'roundtrip',
-      passwordHash: 'not-a-real-hash',
-      investorProfile: { birthDate: '1984-04-02', employment: 'salarie', salary: 52000 },
-      preferences: { theme: 'dark', language: 'fr', palette: 'ocean', hiddenTiles: ['fees'] },
-      avatarIcon: 'Rabbit',
-      avatarColor: 'gold',
-    },
+async function garnish(db: Db, secrets: SecretCryptoService): Promise<string> {
+  const { id: userId } = await db.orm.public.User.create({
+    email: 'roundtrip@example.test',
+    username: 'roundtrip',
+    passwordHash: 'not-a-real-hash',
+    investorProfile: { birthDate: '1984-04-02', employment: 'salarie', salary: 52000 },
+    preferences: { theme: 'dark', language: 'fr', palette: 'ocean', hiddenTiles: ['fees'] },
+    avatarIcon: 'Rabbit',
+    avatarColor: 'gold',
   });
 
   // Two categories of the tree the reader has renamed, each still holding the key that
@@ -221,445 +221,413 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   // both come back as ordinary categories. `Transferts` is the sharper half: it is a
   // family the whole product treats as movement and not as spending, so losing its key
   // makes every euro the reader moved between their own accounts count as spending.
-  const housing = await prisma.category.create({
-    data: { userId, name: 'Habitation', seedKey: 'logement' },
+  const housing = await db.orm.public.Category.create({
+    userId,
+    name: 'Habitation',
+    seedKey: 'logement',
   });
-  const elec = await prisma.category.create({
-    data: { userId, name: 'Electricite', parentId: housing.id },
+  const elec = await db.orm.public.Category.create({
+    userId,
+    name: 'Electricite',
+    parentId: housing.id,
   });
-  const alim = await prisma.category.create({ data: { userId, name: 'Alimentation' } });
-  await prisma.category.create({
-    data: { userId, name: 'Transferts', seedKey: 'mouvements-internes' },
+  const alim = await db.orm.public.Category.create({ userId, name: 'Alimentation' });
+  await db.orm.public.Category.create({
+    userId,
+    name: 'Transferts',
+    seedKey: 'mouvements-internes',
   });
-  await prisma.categoryRule.createMany({
-    data: [
-      { userId, pattern: 'edf', categoryId: elec.id, priority: 7 },
-      { userId, pattern: 'boulangerie zola', categoryId: alim.id, priority: 3 },
-    ],
-  });
-  await prisma.courseProgress.create({
-    data: {
-      userId,
-      read: { 'les-bases': [0, 1, 2], fiscalite: [0] },
-      quiz: { 'les-bases': { '0': [1, null, 2] } },
-      lessons: {
-        done: ['regle-des-72'],
-        answers: { 'regle-des-72:0': 1 },
-        reviews: { 'regle-des-72:0': { step: 1, due: '2026-08-04' } },
-      },
+  await db.orm.public.CategoryRule.createAndCount([
+    { userId, pattern: 'edf', categoryId: elec.id, priority: 7 },
+    { userId, pattern: 'boulangerie zola', categoryId: alim.id, priority: 3 },
+  ]);
+  await db.orm.public.CourseProgress.create({
+    userId,
+    read: { 'les-bases': [0, 1, 2], fiscalite: [0] },
+    quiz: { 'les-bases': { '0': [1, null, 2] } },
+    lessons: {
+      done: ['regle-des-72'],
+      answers: { 'regle-des-72:0': 1 },
+      reviews: { 'regle-des-72:0': { step: 1, due: '2026-08-04' } },
     },
   });
-  await prisma.handOver.create({
-    data: {
-      userId,
-      note: 'Rien ne presse.',
-      contacts: 'Le notaire du village.',
-      papers: 'Classeur bleu.',
-      untracked: 'Une montre de famille.',
-      showAmounts: false,
-    },
+  await db.orm.public.HandOver.create({
+    userId,
+    note: 'Rien ne presse.',
+    contacts: 'Le notaire du village.',
+    papers: 'Classeur bleu.',
+    untracked: 'Une montre de famille.',
+    showAmounts: false,
   });
 
-  const etf = await prisma.asset.create({
-    data: {
-      userId,
-      kind: 'etf',
-      isin: 'ZZMAPMONDE17',
-      ticker: 'MAPM.ZZ',
-      name: 'Mappemonde Actions',
-      currency: 'EUR',
-      ter: '0.2000',
-    },
+  const etf = await db.orm.public.Asset.create({
+    userId,
+    kind: 'etf',
+    isin: 'ZZMAPMONDE17',
+    ticker: 'MAPM.ZZ',
+    name: 'Mappemonde Actions',
+    currency: 'EUR',
+    ter: toBig('0.2000'),
   });
-  const btc = await prisma.asset.create({
-    data: {
-      userId,
-      kind: 'crypto',
-      coingeckoId: 'bitcoin',
-      ticker: 'BTC',
-      name: 'Bitcoin',
-      currency: 'EUR',
-    },
+  const btc = await db.orm.public.Asset.create({
+    userId,
+    kind: 'crypto',
+    coingeckoId: 'bitcoin',
+    ticker: 'BTC',
+    name: 'Bitcoin',
+    currency: 'EUR',
   });
   // A token named by its contract and priced in dollars, which no other asset here is.
-  const token = await prisma.asset.create({
-    data: {
-      userId,
-      kind: 'crypto',
-      contract: '0x00000000000000000000000000000000000000aa',
-      ticker: 'TKN',
-      name: 'Jeton Exemple',
-      currency: 'USD',
-    },
+  const token = await db.orm.public.Asset.create({
+    userId,
+    kind: 'crypto',
+    contract: '0x00000000000000000000000000000000000000aa',
+    ticker: 'TKN',
+    name: 'Jeton Exemple',
+    currency: 'USD',
   });
 
   // Older than the accounts whose names they share, so a reference resolved by name alone
   // lands on them: a goal, an event and a loan below point at the younger of each pair.
-  await prisma.account.create({
-    data: { userId, name: 'Compte courant', type: 'checking', institution: 'Banque Mesange' },
+  await db.orm.public.Account.create({
+    userId,
+    name: 'Compte courant',
+    type: 'checking',
+    institution: 'Banque Mesange',
   });
-  await prisma.account.create({
-    data: { userId, name: 'Maison Nantes', type: 'real_estate', institution: 'Office notarial' },
+  await db.orm.public.Account.create({
+    userId,
+    name: 'Maison Nantes',
+    type: 'real_estate',
+    institution: 'Office notarial',
   });
-  const courant = await prisma.account.create({
-    data: {
-      userId,
-      name: 'Compte courant',
-      type: 'checking',
-      institution: 'Banque Colibri',
-      // Typed by the reader off their own statement and derivable from nothing else in
-      // the file. Not any bank's: the key is invented and the check digits with it.
-      iban: 'FR7630006000011234567890189',
-      bic: 'COLBFRP1XXX',
-      openedAt: new Date('2015-06-01'),
-    },
+  const courant = await db.orm.public.Account.create({
+    userId,
+    name: 'Compte courant',
+    type: 'checking',
+    institution: 'Banque Colibri',
+    // Typed by the reader off their own statement and derivable from nothing else in
+    // the file. Not any bank's: the key is invented and the check digits with it.
+    iban: 'FR7630006000011234567890189',
+    bic: 'COLBFRP1XXX',
+    openedAt: new Date('2015-06-01'),
   });
-  const cto = await prisma.account.create({
-    data: {
-      userId,
-      name: 'CTO Parquet Direct',
-      type: 'cto',
-      institution: 'Parquet Direct',
-      currency: 'USD',
-      costBasis: '18000.00',
-      // What the reader declared this platform takes a year: a figure no operation and no
-      // order in the file carries, so a restore that dropped it would come back with the
-      // fees page saying it was never told. The savings account below states a rate.
-      platformFeeAnnual: '31.40',
-      // And the rates this reader says their own gains bear, all three corrected away from
-      // the shipped defaults so the comparison can tell a carried column from a column the
-      // restore filled in from the table. A zero among them on purpose: it is a real answer
-      //, a reader whose allowance covers their gains, and a restore that read it as
-      // "not stated" would put the default back in its place.
-      taxSocialPct: '15.5',
-      taxIncomePct: '30',
-      taxMaturedIncomePct: '0',
-      openedAt: new Date('2019-03-15'),
-    },
+  const cto = await db.orm.public.Account.create({
+    userId,
+    name: 'CTO Parquet Direct',
+    type: 'cto',
+    institution: 'Parquet Direct',
+    currency: 'USD',
+    costBasis: toBig('18000.00'),
+    // What the reader declared this platform takes a year: a figure no operation and no
+    // order in the file carries, so a restore that dropped it would come back with the
+    // fees page saying it was never told. The savings account below states a rate.
+    platformFeeAnnual: toBig('31.40'),
+    // And the rates this reader says their own gains bear, all three corrected away from
+    // the shipped defaults so the comparison can tell a carried column from a column the
+    // restore filled in from the table. A zero among them on purpose: it is a real answer
+    //, a reader whose allowance covers their gains, and a restore that read it as
+    // "not stated" would put the default back in its place.
+    taxSocialPct: toBig('15.5'),
+    taxIncomePct: toBig('30'),
+    taxMaturedIncomePct: toBig('0'),
+    openedAt: new Date('2019-03-15'),
   });
-  const maison = await prisma.account.create({
-    data: {
-      userId,
-      name: 'Maison Nantes',
-      type: 'real_estate',
-      realEstateKind: 'residence_principale',
-      areaSqm: 96,
-      address: '12 rue des Olivettes',
-      builtYear: 1932,
-      details: { dpe: 'D', rooms: 4, garden: true },
-      costBasis: '312000.00',
-    },
+  const maison = await db.orm.public.Account.create({
+    userId,
+    name: 'Maison Nantes',
+    type: 'real_estate',
+    realEstateKind: 'residence_principale',
+    areaSqm: 96,
+    address: '12 rue des Olivettes',
+    builtYear: 1932,
+    details: { dpe: 'D', rooms: 4, garden: true },
+    costBasis: toBig('312000.00'),
   });
-  await prisma.account.create({
-    data: {
-      userId,
-      name: 'Pret immobilier',
-      type: 'loan',
-      institution: 'Banque Colibri',
-      loanOriginalPrincipal: '250000.00',
-      loanRatePct: '1.4500',
-      loanTermMonths: 240,
-      linkedAccountId: maison.id,
-      // Not midnight: the export writes the day only when that loses nothing.
-      openedAt: new Date('2020-09-01T09:30:00.000Z'),
-    },
+  await db.orm.public.Account.create({
+    userId,
+    name: 'Pret immobilier',
+    type: 'loan',
+    institution: 'Banque Colibri',
+    loanOriginalPrincipal: toBig('250000.00'),
+    loanRatePct: toBig('1.4500'),
+    loanTermMonths: 240,
+    linkedAccountId: maison.id,
+    // Not midnight: the export writes the day only when that loses nothing.
+    openedAt: new Date('2020-09-01T09:30:00.000Z'),
   });
-  await prisma.account.create({
-    data: {
-      userId,
-      name: 'Livret ferme',
-      type: 'savings',
-      // Which regulated product it is, and the versements the reader stated with the day
-      // they stated them: three figures no value and no operation can give back, and the
-      // ceiling the screens read comes from the first of them.
-      savingsProduct: 'livret_a',
-      inLetter: false,
-      contributionsEur: '19500.00',
-      contributionsStatedAt: new Date('2023-11-04T18:22:00.000Z'),
-      platformFeeAnnualPct: '0.6250',
-      archivedAt: new Date('2024-01-15T10:00:00.000Z'),
-      syncMode: 'connector',
-      connectorMeta: { address: 'bc1qexample', chain: 'btc' },
-    },
+  await db.orm.public.Account.create({
+    userId,
+    name: 'Livret ferme',
+    type: 'savings',
+    // Which regulated product it is, and the versements the reader stated with the day
+    // they stated them: three figures no value and no operation can give back, and the
+    // ceiling the screens read comes from the first of them.
+    savingsProduct: 'livret_a',
+    inLetter: false,
+    contributionsEur: toBig('19500.00'),
+    contributionsStatedAt: new Date('2023-11-04T18:22:00.000Z'),
+    platformFeeAnnualPct: toBig('0.6250'),
+    archivedAt: new Date('2024-01-15T10:00:00.000Z'),
+    syncMode: 'connector',
+    connectorMeta: { address: 'bc1qexample', chain: 'btc' },
   });
 
-  await prisma.account.create({
-    data: {
-      userId,
-      name: 'Compte joint',
-      type: 'checking',
-      institution: 'Banque Colibri',
-      syncMode: 'connector',
-      connectorMeta: {
-        provider: 'enablebanking',
-        sessionId: '00000000-0000-4000-8000-0000000000b1',
-        accountUid: '00000000-0000-4000-8000-0000000000b2',
-        bank: { name: 'Banque Colibri', country: 'FR' },
-      },
+  await db.orm.public.Account.create({
+    userId,
+    name: 'Compte joint',
+    type: 'checking',
+    institution: 'Banque Colibri',
+    syncMode: 'connector',
+    connectorMeta: {
+      provider: 'enablebanking',
+      sessionId: '00000000-0000-4000-8000-0000000000b1',
+      accountUid: '00000000-0000-4000-8000-0000000000b2',
+      bank: { name: 'Banque Colibri', country: 'FR' },
     },
   });
 
   // One goal of each kind, because the two do not fill the same columns: a cushion
   // states monthly expenses and a count of months, a project a horizon. A fixture
   // holding only one of them compares the other's columns across two nulls.
-  await prisma.goal.createMany({
-    data: [
-      {
-        userId,
-        kind: 'cushion',
-        name: 'Matelas',
-        targetAmount: '12600.00',
-        monthlyExpenses: '2100.00',
-        monthsCovered: 6,
-        contributionAmount: '150.00',
-        contributionFrequency: 'month',
-        accountIds: [courant.id],
-      },
-      {
-        userId,
-        kind: 'project',
-        name: 'Van amenage',
-        icon: 'bus',
-        targetAmount: '28000.00',
-        horizonMonths: 36,
-        contributionAmount: '400.00',
-        contributionFrequency: 'quarter',
-        accountIds: [cto.id],
-      },
-    ],
-  });
+  await db.orm.public.Goal.createAndCount([
+    {
+      userId,
+      kind: 'cushion',
+      name: 'Matelas',
+      targetAmount: toBig('12600.00'),
+      monthlyExpenses: toBig('2100.00'),
+      monthsCovered: 6,
+      contributionAmount: toBig('150.00'),
+      contributionFrequency: 'month',
+      accountIds: [courant.id],
+    },
+    {
+      userId,
+      kind: 'project',
+      name: 'Van amenage',
+      icon: 'bus',
+      targetAmount: toBig('28000.00'),
+      horizonMonths: 36,
+      contributionAmount: toBig('400.00'),
+      contributionFrequency: 'quarter',
+      accountIds: [cto.id],
+    },
+  ]);
   // A period that ended, linked to an account, and a moment stated to the year only, so
   // every column of the event holds a value somewhere.
-  await prisma.lifeEvent.createMany({
-    data: [
-      {
-        userId,
-        type: 'housing.rental',
-        note: 'Studio, Lyon',
-        startsOn: new Date('2012-09-01T00:00:00.000Z'),
-        precision: 'month',
-        endsOn: new Date('2015-10-01T00:00:00.000Z'),
-        endPrecision: 'month',
-        accountId: courant.id,
-        onCharts: false,
-      },
-      {
-        userId,
-        type: 'housing.move',
-        startsOn: new Date('2010-01-01T00:00:00.000Z'),
-        precision: 'year',
-        approximate: true,
-      },
-    ],
-  });
-  await prisma.manualBalance.createMany({
-    data: [
-      // The oldest balance ends no interval and carries no kind; the next one does, and
-      // what the reader said that step was made of is theirs alone to say.
-      { accountId: courant.id, date: new Date('2026-01-31'), balance: '4210.55' },
-      {
-        accountId: courant.id,
-        date: new Date('2026-02-28'),
-        balance: '3980.10',
-        changeKind: 'transfer',
-      },
-      {
-        accountId: cto.id,
-        date: new Date('2026-03-15T16:45:00.000Z'),
-        balance: '20310.75',
-        currency: 'USD',
-      },
-    ],
-  });
-  await prisma.holding.createMany({
-    data: [
-      {
-        accountId: cto.id,
-        assetId: etf.id,
-        quantity: '42.5',
-        costBasis: '15200.00',
-        feesTotal: '38.40',
-      },
-      // A second purchase of the same fund on its own line, which the screen allows.
-      {
-        accountId: cto.id,
-        assetId: etf.id,
-        quantity: '5',
-        costBasis: '500.00',
-        entryDate: new Date('2025-06-01T14:05:00.000Z'),
-      },
-      // A line the reader declared worth nothing. Deleting it would have been the
-      // cheaper answer and would have thrown its loss away, so the loss has to
-      // survive a backup: quantity, cost and declaration all come back or the whole
-      // point of keeping the row is lost.
-      {
-        accountId: cto.id,
-        assetId: btc.id,
-        quantity: '0.153',
-        costBasis: '4100.00',
-        worthlessAt: new Date('2026-07-28T09:12:34.000Z'),
-        // Stated by the reader, derivable from nothing, and the thing the rebuilt
-        // history of this line begins on: it has to survive the round trip.
-        entryDate: new Date('2015-03-15T00:00:00.000Z'),
-      },
-    ],
-  });
+  await db.orm.public.LifeEvent.createAndCount([
+    {
+      userId,
+      type: 'housing.rental',
+      note: 'Studio, Lyon',
+      startsOn: new Date('2012-09-01T00:00:00.000Z'),
+      precision: 'month',
+      endsOn: new Date('2015-10-01T00:00:00.000Z'),
+      endPrecision: 'month',
+      accountId: courant.id,
+      onCharts: false,
+    },
+    {
+      userId,
+      type: 'housing.move',
+      startsOn: new Date('2010-01-01T00:00:00.000Z'),
+      precision: 'year',
+      approximate: true,
+    },
+  ]);
+  await db.orm.public.ManualBalance.createAndCount([
+    // The oldest balance ends no interval and carries no kind; the next one does, and
+    // what the reader said that step was made of is theirs alone to say.
+    { accountId: courant.id, date: new Date('2026-01-31'), balance: toBig('4210.55') },
+    {
+      accountId: courant.id,
+      date: new Date('2026-02-28'),
+      balance: toBig('3980.10'),
+      changeKind: 'transfer',
+    },
+    {
+      accountId: cto.id,
+      date: new Date('2026-03-15T16:45:00.000Z'),
+      balance: toBig('20310.75'),
+      currency: 'USD',
+    },
+  ]);
+  await db.orm.public.Holding.createAndCount([
+    {
+      accountId: cto.id,
+      assetId: etf.id,
+      quantity: toBig('42.5'),
+      costBasis: toBig('15200.00'),
+      feesTotal: toBig('38.40'),
+    },
+    // A second purchase of the same fund on its own line, which the screen allows.
+    {
+      accountId: cto.id,
+      assetId: etf.id,
+      quantity: toBig('5'),
+      costBasis: toBig('500.00'),
+      entryDate: new Date('2025-06-01T14:05:00.000Z'),
+    },
+    // A line the reader declared worth nothing. Deleting it would have been the
+    // cheaper answer and would have thrown its loss away, so the loss has to
+    // survive a backup: quantity, cost and declaration all come back or the whole
+    // point of keeping the row is lost.
+    {
+      accountId: cto.id,
+      assetId: btc.id,
+      quantity: toBig('0.153'),
+      costBasis: toBig('4100.00'),
+      worthlessAt: new Date('2026-07-28T09:12:34.000Z'),
+      // Stated by the reader, derivable from nothing, and the thing the rebuilt
+      // history of this line begins on: it has to survive the round trip.
+      entryDate: new Date('2015-03-15T00:00:00.000Z'),
+    },
+  ]);
   const labelEdf = 'EDF facture janvier';
   // Typed by hand on a line the bank supplied, and recoverable from nothing: the one
   // column on an operation that only this file can put back.
   const noteEdf = 'Regularisation annuelle, appeler le service client avant le 15 fevrier';
-  await prisma.transaction.createMany({
-    data: [
-      {
-        accountId: courant.id,
-        date: new Date('2026-01-05'),
-        amount: '-84.32',
-        label: labelEdf,
-        type: 'expense',
-        fee: '1.20',
-        tax: '0.45',
-        categoryId: elec.id,
-        note: noteEdf,
-        // Folded by the shared function, as every write path in the product folds it, so
-        // the restore recomputing it has the same value to land on.
-        searchText: transactionSearchText(labelEdf, noteEdf),
-        source: 'import',
-        dedupHash: '2026-01-05|-84.32|edf facture janvier',
-      },
-      // Two coffees on one day: identical in every column a content hash would read,
-      // and both legal. Their fingerprints are what tells them apart.
-      {
-        accountId: courant.id,
-        date: new Date('2026-01-20'),
-        amount: '-3.50',
-        label: 'Cafe',
-        searchText: transactionSearchText('Cafe'),
-        type: 'expense',
-        source: 'manual',
-        dedupHash: 'manual:11111111-1111-1111-1111-111111111111',
-      },
-      {
-        accountId: courant.id,
-        date: new Date('2026-01-20'),
-        amount: '-3.50',
-        label: 'Cafe',
-        searchText: transactionSearchText('Cafe'),
-        type: 'expense',
-        source: 'manual',
-        dedupHash: 'manual:22222222-2222-2222-2222-222222222222',
-      },
-      {
-        accountId: cto.id,
-        date: new Date('2026-02-03T12:00:00.000Z'),
-        amount: '-12.40',
-        currency: 'USD',
-        label: 'Frais de garde',
-        searchText: transactionSearchText('Frais de garde'),
-        type: 'fee',
-        source: 'import',
-        dedupHash: '2026-02-03|-12.40|frais de garde',
-      },
-    ],
-  });
-  await prisma.deletedTransaction.create({
-    data: {
+  await db.orm.public.Transaction.createAndCount([
+    {
       accountId: courant.id,
-      dedupHash: 'manual:33333333-3333-3333-3333-333333333333',
-      deletedAt: new Date('2026-02-10T08:30:00.000Z'),
+      date: new Date('2026-01-05'),
+      amount: toBig('-84.32'),
+      label: labelEdf,
+      type: 'expense',
+      fee: toBig('1.20'),
+      tax: toBig('0.45'),
+      categoryId: elec.id,
+      note: noteEdf,
+      // Folded by the shared function, as every write path in the product folds it, so
+      // the restore recomputing it has the same value to land on.
+      searchText: transactionSearchText(labelEdf, noteEdf),
+      source: 'import',
+      dedupHash: '2026-01-05|-84.32|edf facture janvier',
     },
+    // Two coffees on one day: identical in every column a content hash would read,
+    // and both legal. Their fingerprints are what tells them apart.
+    {
+      accountId: courant.id,
+      date: new Date('2026-01-20'),
+      amount: toBig('-3.50'),
+      label: 'Cafe',
+      searchText: transactionSearchText('Cafe'),
+      type: 'expense',
+      source: 'manual',
+      dedupHash: 'manual:11111111-1111-1111-1111-111111111111',
+    },
+    {
+      accountId: courant.id,
+      date: new Date('2026-01-20'),
+      amount: toBig('-3.50'),
+      label: 'Cafe',
+      searchText: transactionSearchText('Cafe'),
+      type: 'expense',
+      source: 'manual',
+      dedupHash: 'manual:22222222-2222-2222-2222-222222222222',
+    },
+    {
+      accountId: cto.id,
+      date: new Date('2026-02-03T12:00:00.000Z'),
+      amount: toBig('-12.40'),
+      currency: 'USD',
+      label: 'Frais de garde',
+      searchText: transactionSearchText('Frais de garde'),
+      type: 'fee',
+      source: 'import',
+      dedupHash: '2026-02-03|-12.40|frais de garde',
+    },
+  ]);
+  await db.orm.public.DeletedTransaction.create({
+    accountId: courant.id,
+    dedupHash: 'manual:33333333-3333-3333-3333-333333333333',
+    deletedAt: new Date('2026-02-10T08:30:00.000Z'),
   });
-  await prisma.trade.createMany({
-    data: [
-      {
-        userId,
-        accountId: cto.id,
-        assetId: etf.id,
-        isin: 'ZZMAPMONDE17',
-        securityName: 'Mappemonde Actions',
-        date: new Date('2026-02-02'),
-        side: 'buy',
-        quantity: '10',
-        unitPrice: '99.75',
-        amount: '997.50',
-        fee: '2.50',
-        source: 'boursedirect',
-      },
-      // A line sold in full: no asset left, only the identity of what it was.
-      {
-        userId,
-        accountId: cto.id,
-        isin: 'ZZROUNDTRP16',
-        securityName: 'TotalEnergies',
-        date: new Date('2025-11-20'),
-        side: 'sell',
-        quantity: '5',
-        unitPrice: '61.20',
-        amount: '306.00',
-        source: 'pp',
-      },
-      // A lot an old importer filed at noon, in the currency of the asset it bought.
-      {
-        userId,
-        accountId: cto.id,
-        assetId: token.id,
-        securityName: 'Jeton Exemple',
-        date: new Date('2025-12-01T12:00:00.000Z'),
-        side: 'buy',
-        quantity: '0.000000000000000001',
-        unitPrice: '1234.567890123456789',
-        amount: '0.01',
-        currency: 'USD',
-        source: 'manual',
-      },
-    ],
-  });
-  await prisma.netWorthSnapshot.createMany({
-    data: [
-      {
-        userId,
-        date: new Date('2026-02-27'),
-        gross: '350000.00',
-        liabilities: '210000.00',
-        net: '140000.00',
-        breakdown: { equity: '19000.00', realEstate: '312000.00' },
-      },
-      {
-        userId,
-        date: new Date('2026-02-28'),
-        gross: '351000.00',
-        liabilities: '209800.00',
-        net: '141200.00',
-        breakdown: { equity: '19200.00', realEstate: '312000.00' },
-      },
-      {
-        userId,
-        date: new Date('2026-03-01T18:00:00.000Z'),
-        gross: '351500.00',
-        liabilities: '209600.00',
-        net: '141900.00',
-        breakdown: { equity: '19700.00', realEstate: '312000.00' },
-      },
-    ],
-  });
-  await prisma.priceHistory.createMany({
-    data: [
-      { assetId: etf.id, date: new Date('2026-02-27'), price: '101.23' },
-      { assetId: etf.id, date: new Date('2026-02-28'), price: '101.90' },
-      { assetId: btc.id, date: new Date('2026-02-28'), price: '58000' },
-      { assetId: token.id, date: new Date('2026-02-28'), price: '1.0425', currency: 'USD' },
-    ],
-  });
-  await prisma.userAchievement.createMany({
-    data: [
-      {
-        userId,
-        key: 'first_account',
-        unlockedAt: new Date('2025-01-02T09:00:00.000Z'),
-        seenAt: new Date('2025-01-02T09:05:00.000Z'),
-      },
-      { userId, key: 'theme_switched', unlockedAt: new Date('2025-06-11T20:00:00.000Z') },
-    ],
-  });
+  await db.orm.public.Trade.createAndCount([
+    {
+      userId,
+      accountId: cto.id,
+      assetId: etf.id,
+      isin: 'ZZMAPMONDE17',
+      securityName: 'Mappemonde Actions',
+      date: new Date('2026-02-02'),
+      side: 'buy',
+      quantity: toBig('10'),
+      unitPrice: toBig('99.75'),
+      amount: toBig('997.50'),
+      fee: toBig('2.50'),
+      source: 'boursedirect',
+    },
+    // A line sold in full: no asset left, only the identity of what it was.
+    {
+      userId,
+      accountId: cto.id,
+      isin: 'ZZROUNDTRP16',
+      securityName: 'TotalEnergies',
+      date: new Date('2025-11-20'),
+      side: 'sell',
+      quantity: toBig('5'),
+      unitPrice: toBig('61.20'),
+      amount: toBig('306.00'),
+      source: 'pp',
+    },
+    // A lot an old importer filed at noon, in the currency of the asset it bought.
+    {
+      userId,
+      accountId: cto.id,
+      assetId: token.id,
+      securityName: 'Jeton Exemple',
+      date: new Date('2025-12-01T12:00:00.000Z'),
+      side: 'buy',
+      quantity: toBig('0.000000000000000001'),
+      unitPrice: toBig('1234.567890123456789'),
+      amount: toBig('0.01'),
+      currency: 'USD',
+      source: 'manual',
+    },
+  ]);
+  await db.orm.public.NetWorthSnapshot.createAndCount([
+    {
+      userId,
+      date: new Date('2026-02-27'),
+      gross: toBig('350000.00'),
+      liabilities: toBig('210000.00'),
+      net: toBig('140000.00'),
+      breakdown: { equity: '19000.00', realEstate: '312000.00' },
+    },
+    {
+      userId,
+      date: new Date('2026-02-28'),
+      gross: toBig('351000.00'),
+      liabilities: toBig('209800.00'),
+      net: toBig('141200.00'),
+      breakdown: { equity: '19200.00', realEstate: '312000.00' },
+    },
+    {
+      userId,
+      date: new Date('2026-03-01T18:00:00.000Z'),
+      gross: toBig('351500.00'),
+      liabilities: toBig('209600.00'),
+      net: toBig('141900.00'),
+      breakdown: { equity: '19700.00', realEstate: '312000.00' },
+    },
+  ]);
+  await db.orm.public.PriceHistory.createAndCount([
+    { assetId: etf.id, date: new Date('2026-02-27'), price: toBig('101.23') },
+    { assetId: etf.id, date: new Date('2026-02-28'), price: toBig('101.90') },
+    { assetId: btc.id, date: new Date('2026-02-28'), price: toBig('58000') },
+    { assetId: token.id, date: new Date('2026-02-28'), price: toBig('1.0425'), currency: 'USD' },
+  ]);
+  await db.orm.public.UserAchievement.createAndCount([
+    {
+      userId,
+      key: 'first_account',
+      unlockedAt: new Date('2025-01-02T09:00:00.000Z'),
+      seenAt: new Date('2025-01-02T09:05:00.000Z'),
+    },
+    { userId, key: 'theme_switched', unlockedAt: new Date('2025-06-11T20:00:00.000Z') },
+  ]);
 
   // The tables the plain file leaves behind, filled so their absence is proven and not
   // merely unobserved.
@@ -673,45 +641,46 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   // takes for one. It is not where a wallet address lives: `AccountsService.create`
   // writes that in the clear on `Account.connectorMeta`, so both shapes of file already
   // carry it and no passphrase adds it.
-  await prisma.credential.create({
-    data: {
-      userId,
-      provider: 'btc_address',
-      label: 'Grimoire',
-      ...secrets.encrypt(WALLET_ADDRESS, secretContext.credential(userId, 'btc_address')),
-      meta: { chain: 'btc' },
-    },
+  await db.orm.public.Credential.create({
+    userId,
+    provider: 'btc_address',
+    label: 'Grimoire',
+    ...secrets.encrypt(WALLET_ADDRESS, secretContext.credential(userId, 'btc_address')),
+    meta: { chain: 'btc' },
   });
-  await prisma.apiKey.create({
-    data: { userId, name: 'Grafana', keyHash: 'hash', prefix: 'sk_abc', scopes: ['accounts:read'] },
+  await db.orm.public.ApiKey.create({
+    userId,
+    name: 'Grafana',
+    keyHash: 'hash',
+    prefix: 'sk_abc',
+    scopes: ['accounts:read'],
   });
-  await prisma.relay.create({
-    data: {
-      userId,
-      relativeName: 'Camille',
-      relativeEmail: 'relay@example.test',
-      inviteTokenHash: 'invite-hash',
-    },
+  await db.orm.public.Relay.create({
+    userId,
+    relativeName: 'Camille',
+    relativeEmail: 'relay@example.test',
+    inviteTokenHash: 'invite-hash',
   });
-  await prisma.relayEvent.create({ data: { userId, kind: 'armed' } });
-  await prisma.refreshToken.create({
-    data: { userId, tokenHash: 'refresh-hash', expiresAt: new Date('2030-01-01T00:00:00.000Z') },
+  await db.orm.public.RelayEvent.create({ userId, kind: 'armed' });
+  await db.orm.public.RefreshToken.create({
+    userId,
+    tokenHash: 'refresh-hash',
+    expiresAt: new Date('2030-01-01T00:00:00.000Z'),
   });
 
   return userId;
 }
 
 describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
-  const open = () => new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
+  const open = () => openDatabase(LIVE_DB_URL!);
 
-  const build = (prisma: PrismaClient) =>
-    new DataIoService(prisma as unknown as PrismaService, secretCrypto, backupCrypto);
+  const build = (db: Db) => new DataIoService(db, secretCrypto, backupCrypto);
 
   it.skipIf(!SEEDING)('fills an account and takes the export', { timeout: 120_000 }, async () => {
-    const prisma = open();
+    const db = open();
     try {
-      const service = build(prisma);
-      const userId = await garnish(prisma, secretCrypto);
+      const service = build(db);
+      const userId = await garnish(db, secretCrypto);
       mkdirSync(DUMPS, { recursive: true });
       // Both shapes of the same account, taken one after the other so the only
       // difference between the two files is the passphrase.
@@ -723,12 +692,9 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         join(DUMPS, 'sealed.json'),
         JSON.stringify(await service.exportFile(userId, 'full', PASSPHRASE), null, 2),
       );
-      writeFileSync(
-        join(DUMPS, 'before.json'),
-        JSON.stringify(await ownedBy(prisma, userId), null, 2),
-      );
+      writeFileSync(join(DUMPS, 'before.json'), JSON.stringify(await ownedBy(db, userId), null, 2));
     } finally {
-      await prisma.$disconnect();
+      await db.close();
     }
   });
 
@@ -761,22 +727,20 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
     'brings every column back into an empty database',
     { timeout: 120_000 },
     async () => {
-      const prisma = open();
+      const db = open();
       try {
-        const service = build(prisma);
+        const service = build(db);
         const file = JSON.parse(readFileSync(join(DUMPS, 'export.json'), 'utf8'));
         const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Owned;
 
         // The reader signs up again on a fresh instance, then restores.
-        const { id: userId } = await prisma.user.create({
-          data: {
-            email: 'roundtrip@example.test',
-            username: 'roundtrip',
-            passwordHash: 'not-a-real-hash',
-          },
+        const { id: userId } = await db.orm.public.User.create({
+          email: 'roundtrip@example.test',
+          username: 'roundtrip',
+          passwordHash: 'not-a-real-hash',
         });
         const report = await service.import(userId, file);
-        const after = await ownedBy(prisma, userId);
+        const after = await ownedBy(db, userId);
         expect(report.encryption).toBe('none');
 
         // Column by column, everything the export carries came back the way it left, and
@@ -799,7 +763,7 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         const again = await service.export(userId, 'full');
         expect({ ...again, exportedAt: '' }).toEqual({ ...file, exportedAt: '' });
       } finally {
-        await prisma.$disconnect();
+        await db.close();
       }
     },
   );
@@ -815,9 +779,9 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
     'brings the secrets back out of the sealed file',
     { timeout: 120_000 },
     async () => {
-      const prisma = open();
+      const db = open();
       try {
-        const service = build(prisma);
+        const service = build(db);
         const sealed = JSON.parse(readFileSync(join(DUMPS, 'sealed.json'), 'utf8'));
         const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Owned;
 
@@ -825,15 +789,13 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         expect(sealed.badlenEncryptedBackup).toBe(1);
         expect(JSON.stringify(sealed)).not.toContain(WALLET_ADDRESS);
 
-        const { id: userId } = await prisma.user.create({
-          data: {
-            email: 'roundtrip-sealed@example.test',
-            username: 'roundtrip-sealed',
-            passwordHash: 'not-a-real-hash',
-          },
+        const { id: userId } = await db.orm.public.User.create({
+          email: 'roundtrip-sealed@example.test',
+          username: 'roundtrip-sealed',
+          passwordHash: 'not-a-real-hash',
         });
         const report = await service.import(userId, { ...sealed, passphrase: PASSPHRASE });
-        const after = await ownedBy(prisma, userId);
+        const after = await ownedBy(db, userId);
         expect(report.encryption).toBe('passphrase');
 
         for (const model of Object.keys(before)) {
@@ -848,14 +810,16 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
 
         // The address itself, not merely a row bearing its provider: read back out of the
         // column the restore wrote, through the key the restore encrypted it with.
-        const row = await prisma.credential.findFirstOrThrow({
-          where: { userId, provider: 'btc_address' },
-        });
-        expect(secretCrypto.decrypt(row, secretContext.credential(userId, 'btc_address'))).toBe(
+        const row = await db.orm.public.Credential.where({
+          userId,
+          provider: 'btc_address',
+        }).first();
+        expect(row).not.toBeNull();
+        expect(secretCrypto.decrypt(row!, secretContext.credential(userId, 'btc_address'))).toBe(
           WALLET_ADDRESS,
         );
       } finally {
-        await prisma.$disconnect();
+        await db.close();
       }
     },
   );

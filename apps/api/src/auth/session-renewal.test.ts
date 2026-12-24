@@ -2,8 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { FakePrisma } from '../common/fake-prisma';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 
@@ -20,20 +19,16 @@ const TTL_DAYS = 7;
 const OPENED = new Date('2026-10-01T09:00:00.000Z');
 const RENEWED = new Date('2026-10-06T09:00:00.000Z');
 
-function makeAuth() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', isDemo: false }]);
+async function makeAuth() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
+    { id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x', isDemo: false },
+  ]);
   const jwt = { signAsync: () => Promise.resolve('access') };
   const config = {
     get: (key: keyof AppConfig) => (key === 'REFRESH_TOKEN_TTL_DAYS' ? TTL_DAYS : undefined),
   } as unknown as ConfigService<AppConfig, true>;
-  const auth = new AuthService(
-    db.client() as PrismaService,
-    jwt as never,
-    config,
-    {} as never,
-    {} as never,
-  );
+  const auth = new AuthService(db, jwt as never, config, {} as never, {} as never);
   return { auth, db };
 }
 
@@ -45,7 +40,7 @@ describe('renewing a session', () => {
   it('keeps the day it was opened and records when it was last seen', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
 
     vi.setSystemTime(RENEWED);
@@ -64,14 +59,14 @@ describe('renewing a session', () => {
   it('is one session on the screen, however often it has been renewed', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth, db } = makeAuth();
+    const { auth, db } = await makeAuth();
     const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
 
     vi.setSystemTime(RENEWED);
     await auth.rotate(opened.refreshToken);
     // The row it replaced is revoked, which is what ends the access token minted beside
     // it, and the screen lists what is live: one line, not two.
-    const rows = db.rows('refreshToken');
+    const rows = await db.orm.public.RefreshToken.all();
     expect(rows).toHaveLength(2);
     expect(rows.filter((r) => r.revokedAt)).toHaveLength(1);
     expect(await auth.listSessions('u1')).toHaveLength(1);
@@ -80,7 +75,7 @@ describe('renewing a session', () => {
   it('refuses the token it replaced, so a spent one cannot be presented again', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
 
     vi.setSystemTime(RENEWED);
@@ -91,7 +86,7 @@ describe('renewing a session', () => {
   it('ends the session a spent token was renewed into when that token comes back', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
     vi.setSystemTime(RENEWED);
     const renewed = await auth.rotate(opened.refreshToken);
@@ -106,7 +101,7 @@ describe('renewing a session', () => {
   it('keeps the session when two tabs renewed the same token at once', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const opened = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
     vi.setSystemTime(RENEWED);
     const renewed = await auth.rotate(opened.refreshToken);
@@ -119,7 +114,7 @@ describe('renewing a session', () => {
   it('leaves the other sessions of the reader open', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const stolen = await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
     const other = await auth.issueTokens('u1', 'Safari', '198.51.100.4');
     vi.setSystemTime(RENEWED);
@@ -132,7 +127,7 @@ describe('renewing a session', () => {
   it('answers a session that has never been renewed with the day it was opened', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(OPENED);
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     await auth.issueTokens('u1', 'Firefox', '203.0.113.7');
     const [session] = await auth.listSessions('u1');
     expect(session.lastUsedAt).toEqual(OPENED);

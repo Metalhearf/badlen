@@ -1,9 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { cheapHash } from './cheap-hash';
-import { Prisma } from '../generated/prisma/client';
 import { collectRoutes } from './controller-routes';
 import { NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { FakePrisma } from './fake-prisma';
+import { emptyDatabase, type ModelName, type TestDatabase } from './test-db';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { AccountPerformanceService } from '../accounts/account-performance.service';
@@ -41,10 +40,9 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  * that no route had been forgotten, and a reader reaching another reader's account
  * is the worst defect this application can have.
  *
- * So every one of them is exercised as the wrong user, against a Prisma double that
- * applies `where` the way the database does (see fake-prisma.ts). A guard forgotten in a
- * service is not a mocked answer here: the foreign row genuinely comes back, and the
- * assertion genuinely fails.
+ * So every one of them is exercised as the wrong user, against a real PostgreSQL in
+ * process (see test-db.ts). A guard forgotten in a service is not a mocked answer here:
+ * the foreign row genuinely comes back, and the assertion genuinely fails.
  *
  * The last two tests are the guard against the next omission. They read every controller
  * off the syntax tree, take the routes carrying a path parameter, and hold them against
@@ -95,8 +93,9 @@ const PROVED_ELSEWHERE = [
     prefix: '/v1/',
     why:
       'the public API, whose key resolves to a user in a guard rather than in a service, ' +
-      'so a double that never runs the guard would prove the wrong thing. Both routes are ' +
-      'exercised as the wrong reader in tenant-isolation.live.test.ts, against PostgreSQL.',
+      'so a suite calling controllers, which never runs the guard, would prove the wrong ' +
+      'thing. Both routes are exercised as the wrong reader in ' +
+      'tenant-isolation.live.test.ts, against PostgreSQL.',
   },
 ];
 
@@ -106,15 +105,27 @@ const pathOf = (route: string) => route.slice(route.indexOf(' ') + 1);
 const ALICE = 'user-alice';
 const BOB = 'user-bob';
 
+/** The ids of a table in their order, or only those of the rows whose `column` holds `value`. */
+async function ids(db: TestDatabase, table: ModelName, column?: string, value?: string) {
+  const rows = column
+    ? await db.sql<{ id: string }>(`SELECT id FROM "${table}" WHERE "${column}" = $1 ORDER BY id`, [
+        value,
+      ])
+    : await db.sql<{ id: string }>(`SELECT id FROM "${table}" ORDER BY id`);
+  return rows.map((r) => r.id);
+}
+
 /** Two users, and one of everything belonging to Alice for Bob to reach for. */
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [
+async function world(): Promise<TestDatabase> {
+  const db = await emptyDatabase();
+  await db.seed('User', [
     // The questionnaire is on the row because that is where the salary is kept, and the
     // erasure has to clear it while leaving every other column of the row alone.
     {
       id: ALICE,
       email: 'alice@example.test',
+      username: 'alice',
+      passwordHash: 'x',
       role: 'user',
       isDemo: false,
       investorProfile: { salary: 3000, fixedExpenses: 1200, taxRate: 30 },
@@ -123,33 +134,33 @@ function world() {
     {
       id: BOB,
       email: 'bob@example.test',
+      username: 'bob',
+      passwordHash: 'x',
       role: 'user',
       isDemo: false,
       investorProfile: { salary: 2500, fixedExpenses: 900, taxRate: 11 },
       preferences: { skin: 'forest' },
     },
   ]);
-  db.seed('account', [
+  await db.seed('Account', [
     { id: 'acc-alice', userId: ALICE, name: 'PEA Alice', type: 'pea', currency: 'EUR' },
     { id: 'acc-bob', userId: BOB, name: 'PEA Bob', type: 'pea', currency: 'EUR' },
   ]);
-  db.seed('asset', [
+  await db.seed('Asset', [
     {
       id: 'asset-alice',
       userId: ALICE,
       name: 'MSCI World',
       kind: 'etf',
       ticker: 'CW8.PA',
-      ter: 0.38,
+      ter: '0.38',
     },
-    { id: 'asset-bob', userId: BOB, name: 'S&P 500', kind: 'etf', ticker: 'ESE.PA', ter: 0.15 },
+    { id: 'asset-bob', userId: BOB, name: 'S&P 500', kind: 'etf', ticker: 'ESE.PA', ter: '0.15' },
   ]);
-  // `createdAt` is not decoration: the column is non-null on the model, and anything that
-  // values a line on a past day reads it as the day the line entered the portfolio when
-  // the reader stated no entry date. A double omitting it is a row the database cannot
-  // hold, and the route that draws one account's curve fell over it rather than on the
-  // ownership check it is here to prove.
-  db.seed('holding', [
+  // `createdAt` is not decoration: anything that values a line on a past day reads it as
+  // the day the line entered the portfolio when the reader stated no entry date, and left
+  // to its default it would be the day the suite runs, after every lot and price below.
+  await db.seed('Holding', [
     {
       id: 'hold-alice',
       accountId: 'acc-alice',
@@ -169,7 +180,7 @@ function world() {
   ]);
   // One dated lot each, so a reader trying to correct or delete the other's lot has a
   // real row to fail against rather than a missing one.
-  db.seed('trade', [
+  await db.seed('Trade', [
     {
       id: 'lot-alice',
       userId: ALICE,
@@ -199,7 +210,7 @@ function world() {
       source: 'manual',
     },
   ]);
-  db.seed('manualBalance', [
+  await db.seed('ManualBalance', [
     {
       id: 'bal-alice',
       accountId: 'acc-alice',
@@ -215,7 +226,7 @@ function world() {
       currency: 'EUR',
     },
   ]);
-  db.seed('priceHistory', [
+  await db.seed('PriceHistory', [
     {
       id: 'px-alice',
       assetId: 'asset-alice',
@@ -231,11 +242,11 @@ function world() {
       date: new Date('2026-01-02'),
     },
   ]);
-  db.seed('category', [
+  await db.seed('Category', [
     { id: 'cat-alice', userId: ALICE, name: 'Alimentation', parentId: null },
     { id: 'cat-bob', userId: BOB, name: 'Transport', parentId: null },
   ]);
-  db.seed('categoryRule', [
+  await db.seed('CategoryRule', [
     {
       id: 'rule-alice',
       userId: ALICE,
@@ -253,7 +264,7 @@ function world() {
       createdAt: new Date('2026-01-01'),
     },
   ]);
-  db.seed('transaction', [
+  await db.seed('Transaction', [
     {
       id: 'tx-alice',
       accountId: 'acc-alice',
@@ -261,6 +272,7 @@ function world() {
       amount: '-42.5',
       currency: 'EUR',
       label: 'CB FRANPRIX',
+      searchText: 'cb franprix',
       type: null,
       fee: null,
       tax: null,
@@ -275,6 +287,7 @@ function world() {
       amount: '-13.9',
       currency: 'EUR',
       label: 'CB SNCF',
+      searchText: 'cb sncf',
       type: null,
       fee: null,
       tax: null,
@@ -283,7 +296,7 @@ function world() {
       dedupHash: 'h-bob',
     },
   ]);
-  db.seed('apiKey', [
+  await db.seed('ApiKey', [
     {
       id: 'key-alice',
       userId: ALICE,
@@ -307,7 +320,7 @@ function world() {
       createdAt: new Date('2026-01-01'),
     },
   ]);
-  db.seed('refreshToken', [
+  await db.seed('RefreshToken', [
     {
       id: 'sess-alice',
       userId: ALICE,
@@ -329,7 +342,7 @@ function world() {
       expiresAt: new Date('2099-01-01'),
     },
   ]);
-  db.seed('credential', [
+  await db.seed('Credential', [
     {
       id: 'cred-alice',
       userId: ALICE,
@@ -345,15 +358,29 @@ function world() {
   // The three tables no per-row route reads, and which the financial erasure names. One
   // each, for both readers, so a `where` that forgot the reader empties the wrong rows
   // and the assertion sees it.
-  db.seed('netWorthSnapshot', [
-    { id: 'snap-alice', userId: ALICE, date: new Date('2026-01-31'), net: '12000' },
-    { id: 'snap-bob', userId: BOB, date: new Date('2026-01-31'), net: '900' },
+  await db.seed('NetWorthSnapshot', [
+    {
+      id: 'snap-alice',
+      userId: ALICE,
+      date: new Date('2026-01-31'),
+      gross: '12000',
+      liabilities: '0',
+      net: '12000',
+    },
+    {
+      id: 'snap-bob',
+      userId: BOB,
+      date: new Date('2026-01-31'),
+      gross: '900',
+      liabilities: '0',
+      net: '900',
+    },
   ]);
-  db.seed('courseProgress', [
+  await db.seed('CourseProgress', [
     { id: 'course-alice', userId: ALICE, read: { bases: [0, 1] }, quiz: {} },
     { id: 'course-bob', userId: BOB, read: { bases: [0] }, quiz: {} },
   ]);
-  db.seed('userAchievement', [
+  await db.seed('UserAchievement', [
     { id: 'ach-alice', userId: ALICE, key: 'first_account', seenAt: null },
     { id: 'ach-bob', userId: BOB, key: 'first_account', seenAt: null },
   ]);
@@ -370,9 +397,9 @@ const secrets = {
   decrypt: () => 'secret',
 } as never;
 
-function accountsController(db: FakePrisma) {
+function accountsController(db: TestDatabase) {
   const service = new AccountsService(
-    db.client(),
+    db.db,
     secrets,
     unreachable,
     unreachable,
@@ -383,7 +410,7 @@ function accountsController(db: FakePrisma) {
   );
   const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn() };
   const valuation = { computeForUser: vi.fn().mockResolvedValue({ accounts: [] }) };
-  const performance = new AccountPerformanceService(db.client());
+  const performance = new AccountPerformanceService(db.db);
   return new AccountsController(service, performance, valuation as never, snapshots as never);
 }
 
@@ -392,11 +419,12 @@ describe('Tenant isolation: /accounts', () => {
     'PATCH /accounts/:id',
     "refuses another reader's account and does not rename it",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
+      const alices = await db.db.orm.public.Account.where({ id: 'acc-alice' }).first();
+      expect(alices!.name).toBe('PEA Alice');
     },
   );
 
@@ -404,11 +432,12 @@ describe('Tenant isolation: /accounts', () => {
     'PATCH /accounts/:id',
     "refuses to attach a loan to another reader's property",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
+      const bobs = await db.db.orm.public.Account.where({ id: 'acc-bob' }).first();
+      expect(bobs!.linkedAccountId).toBeNull();
     },
   );
 
@@ -416,55 +445,59 @@ describe('Tenant isolation: /accounts', () => {
     'PATCH /accounts/:id',
     "accepts attaching to the reader's own property, and detaching",
     async () => {
-      const db = world();
-      db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
+      const db = await world();
+      await db.seed('Account', [
+        { id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' },
+      ]);
+      const bobs = () => db.db.orm.public.Account.where({ id: 'acc-bob' }).first();
       await accountsController(db).patch(bob, 'acc-bob', {
         linkedAccountId: 'acc-bob-2',
       } as never);
-      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBe('acc-bob-2');
+      expect((await bobs())!.linkedAccountId).toBe('acc-bob-2');
       await accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: '' } as never);
-      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeNull();
+      expect((await bobs())!.linkedAccountId).toBeNull();
     },
   );
 
   proves('DELETE /accounts/:id', 'refuses and leaves the account in place', async () => {
-    const db = world();
+    const db = await world();
     await expect(accountsController(db).remove(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('account').map((a) => a.id)).toContain('acc-alice');
+    expect(await ids(db, 'Account')).toContain('acc-alice');
   });
 
   proves('POST /accounts/:id/sync', 'refuses before any network call', async () => {
-    const db = world();
+    const db = await world();
     await expect(accountsController(db).sync(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('PUT /accounts/:id/address', 'refuses and writes no address', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).linkAddress(bob, 'acc-alice', {
         chain: 'BTC',
         address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('account').find((a) => a.id === 'acc-alice')!.connectorMeta).toBeUndefined();
+    const alices = await db.db.orm.public.Account.where({ id: 'acc-alice' }).first();
+    expect(alices!.connectorMeta).toBeNull();
   });
 
   proves('DELETE /accounts/:id/address', 'refuses before writing anything', async () => {
-    const db = world();
+    const db = await world();
     await expect(accountsController(db).unlinkAddress(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   // The account is looked up before the key or the bank: Bob's request ends there.
-  const bankSync = (db: FakePrisma) =>
+  const bankSync = (db: TestDatabase) =>
     new BankSyncController(
       new BankSyncService(
-        db.client(),
+        db.db,
         secrets as never,
         unreachable,
         unreachable,
@@ -476,54 +509,55 @@ describe('Tenant isolation: /accounts', () => {
   const req = { headers: {} } as never;
 
   proves('POST /bank-sync/:accountId/auth', 'refuses before any network call', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       bankSync(db).start(bob, 'acc-alice', { name: 'b', country: 'FR' }, req, {} as never),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   proves('POST /bank-sync/:accountId/link', 'refuses before any network call', async () => {
-    const db = world();
+    const db = await world();
     await expect(bankSync(db).choose(bob, 'acc-alice', { uid: '' }, req)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('POST /bank-sync/:accountId/sync', 'refuses before any network call', async () => {
-    const db = world();
+    const db = await world();
     await expect(bankSync(db).sync(bob, 'acc-alice', req)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('DELETE /bank-sync/:accountId', 'refuses and unlinks nothing', async () => {
-    const db = world();
+    const db = await world();
     await expect(bankSync(db).disconnect(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('POST /accounts/:id/balance', 'refuses and writes no balance', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).addBalance(bob, 'acc-alice', { balance: 999999 } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('manualBalance').map((b) => b.balance)).toEqual(['12000', '900']);
+    const balances = await db.db.orm.public.ManualBalance.orderBy((b) => b.id.asc()).all();
+    expect(balances.map((b) => b.balance.toString())).toEqual(['12000', '900']);
   });
 
   proves('POST /accounts/:id/holdings', 'refuses and creates no line', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).addHolding(bob, 'acc-alice', {
         isin: 'ZZWORLDETF13',
         quantity: 1,
       } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
+    expect(await ids(db, 'Holding')).toEqual(['hold-alice', 'hold-bob']);
   });
 
   proves('PATCH /accounts/:id/holdings/:holdingId', "refuses another reader's line", async () => {
-    const db = world();
+    const db = await world();
     // The route takes two identifiers and both are read. Neither one launders the other:
     // Bob's own account id in the path does not open Alice's line.
     await expect(
@@ -532,20 +566,22 @@ describe('Tenant isolation: /accounts', () => {
         ter: '9.99',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const alicesLine = db.rows('holding').find((h) => h.id === 'hold-alice')!;
-    expect(alicesLine.quantity).toBe('10');
-    expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
+    const alicesLine = await db.db.orm.public.Holding.where({ id: 'hold-alice' }).first();
+    expect(alicesLine!.quantity.toString()).toBe('10');
+    const alicesAsset = await db.db.orm.public.Asset.where({ id: 'asset-alice' }).first();
+    expect(alicesAsset!.ter?.toNumber()).toBe(0.38);
   });
 
   proves(
     'PATCH /accounts/:id/holdings/:holdingId',
     "refuses another reader's account too",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('holding').find((h) => h.id === 'hold-alice')!.quantity).toBe('10');
+      const alicesLine = await db.db.orm.public.Holding.where({ id: 'hold-alice' }).first();
+      expect(alicesLine!.quantity.toString()).toBe('10');
     },
   );
 
@@ -553,16 +589,16 @@ describe('Tenant isolation: /accounts', () => {
     'DELETE /accounts/:id/holdings/:holdingId',
     'refuses and leaves the line in place',
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).removeHolding(bob, 'acc-bob', 'hold-alice'),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
+      expect(await ids(db, 'Holding')).toContain('hold-alice');
     },
   );
 
   proves('GET /accounts/:id/balances', "does not serve another reader's history", async () => {
-    const db = world();
+    const db = await world();
     await expect(accountsController(db).listBalances(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -574,7 +610,7 @@ describe('Tenant isolation: /accounts', () => {
     'GET /accounts/:id/contributions/estimate',
     "does not sum another reader's orders",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).contributionEstimate(bob, 'acc-alice'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -587,7 +623,7 @@ describe('Tenant isolation: /accounts', () => {
   );
 
   proves('GET /accounts/:id/performance', "does not serve another reader's curve", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).accountPerformance(bob, 'acc-alice', '1y'),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -598,58 +634,58 @@ describe('Tenant isolation: /accounts', () => {
   });
 
   proves('PATCH /accounts/:id/balance/:balanceId', "refuses another reader's balance", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).patchBalance(bob, 'acc-bob', 'bal-alice', {
         balance: '1',
         date: '2026-02-02',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const alices = db.rows('manualBalance').find((b) => b.id === 'bal-alice')!;
-    expect(alices.balance).toBe('12000');
-    expect((alices.date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+    const alices = (await db.db.orm.public.ManualBalance.where({ id: 'bal-alice' }).first())!;
+    expect(alices.balance.toString()).toBe('12000');
+    expect(alices.date.toISOString()).toBe('2026-01-31T00:00:00.000Z');
   });
 
   proves(
     'DELETE /accounts/:id/balance/:balanceId',
     'refuses and leaves the balance in place',
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         accountsController(db).removeBalance(bob, 'acc-bob', 'bal-alice'),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('manualBalance').map((b) => b.id)).toContain('bal-alice');
+      expect(await ids(db, 'ManualBalance')).toContain('bal-alice');
     },
   );
 
   proves('DELETE /accounts/:id/lots/:lotId', "refuses another reader's order", async () => {
-    const db = world();
+    const db = await world();
     // Alice's line deleted first, so her order is the kind this route deletes.
-    await db.client().holding.delete({ where: { id: 'hold-alice' } });
+    await db.sql('DELETE FROM "Holding" WHERE id = $1', ['hold-alice']);
     await expect(
       accountsController(db).removeOrphanLot(bob, 'acc-bob', 'lot-alice'),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       accountsController(db).removeOrphanLot(bob, 'acc-alice', 'lot-alice'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('trade').map((t) => t.id)).toContain('lot-alice');
+    expect(await ids(db, 'Trade')).toContain('lot-alice');
   });
 
   proves('POST /accounts/:id/crypto-holding', 'refuses before any quote is fetched', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       accountsController(db).addCryptoHolding(bob, 'acc-alice', {
         symbol: 'BTC',
         quantity: 1,
       } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('holding')).toHaveLength(2);
+    expect(await ids(db, 'Holding')).toHaveLength(2);
   });
 
   it("GET /accounts brings back only the reader's own accounts", async () => {
-    const db = world();
+    const db = await world();
     const service = new AccountsService(
-      db.client(),
+      db.db,
       secrets,
       unreachable,
       unreachable,
@@ -660,21 +696,21 @@ describe('Tenant isolation: /accounts', () => {
     );
     // The list route goes through the valuation service; what is asserted here is the
     // narrower fact this file is about: the rows the database hands back are Bob's.
-    const own = await db.client().account.findMany({ where: { userId: BOB } });
-    expect(own.map((a: { id: string }) => a.id)).toEqual(['acc-bob']);
+    const own = await db.db.orm.public.Account.where({ userId: BOB }).all();
+    expect(own.map((a) => a.id)).toEqual(['acc-bob']);
     expect(service).toBeDefined();
   });
 });
 
 describe('Tenant isolation: /positions', () => {
-  function controller(db: FakePrisma) {
+  function controller(db: TestDatabase) {
     return new PositionsController(
-      new PositionsService(db.client(), unreachable),
+      new PositionsService(db.db, unreachable),
       // The two price sources are `unreachable` on purpose: the ownership check has to
       // refuse before any of them is called, so a foreign line must not even cost a
       // request to Yahoo.
-      new QuoteRefreshService(db.client(), unreachable, unreachable),
-      new LotsService(db.client()),
+      new QuoteRefreshService(db.db, unreachable, unreachable),
+      new LotsService(db.db),
       // And the snapshots service too, for the same reason one step further: a refused
       // lot write must not reach the history rewrite that follows a successful one.
       unreachable,
@@ -682,13 +718,13 @@ describe('Tenant isolation: /positions', () => {
   }
 
   proves('GET /positions/:id', "refuses another reader's position", async () => {
-    await expect(controller(world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
+    await expect(controller(await world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('GET /positions/:id/composition', "refuses another reader's position", async () => {
-    await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
+    await expect(controller(await world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
@@ -697,17 +733,17 @@ describe('Tenant isolation: /positions', () => {
     'POST /positions/:id/refresh',
     "refuses another reader's line before any network call",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
         NotFoundException,
       );
       // And nothing was written against that asset either.
-      expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
+      expect(await ids(db, 'PriceHistory')).toEqual(['px-alice', 'px-bob']);
     },
   );
 
   it("GET /positions lists only the reader's own lines", async () => {
-    const res = await controller(world()).list(bob);
+    const res = await controller(await world()).list(bob);
     expect(res.positions.map((p) => p.id)).toEqual(['hold-bob']);
     expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
   });
@@ -716,7 +752,7 @@ describe('Tenant isolation: /positions', () => {
     'POST /positions/:id/lots',
     "refuses another reader's line and writes no lot",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         controller(db).addLot(bob, 'hold-alice', {
           date: '2025-07-01',
@@ -725,7 +761,7 @@ describe('Tenant isolation: /positions', () => {
           unitPrice: '100',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
+      expect(await ids(db, 'Trade')).toEqual(['lot-alice', 'lot-bob']);
     },
   );
 
@@ -733,7 +769,7 @@ describe('Tenant isolation: /positions', () => {
     'PATCH /positions/:id/lots/:lotId',
     "refuses another reader's lot and leaves it intact",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -742,17 +778,17 @@ describe('Tenant isolation: /positions', () => {
       await expect(
         controller(db).patchLot(bob, 'hold-bob', 'lot-alice', { quantity: '99' }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      const alices = db.rows('trade').find((t) => t.id === 'lot-alice')!;
-      expect(alices.quantity).toBe('10');
+      const alices = await db.db.orm.public.Trade.where({ id: 'lot-alice' }).first();
+      expect(alices!.quantity.toString()).toBe('10');
     },
   );
 
   proves('DELETE /positions/:id/lots/:lotId', 'refuses and leaves the lot in place', async () => {
-    const db = world();
+    const db = await world();
     await expect(controller(db).removeLot(bob, 'hold-bob', 'lot-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('trade').map((t) => t.id)).toContain('lot-alice');
+    expect(await ids(db, 'Trade')).toContain('lot-alice');
   });
 });
 
@@ -763,7 +799,7 @@ describe('Tenant isolation: /analysis', () => {
    * what has to be proved is not only that a foreign scope answers nothing, but that
    * asking for one costs no lookup on a security the reader does not hold.
    */
-  function controller(db: FakePrisma, asked: string[]) {
+  function controller(db: TestDatabase, asked: string[]) {
     const composition = {
       fetch: (symbol: string) => {
         asked.push(symbol);
@@ -771,7 +807,7 @@ describe('Tenant isolation: /analysis', () => {
       },
     } as never;
     return new ScopeAnalysisController(
-      new ScopeAnalysisService(db.client(), new PositionsService(db.client(), composition)),
+      new ScopeAnalysisService(db.db, new PositionsService(db.db, composition)),
     );
   }
 
@@ -780,16 +816,16 @@ describe('Tenant isolation: /analysis', () => {
     "refuses another reader's account without reading its line",
     async () => {
       const asked: string[] = [];
-      await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        controller(await world(), asked).account(bob, 'acc-alice'),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(asked).toEqual([]);
     },
   );
 
   proves('GET /analysis/category/:key', "weighs only the reader's own lines", async () => {
     const asked: string[] = [];
-    const res = await controller(world(), asked).category(bob, 'investissement');
+    const res = await controller(await world(), asked).category(bob, 'investissement');
     // Bob holds five units at 600, charged 0.15 %: his own line and nothing of Alice's
     // 4 500 at 0.38 %, which would have moved every one of these three figures.
     expect(res.investedLines).toBe(1);
@@ -800,48 +836,48 @@ describe('Tenant isolation: /analysis', () => {
 });
 
 describe('Tenant isolation: /transactions', () => {
-  function controller(db: FakePrisma) {
-    return new TransactionsController(new TransactionsService(db.client()));
+  function controller(db: TestDatabase) {
+    return new TransactionsController(new TransactionsService(db.db));
   }
 
   proves(
     'PATCH /transactions/:id',
     "refuses another reader's operation and does not change it",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
       ).rejects.toBeInstanceOf(NotFoundException);
-      const row = db.rows('transaction').find((t) => t.id === 'tx-alice')!;
+      const row = (await db.db.orm.public.Transaction.where({ id: 'tx-alice' }).first())!;
       expect(row.label).toBe('CB FRANPRIX');
-      expect(row.amount).toBe('-42.5');
+      expect(row.amount.toString()).toBe('-42.5');
     },
   );
 
   proves('DELETE /transactions/:id', 'refuses and lays no gravestone', async () => {
-    const db = world();
+    const db = await world();
     await expect(controller(db).remove(bob, 'tx-alice')).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('transaction').map((t) => t.id)).toContain('tx-alice');
-    expect(db.rows('deletedTransaction')).toHaveLength(0);
+    expect(await ids(db, 'Transaction')).toContain('tx-alice');
+    expect(await ids(db, 'DeletedTransaction')).toHaveLength(0);
   });
 
   // The route answers `{ rows, total }`, so the count is cloistered too: a total drawn
   // from the whole table would tell Bob how many operations Alice holds, and it would tell
   // his own screen a number his own list can never reach.
   it("GET /transactions serves only the reader's own operations, and counts only those", async () => {
-    const page = await controller(world()).list(bob, {});
+    const page = await controller(await world()).list(bob, {});
     expect(page.rows.map((r) => r.id)).toEqual(['tx-bob']);
     expect(page.total).toBe(1);
   });
 
   it('GET /transactions?accountId= on a foreign account serves an empty list', async () => {
-    const page = await controller(world()).list(bob, { accountId: 'acc-alice' });
+    const page = await controller(await world()).list(bob, { accountId: 'acc-alice' });
     expect(page.rows).toEqual([]);
     expect(page.total).toBe(0);
   });
 
   it("POST /transactions refuses another reader's account", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).create(bob, {
         accountId: 'acc-alice',
@@ -850,11 +886,11 @@ describe('Tenant isolation: /transactions', () => {
         label: 'Greffe',
       } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('transaction')).toHaveLength(2);
+    expect(await ids(db, 'Transaction')).toHaveLength(2);
   });
 
   it("POST /transactions refuses another reader's category", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).create(bob, {
         accountId: 'acc-bob',
@@ -864,19 +900,19 @@ describe('Tenant isolation: /transactions', () => {
         categoryId: 'cat-alice',
       } as never),
     ).rejects.toThrow();
-    expect(db.rows('transaction')).toHaveLength(2);
+    expect(await ids(db, 'Transaction')).toHaveLength(2);
   });
 });
 
 describe('Tenant isolation: /goals', () => {
-  function controller(db: FakePrisma) {
-    return new GoalsController(new GoalsService(db.client()));
+  function controller(db: TestDatabase) {
+    return new GoalsController(new GoalsService(db.db));
   }
 
   /** Alice has one project goal, funded by her own account. */
-  function withGoals(): FakePrisma {
-    const db = world();
-    db.seed('goal', [
+  async function withGoals(): Promise<TestDatabase> {
+    const db = await world();
+    await db.seed('Goal', [
       {
         id: 'goal-alice',
         userId: ALICE,
@@ -900,24 +936,25 @@ describe('Tenant isolation: /goals', () => {
   }
 
   proves('PATCH /goals/:id', "refuses another reader's goal and does not rename it", async () => {
-    const db = withGoals();
+    const db = await withGoals();
     await expect(
       controller(db).patch(bob, 'goal-alice', { name: 'Detourne' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.name).toBe('Vacances');
+    const alices = await db.db.orm.public.Goal.where({ id: 'goal-alice' }).first();
+    expect(alices!.name).toBe('Vacances');
   });
 
   proves('DELETE /goals/:id', "refuses another reader's goal and does not delete it", async () => {
-    const db = withGoals();
+    const db = await withGoals();
     await expect(controller(db).remove(bob, 'goal-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('goal').map((g) => g.id)).toContain('goal-alice');
+    expect(await ids(db, 'Goal')).toContain('goal-alice');
   });
 
   proves('PATCH /goals/:id', 'answers the same for an id that does not exist', async () => {
     await expect(
-      controller(withGoals()).patch(bob, 'goal-inexistant', { name: 'X' } as never),
+      controller(await withGoals()).patch(bob, 'goal-inexistant', { name: 'X' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -927,19 +964,19 @@ describe('Tenant isolation: /goals', () => {
    * into another account's rows without ever reading one.
    */
   it("linking an account never detaches another reader's goal", async () => {
-    const db = withGoals();
-    db.rows('goal');
+    const db = await withGoals();
     await controller(db).patch(alice, 'goal-alice', { accountIds: ['acc-alice'] } as never);
     await controller(db).create(bob, {
       name: 'Autre',
       targetAmount: '1.00',
       accountIds: ['acc-bob'],
     } as never);
-    expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.accountIds).toEqual(['acc-alice']);
+    const alices = await db.db.orm.public.Goal.where({ id: 'goal-alice' }).first();
+    expect(alices!.accountIds).toEqual(['acc-alice']);
   });
 
   it("POST /goals refuses another reader's account", async () => {
-    const db = withGoals();
+    const db = await withGoals();
     await expect(
       controller(db).create(bob, {
         name: 'Greffe',
@@ -950,13 +987,13 @@ describe('Tenant isolation: /goals', () => {
   });
 
   it("GET /goals serves only the reader's own goals", async () => {
-    const db = withGoals();
+    const db = await withGoals();
     expect((await controller(db).list(bob)).goals.map((g) => g.id)).toEqual(['goal-bob']);
   });
 
   it("DELETE /goals/cushion does not touch another reader's cushion", async () => {
-    const db = withGoals();
-    db.seed('goal', [
+    const db = await withGoals();
+    await db.seed('Goal', [
       {
         id: 'cushion-alice',
         userId: ALICE,
@@ -970,20 +1007,20 @@ describe('Tenant isolation: /goals', () => {
       },
     ]);
     await expect(controller(db).deleteCushion(bob)).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('goal').map((g) => g.id)).toContain('cushion-alice');
+    expect(await ids(db, 'Goal')).toContain('cushion-alice');
   });
 });
 
 describe('Tenant isolation: /timeline', () => {
-  function controller(db: FakePrisma) {
-    return new TimelineController(new TimelineService(db.client()));
+  function controller(db: TestDatabase) {
+    return new TimelineController(new TimelineService(db.db));
   }
   const EVENT = { type: 'family.marriage', startsOn: '2019-07-13' } as never;
 
   /** Alice stated her marriage. */
-  function withEvents(): FakePrisma {
-    const db = world();
-    db.seed('lifeEvent', [
+  async function withEvents(): Promise<TestDatabase> {
+    const db = await world();
+    await db.seed('LifeEvent', [
       {
         id: 'event-alice',
         userId: ALICE,
@@ -1002,159 +1039,164 @@ describe('Tenant isolation: /timeline', () => {
   }
 
   proves('PUT /timeline/events/:id', "refuses another reader's event and leaves it", async () => {
-    const db = withEvents();
+    const db = await withEvents();
     await expect(controller(db).update(bob, 'event-alice', EVENT)).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('lifeEvent').find((e) => e.id === 'event-alice')!.note).toBe('Camille');
+    const alices = await db.db.orm.public.LifeEvent.where({ id: 'event-alice' }).first();
+    expect(alices!.note).toBe('Camille');
   });
 
   proves('DELETE /timeline/events/:id', "refuses another reader's event and keeps it", async () => {
-    const db = withEvents();
+    const db = await withEvents();
     await expect(controller(db).remove(bob, 'event-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('lifeEvent').map((e) => e.id)).toContain('event-alice');
+    expect(await ids(db, 'LifeEvent')).toContain('event-alice');
   });
 
   it("POST /timeline/events refuses another reader's account", async () => {
-    const db = withEvents();
+    const db = await withEvents();
     await expect(
       controller(db).create(bob, { ...(EVENT as object), accountId: 'acc-alice' } as never),
     ).rejects.toThrow();
-    expect(db.rows('lifeEvent')).toHaveLength(1);
+    expect(await ids(db, 'LifeEvent')).toHaveLength(1);
   });
 
   it("GET /timeline serves only the reader's own events", async () => {
-    expect((await controller(withEvents()).get(bob)).items).toEqual([]);
+    expect((await controller(await withEvents()).get(bob)).items).toEqual([]);
   });
 });
 
 describe('Tenant isolation: /categories', () => {
-  function controller(db: FakePrisma) {
-    return new CategoriesController(new CategoriesService(db.client()));
+  function controller(db: TestDatabase) {
+    return new CategoriesController(new CategoriesService(db.db));
   }
 
   proves(
     'DELETE /categories/:id',
     "refuses another reader's category and does not delete it",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
+      expect(await ids(db, 'Category')).toContain('cat-alice');
     },
   );
 
   proves('DELETE /categories/:id', 'answers the same for an id that does not exist', async () => {
-    await expect(controller(world()).remove(bob, 'cat-inexistante')).rejects.toBeInstanceOf(
+    await expect(controller(await world()).remove(bob, 'cat-inexistante')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   proves('PATCH /categories/:id', "refuses to rename another reader's category", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).patch(bob, 'cat-alice', { name: 'Detournee' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('category').find((c) => c.id === 'cat-alice')!.name).toBe('Alimentation');
+    const alices = await db.db.orm.public.Category.where({ id: 'cat-alice' }).first();
+    expect(alices!.name).toBe('Alimentation');
   });
 
   proves(
     'PATCH /categories/:id',
     "refuses to file itself under another reader's category",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(
         controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
       ).rejects.toThrow();
-      expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
+      const bobs = await db.db.orm.public.Category.where({ id: 'cat-bob' }).first();
+      expect(bobs!.parentId).toBeNull();
     },
   );
 
   proves('PATCH /categories/rules/:id', "refuses to change another reader's rule", async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).patchRule(bob, 'rule-alice', { categoryId: 'cat-bob', priority: 9 } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const rule = db.rows('categoryRule').find((r) => r.id === 'rule-alice')!;
+    const rule = (await db.db.orm.public.CategoryRule.where({ id: 'rule-alice' }).first())!;
     expect([rule.categoryId, rule.priority]).toEqual(['cat-alice', 0]);
   });
 
   it('PATCH /categories/rules/:id refuses a category belonging to another reader', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).patchRule(bob, 'rule-bob', { categoryId: 'cat-alice' } as never),
     ).rejects.toThrow();
-    expect(db.rows('categoryRule').find((r) => r.id === 'rule-bob')!.categoryId).toBe('cat-bob');
+    const bobs = await db.db.orm.public.CategoryRule.where({ id: 'rule-bob' }).first();
+    expect(bobs!.categoryId).toBe('cat-bob');
   });
 
   proves('DELETE /categories/rules/:id', "refuses another reader's rule", async () => {
-    const db = world();
+    const db = await world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(db.rows('categoryRule').map((r) => r.id)).toContain('rule-alice');
+    expect(await ids(db, 'CategoryRule')).toContain('rule-alice');
   });
 
   it('POST /categories refuses a parent belonging to another reader', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).create(bob, { name: 'Greffe', parentId: 'cat-alice' } as never),
     ).rejects.toThrow();
   });
 
   it('POST /categories/rules refuses a category belonging to another reader', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).createRule(bob, { pattern: 'X', categoryId: 'cat-alice' } as never),
     ).rejects.toThrow();
-    expect(db.rows('categoryRule')).toHaveLength(2);
+    expect(await ids(db, 'CategoryRule')).toHaveLength(2);
   });
 
   it("GET /categories and GET /categories/rules serve only the reader's own rows", async () => {
-    const db = world();
+    const db = await world();
     expect((await controller(db).list(bob)).map((c) => c.id)).toEqual(['cat-bob']);
     expect((await controller(db).listRules(bob)).map((r) => r.id)).toEqual(['rule-bob']);
   });
 });
 
 describe('Tenant isolation: /api-keys', () => {
-  function controller(db: FakePrisma) {
-    return new ApiKeysController(new ApiKeysService(db.client()), {} as never);
+  function controller(db: TestDatabase) {
+    return new ApiKeysController(new ApiKeysService(db.db), {} as never);
   }
 
   proves(
     'DELETE /api-keys/:id',
     "refuses another reader's key and does not revoke it",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
+      const alices = await db.db.orm.public.ApiKey.where({ id: 'key-alice' }).first();
+      expect(alices!.revokedAt).toBeNull();
     },
   );
 
   it("GET /api-keys lists only the reader's own keys", async () => {
-    const rows = await controller(world()).list(bob);
+    const rows = await controller(await world()).list(bob);
     expect(rows.map((r) => r.id)).toEqual(['key-bob']);
   });
 });
 
 describe('Tenant isolation: /credentials', () => {
-  function controller(db: FakePrisma) {
-    return new CredentialsController(new CredentialsService(db.client(), secrets));
+  function controller(db: TestDatabase) {
+    return new CredentialsController(new CredentialsService(db.db, secrets));
   }
 
   proves(
     'PUT /credentials/:provider',
     "writes its own row without touching another reader's",
     async () => {
-      const db = world();
+      const db = await world();
       await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
-      const rows = db.rows('credential');
+      const rows = await db.db.orm.public.Credential.all();
       expect(rows).toHaveLength(2);
       expect(rows.find((c) => c.userId === ALICE)!.id).toBe('cred-alice');
       expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
@@ -1165,22 +1207,22 @@ describe('Tenant isolation: /credentials', () => {
     'DELETE /credentials/:provider',
     "refuses and does not delete another reader's row",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
-      expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
+      expect(await ids(db, 'Credential')).toEqual(['cred-alice']);
     },
   );
 
   it("GET /credentials lists only the reader's own keys", async () => {
-    expect(await controller(world()).list(bob)).toEqual([]);
-    expect(await controller(world()).list(alice)).toHaveLength(1);
+    expect(await controller(await world()).list(bob)).toEqual([]);
+    expect(await controller(await world()).list(alice)).toHaveLength(1);
   });
 });
 
 describe('Tenant isolation: /auth/sessions', () => {
-  function controller(db: FakePrisma) {
+  function controller(db: TestDatabase) {
     return new AuthController(
-      new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+      new AuthService(db.db, unreachable, unreachable, secrets, unreachable),
       unreachable,
       unreachable,
     );
@@ -1190,24 +1232,24 @@ describe('Tenant isolation: /auth/sessions', () => {
     'DELETE /auth/sessions/:id',
     "refuses and does not revoke another reader's session",
     async () => {
-      const db = world();
+      const db = await world();
       await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
+      const alices = await db.db.orm.public.RefreshToken.where({ id: 'sess-alice' }).first();
+      expect(alices!.revokedAt).toBeNull();
     },
   );
 
   proves('DELETE /auth/sessions/:id', "does revoke the reader's own", async () => {
-    const db = world();
+    const db = await world();
     await controller(db).revokeSession(bob, 'sess-bob');
-    expect(db.rows('refreshToken').find((t) => t.id === 'sess-bob')!.revokedAt).toBeInstanceOf(
-      Date,
-    );
+    const bobs = await db.db.orm.public.RefreshToken.where({ id: 'sess-bob' }).first();
+    expect(bobs!.revokedAt).toBeInstanceOf(Date);
   });
 
   it("GET /auth/sessions lists only the reader's own sessions", async () => {
-    const db = world();
+    const db = await world();
     const req = { cookies: {} } as never;
     const rows = await controller(db).sessions(bob, req);
     expect(rows.map((r) => r.id)).toEqual(['sess-bob']);
@@ -1222,17 +1264,11 @@ describe('Tenant isolation: /auth/sessions', () => {
  * cannot name somebody else's row; this one proves that a reader erasing their own data
  * does not reach a row they never named.
  *
- * What the double can say, and it is the half that matters here: every `where` the
- * service writes carries the reader. A missing `userId` on any one of them empties both
- * columns of the fixture and the assertion below sees it, which is exactly the defect a
- * mocked Prisma would hide.
- *
- * What it cannot say: the cascades. `Holding`, `ManualBalance`, `Transaction`,
- * `DeletedTransaction`, `Trade` and `PriceHistory` go because the
- * schema says `onDelete: Cascade`, and a referential action does not exist in a double,
- * so here their rows are still standing afterwards. That whole half is proved against a
- * real PostgreSQL in tenant-isolation.live.test.ts, which is the same division of labour
- * as the rest of this pair.
+ * Every `where` the service writes carries the reader. A missing `userId` on any one of
+ * them empties both columns of the fixture and the assertion below sees it, which is
+ * exactly the defect a mocked Prisma would hide. `Holding`, `ManualBalance`,
+ * `Transaction`, `DeletedTransaction`, `Trade` and `PriceHistory` go because the schema
+ * says `onDelete: Cascade`, which this database applies as the server does.
  */
 describe('Tenant isolation: DELETE /data/financial', () => {
   /**
@@ -1250,19 +1286,14 @@ describe('Tenant isolation: DELETE /data/financial', () => {
   /**
    * The fixture, with a password both readers can be asked for, and with the three tables
    * the shared `world()` only gives Alice. Bob needs one of everything here, and that is
-   * not a detail: a `deleteMany` that forgets its `userId` is invisible on a table where
+   * not a detail: a delete that forgets its `userId` is invisible on a table where
    * the neighbour owns nothing, so the fixture rather than the assertion is what decides
    * whether this file can see the credentials at all.
    */
-  function ready() {
-    const db = world();
-    for (const row of db.rows('user')) {
-      db.client().user.update({
-        where: { id: row.id },
-        data: { passwordHash: hash, isDemo: false },
-      });
-    }
-    db.seed('credential', [
+  async function ready() {
+    const db = await world();
+    await db.sql('UPDATE "User" SET "passwordHash" = $1, "isDemo" = false', [hash]);
+    await db.seed('Credential', [
       {
         id: 'cred-bob',
         userId: BOB,
@@ -1273,7 +1304,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
         authTag: 't',
       },
     ]);
-    db.seed('deletedTransaction', [
+    await db.seed('DeletedTransaction', [
       { id: 'tomb-alice', accountId: 'acc-alice', dedupHash: 'h-partie-alice' },
       { id: 'tomb-bob', accountId: 'acc-bob', dedupHash: 'h-partie-bob' },
     ]);
@@ -1283,136 +1314,92 @@ describe('Tenant isolation: DELETE /data/financial', () => {
     return db;
   }
 
-  // A real AuthService on the same fake database: the erasure asks it for the second
+  // A real AuthService on the same database: the erasure asks it for the second
   // factor, and these readers have none, so it answers by letting them through. The
   // second factor has its own file; what is under test here is whose rows go.
-  const service = (db: FakePrisma) =>
+  const service = (db: TestDatabase) =>
     new WipeService(
-      db.client(),
-      new AuthService(db.client(), unreachable, unreachable, secrets, unreachable),
+      db.db,
+      new AuthService(db.db, unreachable, unreachable, secrets, unreachable),
       secrets,
     );
-  const controller = (db: FakePrisma) =>
+  const controller = (db: TestDatabase) =>
     new DataIoController(unreachable, service(db), unreachable, unreachable, unreachable);
 
   /** Every table of the fixture, as the ids each reader owns. Bob's must not move. */
-  const bobsRows = (db: FakePrisma) => ({
-    accounts: db
-      .rows('account')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    assets: db
-      .rows('asset')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    categories: db
-      .rows('category')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    rules: db
-      .rows('categoryRule')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    snapshots: db
-      .rows('netWorthSnapshot')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    credentials: db
-      .rows('credential')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    tombstones: db
-      .rows('deletedTransaction')
-      .filter((r) => r.accountId === 'acc-bob')
-      .map((r) => r.id),
-    trades: db
-      .rows('trade')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    keys: db
-      .rows('apiKey')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    sessions: db
-      .rows('refreshToken')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    course: db
-      .rows('courseProgress')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    achievements: db
-      .rows('userAchievement')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    user: db.rows('user').find((r) => r.id === BOB),
+  const bobsRows = async (db: TestDatabase) => ({
+    accounts: await ids(db, 'Account', 'userId', BOB),
+    assets: await ids(db, 'Asset', 'userId', BOB),
+    categories: await ids(db, 'Category', 'userId', BOB),
+    rules: await ids(db, 'CategoryRule', 'userId', BOB),
+    snapshots: await ids(db, 'NetWorthSnapshot', 'userId', BOB),
+    credentials: await ids(db, 'Credential', 'userId', BOB),
+    tombstones: await ids(db, 'DeletedTransaction', 'accountId', 'acc-bob'),
+    trades: await ids(db, 'Trade', 'userId', BOB),
+    keys: await ids(db, 'ApiKey', 'userId', BOB),
+    sessions: await ids(db, 'RefreshToken', 'userId', BOB),
+    course: await ids(db, 'CourseProgress', 'userId', BOB),
+    achievements: await ids(db, 'UserAchievement', 'userId', BOB),
+    user: (await db.sql('SELECT * FROM "User" WHERE id = $1', [BOB]))[0],
   });
 
   it("erases the reader's tables and not one row of the neighbour's", async () => {
-    const db = ready();
-    const before = bobsRows(db);
+    const db = await ready();
+    const before = await bobsRows(db);
 
     await controller(db).wipeFinancial(alice, { password: PASSWORD });
 
     // Alice's own, table by table, on the ones the service names itself.
-    expect(db.rows('account').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('asset').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('category').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('categoryRule').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('netWorthSnapshot').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('credential').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(await ids(db, 'Account', 'userId', ALICE)).toEqual([]);
+    expect(await ids(db, 'Asset', 'userId', ALICE)).toEqual([]);
+    expect(await ids(db, 'Category', 'userId', ALICE)).toEqual([]);
+    expect(await ids(db, 'CategoryRule', 'userId', ALICE)).toEqual([]);
+    expect(await ids(db, 'NetWorthSnapshot', 'userId', ALICE)).toEqual([]);
+    expect(await ids(db, 'Credential', 'userId', ALICE)).toEqual([]);
     // And Bob's credential is still there, which is the assertion that catches a
-    // `deleteMany` written without its `where`.
-    expect(db.rows('credential').map((r) => r.id)).toEqual(['cred-bob']);
+    // delete written without its `where`.
+    expect(await ids(db, 'Credential')).toEqual(['cred-bob']);
 
     // And Bob, row by row. This is the assertion the whole file is written for.
-    expect(bobsRows(db)).toEqual(before);
+    expect(await bobsRows(db)).toEqual(before);
   });
 
   it('leaves what is not financial intact for the reader who asked', async () => {
-    const db = ready();
+    const db = await ready();
     await controller(db).wipeFinancial(alice, { password: PASSWORD });
 
     // The row itself, and the columns that say who she is. The password above all: it is
     // what makes this different from deleting the account.
-    const alicesRow = db.rows('user').find((r) => r.id === ALICE)!;
+    const alicesRow = (await db.db.orm.public.User.where({ id: ALICE }).first())!;
     expect(alicesRow.passwordHash).toBe(hash);
     expect(alicesRow.email).toBe('alice@example.test');
     expect(alicesRow.preferences).toEqual({ skin: 'ocean' });
     // Cleared, and it is the one column of User that is: the questionnaire holds the
-    // salary, the fixed expenses and the tax rate. The double stores the Prisma sentinel
-    // verbatim where the database writes a real NULL, so what is asserted here is that
-    // the service wrote the value that empties a nullable Json column; that it lands as
-    // NULL is proved against PostgreSQL in tenant-isolation.live.test.ts.
-    expect(alicesRow.investorProfile).toBe(Prisma.DbNull);
+    // salary, the fixed expenses and the tax rate. Cleared to SQL NULL, which is asked of
+    // the database because a JSON `null` would read back through the client the same way.
+    expect(
+      await db.sql('SELECT "investorProfile" IS NULL AS cleared FROM "User" WHERE id = $1', [
+        ALICE,
+      ]),
+    ).toEqual([{ cleared: true }]);
 
-    expect(db.rows('apiKey').map((r) => r.id)).toContain('key-alice');
-    expect(db.rows('refreshToken').map((r) => r.id)).toContain('sess-alice');
-    expect(db.rows('courseProgress').map((r) => r.id)).toContain('course-alice');
-    expect(db.rows('userAchievement').map((r) => r.id)).toContain('ach-alice');
+    expect(await ids(db, 'ApiKey')).toContain('key-alice');
+    expect(await ids(db, 'RefreshToken')).toContain('sess-alice');
+    expect(await ids(db, 'CourseProgress')).toContain('course-alice');
+    expect(await ids(db, 'UserAchievement')).toContain('ach-alice');
   });
 
   it('refuses a wrong password, and erases nothing at all', async () => {
-    const db = ready();
+    const db = await ready();
     await expect(
       controller(db).wipeFinancial(alice, { password: 'not-the-right-one' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(
-      db
-        .rows('account')
-        .map((r) => r.id)
-        .sort(),
-    ).toEqual(['acc-alice', 'acc-bob']);
-    expect(
-      db
-        .rows('credential')
-        .map((r) => r.id)
-        .sort(),
-    ).toEqual(['cred-alice', 'cred-bob']);
+    expect(await ids(db, 'Account')).toEqual(['acc-alice', 'acc-bob']);
+    expect(await ids(db, 'Credential')).toEqual(['cred-alice', 'cred-bob']);
   });
 
   it('counts what it removed, cascades included', async () => {
-    const db = ready();
+    const db = await ready();
     const report = await controller(db).wipeFinancial(alice, { password: PASSWORD });
     // The counts are read before the deletions, so they cover the cascaded tables too,
     // which is the only way the reader learns how many price points they just lost.

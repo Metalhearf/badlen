@@ -235,7 +235,7 @@ function unlinkBanks(cens) {
   );
 }
 
-/** A foreign key is compared as what it points at, never as a pair of cuids. */
+/** A foreign key is compared as what it points at, never as a pair of ids. */
 const NATURALIZED = {
   Goal: { accountIds: 'accountNames' },
   Account: { linkedAccountId: 'linkedAccountName' },
@@ -319,13 +319,13 @@ export function comparedColumns() {
   return out;
 }
 
-/** A Decimal, a Date or a Json, flattened to something two databases can be equal on. */
+/**
+ * A Date flattened to something two databases can be equal on. A numeric needs nothing:
+ * `pg` hands it over as the text PostgreSQL prints, every digit of it.
+ */
 function flat(v) {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return v.toISOString();
-  if (typeof v === 'object' && typeof v.toFixed === 'function' && !Array.isArray(v)) {
-    return v.toString(); // Prisma Decimal
-  }
   if (Array.isArray(v)) return v.map(flat);
   if (typeof v === 'object') return v;
   return v;
@@ -341,10 +341,36 @@ function stable(v) {
     .join(',')}}`;
 }
 
-/** Everything one reader owns, table by table, with the ids turned into names. */
-export async function census(prisma, userId) {
+/**
+ * `pg` reads a `timestamp`, which carries no zone, in the zone of the machine running this,
+ * where the API writes and reads every one in UTC. Left alone, it would move every date of
+ * the census by this machine's offset, and look for the point of the day on the wrong day.
+ */
+function utcTimestamps(types) {
+  return {
+    getTypeParser: (oid, format) =>
+      oid === types.builtins.TIMESTAMP
+        ? (text) => new Date(`${text.replace(' ', 'T')}Z`)
+        : types.getTypeParser(oid, format),
+  };
+}
+
+/** The reader signed up under that email, or undefined. */
+async function userByEmail(client, email) {
+  const { rows } = await client.query('SELECT id FROM "User" WHERE email = $1', [email]);
+  return rows[0];
+}
+
+/**
+ * Everything one reader owns, table by table, with the ids turned into names.
+ *
+ * `client` is a `pg` client rather than the API's own, whose SQL is a tagged template that
+ * takes no table name and wants a codec named for every column it returns: here a
+ * `SELECT *` comes back whole, whatever columns the schema holds.
+ */
+export async function census(client, userId) {
   const cols = comparedColumns();
-  const q = (sql, ...p) => prisma.$queryRawUnsafe(sql, ...p);
+  const q = async (sql, ...p) => (await client.query(sql, p)).rows;
 
   const cats = await q('SELECT * FROM "Category" WHERE "userId" = $1', userId);
   const catName = new Map(cats.map((c) => [c.id, c.name]));
@@ -451,30 +477,16 @@ export async function census(prisma, userId) {
 const SCALE = 18;
 
 /**
- * A stored decimal as an exact integer of 1e-18 units.
- *
- * `Decimal.prototype.toString` is decimal.js's, and decimal.js writes exponential
- * notation past `toExpPos` (21) and below `toExpNeg` (-7). Both bounds are reachable
- * here: a holding of 0.000000000000000001 comes out `1e-18` and an amount of thirty-six
- * digits comes out `1e+36`, so splitting on the point and reading the two halves gives
- * `1e` and `18`, and `BigInt` throws on the first while the second silently multiplies
- * a total by 1e18. Both were what this function was written for.
+ * A stored decimal as an exact integer of 1e-18 units, read from the text PostgreSQL prints
+ * for a numeric: a sign, the digits, and those after the point, never an exponent.
  */
 function scaled(value) {
   const s = String(value).trim();
-  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(s);
   if (!m || (!m[2] && !m[3])) throw new Error(`Not a figure this bench can add: ${s}`);
-  const [, sign, int, frac = '', exp] = m;
-  const digits = (int || '') + frac;
-  // Where the point sits once the exponent has moved it, counted in digits from the left.
-  const point = (int || '').length + Number(exp ?? 0) + SCALE;
-  const padded =
-    (point < 0 ? '0'.repeat(-point) : '') + digits + '0'.repeat(Math.max(0, point - digits.length));
-  const cut = Math.max(0, point);
-  const kept = padded.slice(0, cut);
-  const dropped = padded.slice(cut);
-  if (/[1-9]/.test(dropped)) throw new Error(`${s} carries more than ${SCALE} decimals.`);
-  return BigInt(kept || '0') * (sign === '-' ? -1n : 1n);
+  const [, sign, int, frac = ''] = m;
+  if (/[1-9]/.test(frac.slice(SCALE))) throw new Error(`${s} carries more than ${SCALE} decimals.`);
+  return BigInt(`${sign}${int || '0'}${frac.slice(0, SCALE).padEnd(SCALE, '0')}`);
 }
 
 /** Every money column of a table, added up exactly, as the cheap second opinion. */
@@ -656,17 +668,17 @@ async function main() {
     process.exit(2);
   }
   const require = createRequire(join(API_DIR, 'package.json'));
-  const { PrismaPg } = require('@prisma/adapter-pg');
-  const { PrismaClient } = require(join(API_DIR, 'dist', 'generated', 'prisma', 'client.js'));
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DB_URL }) });
+  const pg = require('pg');
+  const client = new pg.Client({ connectionString: DB_URL, types: utcTimestamps(pg.types) });
+  await client.connect();
   mkdirSync(OUT, { recursive: true });
 
-  const source = await prisma.user.findUnique({ where: { email: USER } });
+  const source = await userByEmail(client, USER);
   if (!source) throw new Error(`No user ${USER} in that database.`);
 
   console.log(`# aller-retour: ${LABEL}, scope ${SCOPE}${PASSPHRASE ? ', scelle' : ''}`);
 
-  const before = await census(prisma, source.id);
+  const before = await census(client, source.id);
   const asideBefore = setAsideRewritten(before);
   if (!PASSPHRASE) unlinkBanks(before);
   const beforeTotals = totals(before);
@@ -689,7 +701,7 @@ async function main() {
     username: `rt${stamp}`.slice(0, 30),
     password,
   });
-  const target = await prisma.user.findUnique({ where: { email } });
+  const target = await userByEmail(client, email);
   if (!target) throw new Error('The registration answered but wrote no user.');
 
   const report = await call(
@@ -700,7 +712,7 @@ async function main() {
   );
   writeFileSync(join(OUT, `${LABEL}-import-report.json`), JSON.stringify(report, null, 2));
 
-  const after = await census(prisma, target.id);
+  const after = await census(client, target.id);
   const asideAfter = setAsideRewritten(after);
   const afterTotals = totals(after);
   writeFileSync(join(OUT, `${LABEL}-before.json`), JSON.stringify(before, null, 2));
@@ -755,7 +767,7 @@ async function main() {
       '/data/import',
       PASSPHRASE ? { ...file, passphrase: PASSPHRASE } : file,
     );
-    const again = await census(prisma, target.id);
+    const again = await census(client, target.id);
     setAsideRewritten(again);
     writeFileSync(join(OUT, `${LABEL}-after-twice.json`), JSON.stringify(again, null, 2));
     twiceGaps = compare(after, again, SCOPE, Boolean(PASSPHRASE));
@@ -801,7 +813,7 @@ async function main() {
     ),
   );
 
-  await prisma.$disconnect();
+  await client.end();
   const clean = failed.length === 0 && moneyGaps.length === 0;
   console.log(
     `\n${clean ? 'ecart nul partout' : `${failed.length} tables et ${moneyGaps.length} totaux en ecart`}`,

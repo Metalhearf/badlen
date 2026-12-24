@@ -7,10 +7,8 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { randomBytes } from 'node:crypto';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { createGuardrails, generateSync } from 'otplib';
-import { PrismaClient } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, openDatabase, type Db } from '../prisma/db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { SettingsService } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
@@ -50,7 +48,7 @@ import type { AppConfig } from '../config/configuration';
  *     -e POSTGRES_DB=tfa -p 55436:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://tfa:tfa@127.0.0.1:55436/tfa?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/totp-disable.live.test.ts
  *
  *   docker rm -fv badlen-db-2fa
@@ -87,7 +85,7 @@ const STEP_SECONDS = 30;
 const nextCodeFor = (secret: string) =>
   generateSync({ secret, guardrails, epoch: Math.floor(Date.now() / 1000) + STEP_SECONDS });
 
-let prisma: PrismaClient;
+let db: Db;
 const usernames: string[] = [];
 let seq = 0;
 
@@ -147,7 +145,7 @@ async function startApp(
         provide: SecretCryptoService,
         useFactory: () => new SecretCryptoService(fakeConfig(encryptionKey)),
       },
-      { provide: PrismaService, useValue: prisma as unknown as PrismaService },
+      { provide: DB, useValue: db },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
     ],
   }).compile();
@@ -256,10 +254,9 @@ async function signIn(
 
 /** What the database holds for an account, which is where "erased" has to be true. */
 async function rowOf(username: string) {
-  return prisma.user.findFirstOrThrow({
-    where: { username },
-    select: { totpEnabled: true, totpSecret: true, recoveryCodes: true },
-  });
+  return db.orm.public.User.where({ username })
+    .select('totpEnabled', 'totpSecret', 'recoveryCodes')
+    .firstOrThrow();
 }
 
 describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real database', () => {
@@ -267,8 +264,7 @@ describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real databa
   let restored: { app: NestExpressApplication; base: string };
 
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-    await prisma.$connect();
+    db = openDatabase(LIVE_DB_URL!);
     readable = await startApp(KEY_WRITTEN_WITH);
     // The same database met by an application holding another key: a restore under a
     // different SECRET_ENCRYPTION_KEY, minus the dump and reload that change nothing
@@ -280,9 +276,9 @@ describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real databa
     await readable?.app.close();
     await restored?.app.close();
     if (usernames.length) {
-      await prisma.user.deleteMany({ where: { username: { in: usernames } } });
+      await db.orm.public.User.where((u) => u.username.in(usernames)).deleteAll();
     }
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   describe('while the stored secret still opens', () => {

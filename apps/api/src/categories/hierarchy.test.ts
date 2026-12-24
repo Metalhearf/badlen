@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { CategoriesService } from './categories.service';
 
 /**
@@ -67,59 +67,68 @@ const MOVED = [
 ];
 
 /** A user, one account, the tree above, and the operations a test asks for. */
-function world(
+async function world(
   txs: { amount: number; categoryId: string | null; label: string }[],
   categories: Record<string, unknown>[] = CATEGORIES,
 ) {
-  const db = new FakePrisma();
-  db.seed('account', [{ id: 'a1', userId: 'u1', name: 'Compte courant', type: 'checking' }]);
-  db.seed('category', categories);
-  db.seed(
-    'transaction',
-    txs.map((t, i) => ({ id: `t${i}`, accountId: 'a1', date: new Date('2026-06-01'), ...t })),
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed('Account', [{ id: 'a1', userId: 'u1', name: 'Compte courant', type: 'checking' }]);
+  await seed('Category', categories);
+  await seed(
+    'Transaction',
+    txs.map((t, i) => ({
+      id: `t${i}`,
+      accountId: 'a1',
+      date: new Date('2026-06-01'),
+      ...t,
+      amount: String(t.amount),
+      searchText: t.label,
+      dedupHash: `t${i}`,
+    })),
   );
-  return db.client();
+  return db;
 }
 
 describe('the spending breakdown, once categories have children', () => {
   it('adds the children of one parent into a single row', async () => {
-    const prisma = world([
+    const db = await world([
       { amount: -400, categoryId: 'food', label: 'Courses' },
       { amount: -100, categoryId: 'clothes', label: 'Chemise' },
       { amount: -60, categoryId: 'fuel', label: 'Essence' },
       { amount: -40, categoryId: 'tolls', label: 'Autoroute' },
     ]);
 
-    const rows = await new CategoriesService(prisma).summary('u1');
+    const rows = await new CategoriesService(db).summary('u1');
 
     // Two rows, not four: the parent is the level the reader budgets in, and the
     // donut on the synthesis carries ten colours, not eighty-seven. `count` adds up
     // the same way the total does, so the row says how many operations it rests on.
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '500.00', count: 2 },
-      { categoryId: 'car', name: 'Auto et moto', total: '100.00', count: 2 },
+      { categoryId: 'daily', seedKey: null, name: 'Vie quotidienne', total: '500.00', count: 2 },
+      { categoryId: 'car', seedKey: null, name: 'Auto et moto', total: '100.00', count: 2 },
     ]);
   });
 
   it('drops a move filed under a child of a non-expense parent', async () => {
-    const prisma = world([
+    const db = await world([
       { amount: -300, categoryId: 'stocks', label: 'Versement PEA' },
       { amount: -50, categoryId: 'food', label: 'Courses' },
     ]);
 
-    const rows = await new CategoriesService(prisma).summary('u1');
+    const rows = await new CategoriesService(db).summary('u1');
 
     // The 300 put on a brokerage account is a move, not spending. Only the
     // groceries are, and the name the exclusion knows is one level above `stocks`.
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
+      { categoryId: 'daily', seedKey: null, name: 'Vie quotidienne', total: '50.00', count: 1 },
     ]);
   });
 });
 
 describe('a non-expense child whose parent the reader deleted', () => {
   it('is still a move in the breakdown, on the strength of its own key', async () => {
-    const prisma = world(
+    const db = await world(
       [
         { amount: -80, categoryId: 'cash', label: 'RETRAIT DAB' },
         { amount: -50, categoryId: 'food', label: 'Courses' },
@@ -127,12 +136,12 @@ describe('a non-expense child whose parent the reader deleted', () => {
       ORPHANED,
     );
 
-    const rows = await new CategoriesService(prisma).summary('u1');
+    const rows = await new CategoriesService(db).summary('u1');
 
     // The 80 taken out of a cash machine is money moved, not money spent, and it says so
     // itself: it sits at the root now, so asking its parent would ask nobody.
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
+      { categoryId: 'daily', seedKey: null, name: 'Vie quotidienne', total: '50.00', count: 1 },
     ]);
   });
 });
@@ -144,7 +153,7 @@ describe('a non-expense child the reader moved under a spending parent', () => {
   ];
 
   it('refuses a bound that is not a date, and a period that ends before it starts', async () => {
-    const svc = new CategoriesService(world(TXS, MOVED));
+    const svc = new CategoriesService(await world(TXS, MOVED));
     await expect(svc.summary('u1', 'abc')).rejects.toThrow(BadRequestException);
     await expect(svc.summary('u1', undefined, 'abc')).rejects.toThrow(BadRequestException);
     await expect(svc.summary('u1', '2026-08-01', '2026-07-01')).rejects.toThrow(
@@ -153,10 +162,10 @@ describe('a non-expense child the reader moved under a spending parent', () => {
   });
 
   it('counts in the breakdown, under the parent the reader chose', async () => {
-    const rows = await new CategoriesService(world(TXS, MOVED)).summary('u1');
+    const rows = await new CategoriesService(await world(TXS, MOVED)).summary('u1');
 
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '80.00', count: 2 },
+      { categoryId: 'daily', seedKey: null, name: 'Vie quotidienne', total: '80.00', count: 2 },
     ]);
   });
 });
@@ -172,9 +181,11 @@ describe('a legacy non-expense name the reader moved under a spending parent', (
   const TXS = [{ amount: -200, categoryId: 'internal', label: 'Virement Livret' }];
 
   it('counts in the breakdown, under the parent the reader chose', async () => {
-    const rows = await new CategoriesService(world(TXS, LEGACY_MOVED)).summary('u1');
+    const rows = await new CategoriesService(await world(TXS, LEGACY_MOVED)).summary('u1');
 
-    expect(rows).toEqual([{ categoryId: 'other', name: 'Autre', total: '200.00', count: 1 }]);
+    expect(rows).toEqual([
+      { categoryId: 'other', seedKey: null, name: 'Autre', total: '200.00', count: 1 },
+    ]);
   });
 });
 
@@ -188,7 +199,7 @@ describe('a legacy non-expense name the reader moved under a spending parent', (
 describe('what the exclusion keeps', () => {
   it('excludes a child of a non-expense parent and keeps the uncategorized', async () => {
     const rows = await new CategoriesService(
-      world([
+      await world([
         { amount: -300, categoryId: 'stocks', label: 'PEA' },
         { amount: -300, categoryId: 'savings', label: 'Livret' },
         { amount: -50, categoryId: 'food', label: 'Courses' },
@@ -200,7 +211,7 @@ describe('what the exclusion keeps', () => {
     // It is no category, so it answers on a key of its own rather than on none: a screen
     // drawing something per category has to tell it from a category the reader made.
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
+      { categoryId: 'daily', seedKey: null, name: 'Vie quotidienne', total: '50.00', count: 1 },
       {
         categoryId: null,
         seedKey: 'uncategorized',

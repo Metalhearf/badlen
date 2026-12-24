@@ -1,27 +1,44 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { LOAN_TERM_MAX_MONTHS, loanInstalment } from '@badlen/shared';
 import { PatchAccountDto } from '../accounts/dto';
+import { emptyDatabase } from '../common/test-db';
 import { RealEstateService } from './real-estate.service';
 
-function makeService(accounts: unknown[]) {
-  const prisma = { account: { findMany: vi.fn().mockResolvedValue(accounts) } };
-  return new RealEstateService(prisma as never);
+interface Stated {
+  balance: string;
+  date: Date;
 }
 
-const dec = (v: string) => ({ toString: () => v });
+/** An account of the reader `u1`, with the balances stated on it. */
+type Held = Record<string, unknown> & { id: string; manualBalances: Stated[] };
+
+async function makeService(accounts: Held[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  await seed(
+    'Account',
+    accounts.map(({ manualBalances: _, ...account }) => ({ userId: 'u1', ...account })),
+  );
+  await seed(
+    'ManualBalance',
+    accounts.flatMap((a) => a.manualBalances.map((b) => ({ accountId: a.id, ...b }))),
+  );
+  return new RealEstateService(db);
+}
+
 // The stored rows always carry the day the figure was stated, and the payload now
 // hands that day on: a fixture without one is not a balance this service can meet.
-const stated = (v: string, date = '2026-06-30') => ({
-  balance: dec(v),
+const stated = (v: string, date = '2026-06-30'): Stated => ({
+  balance: v,
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
 describe('RealEstateService.computeForUser', () => {
   it('pairs 1 000 properties with their loans in linear time, where they took 12 s', async () => {
     const n = 1_000;
-    const svc = makeService([
+    const svc = await makeService([
       ...[...Array(n).keys()].map((i) => ({
         id: `p${i}`,
         type: 'real_estate',
@@ -39,21 +56,23 @@ describe('RealEstateService.computeForUser', () => {
     ]);
     const t0 = performance.now();
     const res = await svc.computeForUser('u1');
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    // The call reads its 2 000 accounts from the database too: 0.3 s alone, three times
+    // that beside the web suite. The pairing this guards took 12 s.
+    expect(performance.now() - t0).toBeLessThan(4_000);
     expect(res.properties[0]!.equity).toBe(200);
     expect(res.properties[1]!.equity).toBe(1000);
   });
 
   it('amortizes a fixed-rate loan (payment, total interest, payoff, zero balance)', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'loan1',
         type: 'loan',
         name: 'Prêt immobilier',
         institution: 'Banque du Toucan',
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'),
-        loanRatePct: dec('2.4'),
+        loanOriginalPrincipal: '200000',
+        loanRatePct: '2.4',
         loanTermMonths: 240,
         linkedAccountId: null,
         manualBalances: [stated('120000')],
@@ -98,15 +117,15 @@ describe('RealEstateService.computeForUser', () => {
    * branch in a second copy of the formula, and it is what the assertion below states.
    */
   it('quotes the instalment the simulators quote, insurance excepted', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'loan1',
         type: 'loan',
         name: 'Prêt immobilier',
         institution: null,
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'),
-        loanRatePct: dec('2.4'),
+        loanOriginalPrincipal: '200000',
+        loanRatePct: '2.4',
         loanTermMonths: 240,
         linkedAccountId: null,
         manualBalances: [stated('120000')],
@@ -127,7 +146,7 @@ describe('RealEstateService.computeForUser', () => {
   });
 
   it('pairs a property with its financing loan and computes equity + LTV', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'house',
         type: 'real_estate',
@@ -146,8 +165,8 @@ describe('RealEstateService.computeForUser', () => {
         name: 'Prêt',
         institution: null,
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'),
-        loanRatePct: dec('2.4'),
+        loanOriginalPrincipal: '200000',
+        loanRatePct: '2.4',
         loanTermMonths: 240,
         linkedAccountId: 'house',
         manualBalances: [stated('120000')],
@@ -180,7 +199,7 @@ describe('RealEstateService.computeForUser', () => {
       linkedAccountId: 'house',
       manualBalances: [stated(owed)],
     });
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'house',
         type: 'real_estate',
@@ -209,7 +228,7 @@ describe('RealEstateService.computeForUser', () => {
    * restant du like any other loan's.
    */
   it('serves a loan with no terms, with its balance and no schedule', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'loanx',
         type: 'loan',
@@ -244,15 +263,15 @@ describe('a loan term past fifty years', () => {
   });
 
   it('builds no schedule when one is already stored', async () => {
-    const svc = makeService([
+    const svc = await makeService([
       {
         id: 'loan1',
         type: 'loan',
         name: 'Prêt',
         institution: null,
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'),
-        loanRatePct: dec('2.4'),
+        loanOriginalPrincipal: '200000',
+        loanRatePct: '2.4',
         loanTermMonths: 2147483647,
         linkedAccountId: null,
         manualBalances: [stated('120000')],

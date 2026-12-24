@@ -1,8 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
 import { Decimal } from 'decimal.js';
 import { isCushionEligibleAccount, isGoalEligibleAccount } from '@badlen/shared';
 import { msg } from '../common/errors';
-import { PrismaService } from '../prisma/prisma.service';
+import { textList, toBig } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
 import type { CreateGoalDto, CushionDto, PatchGoalDto } from './dto';
 
 /** One goal, as the web app reads it. Amounts are decimal strings, never floats. */
@@ -26,20 +29,7 @@ export interface GoalsResponse {
   goals: GoalView[];
 }
 
-type GoalRow = {
-  id: string;
-  kind: string;
-  name: string;
-  icon: string | null;
-  targetAmount: { toString(): string };
-  monthlyExpenses: { toString(): string } | null;
-  monthsCovered: number | null;
-  horizonMonths: number | null;
-  contributionAmount: { toString(): string } | null;
-  contributionFrequency: string | null;
-  accountIds: string[];
-  createdAt: Date;
-};
+type GoalRow = Scalars<Models.public_Goal>;
 
 /** The name the cushion row carries. Never shown: the web app titles it from its own
  * locale files, in the reader's language, like every other sentence on the page. */
@@ -69,14 +59,13 @@ const CUSHION_NAME = 'cushion';
  */
 @Injectable()
 export class GoalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
 
   async list(userId: string): Promise<GoalsResponse> {
-    const rows = await this.prisma.goal.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-    });
-    const views = rows.map((r) => view(r as GoalRow));
+    const rows = await this.db.orm.public.Goal.where({ userId })
+      .orderBy((g) => g.createdAt.asc())
+      .all();
+    const views = rows.map(view);
     return {
       cushion: views.find((g) => g.kind === 'cushion') ?? null,
       goals: views.filter((g) => g.kind === 'project'),
@@ -87,45 +76,49 @@ export class GoalsService {
   async saveCushion(userId: string, dto: CushionDto): Promise<GoalsResponse> {
     const accountIds = await this.checkAccounts(userId, dto.accountIds ?? [], 'cushion');
     const target = new Decimal(dto.monthlyExpenses).mul(dto.monthsCovered).toFixed(2);
-    const existing = await this.prisma.goal.findFirst({ where: { userId, kind: 'cushion' } });
+    const { Goal } = this.db.orm.public;
+    const existing = await Goal.where({ userId, kind: 'cushion' }).first();
 
     const data = {
       name: CUSHION_NAME,
-      targetAmount: target,
-      monthlyExpenses: dto.monthlyExpenses,
+      targetAmount: toBig(target),
+      monthlyExpenses: toBig(dto.monthlyExpenses),
       monthsCovered: dto.monthsCovered,
       accountIds,
     };
-    const id = existing
-      ? (await this.prisma.goal.update({ where: { id: existing.id }, data })).id
-      : (await this.prisma.goal.create({ data: { ...data, userId, kind: 'cushion' } })).id;
+    let id: string;
+    if (existing) {
+      id = existing.id;
+      await Goal.where({ id }).updateAll(data);
+    } else {
+      id = (await Goal.create({ ...data, userId, kind: 'cushion' })).id;
+    }
 
     await this.detachElsewhere(userId, id, accountIds);
     return this.list(userId);
   }
 
   async deleteCushion(userId: string): Promise<GoalsResponse> {
-    const existing = await this.prisma.goal.findFirst({ where: { userId, kind: 'cushion' } });
+    const { Goal } = this.db.orm.public;
+    const existing = await Goal.where({ userId, kind: 'cushion' }).first();
     if (!existing) throw new NotFoundException(msg('goal.cushionNotFound'));
-    await this.prisma.goal.delete({ where: { id: existing.id } });
+    await Goal.where({ id: existing.id }).deleteAll();
     return this.list(userId);
   }
 
   async create(userId: string, dto: CreateGoalDto): Promise<GoalsResponse> {
     checkContribution(dto.contributionAmount, dto.contributionFrequency);
     const accountIds = await this.checkAccounts(userId, dto.accountIds ?? [], 'project');
-    const created = await this.prisma.goal.create({
-      data: {
-        userId,
-        kind: 'project',
-        name: dto.name.trim(),
-        icon: dto.icon ?? null,
-        targetAmount: dto.targetAmount,
-        horizonMonths: dto.horizonMonths ?? null,
-        contributionAmount: dto.contributionAmount ?? null,
-        contributionFrequency: dto.contributionFrequency ?? null,
-        accountIds,
-      },
+    const created = await this.db.orm.public.Goal.create({
+      userId,
+      kind: 'project',
+      name: dto.name.trim(),
+      icon: dto.icon ?? null,
+      targetAmount: toBig(dto.targetAmount),
+      horizonMonths: dto.horizonMonths ?? null,
+      contributionAmount: toBig(dto.contributionAmount ?? null),
+      contributionFrequency: dto.contributionFrequency ?? null,
+      accountIds,
     });
     await this.detachElsewhere(userId, created.id, accountIds);
     return this.list(userId);
@@ -139,7 +132,8 @@ export class GoalsService {
    * field the caller never sent is present on the instance holding `undefined`.
    */
   async patch(userId: string, id: string, dto: PatchGoalDto): Promise<GoalsResponse> {
-    const existing = await this.prisma.goal.findFirst({ where: { id, userId } });
+    const { Goal } = this.db.orm.public;
+    const existing = await Goal.where({ id, userId }).first();
     if (!existing) throw new NotFoundException(msg('goal.notFound'));
     if (existing.kind === 'cushion')
       throw new BadRequestException(msg('goal.cushionIsNotAProject'));
@@ -149,7 +143,7 @@ export class GoalsService {
     const amount =
       dto.contributionAmount !== undefined
         ? dto.contributionAmount
-        : (existing.contributionAmount?.toString() ?? null);
+        : (existing.contributionAmount?.toFixed() ?? null);
     const frequency =
       dto.contributionFrequency !== undefined
         ? dto.contributionFrequency
@@ -161,28 +155,26 @@ export class GoalsService {
         ? undefined
         : await this.checkAccounts(userId, dto.accountIds, 'project');
 
-    await this.prisma.goal.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.icon !== undefined ? { icon: dto.icon } : {}),
-        ...(dto.targetAmount !== undefined ? { targetAmount: dto.targetAmount } : {}),
-        ...(dto.horizonMonths !== undefined ? { horizonMonths: dto.horizonMonths } : {}),
-        contributionAmount: amount,
-        contributionFrequency: frequency,
-        ...(accountIds !== undefined ? { accountIds } : {}),
-      },
+    await Goal.where({ id }).updateAll({
+      ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+      ...(dto.icon !== undefined ? { icon: dto.icon } : {}),
+      ...(dto.targetAmount !== undefined ? { targetAmount: toBig(dto.targetAmount) } : {}),
+      ...(dto.horizonMonths !== undefined ? { horizonMonths: dto.horizonMonths } : {}),
+      contributionAmount: toBig(amount),
+      contributionFrequency: frequency,
+      ...(accountIds !== undefined ? { accountIds } : {}),
     });
     if (accountIds !== undefined) await this.detachElsewhere(userId, id, accountIds);
     return this.list(userId);
   }
 
   async remove(userId: string, id: string): Promise<GoalsResponse> {
-    const existing = await this.prisma.goal.findFirst({ where: { id, userId } });
+    const { Goal } = this.db.orm.public;
+    const existing = await Goal.where({ id, userId }).first();
     if (!existing) throw new NotFoundException(msg('goal.notFound'));
     if (existing.kind === 'cushion')
       throw new BadRequestException(msg('goal.cushionIsNotAProject'));
-    await this.prisma.goal.delete({ where: { id } });
+    await Goal.where({ id }).deleteAll();
     return this.list(userId);
   }
 
@@ -198,10 +190,10 @@ export class GoalsService {
   ): Promise<string[]> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return [];
-    const owned = await this.prisma.account.findMany({
-      where: { id: { in: unique }, userId },
-      select: { id: true, type: true },
-    });
+    const owned = await this.db.orm.public.Account.where({ userId })
+      .where((a) => a.id.in(unique))
+      .select('id', 'type')
+      .all();
     if (owned.length !== unique.length) throw new BadRequestException(msg('goal.accountNotYours'));
     const eligible = kind === 'cushion' ? isCushionEligibleAccount : isGoalEligibleAccount;
     for (const a of owned) {
@@ -217,20 +209,22 @@ export class GoalsService {
   /**
    * Takes the accounts just claimed away from every other goal of the same reader.
    *
-   * Done row by row rather than with one `updateMany`, because PostgreSQL has no array
-   * difference operator Prisma exposes: the alternative is raw SQL for a list that is
-   * never more than a handful of goals long.
+   * Matched and rewritten here rather than in SQL, because Prisma 8 has no list overlap
+   * nor array difference to filter and write with: the alternative is raw SQL for a list
+   * that is never more than a handful of goals long.
    */
   private async detachElsewhere(userId: string, keepId: string, claimed: string[]): Promise<void> {
     if (claimed.length === 0) return;
-    const others = await this.prisma.goal.findMany({
-      where: { userId, id: { not: keepId }, accountIds: { hasSome: claimed } },
-      select: { id: true, accountIds: true },
-    });
-    for (const other of others) {
-      await this.prisma.goal.update({
-        where: { id: other.id },
-        data: { accountIds: other.accountIds.filter((a: string) => !claimed.includes(a)) },
+    const { Goal } = this.db.orm.public;
+    const goals = await Goal.where({ userId })
+      .where((g) => g.id.neq(keepId))
+      .select('id', 'accountIds')
+      .all();
+    for (const other of goals) {
+      const held = textList(other.accountIds);
+      if (!held.some((a) => claimed.includes(a))) continue;
+      await Goal.where({ id: other.id }).updateAll({
+        accountIds: held.filter((a) => !claimed.includes(a)),
       });
     }
   }
@@ -255,7 +249,7 @@ function view(r: GoalRow): GoalView {
     horizonMonths: r.horizonMonths,
     contributionAmount: r.contributionAmount?.toString() ?? null,
     contributionFrequency: r.contributionFrequency,
-    accountIds: r.accountIds,
+    accountIds: textList(r.accountIds),
     createdAt: r.createdAt.toISOString(),
   };
 }

@@ -1,7 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { openDatabase, type Db } from '../prisma/db';
 import { AccountsService } from './accounts.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
 
@@ -32,7 +30,7 @@ import { RealEstateService } from '../real-estate/real-estate.service';
  *     -e POSTGRES_DB=lt -p 55471:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://lt:lt@127.0.0.1:55471/lt?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/loan-terms-build-a-schedule.live.test.ts
  *
  *   docker rm -fv badlen-db-loanterms
@@ -41,7 +39,7 @@ import { RealEstateService } from '../real-estate/real-estate.service';
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const unreachable = null as never;
 
-let prisma: PrismaClient;
+let db: Db;
 let accounts: AccountsService;
 let realEstate: RealEstateService;
 let userId = '';
@@ -49,9 +47,9 @@ let loanId = '';
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
+  db = openDatabase(LIVE_DB_URL);
   accounts = new AccountsService(
-    prisma as unknown as PrismaService,
+    db,
     unreachable,
     unreachable,
     unreachable,
@@ -60,9 +58,11 @@ beforeAll(async () => {
     unreachable,
     unreachable,
   );
-  realEstate = new RealEstateService(prisma as unknown as PrismaService);
-  const user = await prisma.user.create({
-    data: { email: `loanterms-${Date.now()}@example.test`, passwordHash: 'x', username: 'lt' },
+  realEstate = new RealEstateService(db);
+  const user = await db.orm.public.User.create({
+    email: `loanterms-${Date.now()}@example.test`,
+    passwordHash: 'x',
+    username: 'lt',
   });
   userId = user.id;
   // Created the way Ajouter › Emprunt creates it: a name, a type, and nothing else. No
@@ -74,8 +74,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  if (userId) await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
-  await prisma.$disconnect();
+  if (userId) await db.orm.public.User.where({ id: userId }).deleteAndCount();
+  await db.close();
 });
 
 /** The one loan of this reader, as the real-estate page answers it. */

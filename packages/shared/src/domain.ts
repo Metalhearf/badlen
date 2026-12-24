@@ -753,7 +753,7 @@ export const MAX_STACK_BANDS = 10;
 
 /**
  * The key of the band standing for the parts a stack had no room to name; it collides
- * with no cuid and no category. The web gives it the neutral hue.
+ * with no account id and no category. The web gives it the neutral hue.
  */
 export const STACK_FOLD_KEY = 'autres';
 

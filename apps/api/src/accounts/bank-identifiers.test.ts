@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { PatchAccountDto } from './dto';
@@ -27,10 +27,10 @@ const USER = 'user-1';
 const IBAN = 'FR7600000000001234567890134';
 const BIC = 'TOUCFR0PXXX';
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [
     {
       id: 'acc-courant',
       userId: USER,
@@ -48,9 +48,9 @@ function world() {
 const me = { id: USER } as never;
 const unreachable = null as never;
 
-function controller(db: FakePrisma) {
+function controller(db: TestDatabase) {
   const service = new AccountsService(
-    db.client(),
+    db.db,
     unreachable,
     unreachable,
     unreachable,
@@ -63,7 +63,8 @@ function controller(db: FakePrisma) {
   return new AccountsController(service, unreachable, unreachable, snapshots as never);
 }
 
-const account = (db: FakePrisma) => db.rows('account').find((a) => a.id === 'acc-courant')!;
+const account = async (db: TestDatabase) =>
+  (await db.db.orm.public.Account.where({ id: 'acc-courant' }).first())!;
 
 /** The names of the fields the DTO refused, which is what a 400 would be built from. */
 async function refusals(body: Partial<Record<keyof PatchAccountDto, unknown>>): Promise<string[]> {
@@ -94,31 +95,31 @@ describe("An account's bank identifiers", () => {
   });
 
   it('stores an IBAN in one form, whichever one is typed', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).patch(me, 'acc-courant', {
       iban: 'fr76 0000 0000 0012 3456 7890 134',
       bic: 'touc fr 0p xxx',
     });
-    expect(account(db)).toMatchObject({ iban: IBAN, bic: BIC });
+    expect(await account(db)).toMatchObject({ iban: IBAN, bic: BIC });
   });
 
   it('clears on an empty string, and leaves the column alone on an absent key', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db);
     await api.patch(me, 'acc-courant', { iban: IBAN, bic: BIC });
 
     // The name alone: neither identifier is in the body, so neither moves.
     await api.patch(me, 'acc-courant', { name: 'Compte joint' });
-    expect(account(db)).toMatchObject({ name: 'Compte joint', iban: IBAN, bic: BIC });
+    expect(await account(db)).toMatchObject({ name: 'Compte joint', iban: IBAN, bic: BIC });
 
     await api.patch(me, 'acc-courant', { iban: '', bic: '' });
-    expect(account(db)).toMatchObject({ iban: null, bic: null });
+    expect(await account(db)).toMatchObject({ iban: null, bic: null });
   });
 
   it('touches nothing else on the account while writing an IBAN', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).patch(me, 'acc-courant', { iban: IBAN });
-    expect(account(db)).toMatchObject({
+    expect(await account(db)).toMatchObject({
       name: 'Compte courant',
       type: 'checking',
       currency: 'EUR',

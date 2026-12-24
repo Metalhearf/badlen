@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionDto, PatchTransactionDto } from './dto';
 
@@ -21,15 +21,19 @@ import { CreateTransactionDto, PatchTransactionDto } from './dto';
 
 const USER = 'user-1';
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'skipper@example.test' }]);
-  db.seed('account', [{ id: 'acc', userId: USER, name: 'Compte courant', currency: 'EUR' }]);
+async function world(): Promise<TestDatabase> {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: USER, email: 'skipper@example.test', username: 'skipper', passwordHash: 'x' },
+  ]);
+  await db.seed('Account', [
+    { id: 'acc', userId: USER, name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  ]);
   return db;
 }
 
-function service(db: FakePrisma) {
-  return new TransactionsService(db.client());
+function service(db: TestDatabase) {
+  return new TransactionsService(db.db);
 }
 
 const entry = (note?: string | null): CreateTransactionDto =>
@@ -49,7 +53,7 @@ async function refused(dto: object): Promise<string[]> {
 
 describe('the free note on an operation', () => {
   it('is recorded on entry and read back as it is', async () => {
-    const db = world();
+    const db = await world();
 
     const row = await service(db).create(USER, entry('Diner avec Camille, elle me rembourse'));
 
@@ -59,7 +63,7 @@ describe('the free note on an operation', () => {
   });
 
   it('is null when the reader wrote nothing', async () => {
-    const db = world();
+    const db = await world();
 
     const row = await service(db).create(USER, entry());
 
@@ -67,7 +71,7 @@ describe('the free note on an operation', () => {
   });
 
   it('is written and corrected through the edit, like the other columns', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     const row = await svc.create(USER, entry());
 
@@ -79,7 +83,7 @@ describe('the free note on an operation', () => {
   });
 
   it('leaves the note alone when an edit does not name it', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     const row = await svc.create(USER, entry('A verifier'));
 
@@ -98,7 +102,7 @@ describe('the free note on an operation', () => {
     ['une chaine vide', ''],
     ['des espaces seuls', '   '],
   ])('efface la note quand on envoie %s', async (_case, sent) => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
     const row = await svc.create(USER, entry('A supprimer'));
 
@@ -108,7 +112,7 @@ describe('the free note on an operation', () => {
   });
 
   it('trims the edges of the text rather than keeping them', async () => {
-    const db = world();
+    const db = await world();
     const svc = service(db);
 
     const row = await svc.create(USER, entry('  Facture 2026-114  '));
@@ -117,8 +121,10 @@ describe('the free note on an operation', () => {
   });
 
   it("refuses to write the note of an operation that is not the reader's", async () => {
-    const db = world();
-    db.seed('user', [{ id: 'someone-else', email: 'autre@example.test' }]);
+    const db = await world();
+    await db.seed('User', [
+      { id: 'someone-else', email: 'autre@example.test', username: 'autre', passwordHash: 'x' },
+    ]);
     const row = await service(db).create(USER, entry());
 
     await expect(

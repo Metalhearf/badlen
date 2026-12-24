@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   canonicalTransactionSchema,
   clip,
@@ -8,7 +8,8 @@ import {
   STATEMENT_MAX_BYTES,
   type StatementTemplate,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
+import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 import { ImportService } from './import.service';
 import {
@@ -33,7 +34,7 @@ const NAMED_UNREAD = 5;
 @Injectable()
 export class StatementService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly imports: ImportService,
   ) {}
 
@@ -64,20 +65,18 @@ export class StatementService {
     const res = await this.imports.importCanonical(userId, dto.accountId, read.lines);
     // Remembered once the reader has seen what it reads and confirmed it.
     if (read.template) {
-      await this.prisma.account.updateMany({
-        where: { id: dto.accountId, userId },
+      await this.db.orm.public.Account.where({ id: dto.accountId, userId }).updateAndCount({
         // With the header it was made for, so a file of another shape is guessed afresh.
-        data: { statementTemplate: { ...read.template, columns: storedHeader(read.columns) } },
+        statementTemplate: toJson({ ...read.template, columns: storedHeader(read.columns) }),
       });
     }
     return { ...res, unread: read.unread.length };
   }
 
   private async read(userId: string, dto: StatementDto) {
-    const account = await this.prisma.account.findFirst({
-      where: { id: dto.accountId, userId },
-      select: { statementTemplate: true },
-    });
+    const account = await this.db.orm.public.Account.where({ id: dto.accountId, userId })
+      .select('statementTemplate')
+      .first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     const bytes = Buffer.from(dto.file, 'base64');
     if (bytes.length > STATEMENT_MAX_BYTES) {

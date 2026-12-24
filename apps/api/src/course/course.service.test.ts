@@ -2,46 +2,21 @@ import { BadRequestException, ValidationPipe, type ValidationError } from '@nest
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Prisma } from '../generated/prisma/client';
+import { emptyDatabase } from '../common/test-db';
 import { PutProgressDto } from './course.controller';
 import { CourseService } from './course.service';
 
 const USER = 'user-1';
 
 /**
- * The one row this service reads and writes, held in memory. Nothing here filters, on
- * purpose: the whole question the file asks is what the sanitizer keeps, so the double
- * has to hand back exactly what was written to it.
+ * The one reader whose row this service reads and writes. Nothing else is seeded, on
+ * purpose: the whole question the file asks is what the sanitizer keeps, so the row has
+ * to hand back exactly what was written to it.
  */
-function makeService() {
-  type Row = { userId: string; read: unknown; quiz: unknown; lessons: unknown };
-  let row: Row | null = null;
-  // What Postgres does with the two defaults and the null marker.
-  const stored = (data: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Prisma.DbNull ? null : v]));
-  const prisma = {
-    courseProgress: {
-      findUnique: async () => row,
-      upsert: async ({ create, update }: { create: object; update: object }) => {
-        row = row
-          ? { ...row, ...stored(update as Record<string, unknown>) }
-          : {
-              read: {},
-              quiz: {},
-              lessons: null,
-              ...stored(create as Record<string, unknown>),
-              userId: USER,
-            };
-        return row;
-      },
-      deleteMany: async () => {
-        const count = row ? 1 : 0;
-        row = null;
-        return { count };
-      },
-    },
-  };
-  return { service: new CourseService(prisma as never) };
+async function makeService() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  return { service: new CourseService(db) };
 }
 
 /**
@@ -53,7 +28,7 @@ function makeService() {
  */
 describe('CourseService.put, what the cleaning keeps', () => {
   it('keeps a chapter slug the server has never heard of', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.put(USER, {
       read: { 'pas-un-chapitre': [0, 2] },
       quiz: { 'pas-un-chapitre': { '0': [1] } },
@@ -65,7 +40,7 @@ describe('CourseService.put, what the cleaning keeps', () => {
   });
 
   it('drops what does not have the shape, refusing nothing', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.put(USER, {
       read: { pasUneListe: 'nope', chapitre: [2, 1.5, -1, 1000, 0, 2] },
       quiz: { chapitre: { pasUnIndex: [0], '1': [0, 'a', 3] } },
@@ -79,7 +54,7 @@ describe('CourseService.put, what the cleaning keeps', () => {
   });
 
   it('cuts at the ceilings instead of refusing', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const read: Record<string, number[]> = {};
     for (let i = 0; i < 45; i++) read[`c${i}`] = i === 0 ? [...Array(250).keys()] : [0];
     const out = await service.put(USER, { read });
@@ -90,14 +65,14 @@ describe('CourseService.put, what the cleaning keeps', () => {
 
 describe('CourseService.put, the lessons', () => {
   it('reads the done list no further than four times its cap, before sorting it', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const done = [...Array<number>(8_000).fill(0), 'a'];
     const out = await service.put(USER, { lessons: { done, answers: {}, reviews: {} } });
     expect(out.lessons).toEqual({ done: [], answers: {}, reviews: {} });
   });
 
   it('writes the lessons alone and leaves the older maps for a rollback', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     await service.put(USER, { read: { chapitre: [0] }, quiz: {} });
     const out = await service.put(USER, {
       lessons: { done: ['b', 'a'], answers: { 'a#0': 2 }, reviews: {} },
@@ -110,14 +85,14 @@ describe('CourseService.put, the lessons', () => {
   });
 
   it('is null until a lesson-aware browser writes, so the browser converts the older maps', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     expect((await service.get(USER)).lessons).toBeNull();
     await service.put(USER, { read: { chapitre: [0] } });
     expect((await service.get(USER)).lessons).toBeNull();
   });
 
   it('drops what does not have the shape, refusing nothing', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.put(USER, {
       lessons: {
         done: ['a', 'a', 3, '', 'x'.repeat(121)],
@@ -152,14 +127,14 @@ describe('CourseService, a reset and several devices', () => {
   });
 
   it('keeps every lesson two devices sent', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     await service.put(USER, { lessons: lessons(['a']) });
     const out = await service.put(USER, { lessons: lessons(['b']) });
     expect(out.lessons?.done).toEqual(['a', 'b']);
   });
 
   it('counts the reset, and refuses what a device kept from before it', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     await service.put(USER, { lessons: lessons(['a']) });
     expect((await service.reset(USER)).lessons).toEqual(lessons([], 1));
 
@@ -222,7 +197,7 @@ describe("the ceilings keep the real course at arm's length", () => {
     // the largest state the real course can produce. A cap dropping under the course, or
     // the course growing over a cap, truncates this and the sentence at the head of
     // course.service.ts stops holding.
-    const { service } = makeService();
+    const { service } = await makeService();
     const lessons = chaptersOf('fr').flatMap((c) => c.lessons);
     const state = {
       done: lessons.map((l) => l.id).sort(),
@@ -243,7 +218,7 @@ describe("the ceilings keep the real course at arm's length", () => {
   });
 
   it('still serves intact the fullest place stored by section', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const read: Record<string, number[]> = {};
     const quiz: Record<string, Record<string, number[]>> = {};
     for (const { slug } of chaptersOf('fr')) {

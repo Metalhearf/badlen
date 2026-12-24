@@ -127,39 +127,39 @@ Response:
 
 ```
 {
-  name: string
-  id: string
-  userId: string
-  type: string
-  institution: string | null
-  currency: string
-  iban: string | null
-  bic: string | null
-  syncMode: string
+  address: string | null
   archivedAt: string (ISO 8601) | null
-  openedAt: string (ISO 8601) | null
-  costBasis: string (decimal) | null
+  areaSqm: number | null
+  bic: string | null
+  builtYear: number | null
   contributionsEur: string (decimal) | null
   contributionsStatedAt: string (ISO 8601) | null
-  savingsProduct: string | null
-  platformFeeAnnual: string (decimal) | null
-  platformFeeAnnualPct: string (decimal) | null
-  taxSocialPct: string (decimal) | null
-  taxIncomePct: string (decimal) | null
-  taxMaturedIncomePct: string (decimal) | null
+  costBasis: string (decimal) | null
+  createdAt: string (ISO 8601)
+  currency: string
+  details: json
+  iban: string | null
+  id: string
+  inLetter: boolean
+  institution: string | null
+  linkedAccountId: string | null
   loanOriginalPrincipal: string (decimal) | null
   loanRatePct: string (decimal) | null
   loanTermMonths: number | null
-  linkedAccountId: string | null
+  name: string
+  openedAt: string (ISO 8601) | null
+  platformFeeAnnual: string (decimal) | null
+  platformFeeAnnualPct: string (decimal) | null
   realEstateKind: string | null
-  areaSqm: number | null
-  address: string | null
-  builtYear: number | null
-  details: json
-  inLetter: boolean
+  savingsProduct: string | null
   statementTemplate: json
-  createdAt: string (ISO 8601)
+  syncMode: string
+  taxIncomePct: string (decimal) | null
+  taxMaturedIncomePct: string (decimal) | null
+  taxSocialPct: string (decimal) | null
+  type: string
   updatedAt: string (ISO 8601)
+  userId: string
 }
 ```
 
@@ -316,9 +316,9 @@ Response:
 
 ```
 {
-  id: string
-  currency: string
   createdAt: string (ISO 8601)
+  currency: string
+  id: string
   date: string (ISO 8601)
   accountId: string
   balance: string (decimal)
@@ -362,16 +362,16 @@ Response:
 
 ```
 {
-  id: string
   costBasis: string (decimal) | null
   createdAt: string (ISO 8601)
+  id: string
   updatedAt: string (ISO 8601)
   accountId: string
   assetId: string
-  quantity: string (decimal)
-  feesTotal: string (decimal) | null
-  worthlessAt: string (ISO 8601) | null
   entryDate: string (ISO 8601) | null
+  feesTotal: string (decimal) | null
+  quantity: string (decimal)
+  worthlessAt: string (ISO 8601) | null
 } | {
   id: string
   accountId: string
@@ -399,7 +399,7 @@ Response:
     net: string
   }
   allocation: {
-    assetClass: "real_estate" | "other" | "cash" | "bonds" | "equities" | "crypto" | "collectible"
+    assetClass: "real_estate" | "other" | "crypto" | "cash" | "bonds" | "equities" | "collectible"
     valueEur: string
     pct: number
   }[]
@@ -430,7 +430,7 @@ Response:
     type: string
     institution: string | null
     currency: string
-    assetClass: "real_estate" | "other" | "cash" | "bonds" | "equities" | "crypto" | "collectible"
+    assetClass: "real_estate" | "other" | "crypto" | "cash" | "bonds" | "equities" | "collectible"
     valueEur: string
     gainAbs: string | null
     gainPct: number | null

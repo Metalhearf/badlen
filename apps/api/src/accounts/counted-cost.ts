@@ -1,5 +1,7 @@
 import { Decimal } from 'decimal.js';
-import { Prisma } from '../generated/prisma/client';
+import { param } from '@prisma/orm-postgres/runtime';
+import { toDecimal } from '../prisma/columns';
+import type { Queryable } from '../prisma/db';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 /** The newest usable quote of one security: the price, and the day it is from. */
@@ -19,23 +21,30 @@ export interface KnownPrice {
  * lines without naming them (`snapshot-pricing.ts`).
  */
 export async function latestPriceMap(
-  prisma: Prisma.TransactionClient,
+  db: Queryable,
   userId: string,
   before?: Date,
 ): Promise<Map<string, KnownPrice>> {
-  const bound = before ? Prisma.sql`AND date < ${before}` : Prisma.empty;
-  const rows = await prisma.$queryRaw<{ assetId: string; price: unknown; date: Date }[]>`
+  const until = param(before ?? null, { codecId: 'pg/timestamp-date@1' });
+  const rows = await db.query(
+    db.raw.sql`
     SELECT a.id AS "assetId", p.price, p.date
     FROM "Asset" a
     CROSS JOIN LATERAL (
       SELECT price, date FROM "PriceHistory"
-      WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY} ${bound}
+      WHERE "assetId" = a.id AND currency = ${VALUATION_CURRENCY}
+        AND (${until}::timestamp IS NULL OR date < ${until})
       ORDER BY date DESC LIMIT 1
     ) p
-    WHERE a."userId" = ${userId}`;
-  return new Map(
-    rows.map((r) => [r.assetId, { price: new Decimal(String(r.price)), date: r.date }]),
+    WHERE a."userId" = ${userId}`
+      .returnsRow({
+        assetId: 'pg/text@1',
+        price: 'pg/numeric-bignumber@1',
+        date: 'pg/timestamp-date@1',
+      })
+      .build(),
   );
+  return new Map(rows.map((r) => [r.assetId, { price: toDecimal(r.price), date: r.date }]));
 }
 
 /** The two facts about a held line the rules below read. */

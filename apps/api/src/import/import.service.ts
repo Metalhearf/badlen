@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   batchDedupKeys,
   canonicalTransactionSchema,
@@ -6,7 +6,8 @@ import {
   type CanonicalTransaction,
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
-import { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { TransactionsService } from '../transactions/transactions.service';
 import { currentLocale } from '../common/request-locale';
 import type { StagedItemDto } from './dto';
@@ -46,27 +47,27 @@ function split(items: PreviewItem[]): { fresh: number; duplicates: number; delet
 @Injectable()
 export class ImportService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly transactions: TransactionsService,
   ) {}
 
   /** Write a batch, fingerprinted here by `batchDedupKeys` exactly as the dry run does. */
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
-    await writableAccount(this.prisma, userId, accountId);
+    await writableAccount(this.db, userId, accountId);
 
     // Identical lines of one statement are ranked apart; see `batchDedupKeys`.
     const hashes = batchDedupKeys(items);
     const data = items.map((t, i) => ({
       accountId,
       date: new Date(t.date),
-      amount: t.amount,
+      amount: toBig(t.amount),
       currency: t.currency ?? 'EUR',
       label: t.label,
       searchText: transactionSearchText(t.label),
       source: 'import',
-      // Decimal columns accept a decimal string as-is; null when the source carried no fee/tax.
-      fee: t.fee ?? null,
-      tax: t.tax ?? null,
+      // Null when the source carried no fee/tax.
+      fee: toBig(t.fee ?? null),
+      tax: toBig(t.tax ?? null),
       dedupHash: hashes[i]!,
     }));
 
@@ -77,10 +78,13 @@ export class ImportService {
     );
     const kept = data.filter((d) => !buried.has(d.dedupHash));
 
-    const before = await this.prisma.transaction.count({ where: { accountId } });
+    const { Transaction } = this.db.orm.public;
+    const count = async () =>
+      (await Transaction.where({ accountId }).aggregate((a) => ({ n: a.count() }))).n;
+    const before = await count();
     // The unique index skips lines the account already holds: the double-import protection.
-    await this.prisma.transaction.createMany({ data: kept, skipDuplicates: true });
-    const after = await this.prisma.transaction.count({ where: { accountId } });
+    await Transaction.createAndCount(kept, { onConflict: 'skip' });
+    const after = await count();
 
     const imported = after - before;
     return { received: items.length, imported, skipped: items.length - imported };
@@ -91,7 +95,7 @@ export class ImportService {
    * Claude does the reading). Validates the payload, dedups and commits in one call.
    */
   async importCanonical(userId: string, accountId: string, transactions: unknown) {
-    await writableAccount(this.prisma, userId, accountId);
+    await writableAccount(this.db, userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     // The report, so the caller can repair the batch; see `canonicalRefusal`.
     if (!parsed.success) {
@@ -157,19 +161,19 @@ export class ImportService {
 
     const last =
       readsLines &&
-      (await this.prisma.transaction.findFirst({
-        where: { accountId },
-        orderBy: { date: 'desc' },
-        select: { date: true },
-      }));
+      (await this.db.orm.public.Transaction.where({ accountId })
+        .orderBy((t) => t.date.desc())
+        .select('date')
+        .first());
 
     // Same date and amount, different label; the stored label is not echoed back.
     const rangeExisting =
       readsLines && from && to
-        ? await this.prisma.transaction.findMany({
-            where: { accountId, date: { gte: new Date(from), lte: new Date(to) } },
-            select: { date: true, amount: true },
-          })
+        ? await this.db.orm.public.Transaction.where({ accountId })
+            .where((t) => t.date.gte(new Date(from)))
+            .where((t) => t.date.lte(new Date(to)))
+            .select('date', 'amount')
+            .all()
         : [];
     const byDateAmount = new Set(
       rangeExisting.map((e) => compositeKey(ymd(e.date), String(Number(e.amount)))),
@@ -223,10 +227,10 @@ export class ImportService {
 
   /** Runs the reader's rules over the batch's uncategorized rows, through the Categories page's engine. */
   private async file(userId: string, accountId: string, items: PreviewItem[]): Promise<number> {
-    const written = await this.prisma.transaction.findMany({
-      where: { accountId, dedupHash: { in: items.map((i) => i.dedupHash) }, categoryId: null },
-      select: { id: true },
-    });
+    const written = await this.db.orm.public.Transaction.where({ accountId, categoryId: null })
+      .where((t) => t.dedupHash.in(items.map((i) => i.dedupHash)))
+      .select('id')
+      .all();
     const res = await this.transactions.autoCategorize(userId, {
       ids: written.map((w) => w.id),
       locale: currentLocale(),
@@ -241,10 +245,10 @@ export class ImportService {
   ): Promise<PreviewItem[]> {
     const hashes = batchDedupKeys(transactions);
     const [existing, buried] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: { accountId, dedupHash: { in: hashes } },
-        select: { dedupHash: true },
-      }),
+      this.db.orm.public.Transaction.where({ accountId })
+        .where((t) => t.dedupHash.in(hashes))
+        .select('dedupHash')
+        .all(),
       this.buriedHashes(accountId, hashes),
     ]);
     const existingSet = new Set(existing.map((e) => e.dedupHash));
@@ -267,15 +271,15 @@ export class ImportService {
 
   /** Which fingerprints have a gravestone; shared by commit and dry run. */
   private async buriedHashes(accountId: string, hashes: string[]): Promise<Set<string>> {
-    const rows = await this.prisma.deletedTransaction.findMany({
-      where: { accountId, dedupHash: { in: hashes } },
-      select: { dedupHash: true },
-    });
+    const rows = await this.db.orm.public.DeletedTransaction.where({ accountId })
+      .where((d) => d.dedupHash.in(hashes))
+      .select('dedupHash')
+      .all();
     return new Set(rows.map((r) => r.dedupHash));
   }
 
   private async ownedAccount(userId: string, id: string) {
-    const account = await this.prisma.account.findFirst({ where: { id, userId } });
+    const account = await this.db.orm.public.Account.where({ id, userId }).first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
   }

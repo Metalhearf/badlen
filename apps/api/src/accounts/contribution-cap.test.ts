@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
+import { describe, it, expect } from 'vitest';
+import { emptyDatabase } from '../common/test-db';
 import { AccountsService } from './accounts.service';
 import { ValuationService } from './valuation.service';
-import { fakePriceReads } from '../common/fake-prices';
 
 /**
  * The ceiling on what may be paid into a PEA, and the line this file exists to hold:
@@ -23,9 +22,22 @@ import { fakePriceReads } from '../common/fake-prices';
  *    made of, and it never becomes the stored figure on its own.
  */
 
-function accountsService(prisma: Record<string, unknown>) {
-  return new AccountsService(
-    prisma as never,
+const USER = 'u1';
+
+/** One account of Alice's, a PEA unless a case says otherwise, and the orders a case needs. */
+async function world(
+  orders: Record<string, unknown>[] = [],
+  account: Record<string, unknown> = {},
+) {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await t.seed('Account', [{ id: 'acc', userId: USER, name: 'PEA', type: 'pea', ...account }]);
+  await t.seed(
+    'Trade',
+    orders.map((o) => ({ userId: USER, accountId: 'acc', quantity: '1', unitPrice: '1', ...o })),
+  );
+  const svc = new AccountsService(
+    t.db,
     {} as never,
     {} as never,
     {} as never,
@@ -34,62 +46,62 @@ function accountsService(prisma: Record<string, unknown>) {
     {} as never,
     {} as never,
   );
-}
-
-/** A Prisma double holding one account of Alice's and whatever orders a case needs. */
-function world(orders: Record<string, unknown>[] = [], account: Record<string, unknown> = {}) {
-  const update = vi.fn().mockResolvedValue({});
-  const prisma = {
-    account: {
-      findFirst: vi.fn().mockResolvedValue({ id: 'acc', userId: 'u1', type: 'pea', ...account }),
-      update,
-    },
-    trade: { findMany: vi.fn().mockResolvedValue(orders) },
-  };
-  return { svc: accountsService(prisma), update, prisma };
+  const stored = () =>
+    t.db.orm.public.Account.where({ id: 'acc' })
+      .select('contributionsEur', 'contributionsStatedAt')
+      .first();
+  return { svc, stored };
 }
 
 const order = (over: Record<string, unknown> = {}) => ({
   date: new Date('2024-03-04T00:00:00.000Z'),
-  amount: new Decimal('1000'),
+  side: 'buy',
+  amount: '1000',
   currency: 'EUR',
   ...over,
 });
 
 describe('the amount paid in that the reader declares', () => {
   it('is written with the day it was declared', async () => {
-    const { svc, update } = world();
+    const { svc, stored } = await world();
     await svc.patch('u1', 'acc', { contributions: '42000.50' });
-    const data = update.mock.calls[0]![0].data as Record<string, unknown>;
-    expect(data.contributionsEur).toBe('42000.50');
-    expect(data.contributionsStatedAt).toBeInstanceOf(Date);
+    const row = await stored();
+    expect(row?.contributionsEur?.toString()).toBe('42000.5');
+    expect(row?.contributionsStatedAt).toBeInstanceOf(Date);
   });
 
   it('goes back to nothing when the reader clears the field', async () => {
     // Both columns, and not just the figure: a date left behind would be the age of
     // nothing, and the screen would draw "déclaré le 14 août" under a card saying it does
     // not know. A stated figure has to be takeable back, or the first typo is permanent.
-    const { svc, update } = world();
+    const { svc, stored } = await world([], {
+      contributionsEur: '42000',
+      contributionsStatedAt: new Date('2026-08-14T09:12:00.000Z'),
+    });
     await svc.patch('u1', 'acc', { contributions: '' });
-    const data = update.mock.calls[0]![0].data as Record<string, unknown>;
-    expect(data.contributionsEur).toBe(null);
-    expect(data.contributionsStatedAt).toBe(null);
+    const row = await stored();
+    expect(row?.contributionsEur).toBe(null);
+    expect(row?.contributionsStatedAt).toBe(null);
   });
 
   it('stays where it is when the request does not mention it', async () => {
-    const { svc, update } = world();
+    const statedAt = new Date('2026-08-14T09:12:00.000Z');
+    const { svc, stored } = await world([], {
+      contributionsEur: '42000',
+      contributionsStatedAt: statedAt,
+    });
     await svc.patch('u1', 'acc', { institution: 'Parquet Direct' });
-    const data = update.mock.calls[0]![0].data as Record<string, unknown>;
-    expect('contributionsEur' in data).toBe(false);
-    expect('contributionsStatedAt' in data).toBe(false);
+    const row = await stored();
+    expect(row?.contributionsEur?.toString()).toBe('42000');
+    expect(row?.contributionsStatedAt).toEqual(statedAt);
   });
 });
 
 describe('the estimate built from the buy orders', () => {
   it('adds the buys up and says how many orders it is made of', async () => {
-    const { svc } = world([
-      order({ date: new Date('2023-08-11T00:00:00.000Z'), amount: new Decimal('1500.25') }),
-      order({ date: new Date('2026-05-02T00:00:00.000Z'), amount: new Decimal('2000') }),
+    const { svc } = await world([
+      order({ date: new Date('2023-08-11T00:00:00.000Z'), amount: '1500.25' }),
+      order({ date: new Date('2026-05-02T00:00:00.000Z'), amount: '2000' }),
     ]);
     const estimate = await svc.contributionEstimate('u1', 'acc');
     expect(estimate.amountEur).toBe('3500.25');
@@ -102,20 +114,23 @@ describe('the estimate built from the buy orders', () => {
   });
 
   it('asks for the buys alone, never the sales', async () => {
-    // A sale is money coming back inside the plan and consumes no ceiling. It is left out
-    // in the `where` rather than filtered afterwards, which is what this asserts.
-    const { svc, prisma } = world();
-    await svc.contributionEstimate('u1', 'acc');
-    const where = (prisma.trade.findMany.mock.calls[0]![0] as { where: Record<string, unknown> })
-      .where;
-    expect(where).toEqual({ accountId: 'acc', side: 'buy' });
+    // A sale is money coming back inside the plan and consumes no ceiling: an account
+    // holding a buy and a later sale of the same size is estimated at the buy alone.
+    const { svc } = await world([
+      order(),
+      order({ date: new Date('2025-01-10T00:00:00.000Z'), side: 'sell', amount: '1000' }),
+    ]);
+    const estimate = await svc.contributionEstimate('u1', 'acc');
+    expect(estimate.amountEur).toBe('1000.00');
+    expect(estimate.orders).toBe(1);
+    expect(estimate.to).toBe('2024-03-04');
   });
 
   it('leaves an order in another currency out, and says so', async () => {
     // Nothing in this build converts money. Folding a 3 000 USD order into a euro total
     // would be the silent conversion the whole application refuses, so it is counted
     // apart and the screen can say the estimate is short by that many orders.
-    const { svc } = world([order(), order({ currency: 'USD', amount: new Decimal('3000') })]);
+    const { svc } = await world([order(), order({ currency: 'USD', amount: '3000' })]);
     const estimate = await svc.contributionEstimate('u1', 'acc');
     expect(estimate.amountEur).toBe('1000.00');
     expect(estimate.orders).toBe(1);
@@ -126,7 +141,7 @@ describe('the estimate built from the buy orders', () => {
     // An ordinary pair: a plan carrying orders and no operation, and beside it an account
     // carrying neither. An estimate of nothing is a legitimate answer and must not read as
     // a plan nothing was ever paid into: the screen says it has nothing to propose.
-    const { svc } = world([]);
+    const { svc } = await world([]);
     const estimate = await svc.contributionEstimate('u1', 'acc');
     expect(estimate).toEqual({
       amountEur: '0.00',
@@ -138,43 +153,36 @@ describe('the estimate built from the buy orders', () => {
   });
 });
 
-function valuationService(accounts: unknown[]) {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    $queryRaw: fakePriceReads([]),
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  return new ValuationService(prisma as never);
-}
-
-function valued(over: Record<string, unknown>) {
-  return {
-    id: 'acc',
-    name: 'PEA',
-    type: 'pea',
-    institution: null,
-    costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    createdAt: new Date('2023-01-01'),
-    holdings: [],
-    manualBalances: [],
-    ...over,
-  };
+/** Alice's one account, as a case states it, and its dated balances. */
+async function valuationService(
+  account: Record<string, unknown>,
+  balances: Record<string, unknown>[] = [],
+) {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await t.seed('Account', [
+    {
+      id: 'acc',
+      userId: USER,
+      name: 'PEA',
+      type: 'pea',
+      createdAt: new Date('2023-01-01'),
+      ...account,
+    },
+  ]);
+  await t.seed(
+    'ManualBalance',
+    balances.map((b) => ({ accountId: 'acc', ...b })),
+  );
+  return new ValuationService(t.db);
 }
 
 describe('what the valuation says about the payments', () => {
   it('carries the declared amount and its date on a capped envelope', async () => {
-    const svc = valuationService([
-      valued({
-        contributionsEur: new Decimal('42000'),
-        contributionsStatedAt: new Date('2026-08-14T09:12:00.000Z'),
-      }),
-    ]);
+    const svc = await valuationService({
+      contributionsEur: '42000',
+      contributionsStatedAt: new Date('2026-08-14T09:12:00.000Z'),
+    });
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.contributionsEur).toBe('42000.00');
     expect(acc.contributionsStatedAt).toBe('2026-08-14');
@@ -184,7 +192,7 @@ describe('what the valuation says about the payments', () => {
     // The figure is in the column, a reader may have stated it and then corrected the
     // type of their account, and it stops here: an assurance-vie takes what it is paid,
     // and a ceiling drawn on one would be a legal statement about the wrong product.
-    const svc = valuationService([valued({ type: 'av', contributionsEur: new Decimal('42000') })]);
+    const svc = await valuationService({ type: 'av', contributionsEur: '42000' });
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.contributionsEur).toBe(null);
     expect(acc.contributionsStatedAt).toBe(null);
@@ -193,7 +201,7 @@ describe('what the valuation says about the payments', () => {
   it('answers null and never zero when nothing was declared', async () => {
     // The distinction the whole card exists for: "nothing paid in" is a figure and "not
     // told" is not one, and a zero here would be the application guessing.
-    const svc = valuationService([valued({})]);
+    const svc = await valuationService({});
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.contributionsEur).toBe(null);
   });
@@ -202,13 +210,13 @@ describe('what the valuation says about the payments', () => {
     // The trap this task is named after. A PEA holding 300 000 EUR has not overrun a
     // ceiling of 150 000: it has been paid 40 000 and has grown. The two figures travel
     // under two names on one payload, and the value never lands in the other one.
-    const svc = valuationService([
-      valued({
-        manualBalances: [{ balance: new Decimal('300000'), date: new Date('2026-08-01') }],
-        contributionsEur: new Decimal('40000'),
+    const svc = await valuationService(
+      {
+        contributionsEur: '40000',
         contributionsStatedAt: new Date('2026-08-01T00:00:00.000Z'),
-      }),
-    ]);
+      },
+      [{ balance: '300000', date: new Date('2026-08-01') }],
+    );
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
     expect(acc.valueEur).toBe('300000.00');
     expect(acc.contributionsEur).toBe('40000.00');

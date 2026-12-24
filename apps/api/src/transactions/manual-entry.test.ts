@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { emptyDatabase } from '../common/test-db';
 import { ImportService } from '../import/import.service';
 import { TransactionsService } from './transactions.service';
 import { PatchTransactionDto } from './dto';
@@ -10,19 +11,18 @@ import { PatchTransactionDto } from './dto';
  * Entering, editing and deleting an operation by hand, and what each of those three
  * gestures does to an import that comes after it.
  *
- * The two services share one in-memory store rather than being mocked apart, because
+ * The two services share one database rather than being mocked apart, because
  * everything under test here is an interaction between them: the fingerprint an edit does
  * not move is the one the next import looks for, and the gravestone a deletion leaves is
  * read only by the import path. Fakes that assert on calls would let both sides drift
  * while every expectation still passed.
  *
- * The store reproduces the two constraints the real schema carries, since they are the
- * subject: the unique index `(accountId, dedupHash)` on Transaction, which `createMany`
- * honours the way `skipDuplicates` does, and the same unique pair on DeletedTransaction,
+ * The two constraints that are the subject are the schema's own: the unique index
+ * `(accountId, dedupHash)` on Transaction, and the same unique pair on DeletedTransaction,
  * which the upsert lands on.
  */
 
-interface TxRow {
+type TxRow = {
   id: string;
   accountId: string;
   date: Date;
@@ -36,193 +36,37 @@ interface TxRow {
   source: string | null;
   dedupHash: string;
   createdAt: Date;
-}
+};
 
-interface TombRow {
+type TombRow = {
   id: string;
   accountId: string;
   dedupHash: string;
   deletedAt: Date;
-}
+};
 
 const ACCOUNTS = [
-  { id: 'acc-1', userId: 'u1', name: 'Compte courant', currency: 'EUR' },
-  { id: 'acc-2', userId: 'u2', name: "Compte d'un autre", currency: 'EUR' },
+  { id: 'acc-1', userId: 'u1', name: 'Compte courant', type: 'checking', currency: 'EUR' },
+  { id: 'acc-2', userId: 'u2', name: "Compte d'un autre", type: 'checking', currency: 'EUR' },
 ];
 const CATEGORIES = [
   { id: 'cat-1', userId: 'u1', name: 'Alimentation' },
   { id: 'cat-2', userId: 'u2', name: "Categorie d'un autre" },
 ];
 
-function pick<T extends object>(row: T, select?: Record<string, boolean>): unknown {
-  if (!select) return row;
-  const out: Record<string, unknown> = {};
-  for (const k of Object.keys(select)) out[k] = (row as Record<string, unknown>)[k];
-  return out;
-}
-
-function makeStore() {
-  const txs: TxRow[] = [];
-  const tombs: TombRow[] = [];
-  let seq = 0;
-
-  const join = (r: TxRow) => ({
-    ...r,
-    category: CATEGORIES.find((c) => c.id === r.categoryId) ?? null,
-    account: ACCOUNTS.find((a) => a.id === r.accountId)!,
-  });
-
-  /** `where: { id, account: { userId } }`, the ownership check every route makes. */
-  const owned = (where: { id: string; account?: { userId: string } }) =>
-    txs.find(
-      (r) =>
-        r.id === where.id &&
-        (!where.account ||
-          ACCOUNTS.find((a) => a.id === r.accountId)?.userId === where.account.userId),
-    ) ?? null;
-
-  const prisma = {
-    account: {
-      findFirst: ({ where }: { where: { id: string; userId: string } }) =>
-        Promise.resolve(
-          ACCOUNTS.find((a) => a.id === where.id && a.userId === where.userId) ?? null,
-        ),
-    },
-    category: {
-      findFirst: ({ where }: { where: { id: string; userId: string } }) =>
-        Promise.resolve(
-          CATEGORIES.find((c) => c.id === where.id && c.userId === where.userId) ?? null,
-        ),
-    },
-    transaction: {
-      create: ({ data }: { data: Omit<TxRow, 'id' | 'createdAt'> }) => {
-        const row: TxRow = { ...data, id: `tx-${++seq}`, createdAt: new Date(2026, 0, seq) };
-        txs.push(row);
-        return Promise.resolve(join(row));
-      },
-      // skipDuplicates on the (accountId, dedupHash) unique index.
-      createMany: ({ data }: { data: Omit<TxRow, 'id' | 'createdAt'>[] }) => {
-        for (const d of data) {
-          if (txs.some((r) => r.accountId === d.accountId && r.dedupHash === d.dedupHash)) continue;
-          txs.push({ ...d, id: `tx-${++seq}`, createdAt: new Date(2026, 0, seq) });
-        }
-        return Promise.resolve({ count: 0 });
-      },
-      findFirst: ({
-        where,
-        select,
-        orderBy,
-      }: {
-        where: { id?: string; accountId?: string; account?: { userId: string } };
-        select?: Record<string, boolean>;
-        orderBy?: unknown;
-      }) => {
-        if (where.id) {
-          const row = owned(where as { id: string; account?: { userId: string } });
-          return Promise.resolve(row ? pick(join(row), select) : null);
-        }
-        // The `latest date on the account` lookup reconcile makes.
-        void orderBy;
-        const mine = txs
-          .filter((r) => r.accountId === where.accountId)
-          .sort((a, b) => b.date.getTime() - a.date.getTime());
-        return Promise.resolve(mine[0] ? pick(mine[0], select) : null);
-      },
-      findMany: ({
-        where,
-        select,
-        include,
-      }: {
-        where: {
-          accountId?: string;
-          account?: { userId: string };
-          dedupHash?: { in: string[] };
-          date?: { gte: Date; lte: Date };
-        };
-        select?: Record<string, boolean>;
-        include?: unknown;
-      }) => {
-        let out = txs.filter((r) => {
-          if (where.accountId && r.accountId !== where.accountId) return false;
-          if (
-            where.account &&
-            ACCOUNTS.find((a) => a.id === r.accountId)?.userId !== where.account.userId
-          )
-            return false;
-          if (where.dedupHash && !where.dedupHash.in.includes(r.dedupHash)) return false;
-          if (where.date && (r.date < where.date.gte || r.date > where.date.lte)) return false;
-          return true;
-        });
-        out = [...out].sort((a, b) => b.date.getTime() - a.date.getTime());
-        if (include) return Promise.resolve(out.map(join));
-        return Promise.resolve(out.map((r) => pick(r, select)));
-      },
-      count: ({ where }: { where: { accountId: string } }) =>
-        Promise.resolve(txs.filter((r) => r.accountId === where.accountId).length),
-      update: ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: Record<string, unknown> & {
-          category?: { connect?: { id: string }; disconnect?: boolean };
-        };
-      }) => {
-        const row = txs.find((r) => r.id === where.id)!;
-        for (const [k, v] of Object.entries(data)) {
-          if (k === 'category') continue;
-          (row as unknown as Record<string, unknown>)[k] = v;
-        }
-        if (data.category) {
-          row.categoryId = data.category.connect ? data.category.connect.id : null;
-        }
-        return Promise.resolve(join(row));
-      },
-      delete: ({ where }: { where: { id: string } }) => {
-        const i = txs.findIndex((r) => r.id === where.id);
-        const [row] = txs.splice(i, 1);
-        return Promise.resolve(row!);
-      },
-    },
-    deletedTransaction: {
-      findMany: ({
-        where,
-        select,
-      }: {
-        where: { accountId: string; dedupHash: { in: string[] } };
-        select?: Record<string, boolean>;
-      }) =>
-        Promise.resolve(
-          tombs
-            .filter(
-              (t) => t.accountId === where.accountId && where.dedupHash.in.includes(t.dedupHash),
-            )
-            .map((t) => pick(t, select)),
-        ),
-      upsert: ({
-        where,
-        create,
-        update,
-      }: {
-        where: { accountId_dedupHash: { accountId: string; dedupHash: string } };
-        create: { accountId: string; dedupHash: string };
-        update: { deletedAt: Date };
-      }) => {
-        const key = where.accountId_dedupHash;
-        const existing = tombs.find(
-          (t) => t.accountId === key.accountId && t.dedupHash === key.dedupHash,
-        );
-        if (existing) {
-          existing.deletedAt = update.deletedAt;
-          return Promise.resolve(existing);
-        }
-        const row: TombRow = { ...create, id: `tomb-${++seq}`, deletedAt: new Date() };
-        tombs.push(row);
-        return Promise.resolve(row);
-      },
-    },
-    $transaction: (ops: Promise<unknown>[]) => Promise.all(ops),
-  };
+async function makeStore() {
+  const { db, seed, sql } = await emptyDatabase();
+  await seed(
+    'User',
+    ['u1', 'u2'].map((id) => ({
+      id,
+      email: `${id}@example.test`,
+      username: id,
+      passwordHash: 'x',
+    })),
+  );
+  await seed('Account', ACCOUNTS);
+  await seed('Category', CATEGORIES);
 
   // The categorizer an import files through, answering that it filed nothing: this file is
   // about what a manual row, a deletion and an import do to one another, and the filing
@@ -232,10 +76,18 @@ function makeStore() {
   };
 
   return {
-    txs,
-    tombs,
-    transactions: new TransactionsService(prisma as never),
-    imports: new ImportService(prisma as never, filing as never),
+    txs: () =>
+      sql<TxRow>(
+        `SELECT "id", "accountId", "date", "amount", "currency", "label", "type", "fee", "tax",
+                "categoryId", "source", "dedupHash", "createdAt"
+         FROM "Transaction" ORDER BY "createdAt", "date"`,
+      ),
+    tombs: () =>
+      sql<TombRow>(
+        'SELECT "id", "accountId", "dedupHash", "deletedAt" FROM "DeletedTransaction" ORDER BY "deletedAt"',
+      ),
+    transactions: new TransactionsService(db),
+    imports: new ImportService(db, filing as never),
   };
 }
 
@@ -244,7 +96,7 @@ const line = (date: string, amount: string, label: string) => ({ date, amount, l
 
 describe('TransactionsService.create: entering by hand', () => {
   it('writes an operation born manual, with its cents intact', async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     const row = await transactions.create('u1', {
       accountId: 'acc-1',
       date: '2026-07-15',
@@ -258,26 +110,27 @@ describe('TransactionsService.create: entering by hand', () => {
 
     expect(row).toMatchObject({
       date: '2026-07-15',
-      amount: '-12.30',
+      amount: '-12.3',
       label: 'Cafe du coin',
       type: 'debit',
-      fee: '0.50',
-      tax: '0.10',
+      fee: '0.5',
+      tax: '0.1',
       categoryId: 'cat-1',
       categoryName: 'Alimentation',
       accountName: 'Compte courant',
     });
-    expect(txs[0]!.source).toBe('manual');
+    const [stored] = await txs();
+    expect(stored!.source).toBe('manual');
     // The column is stored and not handed back: `toRow` leaves it out, so the provenance
     // the schema comment describes never reaches the browser and only the export keeps it.
     expect(row).not.toHaveProperty('source');
     // Not a content hash: nothing of the date, the amount or the label is in it.
-    expect(txs[0]!.dedupHash.startsWith('manual:')).toBe(true);
-    expect(txs[0]!.dedupHash).not.toContain('2026-07-15');
+    expect(stored!.dedupHash.startsWith('manual:')).toBe(true);
+    expect(stored!.dedupHash).not.toContain('2026-07-15');
   });
 
   it('accepts the same operation twice on one account: the two coffees', async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     const cafe = {
       accountId: 'acc-1',
       date: '2026-07-15',
@@ -289,14 +142,15 @@ describe('TransactionsService.create: entering by hand', () => {
 
     // Both survive: this is what the unique (accountId, dedupHash) index refuses on a
     // content hash, and the reason a manual fingerprint hashes nothing.
-    expect(txs).toHaveLength(2);
+    const rows = await txs();
+    expect(rows).toHaveLength(2);
     expect(first.id).not.toBe(second.id);
-    expect(txs[0]!.dedupHash).not.toBe(txs[1]!.dedupHash);
-    expect(txs.every((r) => r.amount === '-5.00' && r.label === 'Cafe')).toBe(true);
+    expect(rows[0]!.dedupHash).not.toBe(rows[1]!.dedupHash);
+    expect(rows.every((r) => r.amount === '-5.00' && r.label === 'Cafe')).toBe(true);
   });
 
   it('refuses a category belonging to somebody else', async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     await expect(
       transactions.create('u1', {
         accountId: 'acc-1',
@@ -306,22 +160,22 @@ describe('TransactionsService.create: entering by hand', () => {
         categoryId: 'cat-2',
       }),
     ).rejects.toThrow();
-    expect(txs).toHaveLength(0);
+    expect(await txs()).toHaveLength(0);
   });
 
   it("refuses a currency other than the account's, which every total would sum as euros", async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     const cafe = { accountId: 'acc-1', date: '2026-07-15', amount: '-5.00', label: 'Cafe' };
     await expect(transactions.create('u1', { ...cafe, currency: 'USD' })).rejects.toThrow(
       BadRequestException,
     );
-    expect(txs).toHaveLength(0);
+    expect(await txs()).toHaveLength(0);
     await transactions.create('u1', { ...cafe, currency: 'eur' });
-    expect(txs[0]!.currency).toBe('EUR');
+    expect((await txs())[0]!.currency).toBe('EUR');
   });
 
   it("refuses another reader's account", async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     await expect(
       transactions.create('u1', {
         accountId: 'acc-2',
@@ -330,7 +184,7 @@ describe('TransactionsService.create: entering by hand', () => {
         label: 'Cafe',
       }),
     ).rejects.toThrow();
-    expect(txs).toHaveLength(0);
+    expect(await txs()).toHaveLength(0);
   });
 });
 
@@ -348,11 +202,11 @@ async function refusedFields(payload: object): Promise<string[]> {
 
 describe('TransactionsService.update: editing an imported row', () => {
   it('edits the reachable columns without touching the four others', async () => {
-    const { transactions, imports, txs } = makeStore();
+    const { transactions, imports, txs } = await makeStore();
     await imports.importCanonical('u1', 'acc-1', [line('2026-07-01', '-42.50', 'Boulangerie')]);
-    const before = { ...txs[0]! };
+    const [before] = await txs();
 
-    const row = await transactions.update('u1', before.id, {
+    const row = await transactions.update('u1', before!.id, {
       date: '2026-06-28',
       amount: '-43.75',
       label: 'Boulangerie Paul',
@@ -372,20 +226,21 @@ describe('TransactionsService.update: editing an imported row', () => {
       categoryId: 'cat-1',
     });
     // The four columns the edit does not reach, all four still where they started.
-    expect(txs[0]!.dedupHash).toBe(before.dedupHash);
-    expect(txs[0]!.dedupHash).toBe('2026-07-01|-42.5|boulangerie');
-    expect(txs[0]!.source).toBe('import');
-    expect(txs[0]!.accountId).toBe('acc-1');
-    expect(before.currency).toBe('EUR');
-    expect(txs[0]!.currency).toBe('EUR');
+    const [after] = await txs();
+    expect(after!.dedupHash).toBe(before!.dedupHash);
+    expect(after!.dedupHash).toBe('2026-07-01|-42.5|boulangerie');
+    expect(after!.source).toBe('import');
+    expect(after!.accountId).toBe('acc-1');
+    expect(before!.currency).toBe('EUR');
+    expect(after!.currency).toBe('EUR');
   });
 
   it('re-importing the same statement after an edit creates no duplicate', async () => {
-    const { transactions, imports, txs } = makeStore();
+    const { transactions, imports, txs } = await makeStore();
     const releve = [line('2026-07-01', '-42.50', 'Boulangerie')];
     await imports.importCanonical('u1', 'acc-1', releve);
 
-    await transactions.update('u1', txs[0]!.id, {
+    await transactions.update('u1', (await txs())[0]!.id, {
       date: '2026-06-28',
       amount: '-43.75',
       label: 'Boulangerie Paul',
@@ -395,12 +250,13 @@ describe('TransactionsService.update: editing an imported row', () => {
     // The frozen fingerprint is what makes this recognition possible: recomputed, the
     // edited row would answer to nothing and the statement would be written twice.
     expect(again).toMatchObject({ received: 1, imported: 0, skipped: 1, duplicates: 1 });
-    expect(txs).toHaveLength(1);
-    expect(txs[0]!.label).toBe('Boulangerie Paul');
+    const rows = await txs();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.label).toBe('Boulangerie Paul');
   });
 
   it('an absent key leaves the column alone, a null clears a clearable one', async () => {
-    const { transactions, txs } = makeStore();
+    const { transactions, txs } = await makeStore();
     await transactions.create('u1', {
       accountId: 'acc-1',
       date: '2026-07-15',
@@ -410,11 +266,12 @@ describe('TransactionsService.update: editing an imported row', () => {
       categoryId: 'cat-1',
     });
 
-    await transactions.update('u1', txs[0]!.id, { amount: '-6.00' });
-    expect(txs[0]).toMatchObject({ fee: '0.50', categoryId: 'cat-1', amount: '-6.00' });
+    const [row] = await txs();
+    await transactions.update('u1', row!.id, { amount: '-6.00' });
+    expect((await txs())[0]).toMatchObject({ fee: '0.50', categoryId: 'cat-1', amount: '-6.00' });
 
-    await transactions.update('u1', txs[0]!.id, { fee: null, categoryId: null });
-    expect(txs[0]).toMatchObject({ fee: null, categoryId: null, label: 'Cafe' });
+    await transactions.update('u1', row!.id, { fee: null, categoryId: null });
+    expect((await txs())[0]).toMatchObject({ fee: null, categoryId: null, label: 'Cafe' });
   });
 
   /**
@@ -483,40 +340,43 @@ describe('TransactionsService.update: editing an imported row', () => {
   });
 
   it("refuses another reader's operation", async () => {
-    const { transactions, imports, txs } = makeStore();
+    const { transactions, imports, txs } = await makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
-    await expect(transactions.update('u1', txs[0]!.id, { label: 'Detourne' })).rejects.toThrow();
-    expect(txs[0]!.label).toBe('Boulangerie');
+    const [theirs] = await txs();
+    await expect(transactions.update('u1', theirs!.id, { label: 'Detourne' })).rejects.toThrow();
+    expect((await txs())[0]!.label).toBe('Boulangerie');
   });
 });
 
 describe('TransactionsService.remove: the deletion and its gravestone', () => {
   it('really deletes the row and records its fingerprint', async () => {
-    const { transactions, imports, txs, tombs } = makeStore();
+    const { transactions, imports, txs, tombs } = await makeStore();
     await imports.importCanonical('u1', 'acc-1', [line('2026-07-01', '-42.50', 'Boulangerie')]);
-    const hash = txs[0]!.dedupHash;
+    const [row] = await txs();
+    const hash = row!.dedupHash;
 
-    await transactions.remove('u1', txs[0]!.id);
+    await transactions.remove('u1', row!.id);
 
     // A real delete, not a flag: nothing is left to filter out on the 30 read paths.
-    expect(txs).toHaveLength(0);
-    expect(tombs).toHaveLength(1);
-    expect(tombs[0]).toMatchObject({ accountId: 'acc-1', dedupHash: hash });
+    expect(await txs()).toHaveLength(0);
+    const graves = await tombs();
+    expect(graves).toHaveLength(1);
+    expect(graves[0]).toMatchObject({ accountId: 'acc-1', dedupHash: hash });
   });
 
   it('re-importing the same statement does not resurrect the deleted row', async () => {
-    const { transactions, imports, txs } = makeStore();
+    const { transactions, imports, txs } = await makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
       line('2026-07-02', '2500.00', 'Salaire'),
     ];
     await imports.importCanonical('u1', 'acc-1', releve);
-    const bakery = txs.find((r) => r.label === 'Boulangerie')!;
+    const bakery = (await txs()).find((r) => r.label === 'Boulangerie')!;
     await transactions.remove('u1', bakery.id);
 
     const again = await imports.importCanonical('u1', 'acc-1', releve);
 
-    expect(txs.map((r) => r.label)).toEqual(['Salaire']);
+    expect((await txs()).map((r) => r.label)).toEqual(['Salaire']);
     expect(again.imported).toBe(0);
     // The refused line lands in `skipped`, alongside the ordinary duplicate, and is
     // named apart from it: one was already there, the other was deleted on purpose.
@@ -530,14 +390,14 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
   });
 
   it('the dry run announces exactly what the import will write', async () => {
-    const { transactions, imports, txs } = makeStore();
+    const { transactions, imports, txs } = await makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
       line('2026-07-02', '2500.00', 'Salaire'),
       line('2026-07-03', '-7.90', 'Cafe'),
     ];
     await imports.importCanonical('u1', 'acc-1', releve);
-    await transactions.remove('u1', txs.find((r) => r.label === 'Boulangerie')!.id);
+    await transactions.remove('u1', (await txs()).find((r) => r.label === 'Boulangerie')!.id);
 
     // A batch holding all three: one deleted on purpose, two already there, none new.
     const dryRun = await imports.reconcile('u1', 'acc-1', releve);
@@ -545,7 +405,7 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
     // The deleted line is not counted as new, and the report says why in so many words.
     expect(dryRun.questions.some((q) => q.includes('supprimées'))).toBe(true);
     // Nothing was written by the dry run.
-    expect(txs).toHaveLength(2);
+    expect(await txs()).toHaveLength(2);
 
     const real = await imports.importCanonical('u1', 'acc-1', releve);
 
@@ -553,11 +413,11 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
     expect(real.imported).toBe(dryRun.new);
     expect(real.duplicates).toBe(dryRun.duplicates);
     expect(real.deleted).toBe(dryRun.deleted);
-    expect(txs).toHaveLength(2);
+    expect(await txs()).toHaveLength(2);
   });
 
   it('the dry run and the import agree on a fresh batch too', async () => {
-    const { imports, txs } = makeStore();
+    const { imports, txs } = await makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
       line('2026-07-02', '2500.00', 'Salaire'),
@@ -571,11 +431,11 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
     const real = await imports.importCanonical('u1', 'acc-1', releve);
     expect(real.imported).toBe(dryRun.new);
     expect(real.deleted).toBe(dryRun.deleted);
-    expect(txs).toHaveLength(2);
+    expect(await txs()).toHaveLength(2);
   });
 
   it('deletes a hand-entered row, which falls like the others', async () => {
-    const { transactions, txs, tombs } = makeStore();
+    const { transactions, txs, tombs } = await makeStore();
     const row = await transactions.create('u1', {
       accountId: 'acc-1',
       date: '2026-07-15',
@@ -585,18 +445,20 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
 
     await transactions.remove('u1', row.id);
 
-    expect(txs).toHaveLength(0);
+    expect(await txs()).toHaveLength(0);
     // Tombstoned uniformly, one code path. The fingerprint is unique by construction, so
     // this gravestone can never match an import: harmless, and simpler than a special case.
-    expect(tombs).toHaveLength(1);
-    expect(tombs[0]!.dedupHash.startsWith('manual:')).toBe(true);
+    const graves = await tombs();
+    expect(graves).toHaveLength(1);
+    expect(graves[0]!.dedupHash.startsWith('manual:')).toBe(true);
   });
 
   it("refuses another reader's operation", async () => {
-    const { transactions, imports, txs, tombs } = makeStore();
+    const { transactions, imports, txs, tombs } = await makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
-    await expect(transactions.remove('u1', txs[0]!.id)).rejects.toThrow();
-    expect(txs).toHaveLength(1);
-    expect(tombs).toHaveLength(0);
+    const [theirs] = await txs();
+    await expect(transactions.remove('u1', theirs!.id)).rejects.toThrow();
+    expect(await txs()).toHaveLength(1);
+    expect(await tombs()).toHaveLength(0);
   });
 });

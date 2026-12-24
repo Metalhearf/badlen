@@ -384,7 +384,7 @@ files held far more: the demonstration account re-anchors itself to today at eac
 lines of prices and dates nobody had touched. So the instance is the script's own: a
 postgres container, a database that has never been seeded, and the compiled API booted
 with `Date` frozen on the `CLOCK` constant at the top of the script. The last thing still
-moving was the random tail of the cuid primary keys, which `stableIds` replaces with a
+moving was the random tail of the ULID primary keys, which `stableIds` replaces with a
 counter. Two runs a month apart then write byte-identical files, and moving `CLOCK` is
 the one deliberate way to make all six change.
 

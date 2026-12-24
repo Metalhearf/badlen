@@ -1,11 +1,14 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { Asset } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import { toBig } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
 import { forcedSymbolKey } from '../settings/settings.service';
 import { QuoteRefreshService, yahooSymbol } from '../positions/quote-refresh.service';
 import { BINANCE_EUR } from '../accounts/snapshots.service';
@@ -15,6 +18,8 @@ import { SourceUnavailableError } from '../integrations/http';
 import { VALUATION_CURRENCY, storablePrice } from '../common/valuation-currency';
 import { ymd } from '../common/date-utc';
 import { msg, msgWith } from '../common/errors';
+
+type Asset = Scalars<Models.public_Asset>;
 
 /** One security, every reader's copy of it at once, as "Prices and sources" lists it. */
 export interface QuoteLine {
@@ -70,20 +75,21 @@ function sourcesOf(a: Asset): string[] {
 @Injectable()
 export class QuotesService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly quotes: QuoteRefreshService,
   ) {}
 
   async list(): Promise<QuoteLine[]> {
-    const assets = await this.prisma.asset.findMany({
-      where: { holdings: { some: {} } },
-      orderBy: { createdAt: 'asc' },
-    });
+    const assets = await this.heldAssets();
     const groups = new Map<string, Asset[]>();
     for (const a of assets) groups.set(keyOf(a), [...(groups.get(keyOf(a)) ?? []), a]);
     const isins = assets.flatMap((a) => (a.isin ? [forcedSymbolKey(a.isin)] : []));
     const forced = new Set(
-      (await this.prisma.appSetting.findMany({ where: { key: { in: isins } } })).map((s) => s.key),
+      (
+        await this.db.orm.public.AppSetting.where((s) => s.key.in(isins))
+          .select('key')
+          .all()
+      ).map((s) => s.key),
     );
 
     const lines: QuoteLine[] = [];
@@ -91,11 +97,13 @@ export class QuotesService {
       let oldest: { date: Date; price: number } | null = null;
       let unpriced = false;
       for (const copy of copies) {
-        const latest = await this.prisma.priceHistory.findFirst({
-          where: { assetId: copy.id, currency: VALUATION_CURRENCY },
-          orderBy: { date: 'desc' },
-          select: { date: true, price: true },
-        });
+        const latest = await this.db.orm.public.PriceHistory.where({
+          assetId: copy.id,
+          currency: VALUATION_CURRENCY,
+        })
+          .orderBy((p) => p.date.desc())
+          .select('date', 'price')
+          .first();
         if (!latest) unpriced = true;
         else if (!oldest || latest.date < oldest.date) {
           oldest = { date: latest.date, price: Number(latest.price.toString()) };
@@ -167,14 +175,14 @@ export class QuotesService {
       throw new BadRequestException(msg('quotes.symbolNeedsIsin'));
     }
     const value = symbol ?? '';
-    await this.prisma.appSetting.upsert({
-      where: { key: forcedSymbolKey(isin) },
+    await this.db.orm.public.AppSetting.upsert({
       create: { key: forcedSymbolKey(isin), value },
       update: { value },
     });
-    await this.prisma.asset.updateMany({
-      where: { id: { in: copies.map((c) => c.id) } },
-      data: { ticker: symbol, quoteError: null, quoteErrorAt: null },
+    await this.db.orm.public.Asset.where((a) => a.id.in(copies.map((c) => c.id))).updateAndCount({
+      ticker: symbol,
+      quoteError: null,
+      quoteErrorAt: null,
     });
     if (!symbol) return [];
     const fresh = copies.map((c) => ({ ...c, ticker: symbol }));
@@ -195,24 +203,29 @@ export class QuotesService {
       throw new BadRequestException(msg('quotes.pricePositive'));
     }
     const date = new Date(`${day}T00:00:00.000Z`);
+    const stored = toBig(price);
     for (const { id } of copies) {
-      await this.prisma.priceHistory.upsert({
-        where: { assetId_date_currency: { assetId: id, date, currency: VALUATION_CURRENCY } },
-        create: { assetId: id, date, price, currency: VALUATION_CURRENCY },
-        update: { price },
+      await this.db.orm.public.PriceHistory.upsert({
+        create: { assetId: id, date, price: stored, currency: VALUATION_CURRENCY },
+        update: { price: stored },
+        conflictOn: ['assetId', 'date', 'currency'],
       });
     }
     return owners(copies);
   }
 
   private async copiesOf(key: string): Promise<Asset[]> {
-    const assets = await this.prisma.asset.findMany({
-      where: { holdings: { some: {} } },
-      orderBy: { createdAt: 'asc' },
-    });
+    const assets = await this.heldAssets();
     const copies = assets.filter((a) => keyOf(a) === key);
     if (copies.length === 0) throw new NotFoundException(msg('quotes.notFound'));
     return copies;
+  }
+
+  /** Every reader's securities that some line still holds, oldest first. */
+  private async heldAssets(): Promise<Asset[]> {
+    return await this.db.orm.public.Asset.where((a) => a.holdings.some())
+      .orderBy((a) => a.createdAt.asc())
+      .all();
   }
 }
 

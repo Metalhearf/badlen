@@ -1,4 +1,4 @@
-// unenv's crypto leaves hashing unimplemented; the JWT, the API keys and the cuid ids need it.
+// unenv's crypto leaves hashing unimplemented; the JWT and the API keys need it.
 import { gcm } from '@noble/ciphers/aes.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { sha1 } from '@noble/hashes/legacy.js';

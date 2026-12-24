@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import { Decimal } from 'decimal.js';
 import {
   accountCategoryOf,
@@ -14,14 +15,14 @@ import {
   type AssetClass,
   type Locale,
 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { textList, toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { ValuationService, type UserValuation } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
 import { averageMonthlyExpenses } from '../transactions/counted-transactions';
 import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity, RecoSubject } from './dto';
 import { monthKey, ymd } from '../common/date-utc';
-import { readLots } from '../common/lot-quantity';
 import { INVESTED_ACCOUNT_TYPES, isInvestedLine } from '../fees/invested-book';
 import { projectOngoingCharges } from '../fees/projection';
 
@@ -58,7 +59,7 @@ interface Copy {
 @Injectable()
 export class RecommendationsService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly valuation: ValuationService,
     private readonly positions: PositionsService,
   ) {}
@@ -299,11 +300,7 @@ export class RecommendationsService {
     add: (r: Advice, health?: number) => void,
     { c }: Copy,
   ): Promise<void> {
-    const buys = await readLots(this.prisma, {
-      where: { userId, side: 'buy' },
-      order: 'unordered',
-      select: { date: true },
-    });
+    const buys = await this.db.orm.public.Trade.where({ userId, side: 'buy' }).select('date').all();
     if (buys.length === 0) return;
 
     const now = new Date();
@@ -576,18 +573,17 @@ export class RecommendationsService {
   ): Promise<void> {
     // Off the position rows, where lots' fees already override typed ones.
     const lines = positions.filter(isInvestedLine);
-    const operations = await this.prisma.transaction.findMany({
-      where: {
-        account: { userId, type: { in: INVESTED_ACCOUNT_TYPES } },
-        OR: [{ fee: { not: null } }, { tax: { not: null } }],
-      },
-      select: { fee: true, tax: true },
-    });
+    const operations = await this.db.orm.public.Transaction.where((t) =>
+      t.account.some((a) => and(a.userId.eq(userId), a.type.in(INVESTED_ACCOUNT_TYPES))),
+    )
+      .where((t) => or(t.fee.isNotNull(), t.tax.isNotNull()))
+      .select('fee', 'tax')
+      .all();
     const fees = lines
       .reduce((s, p) => s.plus(p.feesTotal ?? 0), new Decimal(0))
       .plus(
         operations.reduce(
-          (s, t) => s.plus(t.fee?.toString() ?? '0').plus(t.tax?.toString() ?? '0'),
+          (s, t) => s.plus(toDecimal(t.fee) ?? 0).plus(toDecimal(t.tax) ?? 0),
           new Decimal(0),
         ),
       );
@@ -618,12 +614,12 @@ export class RecommendationsService {
     cash: Decimal,
     accounts: UserValuation['accounts'],
   ): Promise<{ months: number; targetMonths: number | null } | null> {
-    const cushion = await this.prisma.goal.findFirst({
-      where: { userId, kind: 'cushion' },
-      select: { accountIds: true, monthlyExpenses: true, monthsCovered: true },
-    });
+    const cushion = await this.db.orm.public.Goal.where({ userId, kind: 'cushion' })
+      .select('accountIds', 'monthlyExpenses', 'monthsCovered')
+      .first();
     if (cushion) {
-      const linked = accounts.filter((a) => cushion.accountIds.includes(a.id));
+      const accountIds = textList(cushion.accountIds);
+      const linked = accounts.filter((a) => accountIds.includes(a.id));
       const funded = linked.reduce((s, a) => s.plus(new Decimal(a.valueEur)), new Decimal(0));
       const months =
         linked.length === 0 || cushion.monthlyExpenses === null
@@ -635,7 +631,7 @@ export class RecommendationsService {
       return { months, targetMonths: target };
     }
 
-    const monthly = await averageMonthlyExpenses(this.prisma, userId);
+    const monthly = await averageMonthlyExpenses(this.db, userId);
     if (monthly.lte(0)) return null;
     return { months: cash.div(monthly).toNumber(), targetMonths: null };
   }

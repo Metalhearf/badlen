@@ -4,9 +4,8 @@ import { cheapHash } from '../common/cheap-hash';
 import type { CookieOptions, Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { SettingsService } from '../settings/settings.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration';
 
@@ -22,9 +21,9 @@ beforeAll(async () => {
   passwordHash = await cheapHash(PASSWORD);
 });
 
-function makeController() {
-  const db = new FakePrisma();
-  db.seed('user', [
+async function makeController() {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [
     {
       id: 'u1',
       email: 'ada@example.test',
@@ -33,7 +32,7 @@ function makeController() {
       isDemo: false,
       totpEnabled: false,
     },
-    { id: 'demo', email: 'demo@example.test', username: 'demo', isDemo: true },
+    { id: 'demo', email: 'demo@example.test', username: 'demo', passwordHash, isDemo: true },
   ]);
   const values: Record<string, unknown> = {
     REFRESH_TOKEN_TTL_DAYS: 7,
@@ -41,15 +40,14 @@ function makeController() {
     COOKIE_SECURE: false,
   };
   const config = { get: (key: string) => values[key] } as unknown as ConfigService<AppConfig, true>;
-  const prisma = db.client() as PrismaService;
   const auth = new AuthService(
-    prisma,
+    db,
     { signAsync: () => Promise.resolve('access') } as never,
     config,
     {} as never,
     {} as never,
   );
-  const ctrl = new AuthController(auth, config, new SettingsService(prisma));
+  const ctrl = new AuthController(auth, config, new SettingsService(db));
   let jar: Record<string, { value: string; options: CookieOptions }> = {};
   const res = {
     cookie: (name: string, value: string, options: CookieOptions) => {
@@ -74,7 +72,7 @@ const dated = (o: CookieOptions) => o.expires !== undefined || o.maxAge !== unde
 
 describe('the refresh cookie keeps the kind the reader chose', () => {
   it('stays a browser-session cookie through a renewal and a password change', async () => {
-    const { ctrl, res, req, refreshCookie } = makeController();
+    const { ctrl, res, req, refreshCookie } = await makeController();
     await ctrl.login({ identifier: 'ada', password: PASSWORD, rememberMe: false }, req(), res);
     let r = req();
     expect(dated(refreshCookie())).toBe(false);
@@ -93,7 +91,7 @@ describe('the refresh cookie keeps the kind the reader chose', () => {
   });
 
   it('keeps a remembered session dated through a renewal', async () => {
-    const { ctrl, res, req, refreshCookie } = makeController();
+    const { ctrl, res, req, refreshCookie } = await makeController();
     await ctrl.login({ identifier: 'ada', password: PASSWORD, rememberMe: true }, req(), res);
     const r = req();
     expect(dated(refreshCookie())).toBe(true);
@@ -102,7 +100,7 @@ describe('the refresh cookie keeps the kind the reader chose', () => {
   });
 
   it('never dates the demonstration cookie, renewed or not', async () => {
-    const { ctrl, res, req, refreshCookie } = makeController();
+    const { ctrl, res, req, refreshCookie } = await makeController();
     await ctrl.demoLogin(req(), res);
     const r = req();
     expect(dated(refreshCookie())).toBe(false);

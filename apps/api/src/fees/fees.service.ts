@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { Decimal } from 'decimal.js';
 import { accountCategoryOf, round2 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { toDecimal } from '../prisma/columns';
+import { DB, type Db } from '../prisma/db';
 import { PositionsService } from '../positions/positions.service';
 import { ValuationService } from '../accounts/valuation.service';
-import { lotKey, readLots } from '../common/lot-quantity';
+import { lotKey } from '../common/lot-quantity';
 import { projectOngoingCharges } from './projection';
 import { isInvestedAccount, isInvestedLine } from './invested-book';
 
@@ -118,7 +120,7 @@ interface AccountRow {
 @Injectable()
 export class FeesService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly positions: PositionsService,
     private readonly valuation: ValuationService,
   ) {}
@@ -164,34 +166,29 @@ export class FeesService {
     }
 
     // Transaction-level fees and taxes (dated), grouped by year and by account.
-    const txs = await this.prisma.transaction.findMany({
-      where: {
-        account: { userId },
-        OR: [{ fee: { not: null } }, { tax: { not: null } }],
-      },
-      select: {
-        fee: true,
-        tax: true,
-        date: true,
-        account: { select: { id: true, name: true, type: true } },
-      },
-    });
+    const txs = await this.db.orm.public.Transaction.where((t) => t.account.some({ userId }))
+      .where((t) => or(t.fee.isNotNull(), t.tax.isNotNull()))
+      .select('fee', 'tax', 'date')
+      .include('account', (a) => a.select('id', 'name', 'type'))
+      .all();
     let transactionFees = new Decimal(0);
     const byYear = new Map<number, Decimal>();
     for (const t of txs) {
-      if (!isInvestedAccount(t.account.type)) continue;
-      const amount = new Decimal(t.fee?.toString() ?? '0').plus(t.tax?.toString() ?? '0');
+      // A refined include is typed nullable whatever the relation; `accountId` is required.
+      const account = t.account!;
+      if (!isInvestedAccount(account.type)) continue;
+      const amount = (toDecimal(t.fee) ?? new Decimal(0)).plus(toDecimal(t.tax) ?? 0);
       if (amount.isZero()) continue;
       transactionFees = transactionFees.plus(amount);
       const year = t.date.getUTCFullYear();
       byYear.set(year, (byYear.get(year) ?? new Decimal(0)).plus(amount));
-      const acc = byAccount.get(t.account.id) ?? {
-        name: t.account.name,
-        category: categoryOf.get(t.account.id) ?? 'autre',
+      const acc = byAccount.get(account.id) ?? {
+        name: account.name,
+        category: categoryOf.get(account.id) ?? 'autre',
         fees: new Decimal(0),
       };
       acc.fees = acc.fees.plus(amount);
-      byAccount.set(t.account.id, acc);
+      byAccount.set(account.id, acc);
     }
 
     /**
@@ -200,30 +197,25 @@ export class FeesService {
      * its orders on file (accounts.service.ts).
      */
     const [heldLines, orders] = await Promise.all([
-      this.prisma.holding.findMany({
-        where: { account: { userId } },
-        select: {
-          accountId: true,
-          assetId: true,
-          account: { select: { type: true } },
-          asset: { select: { kind: true } },
-        },
-      }),
+      this.db.orm.public.Holding.where((h) => h.account.some({ userId }))
+        .select('accountId', 'assetId')
+        .include('account', (a) => a.select('type'))
+        .include('asset', (a) => a.select('kind'))
+        .all(),
       // Unordered: a sum of fees.
-      readLots(this.prisma, {
-        where: { account: { userId }, fee: { not: null } },
-        order: 'unordered',
-        select: { accountId: true, assetId: true, fee: true, date: true },
-      }),
+      this.db.orm.public.Trade.where((t) => t.account.some({ userId }))
+        .where((t) => t.fee.isNotNull())
+        .select('accountId', 'assetId', 'fee', 'date')
+        .all(),
     ]);
     const held = new Set(
       heldLines
-        .filter((h) => isInvestedLine({ accountType: h.account.type, kind: h.asset.kind }))
+        .filter((h) => isInvestedLine({ accountType: h.account!.type, kind: h.asset!.kind }))
         .map((h) => lotKey(h.accountId, h.assetId)),
     );
     for (const o of orders) {
       if (!o.assetId || !held.has(lotKey(o.accountId, o.assetId))) continue;
-      const amount = new Decimal(o.fee?.toString() ?? '0');
+      const amount = toDecimal(o.fee) ?? new Decimal(0);
       if (amount.isZero()) continue;
       const year = o.date.getUTCFullYear();
       byYear.set(year, (byYear.get(year) ?? new Decimal(0)).plus(amount));
@@ -336,19 +328,18 @@ export class FeesService {
    * Every account with what the page needs; `type` and `realEstateKind` travel together
    * because `accountCategoryOf` reads both.
    */
-  private readAccounts(userId: string): Promise<AccountRow[]> {
-    return this.prisma.account.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        realEstateKind: true,
-        archivedAt: true,
-        platformFeeAnnual: true,
-        platformFeeAnnualPct: true,
-      },
-      orderBy: { name: 'asc' },
-    });
+  private async readAccounts(userId: string): Promise<AccountRow[]> {
+    return await this.db.orm.public.Account.where({ userId })
+      .select(
+        'id',
+        'name',
+        'type',
+        'realEstateKind',
+        'archivedAt',
+        'platformFeeAnnual',
+        'platformFeeAnnualPct',
+      )
+      .orderBy((a) => a.name.asc())
+      .all();
   }
 }

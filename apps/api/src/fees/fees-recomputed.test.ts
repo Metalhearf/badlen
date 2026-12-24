@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 
 /**
  * The cost-of-ownership page, recomputed by hand.
@@ -25,6 +25,14 @@ import type { PrismaService } from '../prisma/prisma.service';
  * less than the projection they sit under. The screen says why in both places.
  */
 
+/** An operation carrying a fee or a tax, and the account it sits on. */
+interface Operation {
+  fee: string | null;
+  tax: string | null;
+  date: Date;
+  account: { id: string; name: string; type: string };
+}
+
 /**
  * The accounts of a portfolio, read back off what sits on them.
  *
@@ -37,12 +45,12 @@ import type { PrismaService } from '../prisma/prisma.service';
  * Nothing is declared on any of them, which is what these recomputations pin: every
  * figure below is the funds' and the operations' own.
  */
-function accountsOf(positions: unknown[], txs: unknown[]) {
+function accountsOf(positions: unknown[], txs: Operation[]) {
   const rows = new Map<string, { id: string; name: string; type: string }>();
   for (const p of positions as { accountId: string; accountName: string; accountType: string }[]) {
     rows.set(p.accountId, { id: p.accountId, name: p.accountName, type: p.accountType });
   }
-  for (const t of txs as { account: { id: string; name: string; type: string } }[]) {
+  for (const t of txs) {
     rows.set(t.account.id, t.account);
   }
   return [...rows.values()].map((a) => ({
@@ -55,23 +63,30 @@ function accountsOf(positions: unknown[], txs: unknown[]) {
 }
 
 /** The page built over one portfolio, stated row by row. */
-function page(
-  positions: unknown[],
-  txs: unknown[] = [],
-  orders: unknown[] = [],
-  lines: { accountId: string; assetId: string }[] = [],
-) {
+async function page(positions: unknown[], txs: Operation[] = []) {
   const positionsService = {
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
-  const accounts = accountsOf(positions, txs);
-  const prisma = {
-    transaction: { findMany: () => Promise.resolve(txs) },
-    trade: { findMany: () => Promise.resolve(orders) },
-    holding: { findMany: () => Promise.resolve(lines) },
-    account: { findMany: () => Promise.resolve(accounts) },
-  } as unknown as PrismaService;
-  return new FeesService(prisma, positionsService, {} as never).build('u');
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await seed(
+    'Account',
+    accountsOf(positions, txs).map((a) => ({ ...a, userId: 'u' })),
+  );
+  await seed(
+    'Transaction',
+    txs.map((t, i) => ({
+      accountId: t.account.id,
+      date: t.date,
+      amount: '0',
+      fee: t.fee,
+      tax: t.tax,
+      label: 'Frais',
+      searchText: 'frais',
+      dedupHash: `op-${i}`,
+    })),
+  );
+  return new FeesService(db, positionsService, {} as never).build('u');
 }
 
 const line = (over: Record<string, unknown>) => ({
@@ -114,7 +129,7 @@ const IMPORTED = [
   }),
 ];
 
-const OPERATIONS = [
+const OPERATIONS: Operation[] = [
   {
     fee: '5',
     tax: '2',

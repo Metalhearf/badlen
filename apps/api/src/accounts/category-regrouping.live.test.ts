@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import { ValuationService } from './valuation.service';
 import { AccountPerformanceService } from './account-performance.service';
 import { DashboardService } from './dashboard.service';
@@ -51,7 +50,7 @@ import { overWindow } from './period-param';
  *     -e POSTGRES_DB=pp -p 55491:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://pp:pp@127.0.0.1:55491/pp?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/category-regrouping.live.test.ts
  *
  *   docker rm -fv badlen-db-papier
@@ -68,7 +67,7 @@ const PAPER = ['5000', '6000', '7000'] as const;
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const sum = (...values: string[]) => values.reduce((t, v) => t + Number(v), 0).toFixed(2);
 
-let prisma: PrismaClient;
+let db: Db;
 let dashboard: DashboardService;
 let fees: FeesService;
 let userId = '';
@@ -88,95 +87,91 @@ async function shown(categories: string[] | null) {
 
 describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written under', () => {
   beforeAll(async () => {
-    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-    await prisma.user.deleteMany({ where: { username: 'papier' } });
-    const user = await prisma.user.create({
-      data: { email: 'papier@example.test', username: 'papier', passwordHash: 'x' },
+    db = openDatabase(LIVE_DB_URL!);
+    await db.orm.public.User.where({ username: 'papier' }).deleteAndCount();
+    const user = await db.orm.public.User.create({
+      email: 'papier@example.test',
+      username: 'papier',
+      passwordHash: 'x',
     });
     userId = user.id;
 
     // A reader who owns something other than paper, which is the whole point: a reader
     // whose only account is an SCPI cannot tell "this category" from "everything".
-    const livret = await prisma.account.create({
-      data: { userId, name: 'Livret A', type: 'savings' },
+    const livret = await db.orm.public.Account.create({
+      userId,
+      name: 'Livret A',
+      type: 'savings',
     });
-    const walls = await prisma.account.create({
-      data: { userId, name: 'Studio locatif', type: 'real_estate', realEstateKind: 'locatif' },
+    const walls = await db.orm.public.Account.create({
+      userId,
+      name: 'Studio locatif',
+      type: 'real_estate',
+      realEstateKind: 'locatif',
     });
-    const paper = await prisma.account.create({
-      data: { userId, name: 'SCPI Pierre Tranquille', type: 'real_estate', realEstateKind: 'scpi' },
+    const paper = await db.orm.public.Account.create({
+      userId,
+      name: 'SCPI Pierre Tranquille',
+      type: 'real_estate',
+      realEstateKind: 'scpi',
     });
     ids = { livret: livret.id, walls: walls.id, paper: paper.id };
 
     // One operation carrying a fee on each property, so both appear in the fees screen's
     // per-account list. A euro is enough: what is read off them is the word beside it.
-    await prisma.transaction.createMany({
-      data: [
-        {
-          accountId: walls.id,
-          date: day('2025-06-01'),
-          label: 'Charges',
-          searchText: transactionSearchText('Charges', null),
-          // Unique per (accountId, dedupHash), which two different accounts already are.
-          dedupHash: 'categorie-murs',
-          amount: '-100',
-          fee: '10',
-        },
-        {
-          accountId: paper.id,
-          date: day('2025-06-01'),
-          label: 'Frais de gestion',
-          searchText: transactionSearchText('Frais de gestion', null),
-          dedupHash: 'categorie-papier',
-          amount: '-40',
-          fee: '4',
-        },
-      ],
-    });
+    await db.orm.public.Transaction.createAndCount([
+      {
+        accountId: walls.id,
+        date: day('2025-06-01'),
+        label: 'Charges',
+        searchText: transactionSearchText('Charges', null),
+        // Unique per (accountId, dedupHash), which two different accounts already are.
+        dedupHash: 'categorie-murs',
+        amount: toBig('-100'),
+        fee: toBig('10'),
+      },
+      {
+        accountId: paper.id,
+        date: day('2025-06-01'),
+        label: 'Frais de gestion',
+        searchText: transactionSearchText('Frais de gestion', null),
+        dedupHash: 'categorie-papier',
+        amount: toBig('-40'),
+        fee: toBig('4'),
+      },
+    ]);
 
     for (const [i, d] of DAYS.entries()) {
-      await prisma.manualBalance.createMany({
-        data: [
-          { accountId: livret.id, date: day(d), balance: LIVRET[i]! },
-          { accountId: walls.id, date: day(d), balance: WALLS[i]! },
-          { accountId: paper.id, date: day(d), balance: PAPER[i]! },
-        ],
-      });
+      await db.orm.public.ManualBalance.createAndCount([
+        { accountId: livret.id, date: day(d), balance: toBig(LIVRET[i]!) },
+        { accountId: walls.id, date: day(d), balance: toBig(WALLS[i]!) },
+        { accountId: paper.id, date: day(d), balance: toBig(PAPER[i]!) },
+      ]);
       // The stored points, written the way this product writes them: one signed figure
       // per category of `storedCategoryOf`, which files the shares with the walls. They
       // are the reader's real history and this test never rewrites them, the assertions
       // below read them back at the end to prove it.
       const gross = sum(LIVRET[i]!, WALLS[i]!, PAPER[i]!);
-      await prisma.netWorthSnapshot.create({
-        data: {
-          userId,
-          date: day(d),
-          gross,
-          liabilities: '0',
-          net: gross,
-          breakdown: {
-            byCat: { livret: Number(LIVRET[i]!).toFixed(2), immobilier: sum(WALLS[i]!, PAPER[i]!) },
-            pricing: { unpricedHoldings: 0, asOf: null },
-          },
+      await db.orm.public.NetWorthSnapshot.create({
+        userId,
+        date: day(d),
+        gross: toBig(gross),
+        liabilities: toBig('0'),
+        net: toBig(gross),
+        breakdown: {
+          byCat: { livret: Number(LIVRET[i]!).toFixed(2), immobilier: sum(WALLS[i]!, PAPER[i]!) },
+          pricing: { unpricedHoldings: 0, asOf: null },
         },
       });
     }
 
-    const valuation = new ValuationService(prisma as unknown as PrismaService);
-    dashboard = new DashboardService(
-      valuation,
-      prisma as unknown as PrismaService,
-      new AccountPerformanceService(prisma as unknown as PrismaService),
-    );
-    fees = new FeesService(
-      prisma as unknown as PrismaService,
-      new PositionsService(prisma as unknown as PrismaService, new EtfCompositionService()),
-      valuation,
-    );
+    const valuation = new ValuationService(db);
+    dashboard = new DashboardService(valuation, db, new AccountPerformanceService(db));
+    fees = new FeesService(db, new PositionsService(db, new EtfCompositionService()), valuation);
   }, 600_000);
 
   afterAll(async () => {
-    await prisma?.$disconnect();
+    await db?.close();
   });
 
   it('does not serve the whole portfolio under the paper real estate heading', async () => {
@@ -306,11 +301,10 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
       immobilier: sum(WALLS[2]!, PAPER[2]!),
     });
 
-    const stored = await prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { breakdown: true },
-    });
+    const stored = await db.orm.public.NetWorthSnapshot.where({ userId })
+      .orderBy((s) => s.date.asc())
+      .select('breakdown')
+      .all();
     expect(stored.map((s) => (s.breakdown as { byCat: Record<string, string> }).byCat)).toEqual(
       DAYS.map((_, i) => ({
         livret: Number(LIVRET[i]!).toFixed(2),

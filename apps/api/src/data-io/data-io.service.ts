@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { Prisma, type Account, type Asset } from '../generated/prisma/client';
+import type { JsonValue } from '@prisma/orm-postgres/contract-builder';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import {
   AVATAR_COLORS,
   AVATAR_ICONS,
@@ -21,9 +23,12 @@ import {
 } from '@badlen/shared';
 import { compositeKey } from '../common/composite-key';
 import { bankKeyRefusal, isAnotherBankKey } from '../credentials/credentials.service';
-import { readLots } from '../common/lot-quantity';
+import { LOT_WALK } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
-import { PrismaService } from '../prisma/prisma.service';
+import { textList, toBig } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
+import { toJson } from '../common/json';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
@@ -66,6 +71,9 @@ export {
   type ImportReport,
 } from './export-format';
 
+type Account = Scalars<Models.public_Account>;
+type Asset = Scalars<Models.public_Asset>;
+
 /** `ter` is optional here and nowhere else: a version 1 or 2 file has no such key. */
 type AssetResolver = (a: Omit<ExportedAsset, 'ter'> & { ter?: string | null }) => Promise<Asset>;
 
@@ -84,10 +92,25 @@ function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefi
  * knows nothing about it), null means the export saw nothing there and the column is
  * cleared, anything else is written.
  */
-function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined {
+function jsonColumn(v: unknown): JsonValue | undefined {
   if (v === undefined) return undefined;
-  if (v === null) return Prisma.DbNull;
-  return v as Prisma.InputJsonValue;
+  if (v === null) return null;
+  return toJson(v);
+}
+
+/**
+ * A Decimal column from a file, told apart the same three ways. A value that is no finite
+ * number is refused, as the column refuses it: a `BigNumber` reads `abc` as `NaN`, which
+ * PostgreSQL stores, and every sum over the account would read it back.
+ */
+function decimalColumn(v: string): BigNumber;
+function decimalColumn(v: string | null): BigNumber | null;
+function decimalColumn(v: string | null | undefined): BigNumber | null | undefined;
+function decimalColumn(v: string | null | undefined): BigNumber | null | undefined {
+  if (v === undefined || v === null) return v;
+  const d = new Decimal(v);
+  if (!d.isFinite()) throw new Error('A decimal column takes a finite number');
+  return toBig(d);
 }
 
 /** A day at exactly midnight UTC, else the full instant: cutting one would move the row on restore. */
@@ -294,7 +317,7 @@ export class DataIoService {
   private readonly logger = new Logger(DataIoService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
     private readonly backupCrypto: BackupCryptoService,
   ) {}
@@ -315,77 +338,74 @@ export class DataIoService {
     scope: ExportScope,
     opts?: { withSecrets?: boolean },
   ): Promise<DataExport> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { investorProfile: true, preferences: true, avatarIcon: true, avatarColor: true },
-    });
+    const orm = this.db.orm.public;
+    const user = await orm.User.where({ id: userId })
+      .select('investorProfile', 'preferences', 'avatarIcon', 'avatarColor')
+      .first();
 
     // Natural-key order, so two exports diff by what changed, not what moved.
-    const categories = await this.prisma.category.findMany({
-      where: { userId },
-      orderBy: [{ name: 'asc' }, { parentId: 'asc' }],
-    });
+    const categories = await orm.Category.where({ userId })
+      .orderBy([(c) => c.name.asc(), (c) => c.parentId.asc()])
+      .all();
     const catName = new Map(categories.map((c) => [c.id, c.name]));
     // A name alone is ambiguous: two parents may each hold a `Divers`.
     const catParentName = new Map(
       categories.map((c) => [c.id, c.parentId ? (catName.get(c.parentId) ?? null) : null]),
     );
     const [categoryRules, courseProgress, handOver] = await Promise.all([
-      this.prisma.categoryRule.findMany({
-        where: { userId },
-        orderBy: [{ priority: 'desc' }, { pattern: 'asc' }],
-      }),
-      this.prisma.courseProgress.findUnique({ where: { userId } }),
-      this.prisma.handOver.findUnique({ where: { userId } }),
+      orm.CategoryRule.where({ userId })
+        .orderBy([(r) => r.priority.desc(), (r) => r.pattern.asc()])
+        .all(),
+      orm.CourseProgress.where({ userId }).first(),
+      orm.HandOver.where({ userId }).first(),
     ]);
 
     // Read on its own: an asset nothing points at is still the reader's.
-    const userAssets = await this.prisma.asset.findMany({
-      where: { userId },
-      orderBy: [
-        { kind: 'asc' },
-        { isin: 'asc' },
-        { coingeckoId: 'asc' },
-        { contract: 'asc' },
-        { ticker: 'asc' },
-      ],
-    });
+    const userAssets = await orm.Asset.where({ userId })
+      .orderBy([
+        (a) => a.kind.asc(),
+        (a) => a.isin.asc(),
+        (a) => a.coingeckoId.asc(),
+        (a) => a.contract.asc(),
+        (a) => a.ticker.asc(),
+      ])
+      .all();
 
-    const accounts = await this.prisma.account.findMany({
-      where: { userId },
-      include: {
-        holdings: { include: { asset: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
-        manualBalances: { orderBy: { date: 'asc' } },
-        // Two exports differ only by what changed, so one day's operations keep one order.
-        transactions: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
-        deletedTransactions: { orderBy: { deletedAt: 'asc' } },
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    const accounts = await orm.Account.where({ userId })
+      .include('holdings', (h) =>
+        h.include('asset').orderBy([(x) => x.createdAt.asc(), (x) => x.id.asc()]),
+      )
+      .include('manualBalances', (b) => b.orderBy((x) => x.date.asc()))
+      // Two exports differ only by what changed, so one day's operations keep one order.
+      .include('transactions', (t) =>
+        t.orderBy([(x) => x.date.asc(), (x) => x.createdAt.asc(), (x) => x.id.asc()]),
+      )
+      .include('deletedTransactions', (d) => d.orderBy((x) => x.deletedAt.asc()))
+      .orderBy((a) => a.createdAt.asc())
+      .all();
     // The loan-to-property link is stored as an id; an export names accounts, so resolve it.
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
     // And says which line it means, since two accounts may share a name.
     const accLine = new Map(accounts.map((a, i) => [a.id, i]));
 
-    // Read through `readLots`, in its fixed order, so two exports of one portfolio agree.
-    const lots = await readLots(this.prisma, {
-      where: { userId },
-      order: 'walk',
-      select: {
-        accountId: true,
-        asset: true,
-        isin: true,
-        securityName: true,
-        date: true,
-        side: true,
-        quantity: true,
-        unitPrice: true,
-        amount: true,
-        fee: true,
-        currency: true,
-        source: true,
-      },
-    });
+    // In the lot walk's fixed order, so two exports of one portfolio agree.
+    const lots = await orm.Trade.where({ userId })
+      .orderBy(LOT_WALK)
+      .select(
+        'accountId',
+        'isin',
+        'securityName',
+        'date',
+        'side',
+        'quantity',
+        'unitPrice',
+        'amount',
+        'fee',
+        'currency',
+        'source',
+      )
+      .include('asset')
+      .all();
     const lotsOf = new Map<string, typeof lots>();
     for (const lot of lots) {
       const carried = lotsOf.get(lot.accountId);
@@ -393,14 +413,12 @@ export class DataIoService {
       else lotsOf.set(lot.accountId, [lot]);
     }
 
-    const goals = await this.prisma.goal.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-    });
-    const lifeEvents = await this.prisma.lifeEvent.findMany({
-      where: { userId },
-      orderBy: { startsOn: 'asc' },
-    });
+    const goals = await orm.Goal.where({ userId })
+      .orderBy((g) => g.createdAt.asc())
+      .all();
+    const lifeEvents = await orm.LifeEvent.where({ userId })
+      .orderBy((e) => e.startsOn.asc())
+      .all();
 
     const base: DataExport = {
       schemaVersion: 4,
@@ -436,7 +454,7 @@ export class DataIoService {
           priority: r.priority,
         })),
       goals: goals.map((g) => {
-        const funding = g.accountIds.filter((id) => accName.has(id));
+        const funding = textList(g.accountIds).filter((id) => accName.has(id));
         return {
           kind: g.kind,
           name: g.name,
@@ -556,8 +574,12 @@ export class DataIoService {
 
     // Everything below is recomputable, which is exactly why it is `full` only.
     const [snapshots, achievements] = await Promise.all([
-      this.prisma.netWorthSnapshot.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
-      this.prisma.userAchievement.findMany({ where: { userId }, orderBy: { unlockedAt: 'asc' } }),
+      orm.NetWorthSnapshot.where({ userId })
+        .orderBy((s) => s.date.asc())
+        .all(),
+      orm.UserAchievement.where({ userId })
+        .orderBy((a) => a.unlockedAt.asc())
+        .all(),
     ]);
 
     return {
@@ -580,10 +602,9 @@ export class DataIoService {
 
   /** Decrypted, since the ciphertext needs a key the file lacks; unopenable rows are counted, not dropped. */
   private async exportSecrets(userId: string): Promise<ExportedSecrets> {
-    const rows = await this.prisma.credential.findMany({
-      where: { userId },
-      orderBy: { provider: 'asc' },
-    });
+    const rows = await this.db.orm.public.Credential.where({ userId })
+      .orderBy((c) => c.provider.asc())
+      .all();
     const credentials: ExportedSecrets['credentials'] = [];
     let unreadable = 0;
     for (const row of rows) {
@@ -612,10 +633,11 @@ export class DataIoService {
     );
     if (assets.size === 0) return [];
 
-    const rows = await this.prisma.priceHistory.findMany({
-      where: { assetId: { in: [...assets.keys()] } },
-      orderBy: [{ assetId: 'asc' }, { date: 'asc' }],
-    });
+    const rows = await this.db.orm.public.PriceHistory.where((p) =>
+      p.assetId.in([...assets.keys()]),
+    )
+      .orderBy([(p) => p.assetId.asc(), (p) => p.date.asc()])
+      .all();
 
     const byAsset = new Map<string, NonNullable<DataExport['prices']>[number]>();
     for (const r of rows) {
@@ -784,24 +806,23 @@ export class DataIoService {
       const columns = {
         ...this.secrets.encrypt(c.secret, secretContext.credential(userId, c.provider)),
         label: c.label ?? null,
-        meta: jsonColumn(c.meta) ?? Prisma.DbNull,
+        meta: jsonColumn(c.meta) ?? null,
       };
-      const existing = await this.prisma.credential.findFirst({
-        where: { userId, provider: c.provider },
-      });
+      const existing = await this.db.orm.public.Credential.where({
+        userId,
+        provider: c.provider,
+      }).first();
       if (existing) {
         if (
           c.provider === 'enablebanking' &&
           isAnotherBankKey(this.secrets, existing, c.label, c.secret)
         ) {
-          const accounts = await this.prisma.account.findMany({ where: { userId } });
-          await closeBankSessions(this.prisma, this.secrets, userId, bankSessionsOf(accounts));
+          const accounts = await this.db.orm.public.Account.where({ userId }).all();
+          await closeBankSessions(this.db, this.secrets, userId, bankSessionsOf(accounts));
         }
-        await this.prisma.credential.update({ where: { id: existing.id }, data: columns });
+        await this.db.orm.public.Credential.where({ id: existing.id }).updateAll(columns);
       } else {
-        await this.prisma.credential.create({
-          data: { userId, provider: c.provider, ...columns },
-        });
+        await this.db.orm.public.Credential.create({ userId, provider: c.provider, ...columns });
         // New rows only, so a second restore reports nothing.
         report.restored.credentials++;
       }
@@ -825,7 +846,8 @@ export class DataIoService {
     if (avatarIcon !== file.avatarIcon || avatarColor !== file.avatarColor)
       note('avatar', 0, msg('restore.unknownAvatar'));
     const data = present({ investorProfile, preferences, avatarIcon, avatarColor });
-    if (Object.keys(data).length) await this.prisma.user.update({ where: { id: userId }, data });
+    if (Object.keys(data).length)
+      await this.db.orm.public.User.where({ id: userId }).updateAll(data);
 
     if (file.investorProfile) report.restored.profile = 1;
     else if (file.schemaVersion !== 1) note('investorProfile', 0, msg('restore.noProfile'));
@@ -839,12 +861,12 @@ export class DataIoService {
       const row = {
         read: sanitizeRead(course.read),
         quiz: sanitizeQuiz(course.quiz),
-        lessons: (sanitizeLessons(course.lessons) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
+        lessons: jsonColumn(sanitizeLessons(course.lessons)) ?? null,
       };
-      await this.prisma.courseProgress.upsert({
-        where: { userId },
+      await this.db.orm.public.CourseProgress.upsert({
         create: { userId, ...row },
         update: row,
+        conflictOn: ['userId'],
       });
       report.restored.courseProgress = 1;
     }
@@ -864,10 +886,10 @@ export class DataIoService {
         note('handOver', 1, msg('restore.handOverTooLong'));
         return;
       }
-      await this.prisma.handOver.upsert({
-        where: { userId },
+      await this.db.orm.public.HandOver.upsert({
         create: { userId, ...row },
         update: row,
+        conflictOn: ['userId'],
       });
       report.restored.handOver = 1;
     }
@@ -884,7 +906,7 @@ export class DataIoService {
     const wanted = file.categoryRules ?? [];
     if (!wanted.length) return;
     const held = new Set(
-      (await this.prisma.categoryRule.findMany({ where: { userId } })).map(
+      (await this.db.orm.public.CategoryRule.where({ userId }).all()).map(
         (r) => `${r.categoryId}|${r.pattern}`,
       ),
     );
@@ -916,8 +938,11 @@ export class DataIoService {
         pastCap++;
         continue;
       }
-      await this.prisma.categoryRule.create({
-        data: { userId, pattern: r.pattern, categoryId, priority: r.priority },
+      await this.db.orm.public.CategoryRule.create({
+        userId,
+        pattern: r.pattern,
+        categoryId,
+        priority: r.priority,
       });
       held.add(k);
       report.restored.categoryRules++;
@@ -942,10 +967,10 @@ export class DataIoService {
   ): Promise<void> {
     const wanted = file.goals ?? [];
     if (!wanted.length) return;
-    const existing = await this.prisma.goal.findMany({ where: { userId } });
+    const existing = await this.db.orm.public.Goal.where({ userId }).all();
     const held = new Set(existing.map((g) => `${g.kind}|${g.name}`));
     // One goal per account, whatever a file says: the goals already there keep theirs.
-    const claimed = new Set(existing.flatMap((g) => g.accountIds));
+    const claimed = new Set(existing.flatMap((g) => textList(g.accountIds)));
     let orphans = 0;
     for (const g of wanted) {
       if (!g.name || !g.kind) continue;
@@ -962,20 +987,18 @@ export class DataIoService {
         claimed.add(id);
         accountIds.push(id);
       }
-      await this.prisma.goal.create({
-        data: {
-          userId,
-          kind: g.kind,
-          name: g.name,
-          icon: g.icon ?? null,
-          targetAmount: g.targetAmount,
-          monthlyExpenses: g.monthlyExpenses ?? null,
-          monthsCovered: g.monthsCovered ?? null,
-          horizonMonths: g.horizonMonths ?? null,
-          contributionAmount: g.contributionAmount ?? null,
-          contributionFrequency: g.contributionFrequency ?? null,
-          accountIds,
-        },
+      await this.db.orm.public.Goal.create({
+        userId,
+        kind: g.kind,
+        name: g.name,
+        icon: g.icon ?? null,
+        targetAmount: decimalColumn(g.targetAmount),
+        monthlyExpenses: decimalColumn(g.monthlyExpenses ?? null),
+        monthsCovered: g.monthsCovered ?? null,
+        horizonMonths: g.horizonMonths ?? null,
+        contributionAmount: decimalColumn(g.contributionAmount ?? null),
+        contributionFrequency: g.contributionFrequency ?? null,
+        accountIds,
       });
       held.add(k);
       report.restored.goals++;
@@ -999,7 +1022,7 @@ export class DataIoService {
     if (!wanted.length) return;
     const key = (type: string, day: string, text: string | null) => `${type}|${day}|${text ?? ''}`;
     const held = new Set(
-      (await this.prisma.lifeEvent.findMany({ where: { userId } })).map((e) =>
+      (await this.db.orm.public.LifeEvent.where({ userId }).all()).map((e) =>
         key(e.type, ymd(e.startsOn), e.note),
       ),
     );
@@ -1023,19 +1046,17 @@ export class DataIoService {
       if (held.has(k)) continue;
       const accountId = e.accountName ? accountIdOf(e.accountName, e.accountLine) : undefined;
       if (e.accountName && !accountId) orphans++;
-      await this.prisma.lifeEvent.create({
-        data: {
-          userId,
-          type: e.type,
-          note: e.note ?? null,
-          startsOn: new Date(`${e.startsOn}T00:00:00.000Z`),
-          precision: e.precision ?? 'day',
-          approximate: e.approximate === true,
-          endsOn: endsOn ? new Date(`${endsOn}T00:00:00.000Z`) : null,
-          endPrecision: endsOn ? (e.endPrecision ?? 'day') : null,
-          accountId: accountId ?? null,
-          onCharts: e.onCharts !== false,
-        },
+      await this.db.orm.public.LifeEvent.create({
+        userId,
+        type: e.type,
+        note: e.note ?? null,
+        startsOn: new Date(`${e.startsOn}T00:00:00.000Z`),
+        precision: e.precision ?? 'day',
+        approximate: e.approximate === true,
+        endsOn: endsOn ? new Date(`${endsOn}T00:00:00.000Z`) : null,
+        endPrecision: endsOn ? (e.endPrecision ?? 'day') : null,
+        accountId: accountId ?? null,
+        onCharts: e.onCharts !== false,
       });
       held.add(k);
       report.restored.lifeEvents++;
@@ -1054,7 +1075,8 @@ export class DataIoService {
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
   ): Promise<(name: string, parentName?: string | null) => string | undefined> {
-    const rows = await this.prisma.category.findMany({ where: { userId } });
+    const { Category } = this.db.orm.public;
+    const rows = await Category.where({ userId }).all();
     const nameById = new Map(rows.map((c) => [c.id, c.name]));
     const key = (parentName: string | null, name: string) => compositeKey(parentName ?? '', name);
 
@@ -1088,9 +1110,7 @@ export class DataIoService {
           : parentId !== null && seedKeyById.get(parentId) === family;
       const seedKey = fromFile && levelFits && !keysTaken.has(fromFile) ? fromFile : null;
       if (seedKey) keysTaken.add(seedKey);
-      const created = await this.prisma.category.create({
-        data: { userId, name: c.name, parentId, seedKey },
-      });
+      const created = await Category.create({ userId, name: c.name, parentId, seedKey });
       seedKeyById.set(created.id, created.seedKey);
       idByKey.set(k, created.id);
       if (!idByName.has(c.name)) idByName.set(c.name, created.id);
@@ -1098,7 +1118,7 @@ export class DataIoService {
       report.restored.categories++;
     }
     if (orphans) note('categories', orphans, msg('restore.orphanParent'));
-    await adoptSeedKeys(this.prisma.category, userId);
+    await adoptSeedKeys(this.db, userId);
     return (name, parentName) => idByKey.get(key(parentName ?? null, name)) ?? idByName.get(name);
   }
 
@@ -1144,10 +1164,9 @@ export class DataIoService {
       queues.get(key) ?? queues.set(key, { rows: [], at: 0 }).get(key)!;
     /** The oldest account of each name already there, for a loan naming one the file does not carry. */
     const heldByName = new Map<string, string>();
-    for (const c of await this.prisma.account.findMany({
-      where: { userId },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    })) {
+    for (const c of await this.db.orm.public.Account.where({ userId })
+      .orderBy([(a) => a.createdAt.asc(), (a) => a.id.asc()])
+      .all()) {
       if (!heldByName.has(c.name)) heldByName.set(c.name, c.id);
       queue(JSON.stringify([c.type, c.name])).rows.push(c);
       queue(JSON.stringify([c.type, c.name, c.institution])).rows.push(c);
@@ -1189,16 +1208,16 @@ export class DataIoService {
         connectorMeta: bankLink ? undefined : jsonColumn(acc.connectorMeta),
         archivedAt: dateColumn(acc.archivedAt),
         openedAt: dateColumn(acc.openedAt),
-        costBasis: acc.costBasis,
-        contributionsEur: acc.contributionsEur,
+        costBasis: decimalColumn(acc.costBasis),
+        contributionsEur: decimalColumn(acc.contributionsEur),
         contributionsStatedAt: dateColumn(acc.contributionsStatedAt),
-        platformFeeAnnual: acc.platformFeeAnnual,
-        platformFeeAnnualPct: acc.platformFeeAnnualPct,
-        taxSocialPct: acc.taxSocialPct,
-        taxIncomePct: acc.taxIncomePct,
-        taxMaturedIncomePct: acc.taxMaturedIncomePct,
-        loanOriginalPrincipal: acc.loanOriginalPrincipal,
-        loanRatePct: acc.loanRatePct,
+        platformFeeAnnual: decimalColumn(acc.platformFeeAnnual),
+        platformFeeAnnualPct: decimalColumn(acc.platformFeeAnnualPct),
+        taxSocialPct: decimalColumn(acc.taxSocialPct),
+        taxIncomePct: decimalColumn(acc.taxIncomePct),
+        taxMaturedIncomePct: decimalColumn(acc.taxMaturedIncomePct),
+        loanOriginalPrincipal: decimalColumn(acc.loanOriginalPrincipal),
+        loanRatePct: decimalColumn(acc.loanRatePct),
         loanTermMonths: loanTermColumn(acc.loanTermMonths),
         realEstateKind: acc.realEstateKind,
         savingsProduct: acc.savingsProduct,
@@ -1214,12 +1233,15 @@ export class DataIoService {
         if (columns.connectorMeta !== undefined)
           for (const s of bankSessionsOf([existing])) replaced.add(s);
         if (Object.keys(columns).length) {
-          await this.prisma.account.update({ where: { id: existing.id }, data: columns });
+          await this.db.orm.public.Account.where({ id: existing.id }).updateAll(columns);
         }
         id = existing.id;
       } else {
-        const created = await this.prisma.account.create({
-          data: { userId, name: acc.name, type: acc.type, ...columns },
+        const created = await this.db.orm.public.Account.create({
+          userId,
+          name: acc.name,
+          type: acc.type,
+          ...columns,
         });
         id = created.id;
         report.restored.accounts++;
@@ -1253,14 +1275,14 @@ export class DataIoService {
           continue;
         }
       }
-      await this.prisma.account.update({ where: { id }, data: { linkedAccountId } });
+      await this.db.orm.public.Account.where({ id }).updateAll({ linkedAccountId });
     }
     if (oversized) note('accounts', oversized, msg('restore.detailsTooLarge'));
     if (unlinked) note('accounts', unlinked, msg('restore.unknownLinkedAccount'));
     if (replaced.size) {
-      const read = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
+      const read = bankSessionsOf(await this.db.orm.public.Account.where({ userId }).all());
       const ended = [...replaced].filter((s) => !read.has(s));
-      await closeBankSessions(this.prisma, this.secrets, userId, ended);
+      await closeBankSessions(this.db, this.secrets, userId, ended);
     }
     return { idOf, byNameAlone: () => byNameAlone, ids };
   }
@@ -1275,7 +1297,7 @@ export class DataIoService {
     if (!wanted.length) return;
     const lines: { h: (typeof wanted)[number]; assetId: string }[] = [];
     for (const h of wanted) lines.push({ h, assetId: (await asset(h.asset)).id });
-    const free = await this.prisma.holding.findMany({ where: { accountId } });
+    const free = await this.db.orm.public.Holding.where({ accountId }).all();
     const day = (d: Date | string | null | undefined) =>
       d ? (typeof d === 'string' ? d.slice(0, 10) : ymd(d)) : '';
     const FIGURES = ['quantity', 'costBasis', 'feesTotal', 'entryDate'] as const;
@@ -1334,17 +1356,20 @@ export class DataIoService {
       // Absent means leave alone: an older file says nothing, and reading it as "alive" or
       // "entered today" would rewrite the line.
       const columns = present({
-        quantity: h.quantity,
-        costBasis: h.costBasis,
-        feesTotal: h.feesTotal,
+        quantity: decimalColumn(h.quantity),
+        costBasis: decimalColumn(h.costBasis),
+        feesTotal: decimalColumn(h.feesTotal),
         worthlessAt: dateColumn(h.worthlessAt),
         entryDate: dateColumn(h.entryDate),
       });
       if (row) {
-        await this.prisma.holding.update({ where: { id: row.id }, data: columns });
+        await this.db.orm.public.Holding.where({ id: row.id }).updateAll(columns);
       } else {
-        await this.prisma.holding.create({
-          data: { accountId, assetId, ...columns, quantity: h.quantity ?? '0' },
+        await this.db.orm.public.Holding.create({
+          accountId,
+          assetId,
+          ...columns,
+          quantity: decimalColumn(h.quantity ?? '0'),
         });
         report.restored.holdings++;
       }
@@ -1360,18 +1385,19 @@ export class DataIoService {
     const rows = all.filter((b) => inReach(b.date));
     if (!rows.length) return all.length;
     const known = new Set(
-      (
-        await this.prisma.manualBalance.findMany({ where: { accountId }, select: { date: true } })
-      ).map((b) => ymd(b.date)),
+      (await this.db.orm.public.ManualBalance.where({ accountId }).select('date').all()).map((b) =>
+        ymd(b.date),
+      ),
     );
     for (const b of rows) {
       const date = new Date(b.date);
       // Absent leaves it, null clears it, a value writes it.
       const changeKind = b.changeKind;
-      await this.prisma.manualBalance.upsert({
-        where: { accountId_date: { accountId, date } },
-        create: { accountId, date, balance: b.balance, currency: b.currency, changeKind },
-        update: { balance: b.balance, currency: b.currency, changeKind },
+      const balance = decimalColumn(b.balance);
+      await this.db.orm.public.ManualBalance.upsert({
+        create: { accountId, date, balance, currency: b.currency, changeKind },
+        update: { balance, currency: b.currency, changeKind },
+        conflictOn: ['accountId', 'date'],
       });
       // New rows only, so a second restore reports nothing.
       if (!known.has(b.date.slice(0, 10))) {
@@ -1390,18 +1416,15 @@ export class DataIoService {
   ): Promise<Set<string>> {
     const buried = new Set(
       (
-        await this.prisma.deletedTransaction.findMany({
-          where: { accountId },
-          select: { dedupHash: true },
-        })
+        await this.db.orm.public.DeletedTransaction.where({ accountId }).select('dedupHash').all()
       ).map((d) => d.dedupHash),
     );
     for (const d of acc.deletedTransactions ?? []) {
       const deletedAt = new Date(d.deletedAt);
-      await this.prisma.deletedTransaction.upsert({
-        where: { accountId_dedupHash: { accountId, dedupHash: d.dedupHash } },
+      await this.db.orm.public.DeletedTransaction.upsert({
         create: { accountId, dedupHash: d.dedupHash, deletedAt },
         update: { deletedAt },
+        conflictOn: ['accountId', 'dedupHash'],
       });
       if (!buried.has(d.dedupHash)) {
         buried.add(d.dedupHash);
@@ -1424,12 +1447,12 @@ export class DataIoService {
       return {
         accountId,
         date: new Date(t.date),
-        amount: t.amount,
+        amount: decimalColumn(t.amount),
         currency: t.currency,
         label,
         type: t.type,
-        fee: t.fee ?? null,
-        tax: t.tax ?? null,
+        fee: decimalColumn(t.fee ?? null),
+        tax: decimalColumn(t.tax ?? null),
         note: t.note ?? null,
         // Recomputed: a stale stored fold would hide the row from search.
         searchText: transactionSearchText(label, t.note ?? null),
@@ -1446,9 +1469,12 @@ export class DataIoService {
     const repeated = rows.length - tally(rows.map((r) => r.dedupHash)).size;
 
     if (rows.length) {
-      const before = await this.prisma.transaction.count({ where: { accountId } });
-      await this.prisma.transaction.createMany({ data: rows, skipDuplicates: true });
-      const after = await this.prisma.transaction.count({ where: { accountId } });
+      const { Transaction } = this.db.orm.public;
+      const count = async () =>
+        (await Transaction.where({ accountId }).aggregate((a) => ({ n: a.count() }))).n;
+      const before = await count();
+      await Transaction.createAndCount(rows, { onConflict: 'skip' });
+      const after = await count();
       report.restored.transactions += after - before;
     }
     return { buried: all.length - rows.length, repeated };
@@ -1464,7 +1490,7 @@ export class DataIoService {
   ): Promise<void> {
     const wanted = acc.trades ?? [];
     if (!wanted.length) return;
-    const held = await readLots(this.prisma, { where: { accountId }, order: 'unordered' });
+    const held = await this.db.orm.public.Trade.where({ accountId }).all();
     const remaining = tally(
       held.map((t) =>
         tradeKey({
@@ -1489,22 +1515,20 @@ export class DataIoService {
         continue;
       }
       const assetId = t.asset ? (await asset(t.asset)).id : null;
-      await this.prisma.trade.create({
-        data: {
-          userId,
-          accountId,
-          assetId,
-          isin: t.isin,
-          securityName: t.securityName,
-          date: new Date(t.date),
-          side: t.side,
-          quantity: t.quantity,
-          unitPrice: t.unitPrice,
-          amount: t.amount,
-          fee: t.fee,
-          currency: t.currency,
-          source: t.source,
-        },
+      await this.db.orm.public.Trade.create({
+        userId,
+        accountId,
+        assetId,
+        isin: t.isin,
+        securityName: t.securityName,
+        date: new Date(t.date),
+        side: t.side,
+        quantity: decimalColumn(t.quantity),
+        unitPrice: decimalColumn(t.unitPrice),
+        amount: decimalColumn(t.amount),
+        fee: decimalColumn(t.fee),
+        currency: t.currency,
+        source: t.source,
       });
       report.restored.trades++;
     }
@@ -1529,22 +1553,22 @@ export class DataIoService {
     if (unreachable) note('snapshots', unreachable, outOfReach());
     if (snapshots.length) {
       const known = new Set(
-        (
-          await this.prisma.netWorthSnapshot.findMany({ where: { userId }, select: { date: true } })
-        ).map((s) => ymd(s.date)),
+        (await this.db.orm.public.NetWorthSnapshot.where({ userId }).select('date').all()).map(
+          (s) => ymd(s.date),
+        ),
       );
       for (const s of snapshots) {
         const date = new Date(s.date);
         const row = {
-          gross: s.gross,
-          liabilities: s.liabilities,
-          net: s.net,
+          gross: decimalColumn(s.gross),
+          liabilities: decimalColumn(s.liabilities),
+          net: decimalColumn(s.net),
           breakdown: jsonColumn(s.breakdown),
         };
-        await this.prisma.netWorthSnapshot.upsert({
-          where: { userId_date: { userId, date } },
+        await this.db.orm.public.NetWorthSnapshot.upsert({
           create: { userId, date, ...row },
           update: row,
+          conflictOn: ['userId', 'date'],
         });
         if (!known.has(s.date.slice(0, 10))) {
           known.add(s.date.slice(0, 10));
@@ -1559,36 +1583,36 @@ export class DataIoService {
       unreachable += series.points.length - points.length;
       if (!points.length) continue;
       const { id: assetId } = await asset(series.asset);
-      const written = await this.prisma.priceHistory.createMany({
-        data: points.map((p) => ({
+      const written = await this.db.orm.public.PriceHistory.createAndCount(
+        points.map((p) => ({
           assetId,
           // Midnight, as every live quote is: an instant would be a day of its own in the walk.
           date: startOfUtcDay(new Date(p.date)),
-          price: p.price,
+          price: decimalColumn(p.price),
           currency: p.currency,
         })),
-        skipDuplicates: true,
-      });
-      report.restored.prices += written.count;
+        { onConflict: 'skip' },
+      );
+      report.restored.prices += written;
     }
     if (unreachable) note('prices', unreachable, outOfReach());
 
     const achievements = file.achievements ?? [];
     if (achievements.length) {
       const known = new Set(
-        (
-          await this.prisma.userAchievement.findMany({ where: { userId }, select: { key: true } })
-        ).map((a) => a.key),
+        (await this.db.orm.public.UserAchievement.where({ userId }).select('key').all()).map(
+          (a) => a.key,
+        ),
       );
       for (const a of achievements) {
         const row = {
           unlockedAt: new Date(a.unlockedAt),
           seenAt: a.seenAt ? new Date(a.seenAt) : null,
         };
-        await this.prisma.userAchievement.upsert({
-          where: { userId_key: { userId, key: a.key } },
+        await this.db.orm.public.UserAchievement.upsert({
           create: { userId, key: a.key, ...row },
           update: row,
+          conflictOn: ['userId', 'key'],
         });
         if (!known.has(a.key)) {
           known.add(a.key);
@@ -1618,10 +1642,9 @@ export class DataIoService {
         if (k && !byKey.has(k)) byKey.set(k, a);
     };
     (
-      await this.prisma.asset.findMany({
-        where: { userId },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      })
+      await this.db.orm.public.Asset.where({ userId })
+        .orderBy([(a) => a.createdAt.asc(), (a) => a.id.asc()])
+        .all()
     ).forEach(index);
 
     return async (a) => {
@@ -1640,26 +1663,24 @@ export class DataIoService {
       if (existing) {
         // The TER is not in the identity: the file's wins.
         if (a.ter !== undefined && amountKey(a.ter) !== amountKey(existing.ter?.toString())) {
-          const data = { ter: a.ter };
+          const data = { ter: decimalColumn(a.ter) };
           Object.assign(
             existing,
-            await this.prisma.asset.update({ where: { id: existing.id }, data }),
+            await this.db.orm.public.Asset.where({ id: existing.id }).updateFirst(data),
           );
         }
         return existing;
       }
-      const created = await this.prisma.asset.create({
-        data: {
-          userId,
-          kind: a.kind,
-          isin: a.isin,
-          ticker: a.ticker,
-          coingeckoId,
-          contract,
-          name: a.name,
-          currency: a.currency,
-          ter: a.ter ?? null,
-        },
+      const created = await this.db.orm.public.Asset.create({
+        userId,
+        kind: a.kind,
+        isin: a.isin,
+        ticker: a.ticker,
+        coingeckoId,
+        contract,
+        name: a.name,
+        currency: a.currency,
+        ter: decimalColumn(a.ter ?? null),
       });
       index(created);
       return created;

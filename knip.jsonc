@@ -48,11 +48,10 @@
       // import, so no static analysis can find it. Hoisting it to the root is
       // what makes that path resolve.
       //
-      // `@prisma/adapter-pg` is apps/api's dependency and stays there: two scripts
-      // under tools/ (`edge-fixtures`, `roundtrip`) name it from the root through a
-      // `createRequire` on apps/api's own package.json, the way a script outside a
-      // workspace has to reach a workspace's dependency. Knip reads the specifier and
-      // not the require it was built from, so it files it against the root.
+      // `pg` is apps/api's dependency and stays there: `tools/roundtrip.mjs` names it
+      // from the root through a `createRequire` on apps/api's own package.json, the way a
+      // script outside a workspace has to reach a workspace's dependency. Knip reads the
+      // specifier and not the require it was built from, so it files it against the root.
       //
       // `otplib` is there for the same reason and reached the same way: `tools/roundtrip.mjs`
       // needs a second-factor code to sign in as a reader who turned 2FA on, and the code
@@ -61,7 +60,7 @@
       // `sharp` is site's dependency and stays there: `tools/share-cards.mjs` renders the
       // site's own share card without building the site, and resizes it to the width a
       // feed draws it at, through a `createRequire` on site's package.json.
-      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg", "otplib", "sharp"],
+      "ignoreDependencies": ["@typescript/native", "pg", "otplib", "sharp"],
     },
     "apps/api": {
       // Two entry points besides `main.ts`, which the nest plugin finds on its own:
@@ -70,6 +69,9 @@
       // config/configuration.ts, and the second to bring the schema up to date before
       // anything serves (see those files, and Dockerfile.api).
       "entry": ["src/preflight.ts", "src/migrate.ts"],
+      // Knip's prisma plugin finds the schema through a `schema` key, which only Prisma 7's
+      // configuration has: Prisma 8's names it inside its contract source.
+      "prisma": { "config": ["prisma.config.ts", "prisma7.config.ts"] },
     },
     "apps/demo": {
       // esbuild's entry, and the shims build.mjs hands it by path rather than by import.

@@ -1,20 +1,18 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
 import { DataIoService } from './data-io.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BackupCryptoService } from '../crypto/backup-crypto.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 
 /**
  * Two exports of one untouched portfolio are the same file, against a real PostgreSQL.
  *
- * This cannot be proven against the test double. The defect it guards is not in what the
- * code computes but in what the database is free to answer: `orderBy: { date: 'asc' }`
- * leaves every same-day order of one line tied, and a tie is returned in whatever order
- * the scan and the sort happen to produce. The fake sorts a JavaScript array, which
- * `Array.prototype.sort` keeps stable, so it answers one order and would call the defect
- * fixed while it was not.
+ * This takes a server. The defect it guards is not in what the code computes but in what
+ * the database is free to answer: an order by date alone leaves every same-day order of
+ * one line tied, and a tie is returned in whatever order the scan and the sort happen to
+ * produce. What moves that order is the planner's statistics and memory, seen from a
+ * second connection, and the unit suites' in-process database has a single connection.
  *
  * Both halves matter. The first says what the order is: the same total order every screen
  * that walks the lots already reads them in. The second says the file does not move on its
@@ -34,11 +32,10 @@ const secretCrypto = new SecretCryptoService({
   getOrThrow: () => Buffer.alloc(32, 7).toString('base64'),
 } as never);
 
-const open = () => new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-const build = (p: PrismaClient) =>
-  new DataIoService(p as unknown as PrismaService, secretCrypto, new BackupCryptoService());
+const open = () => openDatabase(LIVE_DB_URL!);
+const build = (d: Db) => new DataIoService(d, secretCrypto, new BackupCryptoService());
 
-let prisma: PrismaClient;
+let db: Db;
 let service: DataIoService;
 let userId = '';
 
@@ -48,25 +45,33 @@ const WRITTEN = new Date('2026-03-04T10:00:00.000Z');
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = open();
-  service = build(prisma);
+  db = open();
+  service = build(db);
 });
 
 afterAll(async () => {
-  if (LIVE_DB_URL) await prisma.$disconnect();
+  if (LIVE_DB_URL) await db.close();
 });
 
 /** A reader, an account and a security to hang the orders on. */
 async function portfolio(tag: string): Promise<{ accountId: string; assetId: string }> {
-  const user = await prisma.user.create({
-    data: { email: `order-${tag}@example.test`, username: `order${tag}`, passwordHash: 'x' },
+  const user = await db.orm.public.User.create({
+    email: `order-${tag}@example.test`,
+    username: `order${tag}`,
+    passwordHash: 'x',
   });
   userId = user.id;
-  const account = await prisma.account.create({
-    data: { userId, name: 'Securities account', type: 'brokerage', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId,
+    name: 'Securities account',
+    type: 'brokerage',
+    currency: 'EUR',
   });
-  const asset = await prisma.asset.create({
-    data: { userId, kind: 'equity', isin: `FR${tag.slice(-10)}`, name: 'Sample SA' },
+  const asset = await db.orm.public.Asset.create({
+    userId,
+    kind: 'equity',
+    isin: `FR${tag.slice(-10)}`,
+    name: 'Sample SA',
   });
   return { accountId: account.id, assetId: asset.id };
 }
@@ -79,25 +84,21 @@ describe.skipIf(!LIVE_DB_URL)('the lots an export carries', () => {
 
     // Written in the order that leaves the total order reversed: the row the ids put
     // first is the row the table holds last.
-    await prisma.trade.create({
-      data: {
-        ...common,
-        id: `${tag}-z`,
-        side: 'sell',
-        quantity: '3',
-        unitPrice: '12',
-        amount: '36',
-      },
+    await db.orm.public.Trade.create({
+      ...common,
+      id: `${tag}-z`,
+      side: 'sell',
+      quantity: toBig('3'),
+      unitPrice: toBig('12'),
+      amount: toBig('36'),
     });
-    await prisma.trade.create({
-      data: {
-        ...common,
-        id: `${tag}-a`,
-        side: 'buy',
-        quantity: '10',
-        unitPrice: '11',
-        amount: '110',
-      },
+    await db.orm.public.Trade.create({
+      ...common,
+      id: `${tag}-a`,
+      side: 'buy',
+      quantity: toBig('10'),
+      unitPrice: toBig('11'),
+      amount: toBig('110'),
     });
 
     const out = await service.export(userId, 'personal');
@@ -108,8 +109,8 @@ describe.skipIf(!LIVE_DB_URL)('the lots an export carries', () => {
   it('answers the same file twice when nothing was written in between', async () => {
     const tag = `twice${Date.now()}`;
     const { accountId, assetId } = await portfolio(tag);
-    await prisma.trade.createMany({
-      data: Array.from({ length: 3000 }, (_, n) => ({
+    await db.orm.public.Trade.createAndCount(
+      Array.from({ length: 3000 }, (_, n) => ({
         userId,
         accountId,
         assetId,
@@ -118,11 +119,11 @@ describe.skipIf(!LIVE_DB_URL)('the lots an export carries', () => {
         currency: 'EUR',
         id: `${tag}-${String(n).padStart(5, '0')}`,
         side: n % 2 === 0 ? 'buy' : 'sell',
-        quantity: String(n + 1),
-        unitPrice: '10',
-        amount: '10',
+        quantity: toBig(String(n + 1)),
+        unitPrice: toBig('10'),
+        amount: toBig('10'),
       })),
-    });
+    );
 
     const file = async (s: DataIoService) =>
       JSON.stringify((await s.export(userId, 'personal')).accounts);
@@ -132,18 +133,27 @@ describe.skipIf(!LIVE_DB_URL)('the lots an export carries', () => {
     // knows and what it is given to sort with, which an autovacuum and a differently
     // tuned server do by themselves; on the partial order that was there before, the
     // second file came back with the same orders in another sequence.
-    const [{ db }] = await prisma.$queryRawUnsafe<{ db: string }[]>(
-      'SELECT current_database() AS db',
+    await db.execute(db.raw.sql`ANALYZE "Trade"`.affectedCount().build());
+    // A raw template binds what it is given as a value, and a database name is an
+    // identifier, so the server quotes its own name here.
+    await db.execute(
+      db.raw
+        .sql`DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET work_mem = ''64kB''', current_database()); END $$`
+        .affectedCount()
+        .build(),
     );
-    await prisma.$executeRawUnsafe('ANALYZE "Trade"');
-    await prisma.$executeRawUnsafe(`ALTER DATABASE "${db}" SET work_mem = '64kB'`);
     const other = open();
     try {
       const after = await file(build(other));
       expect(after).toBe(before);
     } finally {
-      await other.$disconnect();
-      await prisma.$executeRawUnsafe(`ALTER DATABASE "${db}" RESET work_mem`);
+      await other.close();
+      await db.execute(
+        db.raw
+          .sql`DO $$ BEGIN EXECUTE format('ALTER DATABASE %I RESET work_mem', current_database()); END $$`
+          .affectedCount()
+          .build(),
+      );
     }
   }, 120_000);
 });

@@ -1,10 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
 import { DashboardService } from './dashboard.service';
 import { PositionsService } from '../positions/positions.service';
 import { FeesService } from '../fees/fees.service';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
 import { overWindow } from './period-param';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
@@ -25,30 +24,73 @@ const unusedPerformance = null as never;
  * so the age that gets reported is an assertion and not a coincidence.
  */
 
-function valuationService(accounts: unknown[], prices: unknown[]) {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    $queryRaw: fakePriceReads(prices),
-    // No dated lot anywhere in this file: every line below is held in the quantity that
-    // was stated, which is the state the cases here are about.
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  return new ValuationService(prisma as never);
+const USER = 'u1';
+
+interface LineSeed {
+  id?: string;
+  assetId: string;
+  quantity: string;
+  costBasis: string | null;
+  kind: string;
+  name?: string;
+  ticker?: string;
 }
 
-function account(over: Record<string, unknown>) {
+interface AccountSeed {
+  id: string;
+  name: string;
+  type: string;
+  costBasis: string | null;
+  createdAt: Date;
+  holdings: LineSeed[];
+  manualBalances: { balance: string; date: Date }[];
+}
+
+type PriceSeed = {
+  assetId: string;
+  price: string;
+  date: Date;
+};
+
+/**
+ * The reader's accounts, their lines and the quotes on file. No dated lot anywhere in this
+ * file: every line below is held in the quantity that was stated, which is the state the
+ * cases here are about.
+ */
+async function book(accounts: AccountSeed[], prices: PriceSeed[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: USER, email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  const assets = new Set<string>();
+  for (const { holdings, manualBalances, ...row } of accounts) {
+    await seed('Account', [{ ...row, userId: USER }]);
+    for (const { assetId, kind, name, ticker, ...line } of holdings) {
+      if (!assets.has(assetId)) {
+        assets.add(assetId);
+        await seed('Asset', [
+          { id: assetId, userId: USER, kind, name: name ?? assetId, ticker: ticker ?? null },
+        ]);
+      }
+      await seed('Holding', [{ ...line, accountId: row.id, assetId }]);
+    }
+    await seed(
+      'ManualBalance',
+      manualBalances.map((b) => ({ ...b, accountId: row.id })),
+    );
+  }
+  await seed('PriceHistory', prices);
+  return db;
+}
+
+async function valuationService(accounts: AccountSeed[], prices: PriceSeed[]) {
+  return new ValuationService(await book(accounts, prices));
+}
+
+function account(over: Partial<AccountSeed>): AccountSeed {
   return {
     id: 'acc',
     name: 'PEA',
     type: 'pea',
-    institution: null,
     costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
     createdAt: new Date('2021-01-01'),
     holdings: [],
     manualBalances: [],
@@ -58,20 +100,20 @@ function account(over: Record<string, unknown>) {
 
 const holding = (assetId: string, quantity: string, costBasis: string | null = null) => ({
   assetId,
-  quantity: new Decimal(quantity),
-  costBasis: costBasis === null ? null : new Decimal(costBasis),
-  asset: { kind: 'etf', currency: 'EUR' },
+  quantity,
+  costBasis,
+  kind: 'etf',
 });
 
 const priceRow = (assetId: string, price: string, date: string) => ({
   assetId,
-  price: new Decimal(price),
+  price,
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
 describe('ValuationService: an unpriced line is declared, never a silent zero', () => {
   it('counts the unpriced line instead of melting it into the total', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [holding('a-etf', '10'), holding('a-dead', '4')] })],
       [priceRow('a-etf', '150', '2026-07-20')],
     );
@@ -94,20 +136,20 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
   });
 
   it('tells an unpriced line from a line that really is worth zero', async () => {
-    const worthless = valuationService(
+    const worthless = await valuationService(
       [account({ holdings: [holding('a-etf', '10')] })],
       [priceRow('a-etf', '0.0000001', '2026-07-20')],
     );
-    const unpriced = valuationService([account({ holdings: [holding('a-etf', '10')] })], []);
-
     // A price so small it rounds to 0,00 EUR is still a price: nothing to report.
     expect((await worthless.computeForUser('u1')).pricing.unpricedHoldings).toBe(0);
+
+    const unpriced = await valuationService([account({ holdings: [holding('a-etf', '10')] })], []);
     // No price at all rounds to the same 0,00 EUR and must not read the same.
     expect((await unpriced.computeForUser('u1')).pricing.unpricedHoldings).toBe(1);
   });
 
   it('with no quote at all the total is zero but every line is declared', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [holding('a-etf', '10'), holding('a-btc', '2')] })],
       [],
     );
@@ -124,11 +166,11 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
   });
 
   it('an account with a stated balance declares nothing: it depends on no source', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
         account({
           type: 'savings',
-          manualBalances: [{ balance: new Decimal('24979.12'), date: new Date('2026-07-01') }],
+          manualBalances: [{ balance: '24979.12', date: new Date('2026-07-01') }],
         }),
       ],
       [],
@@ -155,7 +197,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
  */
 describe('ValuationService: an unpriced line invents no loss', () => {
   it("does not set a line's cost basis against the zero it weighs", async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
         account({
           holdings: [holding('a-etf', '10', '1200'), holding('a-dead', '4', '800')],
@@ -174,7 +216,10 @@ describe('ValuationService: an unpriced line invents no loss', () => {
   });
 
   it('with no priced line at all there is no gain to announce', async () => {
-    const svc = valuationService([account({ holdings: [holding('a-dead', '4', '800')] })], []);
+    const svc = await valuationService(
+      [account({ holdings: [holding('a-dead', '4', '800')] })],
+      [],
+    );
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
 
     expect(acc.valueEur).toBe('0.00');
@@ -185,26 +230,26 @@ describe('ValuationService: an unpriced line invents no loss', () => {
   it('a cost basis carried by the account falls silent as soon as one line is missing', async () => {
     // An account-level cost basis covers every line at once and cannot be split,
     // so it stops being comparable the moment one line is missing from the value.
-    const complete = valuationService(
-      [account({ costBasis: new Decimal('1200'), holdings: [holding('a-etf', '10')] })],
+    const complete = await valuationService(
+      [account({ costBasis: '1200', holdings: [holding('a-etf', '10')] })],
       [priceRow('a-etf', '150', '2026-07-20')],
     );
-    const incomplete = valuationService(
+    expect((await complete.computeForUser('u1')).accounts[0]!.gainAbs).toBe('300.00');
+
+    const incomplete = await valuationService(
       [
         account({
-          costBasis: new Decimal('1200'),
+          costBasis: '1200',
           holdings: [holding('a-etf', '10'), holding('a-dead', '4')],
         }),
       ],
       [priceRow('a-etf', '150', '2026-07-20')],
     );
-
-    expect((await complete.computeForUser('u1')).accounts[0]!.gainAbs).toBe('300.00');
     expect((await incomplete.computeForUser('u1')).accounts[0]!.gainAbs).toBeNull();
   });
 
   it('nothing changes for an account whose every line is priced', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [holding('a-etf', '10', '1200'), holding('a-btc', '2', '400')] })],
       [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-btc', '300', '2026-07-20')],
     );
@@ -216,7 +261,7 @@ describe('ValuationService: an unpriced line invents no loss', () => {
 
 describe('ValuationService: the age reported is the oldest price, not the newest', () => {
   it('an account carries the date of its oldest quote', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [holding('a-fresh', '1'), holding('a-stuck', '1')] })],
       [priceRow('a-fresh', '100', '2026-07-30'), priceRow('a-stuck', '100', '2026-03-02')],
     );
@@ -227,9 +272,9 @@ describe('ValuationService: the age reported is the oldest price, not the newest
   });
 
   it('keeps only the quote actually used, not the history', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [holding('a-etf', '10')] })],
-      // Rows come back newest first, as the query orders them.
+      // An older quote of the same line is on file too, and values nothing.
       [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-etf', '140', '2019-01-01')],
     );
     const res = await svc.computeForUser('u1');
@@ -238,7 +283,7 @@ describe('ValuationService: the age reported is the oldest price, not the newest
   });
 
   it('the portfolio total carries the oldest date of every account', async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
         account({ id: 'a1', holdings: [holding('a-fresh', '1')] }),
         account({ id: 'a2', holdings: [holding('a-stuck', '1')] }),
@@ -258,13 +303,13 @@ describe('ValuationService: the age reported is the oldest price, not the newest
 describe('ValuationService: the oldest date is also reported per asset kind', () => {
   const kindHolding = (assetId: string, kind: string) => ({
     assetId,
-    quantity: new Decimal('1'),
+    quantity: '1',
     costBasis: null,
-    asset: { kind, currency: 'EUR' },
+    kind,
   });
 
   it("separates the fund's date from the crypto's inside one account", async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [account({ holdings: [kindHolding('a-etf', 'etf'), kindHolding('a-btc', 'crypto')] })],
       [priceRow('a-etf', '100', '2026-07-28'), priceRow('a-btc', '100', '2026-07-30')],
     );
@@ -279,13 +324,13 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
   });
 
   it('declares no asset kind for an account with no priced line', async () => {
-    const svc = valuationService([account({ holdings: [kindHolding('a-etf', 'etf')] })], []);
+    const svc = await valuationService([account({ holdings: [kindHolding('a-etf', 'etf')] })], []);
     const res = await svc.computeForUser('u1');
     expect(res.accounts[0]!.priceAsOfByKind).toEqual({});
   });
 
   it("rolls each kind's oldest date across every account", async () => {
-    const svc = valuationService(
+    const svc = await valuationService(
       [
         account({ id: 'a1', holdings: [kindHolding('a-btc', 'crypto')] }),
         account({
@@ -309,7 +354,8 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
 });
 
 describe('DashboardService: the freshness describes the figure on screen', () => {
-  function dashboard() {
+  async function dashboard() {
+    const { db } = await emptyDatabase();
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
         netWorth: { gross: '1500.00', liabilities: '0.00', net: '1500.00' },
@@ -347,18 +393,12 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
         },
       }),
     };
-    const prisma = {
-      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      manualBalance: { findMany: vi.fn().mockResolvedValue([]) },
-      $queryRaw: vi.fn().mockResolvedValue([]),
-    };
-    return new DashboardService(valuation as never, prisma as never, unusedPerformance);
+    // Nothing on file: no point of the curve, no lot, no line, no stated balance.
+    return new DashboardService(valuation as never, db, unusedPerformance);
   }
 
   it("with no filter, the freshness is the whole portfolio's", async () => {
-    const res = await dashboard().build('u1', overWindow('all'), null);
+    const res = await (await dashboard()).build('u1', overWindow('all'), null);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
@@ -371,7 +411,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   it('filtered to a category with no priced line: nothing left to report', async () => {
     // The current account is shown alone: its 500 EUR rests on no price at all,
     // so carrying the portfolio's stale warning here would be a false alarm.
-    const res = await dashboard().build('u1', overWindow('all'), ['courant']);
+    const res = await (await dashboard()).build('u1', overWindow('all'), ['courant']);
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
@@ -383,7 +423,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   });
 
   it('filtered to the category concerned: the warning follows', async () => {
-    const res = await dashboard().build('u1', overWindow('all'), ['investissement']);
+    const res = await (await dashboard()).build('u1', overWindow('all'), ['investissement']);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
@@ -396,31 +436,24 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
 });
 
 describe('PositionsService: a line we cannot value says so', () => {
-  function positions(holdings: unknown[], prices: unknown[]) {
-    const prisma = {
-      holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-      $queryRaw: fakePriceReads(prices),
-      trade: {
-        findMany: vi.fn().mockResolvedValue([]),
-        groupBy: vi.fn().mockResolvedValue([]),
-      },
-    };
-    return { prisma, svc: new PositionsService(prisma as never, {} as never) };
+  /** The lines on one PEA, with no lot: each is held in the quantity stated. */
+  async function positions(holdings: LineSeed[], prices: PriceSeed[]) {
+    const db = await book([account({ holdings })], prices);
+    return { svc: new PositionsService(db, {} as never) };
   }
 
-  const line = (id: string, assetId: string, costBasis: string | null) => ({
+  const line = (id: string, assetId: string, costBasis: string | null): LineSeed => ({
     id,
     assetId,
-    quantity: new Decimal('10'),
-    costBasis: costBasis === null ? null : new Decimal(costBasis),
-    feesTotal: null,
-    accountId: 'acc',
-    asset: { name: id, ticker: id, isin: null, kind: 'etf', ter: null },
-    account: { name: 'PEA', type: 'pea', openedAt: null },
+    quantity: '10',
+    costBasis,
+    kind: 'etf',
+    name: id,
+    ticker: id,
   });
 
   it('serves a null quote and a null value, never zeros', async () => {
-    const { svc } = positions(
+    const { svc } = await positions(
       [line('h-ok', 'a-etf', '1000'), line('h-mute', 'a-dead', '1000')],
       [priceRow('a-etf', '150', '2026-07-20')],
     );
@@ -446,11 +479,8 @@ describe('PositionsService: a line we cannot value says so', () => {
   });
 
   it('the positions page separates the dates by kind too', async () => {
-    const coin = {
-      ...line('h-btc', 'a-btc', null),
-      asset: { name: 'BTC', ticker: 'BTC', isin: null, kind: 'crypto', ter: null },
-    };
-    const { svc } = positions(
+    const coin = { ...line('h-btc', 'a-btc', null), name: 'BTC', ticker: 'BTC', kind: 'crypto' };
+    const { svc } = await positions(
       [line('h-etf', 'a-etf', null), coin],
       [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-btc', '150', '2026-07-29')],
     );
@@ -460,7 +490,7 @@ describe('PositionsService: a line we cannot value says so', () => {
   });
 
   it('invents no loss equal to the cost basis', async () => {
-    const { svc } = positions([line('h-mute', 'a-dead', '1000')], []);
+    const { svc } = await positions([line('h-mute', 'a-dead', '1000')], []);
     const res = await svc.computeForUser('u1');
     // Valuing the line at zero would book a 1 000 EUR loss that never happened,
     // both on the line and in the unrealized total under it.
@@ -504,13 +534,9 @@ describe('FeesService: an unpriced fund does not dilute the average TER', () => 
     // do or do not enter, so no operation, no order and no line for an order to belong to.
     // No account row either, so nothing is declared for a platform and the figures below
     // are the funds' own.
-    const prisma = {
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      account: { findMany: vi.fn().mockResolvedValue([]) },
-    };
-    const res = await new FeesService(prisma as never, positions as never, {} as never).build('u1');
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: USER, email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+    const res = await new FeesService(db, positions as never, {} as never).build('u1');
 
     // Only the line we can value contributes: 10 000 invested, 0,2 % average.
     expect(res.investedValue).toBe(10000);

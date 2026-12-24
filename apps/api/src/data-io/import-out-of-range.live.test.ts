@@ -1,6 +1,4 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
 import { DataIoController } from './data-io.controller';
 import { DataIoService } from './data-io.service';
 import type { ImportableExport } from './export-format';
@@ -9,7 +7,8 @@ import { BackupCryptoService } from '../crypto/backup-crypto.service';
 import { AchievementsService } from '../achievements/achievements.service';
 import { SnapshotsService } from '../accounts/snapshots.service';
 import { ValuationService } from '../accounts/valuation.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { openDatabase, type Db } from '../prisma/db';
 import type { WipeService } from './wipe.service';
 import type { PriceService } from '../integrations/price.service';
 import type { EtfPriceService } from '../integrations/etf-price.service';
@@ -25,8 +24,8 @@ import type { EtfPriceService } from '../integrations/etf-price.service';
  * let out as a 500. The reader saw a server failure over a database holding every row of
  * their backup, and the natural thing to do about a failed restore is to run it again.
  *
- * It has to be live: the overflow is the column's answer and not the code's, and a test
- * double with a JavaScript number in it never refuses anything. It has to go through the
+ * It has to be live: the overflow is the column's answer and not the code's, so it is
+ * PostgreSQL's own columns that have to refuse it. It has to go through the
  * controller: the service restores and returns, and the recomputation is one line above
  * it that only the HTTP path ever runs, which is why the roundtrip suite next door stays
  * green on the same commit.
@@ -48,18 +47,17 @@ const secretCrypto = new SecretCryptoService({
 const QUANTITY = '99999999999999999999';
 const PRICE = '999999999999999999999999999999';
 
-let prisma: PrismaClient;
+let db: Db;
 let dataIo: DataIoService;
 let controller: DataIoController;
 
 beforeAll(async () => {
   if (!LIVE_DB_URL) return;
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
-  const p = prisma as unknown as PrismaService;
-  dataIo = new DataIoService(p, secretCrypto, new BackupCryptoService());
+  db = openDatabase(LIVE_DB_URL);
+  dataIo = new DataIoService(db, secretCrypto, new BackupCryptoService());
   const snapshots = new SnapshotsService(
-    p,
-    new ValuationService(p),
+    db,
+    new ValuationService(db),
     // Prices are only read by the backfill, and this route never calls it.
     null as unknown as PriceService,
     null as unknown as EtfPriceService,
@@ -68,32 +66,50 @@ beforeAll(async () => {
     dataIo,
     // `DELETE /data/financial` is the only route that reaches it.
     null as unknown as WipeService,
-    new AchievementsService(p),
+    new AchievementsService(db),
     snapshots,
     null as never,
   );
 });
 
 afterAll(async () => {
-  if (LIVE_DB_URL) await prisma.$disconnect();
+  if (LIVE_DB_URL) await db.close();
 });
+
+async function n(counted: PromiseLike<{ n: number }>): Promise<number> {
+  return (await counted).n;
+}
 
 /** A reader holding one line worth more than any money column can write. */
 async function outsizedPortfolio(tag: string): Promise<string> {
-  const user = await prisma.user.create({
-    data: { email: `wide-${tag}@example.test`, username: `wide${tag}`, passwordHash: 'x' },
+  const user = await db.orm.public.User.create({
+    email: `wide-${tag}@example.test`,
+    username: `wide${tag}`,
+    passwordHash: 'x',
   });
-  const account = await prisma.account.create({
-    data: { userId: user.id, name: 'Securities account', type: 'brokerage', currency: 'EUR' },
+  const account = await db.orm.public.Account.create({
+    userId: user.id,
+    name: 'Securities account',
+    type: 'brokerage',
+    currency: 'EUR',
   });
-  const asset = await prisma.asset.create({
-    data: { userId: user.id, kind: 'stock', ticker: `W${tag.slice(-8)}`, name: 'Sample SA' },
+  const asset = await db.orm.public.Asset.create({
+    userId: user.id,
+    kind: 'stock',
+    ticker: `W${tag.slice(-8)}`,
+    name: 'Sample SA',
   });
-  await prisma.holding.create({
-    data: { accountId: account.id, assetId: asset.id, quantity: QUANTITY, costBasis: '1' },
+  await db.orm.public.Holding.create({
+    accountId: account.id,
+    assetId: asset.id,
+    quantity: toBig(QUANTITY),
+    costBasis: toBig('1'),
   });
-  await prisma.priceHistory.create({
-    data: { assetId: asset.id, date: new Date(), price: PRICE, currency: 'EUR' },
+  await db.orm.public.PriceHistory.create({
+    assetId: asset.id,
+    date: new Date(),
+    price: toBig(PRICE),
+    currency: 'EUR',
   });
   return user.id;
 }
@@ -104,19 +120,25 @@ describe.skipIf(!LIVE_DB_URL)('a restore whose valuation overflows the column', 
     const sourceId = await outsizedPortfolio(tag);
     const file = (await dataIo.export(sourceId, 'full')) as unknown as ImportableExport;
 
-    const target = await prisma.user.create({
-      data: { email: `into-${tag}@example.test`, username: `into${tag}`, passwordHash: 'x' },
+    const target = await db.orm.public.User.create({
+      email: `into-${tag}@example.test`,
+      username: `into${tag}`,
+      passwordHash: 'x',
     });
 
     const report = await controller.import({ id: target.id }, file);
 
     expect(report.restored.accounts).toBe(1);
     expect(report.restored.holdings).toBe(1);
-    expect(await prisma.account.count({ where: { userId: target.id } })).toBe(1);
-    expect(await prisma.holding.count({ where: { account: { userId: target.id } } })).toBe(1);
+    const { Account, Holding, NetWorthSnapshot } = db.orm.public;
+    const owned = { userId: target.id };
+    expect(await n(Account.where(owned).aggregate((a) => ({ n: a.count() })))).toBe(1);
+    expect(
+      await n(Holding.where((h) => h.account.some(owned)).aggregate((a) => ({ n: a.count() }))),
+    ).toBe(1);
 
     const remark = report.skipped.find((s) => s.what === 'snapshots');
     expect(remark?.reason).toContain('patrimoine');
-    expect(await prisma.netWorthSnapshot.count({ where: { userId: target.id } })).toBe(0);
+    expect(await n(NetWorthSnapshot.where(owned).aggregate((a) => ({ n: a.count() })))).toBe(0);
   });
 });

@@ -2,11 +2,14 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import {
   clip,
@@ -15,9 +18,10 @@ import {
   normalizeIban,
   openingDateAllowsFuture,
 } from '@badlen/shared';
-import { Prisma, type Account } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { readLots } from '../common/lot-quantity';
+import { toBig, toDecimal } from '../prisma/columns';
+import type { Models } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
+import { LOT_WALK } from '../common/lot-quantity';
 import { compositeKey } from '../common/composite-key';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
@@ -40,7 +44,7 @@ import type {
 } from './dto';
 import { utcToday, startOfUtcDay, ymd } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
-import { msg, msgWith } from '../common/errors';
+import { msg, msgWith, type MessageKey } from '../common/errors';
 import { forcedSymbolKey } from '../settings/settings.service';
 import {
   VALUATION_CURRENCY,
@@ -53,9 +57,22 @@ import { refuseArchived, writableAccount } from '../common/writable-account';
 /** A token's symbol and name are any contract's choice, and reach the reader's assistant. */
 const TOKEN_TEXT_MAX = 64;
 
+type AccountRow = Scalars<Models.public_Account>;
+type HoldingRow = Scalars<Models.public_Holding>;
+type ManualBalanceRow = Scalars<Models.public_ManualBalance>;
+
 /** An account as a route answers it: the connector's identifiers stay on the server. */
-const shown = ({ connectorMeta: _, ...account }: Account): Omit<Account, 'connectorMeta'> =>
+const shown = ({ connectorMeta: _, ...account }: AccountRow): Omit<AccountRow, 'connectorMeta'> =>
   account;
+
+/**
+ * The row a write by id found. Every such write follows the read that checked the row is the
+ * reader's, so only a concurrent delete gets here, and it is answered as the read would have.
+ */
+function stillThere<T>(row: T | null, missing: MessageKey): T {
+  if (row === null) throw new NotFoundException(msg(missing));
+  return row;
+}
 
 /** A stated `YYYY-MM-DD` entry date at UTC midnight, the day price dates are stored on. */
 function entryDay(value: string | null | undefined): Date | null {
@@ -63,13 +80,12 @@ function entryDay(value: string | null | undefined): Date | null {
 }
 
 /** Fingerprint of one entry lot; through Decimal, so `12.5` and `12.500…` are one purchase. */
-function holdingKey(
-  day: string,
-  ...amounts: (Prisma.Decimal | string | null | undefined)[]
-): string {
+function holdingKey(day: string, ...amounts: (BigNumber | string | null | undefined)[]): string {
   return compositeKey(
     day,
-    ...amounts.map((a) => (a == null ? '' : new Decimal(a.toString()).toString())),
+    ...amounts.map((a) =>
+      a == null ? '' : (typeof a === 'string' ? new Decimal(a) : toDecimal(a)).toString(),
+    ),
   );
 }
 
@@ -120,7 +136,7 @@ export class AccountsService {
   private readonly logger = new Logger(AccountsService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
     private readonly btc: BtcService,
     private readonly eth: EthService,
@@ -151,21 +167,19 @@ export class AccountsService {
       await this.refuseAddress(userId, connectorMeta, undefined, readsAccounts);
     }
 
-    const account = await this.prisma.account.create({
-      data: {
-        userId,
-        name: dto.name,
-        type: dto.type,
-        institution: dto.institution,
-        currency,
-        ...(dto.openedAt ? { openedAt: new Date(dto.openedAt) } : {}),
-        // Only a passbook is a regulated savings product.
-        ...(dto.type === 'savings' && dto.savingsProduct
-          ? { savingsProduct: dto.savingsProduct }
-          : {}),
-        syncMode: connectorMeta ? 'connector' : 'manual',
-        connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
-      },
+    const account = await this.db.orm.public.Account.create({
+      userId,
+      name: dto.name,
+      type: dto.type,
+      ...(dto.institution !== undefined ? { institution: dto.institution } : {}),
+      currency,
+      ...(dto.openedAt ? { openedAt: new Date(dto.openedAt) } : {}),
+      // Only a passbook is a regulated savings product.
+      ...(dto.type === 'savings' && dto.savingsProduct
+        ? { savingsProduct: dto.savingsProduct }
+        : {}),
+      syncMode: connectorMeta ? 'connector' : 'manual',
+      ...(connectorMeta ? { connectorMeta: toJson(connectorMeta) } : {}),
     });
 
     if (connectorMeta) await this.firstRead(userId, account.id);
@@ -184,10 +198,13 @@ export class AccountsService {
     }
     const meta: CryptoMeta = { chain: dto.chain, address: dto.address.trim() };
     await this.refuseAddress(userId, meta, id);
-    const linked = await this.prisma.account.update({
-      where: { id },
-      data: { syncMode: 'connector', connectorMeta: toJson(meta) },
-    });
+    const linked = stillThere(
+      await this.db.orm.public.Account.where({ id }).updateFirst({
+        syncMode: 'connector',
+        connectorMeta: toJson(meta),
+      }),
+      'account.notFound',
+    );
     await this.firstRead(userId, id);
     return shown(linked);
   }
@@ -198,10 +215,13 @@ export class AccountsService {
     if (!readConnectorMeta(account)) {
       throw new BadRequestException(msg('account.notSyncableWallet'));
     }
-    const manual = await this.prisma.account.update({
-      where: { id },
-      data: { syncMode: 'manual', connectorMeta: Prisma.DbNull },
-    });
+    const manual = stillThere(
+      await this.db.orm.public.Account.where({ id }).updateFirst({
+        syncMode: 'manual',
+        connectorMeta: null,
+      }),
+      'account.notFound',
+    );
     return shown(manual);
   }
 
@@ -214,10 +234,10 @@ export class AccountsService {
   ) {
     refuseMalformedAddress(meta.chain, meta.address);
     // Two wallets reading one address would count its coins twice in the net worth.
-    const wallets = await this.prisma.account.findMany({
-      where: { userId, type: 'crypto_wallet', ...(exceptId ? { id: { not: exceptId } } : {}) },
-      select: { name: true, connectorMeta: true },
-    });
+    const wallets = await this.db.orm.public.Account.where({ userId, type: 'crypto_wallet' })
+      .with((q) => exceptId && q.where((a) => a.id.neq(exceptId)))
+      .select('name', 'connectorMeta')
+      .all();
     // An Ethereum address is the same in either case; a legacy Bitcoin one is not.
     const key = (a: string) => (meta.chain === 'ETH' ? a.toLowerCase() : a);
     const taken = wallets.find((w) => {
@@ -271,6 +291,14 @@ export class AccountsService {
       throw new BadRequestException(msg('account.platformFeeTwoUnits'));
     }
     const {
+      name,
+      institution,
+      costBasis,
+      areaSqm,
+      builtYear,
+      loanOriginalPrincipal,
+      loanRatePct,
+      loanTermMonths,
       archived,
       archivedAt,
       openedAt,
@@ -287,7 +315,6 @@ export class AccountsService {
       taxSocialPct,
       taxIncomePct,
       taxMaturedIncomePct,
-      ...rest
     } = dto;
     // A plain column, not a foreign key: nothing else would refuse another reader's id.
     // Empty string unlinks.
@@ -296,10 +323,18 @@ export class AccountsService {
     const unlink =
       archived === true &&
       (existing.connectorMeta as { provider?: string } | null)?.provider === 'enablebanking';
-    const account = await this.prisma.account.update({
-      where: { id },
-      data: {
-        ...rest,
+    const account = stillThere(
+      await this.db.orm.public.Account.where({ id }).updateFirst({
+        ...(name !== undefined ? { name } : {}),
+        ...(institution !== undefined ? { institution } : {}),
+        ...(costBasis !== undefined ? { costBasis: toBig(costBasis) } : {}),
+        ...(areaSqm !== undefined ? { areaSqm } : {}),
+        ...(builtYear !== undefined ? { builtYear } : {}),
+        ...(loanOriginalPrincipal !== undefined
+          ? { loanOriginalPrincipal: toBig(loanOriginalPrincipal) }
+          : {}),
+        ...(loanRatePct !== undefined ? { loanRatePct: toBig(loanRatePct) } : {}),
+        ...(loanTermMonths !== undefined ? { loanTermMonths } : {}),
         ...(linkedAccountId !== undefined ? { linkedAccountId: linkedAccountId || null } : {}),
         ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
         ...(archivedAt ? { archivedAt: new Date(`${archivedAt}T00:00:00.000Z`) } : {}),
@@ -314,59 +349,63 @@ export class AccountsService {
         // Figure and date written and cleared together; the date is when the reader said it.
         ...(contributions !== undefined
           ? {
-              contributionsEur: contributions || null,
+              contributionsEur: toBig(contributions || null),
               contributionsStatedAt: contributions ? new Date() : null,
             }
           : {}),
         // One unit at a time: a figure in one clears the other.
         ...(platformFeeAnnual !== undefined
           ? {
-              platformFeeAnnual: platformFeeAnnual || null,
+              platformFeeAnnual: toBig(platformFeeAnnual || null),
               ...(platformFeeAnnual ? { platformFeeAnnualPct: null } : {}),
             }
           : {}),
         ...(platformFeeAnnualPct !== undefined
           ? {
-              platformFeeAnnualPct: platformFeeAnnualPct || null,
+              platformFeeAnnualPct: toBig(platformFeeAnnualPct || null),
               ...(platformFeeAnnualPct ? { platformFeeAnnual: null } : {}),
             }
           : {}),
         // Null falls back on the shipped rates (packages/shared/src/tax.ts); zero is a real rate.
-        ...(taxSocialPct !== undefined ? { taxSocialPct: taxSocialPct || null } : {}),
-        ...(taxIncomePct !== undefined ? { taxIncomePct: taxIncomePct || null } : {}),
+        ...(taxSocialPct !== undefined ? { taxSocialPct: toBig(taxSocialPct || null) } : {}),
+        ...(taxIncomePct !== undefined ? { taxIncomePct: toBig(taxIncomePct || null) } : {}),
         ...(taxMaturedIncomePct !== undefined
-          ? { taxMaturedIncomePct: taxMaturedIncomePct || null }
+          ? { taxMaturedIncomePct: toBig(taxMaturedIncomePct || null) }
           : {}),
-        ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
-        ...(unlink ? { syncMode: 'manual', connectorMeta: Prisma.DbNull } : {}),
-      },
-    });
+        ...(details !== undefined ? { details: toJson(details) } : {}),
+        ...(unlink ? { syncMode: 'manual', connectorMeta: null } : {}),
+      }),
+      'account.notFound',
+    );
     if (unlink) await this.closeSessionsLeftBy(userId, existing);
     return shown(account);
   }
 
   async remove(userId: string, id: string): Promise<void> {
     const account = await this.ownedAccount(userId, id);
-    await this.prisma.account.delete({ where: { id } });
+    stillThere(await this.db.orm.public.Account.where({ id }).deleteFirst(), 'account.notFound');
     await this.closeSessionsLeftBy(userId, account);
   }
 
   /** The bank keeps a consent until told otherwise, unless another account still reads it. */
   private async closeSessionsLeftBy(userId: string, account: { connectorMeta: unknown }) {
-    const kept = bankSessionsOf(await this.prisma.account.findMany({ where: { userId } }));
+    const kept = bankSessionsOf(
+      await this.db.orm.public.Account.where({ userId }).select('connectorMeta').all(),
+    );
     const gone = [...bankSessionsOf([account])].filter((s) => !kept.has(s));
-    await closeBankSessions(this.prisma, this.secrets, userId, gone);
+    await closeBankSessions(this.db, this.secrets, userId, gone);
   }
 
   async addBalance(userId: string, id: string, dto: AddBalanceDto) {
-    const account = await writableAccount(this.prisma, userId, id);
+    const account = await writableAccount(this.db, userId, id);
     const date = dto.date ? new Date(dto.date) : new Date();
     const day = startOfUtcDay(date);
     const before = await this.predecessors(id);
-    const result = await this.prisma.manualBalance.upsert({
-      where: { accountId_date: { accountId: id, date: day } },
-      create: { accountId: id, date: day, balance: dto.balance, currency: account.currency },
-      update: { balance: dto.balance },
+    const balance = toBig(dto.balance);
+    const result = await this.db.orm.public.ManualBalance.upsert({
+      create: { accountId: id, date: day, balance, currency: account.currency },
+      update: { balance },
+      conflictOn: ['accountId', 'date'],
     });
     await this.forgetRepairedSteps(id, before);
     return result;
@@ -377,7 +416,7 @@ export class AccountsService {
    * source still writes the quantities, and `unpriced` counts the lines left unpriced.
    */
   async sync(userId: string, id: string): Promise<{ synced: number; unpriced: number }> {
-    const account = await writableAccount(this.prisma, userId, id);
+    const account = await writableAccount(this.db, userId, id);
     const meta = readConnectorMeta(account);
     if (account.type !== 'crypto_wallet' || !meta?.address) {
       throw new BadRequestException(msg('account.notSyncableWallet'));
@@ -399,10 +438,14 @@ export class AccountsService {
     // answer, a day after the first, empties the account.
     const { emptySince, ...rest } = account.connectorMeta as { emptySince?: string };
     const writeMeta = (data: object) =>
-      this.prisma.account.updateMany({ where: { id }, data: { connectorMeta: toJson(data) } });
+      this.db.orm.public.Account.where({ id }).updateAndCount({ connectorMeta: toJson(data) });
     if (
       result.balances.length === 0 &&
-      (await this.prisma.holding.count({ where: { accountId: id } })) > 0 &&
+      (
+        await this.db.orm.public.Holding.where({ accountId: id }).aggregate((a) => ({
+          n: a.count(),
+        }))
+      ).n > 0 &&
       !(Date.now() - Date.parse(emptySince ?? '') >= 86_400_000)
     ) {
       if (!emptySince) await writeMeta({ ...rest, emptySince: new Date().toISOString() });
@@ -429,22 +472,26 @@ export class AccountsService {
       keptAssetIds.push(asset.id);
 
       // Two lines of one coin typed by hand become the one line the chain reports: the oldest.
-      const [existingHolding, ...twins] = await this.prisma.holding.findMany({
-        where: { accountId: id, assetId: asset.id },
-        orderBy: { createdAt: 'asc' },
-        select: { id: true },
-      });
+      const [existingHolding, ...twins] = await this.db.orm.public.Holding.where({
+        accountId: id,
+        assetId: asset.id,
+      })
+        .orderBy((h) => h.createdAt.asc())
+        .select('id')
+        .all();
       if (existingHolding) {
-        await this.prisma.holding.update({
-          where: { id: existingHolding.id },
-          data: { quantity: bal.quantity },
+        await this.db.orm.public.Holding.where({ id: existingHolding.id }).updateAndCount({
+          quantity: toBig(bal.quantity),
         });
         if (twins.length) {
-          await this.prisma.holding.deleteMany({ where: { id: { in: twins.map((h) => h.id) } } });
+          const ids = twins.map((h) => h.id);
+          await this.db.orm.public.Holding.where((h) => h.id.in(ids)).deleteAndCount();
         }
       } else {
-        await this.prisma.holding.create({
-          data: { accountId: id, assetId: asset.id, quantity: bal.quantity },
+        await this.db.orm.public.Holding.create({
+          accountId: id,
+          assetId: asset.id,
+          quantity: toBig(bal.quantity),
         });
       }
 
@@ -456,9 +503,9 @@ export class AccountsService {
       }
     }
 
-    await this.prisma.holding.deleteMany({
-      where: { accountId: id, assetId: { notIn: keptAssetIds.length ? keptAssetIds : ['none'] } },
-    });
+    await this.db.orm.public.Holding.where({ accountId: id })
+      .with((q) => keptAssetIds.length > 0 && q.where((h) => h.assetId.notIn(keptAssetIds)))
+      .deleteAndCount();
 
     return { synced: result.balances.length, unpriced };
   }
@@ -490,12 +537,12 @@ export class AccountsService {
     guardReplay = false,
     readsLines = true,
   ) {
-    await writableAccount(this.prisma, userId, id);
+    await writableAccount(this.db, userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
     });
     // A key that may not read the lines hears back only what it sent, never how many match.
-    const echo = (h: Prisma.HoldingGetPayload<object>) => {
+    const echo = (h: HoldingRow) => {
       const { id: lineId, accountId, assetId, quantity, costBasis, feesTotal, entryDate } = h;
       return readsLines
         ? h
@@ -506,16 +553,15 @@ export class AccountsService {
         throw new ForbiddenException(msg('holding.occurrenceNeedsRead'));
       }
       // Every refusal and no-op lands before any write.
-      const held = await this.prisma.holding.findMany({
-        where: { accountId: id, assetId: asset.id },
-        orderBy: { createdAt: 'asc' },
-      });
+      const held = await this.db.orm.public.Holding.where({ accountId: id, assetId: asset.id })
+        .orderBy((h) => h.createdAt.asc())
+        .all();
       if (held.length && !dto.entryDate) {
         if (!readsLines) {
           throw new ConflictException(msgWith('holding.alreadyOnAccountAskDay', dto.isin));
         }
         const lines = held
-          .map((h) => `${h.quantity} (${ymd(h.entryDate ?? h.createdAt)})`)
+          .map((h) => `${toDecimal(h.quantity).toString()} (${ymd(h.entryDate ?? h.createdAt)})`)
           .join(', ');
         throw new ConflictException(msgWith('holding.alreadyOnAccount', [dto.isin, lines]));
       }
@@ -538,18 +584,16 @@ export class AccountsService {
     const ter =
       dto.ter ?? (asset.ticker ? await this.etfComposition.fetchExpenseRatio(asset.ticker) : null);
     if (ter != null) {
-      await this.prisma.asset.update({ where: { id: asset.id }, data: { ter } });
+      await this.db.orm.public.Asset.where({ id: asset.id }).updateAndCount({ ter: toBig(ter) });
     }
 
-    const holding = await this.prisma.holding.create({
-      data: {
-        accountId: id,
-        assetId: asset.id,
-        quantity: dto.quantity,
-        costBasis: dto.costBasis ?? null,
-        feesTotal: dto.feesTotal ?? null,
-        entryDate: entryDay(dto.entryDate),
-      },
+    const holding = await this.db.orm.public.Holding.create({
+      accountId: id,
+      assetId: asset.id,
+      quantity: toBig(dto.quantity),
+      costBasis: toBig(dto.costBasis ?? null),
+      feesTotal: toBig(dto.feesTotal ?? null),
+      entryDate: entryDay(dto.entryDate),
     });
     // The line exists: a missing first price is no reason to answer an error.
     try {
@@ -571,7 +615,7 @@ export class AccountsService {
     accountId: string,
     holdingId: string,
     dto: PatchHoldingDto,
-  ): Promise<Repair<Prisma.HoldingGetPayload<object>>> {
+  ): Promise<Repair<HoldingRow>> {
     const holding = await this.ownedHolding(userId, accountId, holdingId);
     // A line of nothing is not a line; deleting it is the other route.
     if (dto.quantity !== undefined && new Decimal(dto.quantity).isZero()) {
@@ -592,22 +636,27 @@ export class AccountsService {
       throw new BadRequestException(msg('holding.feesFromLots'));
     }
     if (dto.ter !== undefined) {
-      await this.prisma.asset.update({
-        where: { id: holding.assetId },
-        data: { ter: dto.ter },
+      await this.db.orm.public.Asset.where({ id: holding.assetId }).updateAndCount({
+        ter: toBig(dto.ter),
       });
     }
-    const data: Prisma.HoldingUpdateInput = {};
-    if (dto.quantity !== undefined) data.quantity = dto.quantity;
-    if (dto.costBasis !== undefined) data.costBasis = dto.costBasis;
-    if (dto.feesTotal !== undefined) data.feesTotal = dto.feesTotal;
     // Re-saving the declaration keeps the date already stored.
-    if (dto.worthless === true && !holding.worthlessAt) {
-      data.worthlessAt = await this.deathDayOf(holding.assetId);
-    }
-    if (dto.worthless === false) data.worthlessAt = null;
-    if (dto.entryDate !== undefined) data.entryDate = entryDay(dto.entryDate);
-    const result = await this.prisma.holding.update({ where: { id: holding.id }, data });
+    const worthlessAt =
+      dto.worthless === true && !holding.worthlessAt
+        ? await this.deathDayOf(holding.assetId)
+        : dto.worthless === false
+          ? null
+          : undefined;
+    const result = stillThere(
+      await this.db.orm.public.Holding.where({ id: holding.id }).updateFirst({
+        ...(dto.quantity !== undefined ? { quantity: toBig(dto.quantity) } : {}),
+        ...(dto.costBasis !== undefined ? { costBasis: toBig(dto.costBasis) } : {}),
+        ...(dto.feesTotal !== undefined ? { feesTotal: toBig(dto.feesTotal) } : {}),
+        ...(worthlessAt !== undefined ? { worthlessAt } : {}),
+        ...(dto.entryDate !== undefined ? { entryDate: entryDay(dto.entryDate) } : {}),
+      }),
+      'holding.notFound',
+    );
     // The earlier of the history's start before and after: both ranges changed.
     const before = historyStartOf(holding);
     const after = historyStartOf(result);
@@ -621,7 +670,10 @@ export class AccountsService {
     holdingId: string,
   ): Promise<Repair<{ ok: true }>> {
     const holding = await this.ownedHolding(userId, accountId, holdingId);
-    await this.prisma.holding.delete({ where: { id: holding.id } });
+    stillThere(
+      await this.db.orm.public.Holding.where({ id: holding.id }).deleteFirst(),
+      'holding.notFound',
+    );
     return { result: { ok: true }, from: historyStartOf(holding) };
   }
 
@@ -634,20 +686,18 @@ export class AccountsService {
     accountId: string,
     lotId: string,
   ): Promise<Repair<{ ok: true }>> {
-    await writableAccount(this.prisma, userId, accountId);
-    const lot = await this.prisma.trade.findFirst({
-      where: { id: lotId, accountId, userId },
-      select: { id: true, date: true, assetId: true },
-    });
+    await writableAccount(this.db, userId, accountId);
+    const lot = await this.db.orm.public.Trade.where({ id: lotId, accountId, userId })
+      .select('id', 'date', 'assetId')
+      .first();
     if (!lot) throw new NotFoundException(msg('lot.notFound'));
     const line =
       lot.assetId &&
-      (await this.prisma.holding.findFirst({
-        where: { accountId, assetId: lot.assetId },
-        select: { id: true },
-      }));
+      (await this.db.orm.public.Holding.where({ accountId, assetId: lot.assetId })
+        .select('id')
+        .first());
     if (line) throw new BadRequestException(msg('lot.stillOnALine'));
-    await this.prisma.trade.delete({ where: { id: lot.id } });
+    stillThere(await this.db.orm.public.Trade.where({ id: lot.id }).deleteFirst(), 'lot.notFound');
     return { result: { ok: true }, from: startOfUtcDay(lot.date) };
   }
 
@@ -659,15 +709,14 @@ export class AccountsService {
    */
   async contributionEstimate(userId: string, accountId: string): Promise<ContributionEstimate> {
     await this.ownedAccount(userId, accountId);
-    const orders = await readLots(this.prisma, {
-      where: { accountId, side: 'buy' },
-      order: 'walk',
-      select: { date: true, amount: true, currency: true },
-    });
+    const orders = await this.db.orm.public.Trade.where({ accountId, side: 'buy' })
+      .orderBy(LOT_WALK)
+      .select('date', 'amount', 'currency')
+      .all();
     const counted = orders.filter((it) => isValuationCurrency(it.currency));
     return {
       amountEur: counted
-        .reduce((total, it) => total.plus(new Decimal(it.amount.toString())), new Decimal(0))
+        .reduce((total, it) => total.plus(toDecimal(it.amount)), new Decimal(0))
         .toFixed(2),
       orders: counted.length,
       otherCurrencyOrders: orders.length - counted.length,
@@ -679,11 +728,10 @@ export class AccountsService {
   /** The dated balances of one account, newest first. */
   async listBalances(userId: string, accountId: string) {
     await this.ownedAccount(userId, accountId);
-    return this.prisma.manualBalance.findMany({
-      where: { accountId },
-      orderBy: { date: 'desc' },
-      select: { id: true, date: true, balance: true, currency: true },
-    });
+    return this.db.orm.public.ManualBalance.where({ accountId })
+      .orderBy((b) => b.date.desc())
+      .select('id', 'date', 'balance', 'currency')
+      .all();
   }
 
   /**
@@ -696,24 +744,24 @@ export class AccountsService {
     accountId: string,
     balanceId: string,
     dto: PatchBalanceDto,
-  ): Promise<Restatement<Prisma.ManualBalanceGetPayload<object>>> {
+  ): Promise<Restatement<ManualBalanceRow>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
     const before = dto.date !== undefined ? await this.predecessors(accountId) : null;
-    const data: Prisma.ManualBalanceUpdateInput = {};
-    if (dto.balance !== undefined) data.balance = dto.balance;
-    if (dto.changeKind !== undefined) data.changeKind = dto.changeKind;
-    if (dto.date !== undefined) {
-      const day = startOfUtcDay(new Date(dto.date));
-      if (day.getTime() !== balance.date.getTime()) {
-        const taken = await this.prisma.manualBalance.findFirst({
-          where: { accountId, date: day },
-          select: { id: true },
-        });
-        if (taken) throw new ConflictException(msg('balance.dateTaken'));
-      }
-      data.date = day;
+    const day = dto.date !== undefined ? startOfUtcDay(new Date(dto.date)) : undefined;
+    if (day !== undefined && day.getTime() !== balance.date.getTime()) {
+      const taken = await this.db.orm.public.ManualBalance.where({ accountId, date: day })
+        .select('id')
+        .first();
+      if (taken) throw new ConflictException(msg('balance.dateTaken'));
     }
-    const result = await this.prisma.manualBalance.update({ where: { id: balance.id }, data });
+    const result = stillThere(
+      await this.db.orm.public.ManualBalance.where({ id: balance.id }).updateFirst({
+        ...(dto.balance !== undefined ? { balance: toBig(dto.balance) } : {}),
+        ...(dto.changeKind !== undefined ? { changeKind: dto.changeKind } : {}),
+        ...(day !== undefined ? { date: day } : {}),
+      }),
+      'balance.notFound',
+    );
     // A word given in the same request is the reader's, about the step as it now stands.
     if (before)
       await this.forgetRepairedSteps(
@@ -735,14 +783,17 @@ export class AccountsService {
   ): Promise<Repair<{ ok: true }>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
     const before = await this.predecessors(accountId);
-    await this.prisma.manualBalance.delete({ where: { id: balance.id } });
+    stillThere(
+      await this.db.orm.public.ManualBalance.where({ id: balance.id }).deleteFirst(),
+      'balance.notFound',
+    );
     await this.forgetRepairedSteps(accountId, before);
     return { result: { ok: true }, from: balance.date };
   }
 
   /** Adds a crypto line by ticker, for any coin quoted as `<SYMBOL>-EUR`. */
   async addCryptoHolding(userId: string, id: string, dto: AddCryptoHoldingDto) {
-    await writableAccount(this.prisma, userId, id);
+    await writableAccount(this.db, userId, id);
     const symbol = dto.symbol.trim().toUpperCase();
     // An outage is raised as one rather than blamed on the reader's ticker.
     const quote = await this.etfPrice.getQuote(`${symbol}-EUR`).catch((err: unknown) => {
@@ -753,14 +804,12 @@ export class AccountsService {
     }
     const asset = await this.upsertCryptoAsset(userId, symbol, symbol);
     await this.refuseLineBesideLots(id, asset.id);
-    const holding = await this.prisma.holding.create({
-      data: {
-        accountId: id,
-        assetId: asset.id,
-        quantity: dto.quantity,
-        costBasis: dto.costBasis ?? null,
-        entryDate: entryDay(dto.entryDate),
-      },
+    const holding = await this.db.orm.public.Holding.create({
+      accountId: id,
+      assetId: asset.id,
+      quantity: toBig(dto.quantity),
+      costBasis: toBig(dto.costBasis ?? null),
+      entryDate: entryDay(dto.entryDate),
     });
     await this.upsertDailyPrice(asset.id, utcToday(), quote.price, quote.currency);
     return holding;
@@ -771,10 +820,7 @@ export class AccountsService {
    * and counts its own as `unpriced`; when nothing could be priced, the call is a 503.
    */
   private async refreshHoldingPrices(accountId: string): Promise<RefreshReport> {
-    const holdings = await this.prisma.holding.findMany({
-      where: { accountId },
-      include: { asset: true },
-    });
+    const holdings = await this.db.orm.public.Holding.where({ accountId }).include('asset').all();
     let refreshed = 0;
     let unpriced = 0;
     let foreignCurrency = 0;
@@ -843,7 +889,9 @@ export class AccountsService {
       ) {
         const ter = await this.etfComposition.fetchExpenseRatio(h.asset.ticker);
         if (ter != null)
-          await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
+          await this.db.orm.public.Asset.where({ id: h.asset.id }).updateAndCount({
+            ter: toBig(ter),
+          });
       }
     }
 
@@ -861,21 +909,19 @@ export class AccountsService {
 
   private async resolveEtfAsset(userId: string, isin: string) {
     const clean = isin.trim().toUpperCase();
-    const existing = await this.prisma.asset.findFirst({ where: { userId, isin: clean } });
+    const existing = await this.db.orm.public.Asset.where({ userId, isin: clean }).first();
     if (existing) return existing;
     const resolved = await this.openFigi.resolveIsin(clean);
-    const forced = await this.prisma.appSetting.findUnique({
-      where: { key: forcedSymbolKey(clean) },
-    });
-    return this.prisma.asset.create({
-      data: {
-        userId,
-        kind: 'etf',
-        isin: clean,
-        ticker: forced ? forced.value || null : resolved.yahooSymbol,
-        name: resolved.name,
-        currency: VALUATION_CURRENCY,
-      },
+    const forced = await this.db.orm.public.AppSetting.where({
+      key: forcedSymbolKey(clean),
+    }).first();
+    return this.db.orm.public.Asset.create({
+      userId,
+      kind: 'etf',
+      isin: clean,
+      ticker: forced ? forced.value || null : resolved.yahooSymbol,
+      name: resolved.name,
+      currency: VALUATION_CURRENCY,
     });
   }
 
@@ -898,29 +944,30 @@ export class AccountsService {
     name: string,
     coingeckoId?: string,
   ) {
-    const existing = await this.prisma.asset.findFirst({
-      where: coingeckoId
+    const existing = await this.db.orm.public.Asset.where(
+      coingeckoId
         ? { userId, coingeckoId }
         : { userId, kind: 'crypto', ticker: symbol, contract: null },
-    });
+    ).first();
     if (existing) return existing;
     // A coin typed by ticker gains the chain's id rather than a twin, keeping its past.
     if (coingeckoId) {
-      const typed = await this.prisma.asset.findFirst({
-        where: { userId, kind: 'crypto', ticker: symbol, coingeckoId: null, contract: null },
-      });
-      if (typed)
-        return this.prisma.asset.update({ where: { id: typed.id }, data: { coingeckoId } });
-    }
-    return this.prisma.asset.create({
-      data: {
+      const typed = await this.db.orm.public.Asset.where({
         userId,
         kind: 'crypto',
         ticker: symbol,
-        name,
-        coingeckoId,
-        currency: VALUATION_CURRENCY,
-      },
+        coingeckoId: null,
+        contract: null,
+      }).updateFirst({ coingeckoId });
+      if (typed) return typed;
+    }
+    return this.db.orm.public.Asset.create({
+      userId,
+      kind: 'crypto',
+      ticker: symbol,
+      name,
+      coingeckoId: coingeckoId ?? null,
+      currency: VALUATION_CURRENCY,
     });
   }
 
@@ -934,53 +981,52 @@ export class AccountsService {
     contract: string,
     bal: { symbol: string; name: string },
   ) {
-    const existing = await this.prisma.asset.findFirst({ where: { userId, contract } });
+    const existing = await this.db.orm.public.Asset.where({ userId, contract }).first();
     // A typed line becomes this token's only on its ticker's known contract, never on a symbol alone.
     const filed =
       Object.hasOwn(KNOWN_TOKEN_CONTRACTS, bal.symbol) &&
       contract === `ETH:${KNOWN_TOKEN_CONTRACTS[bal.symbol]}` &&
-      (await this.prisma.holding.findFirst({
-        where: {
-          accountId,
-          asset: { kind: 'crypto', ticker: bal.symbol, coingeckoId: null, contract: null },
-        },
-        select: { assetId: true },
-      }));
+      (await this.db.orm.public.Holding.where({ accountId })
+        .where((h) =>
+          h.asset.some({ kind: 'crypto', ticker: bal.symbol, coingeckoId: null, contract: null }),
+        )
+        .select('assetId')
+        .first());
     const elsewhere =
       !existing &&
       filed &&
-      (await this.prisma.holding.findFirst({
-        where: { assetId: filed.assetId, accountId: { not: accountId } },
-        select: { id: true },
-      }));
+      (await this.db.orm.public.Holding.where({ assetId: filed.assetId })
+        .where((h) => h.accountId.neq(accountId))
+        .select('id')
+        .first());
     if (!existing && filed && !elsewhere) {
-      return this.prisma.asset.update({ where: { id: filed.assetId }, data: { contract } });
+      const claimed = await this.db.orm.public.Asset.where({ id: filed.assetId }).updateFirst({
+        contract,
+      });
+      if (claimed) return claimed;
     }
     const asset =
       existing ??
-      (await this.prisma.asset.create({
-        data: {
-          userId,
-          kind: 'crypto',
-          ticker: clip(bal.symbol, TOKEN_TEXT_MAX),
-          name: clip(bal.name, TOKEN_TEXT_MAX),
-          contract,
-          currency: VALUATION_CURRENCY,
-        },
+      (await this.db.orm.public.Asset.create({
+        userId,
+        kind: 'crypto',
+        ticker: clip(bal.symbol, TOKEN_TEXT_MAX),
+        name: clip(bal.name, TOKEN_TEXT_MAX),
+        contract,
+        currency: VALUATION_CURRENCY,
       }));
     if (filed) {
       // Only this wallet's line and lots move, and the price history follows or it reads unpriced.
-      const moved = { where: { accountId, assetId: filed.assetId }, data: { assetId: asset.id } };
-      await this.prisma.holding.updateMany(moved);
-      await this.prisma.trade.updateMany(moved);
-      const prices = await this.prisma.priceHistory.findMany({
-        where: { assetId: filed.assetId },
-        select: { date: true, price: true, currency: true },
-      });
-      await this.prisma.priceHistory.createMany({
-        data: prices.map((p) => ({ ...p, assetId: asset.id })),
-        skipDuplicates: true,
-      });
+      const moved = { accountId, assetId: filed.assetId };
+      await this.db.orm.public.Holding.where(moved).updateAndCount({ assetId: asset.id });
+      await this.db.orm.public.Trade.where(moved).updateAndCount({ assetId: asset.id });
+      const prices = await this.db.orm.public.PriceHistory.where({ assetId: filed.assetId })
+        .select('date', 'price', 'currency')
+        .all();
+      await this.db.orm.public.PriceHistory.createAndCount(
+        prices.map((p) => ({ ...p, assetId: asset.id })),
+        { onConflict: 'skip' },
+      );
     }
     return asset;
   }
@@ -994,44 +1040,42 @@ export class AccountsService {
 
   /** Whether this line carries a lot, which makes its quantity the lots' rather than typed. */
   private async hasLots(holding: { accountId: string; assetId: string }): Promise<boolean> {
-    const found = await this.prisma.trade.findFirst({
-      where: { accountId: holding.accountId, assetId: holding.assetId },
-      select: { id: true },
-    });
+    const found = await this.db.orm.public.Trade.where({
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    })
+      .select('id')
+      .first();
     return found !== null;
   }
 
   /** Whether a lot of this line states a fee; a null fee says nothing about the order. */
   private async hasStatedFees(holding: { accountId: string; assetId: string }): Promise<boolean> {
-    const found = await this.prisma.trade.findFirst({
-      where: { accountId: holding.accountId, assetId: holding.assetId, fee: { not: null } },
-      select: { id: true },
-    });
+    const found = await this.db.orm.public.Trade.where({
+      accountId: holding.accountId,
+      assetId: holding.assetId,
+    })
+      .where((t) => t.fee.isNotNull())
+      .select('id')
+      .first();
     return found !== null;
   }
 
   private async ownedAccount(userId: string, id: string) {
-    const account = await this.prisma.account.findFirst({ where: { id, userId } });
+    const account = await this.db.orm.public.Account.where({ id, userId }).first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
   }
 
   /** A held line, checked on both identifiers of its path: that account, that reader. */
   private async ownedHolding(userId: string, accountId: string, holdingId: string) {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, accountId, account: { userId } },
+    const holding = await this.db.orm.public.Holding.where({ id: holdingId, accountId })
+      .where((h) => h.account.some({ userId }))
       // The dates say where the line's history begins, which a repair invalidates.
-      select: {
-        id: true,
-        accountId: true,
-        assetId: true,
-        worthlessAt: true,
-        entryDate: true,
-        createdAt: true,
-        account: { select: { archivedAt: true } },
-      },
-    });
-    if (!holding) throw new NotFoundException(msg('holding.notFound'));
+      .select('id', 'accountId', 'assetId', 'worthlessAt', 'entryDate', 'createdAt')
+      .include('account', (a) => a.select('archivedAt'))
+      .first();
+    if (!holding?.account) throw new NotFoundException(msg('holding.notFound'));
     refuseArchived(holding.account);
     return holding;
   }
@@ -1042,21 +1086,19 @@ export class AccountsService {
    */
   private async deathDayOf(assetId: string): Promise<Date> {
     // One row off the leading edge of the unique index, not a max over the series.
-    const last = await this.prisma.priceHistory.findFirst({
-      where: { assetId },
-      orderBy: { date: 'desc' },
-      select: { date: true },
-    });
+    const last = await this.db.orm.public.PriceHistory.where({ assetId })
+      .orderBy((p) => p.date.desc())
+      .select('date')
+      .first();
     return last?.date ?? utcToday();
   }
 
   /** Each balance of the account against the one before it, where the step it closes starts. */
   private async predecessors(accountId: string): Promise<Map<string, string | null>> {
-    const rows = await this.prisma.manualBalance.findMany({
-      where: { accountId },
-      orderBy: { date: 'asc' },
-      select: { id: true },
-    });
+    const rows = await this.db.orm.public.ManualBalance.where({ accountId })
+      .orderBy((b) => b.date.asc())
+      .select('id')
+      .all();
     return new Map(rows.map((r, i) => [r.id, rows[i - 1]?.id ?? null]));
   }
 
@@ -1073,20 +1115,20 @@ export class AccountsService {
       .filter(([id, previous]) => id !== keep && before.has(id) && before.get(id) !== previous)
       .map(([id]) => id);
     if (stale.length) {
-      await this.prisma.manualBalance.updateMany({
-        where: { id: { in: stale } },
-        data: { changeKind: null },
+      await this.db.orm.public.ManualBalance.where((b) => b.id.in(stale)).updateAndCount({
+        changeKind: null,
       });
     }
   }
 
   /** A dated balance, checked on both identifiers of its path, like a held line. */
   private async ownedBalance(userId: string, accountId: string, balanceId: string) {
-    const balance = await this.prisma.manualBalance.findFirst({
-      where: { id: balanceId, accountId, account: { userId } },
-      select: { id: true, date: true, account: { select: { archivedAt: true } } },
-    });
-    if (!balance) throw new NotFoundException(msg('balance.notFound'));
+    const balance = await this.db.orm.public.ManualBalance.where({ id: balanceId, accountId })
+      .where((b) => b.account.some({ userId }))
+      .select('id', 'date')
+      .include('account', (a) => a.select('archivedAt'))
+      .first();
+    if (!balance?.account) throw new NotFoundException(msg('balance.notFound'));
     refuseArchived(balance.account);
     return balance;
   }
@@ -1096,7 +1138,7 @@ export class AccountsService {
    * under another SECRET_ENCRYPTION_KEY) is a 400 naming it, not a bare 500.
    */
   private async userKey(userId: string, provider: string): Promise<string | undefined> {
-    const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
+    const cred = await this.db.orm.public.Credential.where({ userId, provider }).first();
     if (!cred) return undefined;
     try {
       return this.secrets.decrypt(cred, secretContext.credential(userId, provider));
@@ -1115,14 +1157,13 @@ export class AccountsService {
     price: number,
     currency: string,
   ): Promise<void> {
-    await this.prisma.priceHistory.upsert({
-      where: { assetId_date_currency: { assetId, date, currency } },
-      create: { assetId, date, price, currency },
-      update: { price },
+    await this.db.orm.public.PriceHistory.upsert({
+      create: { assetId, date, price: toBig(price), currency },
+      update: { price: toBig(price) },
+      conflictOn: ['assetId', 'date', 'currency'],
     });
-    await this.prisma.asset.updateMany({
-      where: { id: assetId, currency: { not: currency } },
-      data: { currency },
-    });
+    await this.db.orm.public.Asset.where({ id: assetId })
+      .where((a) => a.currency.neq(currency))
+      .updateAndCount({ currency });
   }
 }

@@ -25,42 +25,49 @@ import { sources } from './sources';
  * turned red on a change that changes nothing.
  */
 
-/** Prisma verbs that answer with rows, as opposed to the ones that write them. */
-const READ_VERBS = new Set([
-  'findMany',
-  'findFirst',
-  'findUnique',
-  'findFirstOrThrow',
-  'findUniqueOrThrow',
-  'groupBy',
-  'count',
-  'aggregate',
+/** The calls that send the statement a collection was built into, and answer with rows. */
+const READ_VERBS = new Set(['all', 'first', 'firstOrThrow', 'aggregate']);
+
+/** The ones that send a write instead. */
+const WRITE_VERBS = new Set([
+  'create',
+  'createAll',
+  'createAndCount',
+  'upsert',
+  'updateFirst',
+  'updateAll',
+  'updateAndCount',
+  'deleteFirst',
+  'deleteAll',
+  'deleteAndCount',
 ]);
 
 interface Read {
   /** Path under apps/api/src. */
   file: string;
   verb: string;
-  /** Whether the call's own argument names VALUATION_CURRENCY. */
+  /** Whether the statement names VALUATION_CURRENCY: in a call of its chain, or in its SQL. */
   filters: boolean;
 }
 
 /**
- * Every read of `prisma.priceHistory` in the product sources, in walk order.
+ * Every read of the `PriceHistory` collection in the product sources, in walk order.
  *
- * A read is "filtered" when the constant is named inside the call's own argument, or
- * inside the SQL of a `$queryRaw` over the table. Recording the raw fact and giving the
- * reason next to it is what keeps the list checkable.
+ * A read is "filtered" when the constant is named inside one of the calls chained onto
+ * `.PriceHistory` up to the one that sends it (`.where({ currency: VALUATION_CURRENCY })`),
+ * or inside the SQL of a `raw.sql` over the table. A collection held in a variable and sent
+ * twice is two reads, each carrying the filter of the chain it was built from. Recording
+ * the raw fact and giving the reason next to it is what keeps the list checkable.
  */
 function priceHistoryReads(): Read[] {
   const found: Read[] = [];
   for (const { file, text } of sources().sort((a, b) => a.file.localeCompare(b.file))) {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node) => {
-      const verb = readVerbOf(node);
-      if (verb) found.push({ file, verb, filters: namesTheConstant(node as ts.CallExpression) });
+      if (ts.isPropertyAccessExpression(node) && node.name.text === 'PriceHistory')
+        found.push(...readsFrom(file, node, false));
       if (isRawPriceRead(node))
-        found.push({ file, verb: '$queryRaw', filters: namesTheConstant(node.template) });
+        found.push({ file, verb: 'raw.sql', filters: namesTheConstant(node.template) });
       ts.forEachChild(node, visit);
     };
     visit(source);
@@ -68,22 +75,57 @@ function priceHistoryReads(): Read[] {
   return found;
 }
 
-/** `<anything>.priceHistory.<verb>(...)`, when the verb answers with rows. */
-function readVerbOf(node: ts.Node): string | undefined {
-  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression))
-    return undefined;
-  const access = node.expression;
-  const owner = access.expression;
-  if (!ts.isPropertyAccessExpression(owner) || owner.name.text !== 'priceHistory') return undefined;
-  return READ_VERBS.has(access.name.text) ? access.name.text : undefined;
+/**
+ * The reads a collection expression ends in: the one its own chain sends, or, when the chain
+ * is kept in a variable rather than sent, every chain built on that variable after it. A
+ * chain that goes anywhere else is listed as `untraced`, so it turns the list red rather
+ * than falling out of it.
+ */
+function readsFrom(file: string, start: ts.Expression, inherited: boolean): Read[] {
+  const calls: ts.CallExpression[] = [];
+  let end: ts.Expression = start;
+  while (
+    ts.isPropertyAccessExpression(end.parent) &&
+    end.parent.expression === end &&
+    ts.isCallExpression(end.parent.parent) &&
+    end.parent.parent.expression === end.parent
+  ) {
+    end = end.parent.parent;
+    calls.push(end as ts.CallExpression);
+  }
+  const filters = inherited || calls.some((call) => namesTheConstant(call));
+  const verbs = calls.map((call) => (call.expression as ts.PropertyAccessExpression).name.text);
+  const verb = verbs.find((name) => READ_VERBS.has(name));
+  if (verb) return [{ file, verb, filters }];
+  if (verbs.some((name) => WRITE_VERBS.has(name))) return [];
+  const held = end.parent;
+  if (!ts.isVariableDeclaration(held) || !ts.isIdentifier(held.name))
+    return [{ file, verb: 'untraced', filters }];
+  const name = held.name.text;
+  const uses: ts.Identifier[] = [];
+  const collect = (node: ts.Node) => {
+    if (
+      ts.isIdentifier(node) &&
+      node.text === name &&
+      node !== held.name &&
+      ts.isPropertyAccessExpression(node.parent) &&
+      node.parent.expression === node
+    )
+      uses.push(node);
+    ts.forEachChild(node, collect);
+  };
+  collect(held.parent.parent.parent);
+  return uses.flatMap((use) => readsFrom(file, use, filters));
 }
 
-/** `<anything>.$queryRaw<…>\`…\`` whose SQL names the price table. */
+/** `<anything>.raw.sql\`…\`` whose SQL names the price table. */
 function isRawPriceRead(node: ts.Node): node is ts.TaggedTemplateExpression {
   return (
     ts.isTaggedTemplateExpression(node) &&
     ts.isPropertyAccessExpression(node.tag) &&
-    node.tag.name.text === '$queryRaw' &&
+    node.tag.name.text === 'sql' &&
+    ts.isPropertyAccessExpression(node.tag.expression) &&
+    node.tag.expression.name.text === 'raw' &&
     node.template.getText().includes('"PriceHistory"')
   );
 }
@@ -100,7 +142,7 @@ function namesTheConstant(call: ts.CallExpression | ts.TemplateLiteral): boolean
   return found;
 }
 
-/** Why a read does not name the constant in its own argument. */
+/** Why a read does not name the constant. */
 const UNFILTERED_REASON: Record<string, string> = {
   'accounts/accounts.service.ts':
     'deathDayOf looks for the last day a quote of any kind exists, to date a line the ' +
@@ -126,20 +168,20 @@ describe('who reads a price filed in another currency', () => {
     const reads = priceHistoryReads();
 
     expect(reads).toEqual([
-      { file: 'accounts/account-performance.service.ts', verb: 'findMany', filters: true },
-      { file: 'accounts/accounts.service.ts', verb: 'findMany', filters: false },
-      { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
-      { file: 'accounts/counted-cost.ts', verb: '$queryRaw', filters: true },
-      { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
-      { file: 'admin/quotes.service.ts', verb: 'findFirst', filters: true },
-      { file: 'api-keys/public-api.controller.ts', verb: 'findMany', filters: true },
-      { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
-      { file: 'data-io/wipe.service.ts', verb: 'count', filters: false },
-      { file: 'movements/movements.service.ts', verb: 'groupBy', filters: true },
-      { file: 'movements/movements.service.ts', verb: 'findMany', filters: true },
-      { file: 'positions/positions.service.ts', verb: '$queryRaw', filters: true },
-      { file: 'positions/positions.service.ts', verb: 'findMany', filters: true },
-      { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
+      { file: 'accounts/account-performance.service.ts', verb: 'all', filters: true },
+      { file: 'accounts/accounts.service.ts', verb: 'all', filters: false },
+      { file: 'accounts/accounts.service.ts', verb: 'first', filters: false },
+      { file: 'accounts/counted-cost.ts', verb: 'raw.sql', filters: true },
+      { file: 'accounts/snapshots.service.ts', verb: 'all', filters: true },
+      { file: 'admin/quotes.service.ts', verb: 'first', filters: true },
+      { file: 'api-keys/public-api.controller.ts', verb: 'all', filters: true },
+      { file: 'data-io/data-io.service.ts', verb: 'all', filters: false },
+      { file: 'data-io/wipe.service.ts', verb: 'aggregate', filters: false },
+      { file: 'movements/movements.service.ts', verb: 'aggregate', filters: true },
+      { file: 'movements/movements.service.ts', verb: 'all', filters: true },
+      { file: 'positions/positions.service.ts', verb: 'raw.sql', filters: true },
+      { file: 'positions/positions.service.ts', verb: 'all', filters: true },
+      { file: 'positions/quote-refresh.service.ts', verb: 'first', filters: true },
     ]);
 
     // Ten of the thirteen statements narrow on the constant. The other three are the ones
@@ -158,7 +200,7 @@ describe('who reads a price filed in another currency', () => {
     // it is the one file whose presence in the walk is worth asserting on its own.
     const exportRead = priceHistoryReads().filter((r) => r.file === 'data-io/data-io.service.ts');
     expect(exportRead).toEqual([
-      { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
+      { file: 'data-io/data-io.service.ts', verb: 'all', filters: false },
     ]);
   });
 

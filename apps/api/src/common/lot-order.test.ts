@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { emptyDatabase } from './test-db';
 import {
+  LOT_NEWEST,
+  LOT_WALK,
   lotBooks,
   lotKey,
   lotSide,
   lotSign,
-  readLots,
   signedAmount,
   signedQuantity,
-  type LotReadOrder,
   type LotRow,
 } from './lot-quantity';
 
@@ -30,16 +31,15 @@ import {
  * basis, its unrealized gain and the page's realized total each 0.84 apart, with nothing in
  * the product choosing which. The figure moved on nothing more than a scan.
  *
- * `id` closes it, not because a cuid says when an order was passed, but because an arbitrary
+ * `id` closes it, not because an id says when an order was passed, but because an arbitrary
  * tie has to be broken the same way every time: one screen twice, and two screens once, have
  * to describe one history. The operations list had already learned this a file away, where
  * its comment says a `createMany` ties on `createdAt` so the newest N would not be a stable
  * N; the walks that turn lots into money had not.
  *
  * This file pins both halves: the walk really is order-dependent, so the order matters,
- * and `readLots`, the one read of the lot table, asks the database for the whole of it
- * whenever a caller says the rows are going to be walked. No read can ask for two thirds
- * of it, or forget to ask, because no read writes an `orderBy` of its own any more.
+ * and `LOT_WALK`, the one order of the lot table, settles every tie the same way. No read
+ * can ask for two thirds of it, because no read writes an `orderBy` of its own any more.
  */
 
 const ACCOUNT = 'compte-1';
@@ -105,65 +105,45 @@ describe('the order a line s lots are walked in', () => {
   });
 });
 
-/** The arguments the last `findMany` was called with, and nothing else. */
-function spy() {
-  const calls: Array<Record<string, unknown>> = [];
-  const db = {
-    trade: {
-      findMany: (args: Record<string, unknown>) => {
-        calls.push(args);
-        return Promise.resolve([]);
-      },
-    },
-  };
-  return { db: db as Parameters<typeof readLots>[0], calls };
+/**
+ * Three orders on one line, one day and one millisecond, as a restore writes them: only
+ * the key tells them apart. Seeded out of key order, so an answer in key order is the
+ * database being told to sort by it.
+ */
+async function oneInstant() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: 'u', email: 'u@example.test', username: 'u', passwordHash: 'x' }]);
+  await db.seed('Account', [{ id: ACCOUNT, userId: 'u', name: 'PEA', type: 'pea' }]);
+  const stamp = new Date('2017-12-22T10:00:00.000Z');
+  await db.seed(
+    'Trade',
+    ['lot-b', 'lot-c', 'lot-a'].map((id) => ({
+      id,
+      userId: 'u',
+      accountId: ACCOUNT,
+      date: DAY,
+      createdAt: stamp,
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '100',
+      amount: '100',
+    })),
+  );
+  return db.db.orm.public.Trade;
 }
 
-/** What one read asks the database to order by, for a caller that said `order`. */
-async function orderByOf(order: LotReadOrder): Promise<unknown> {
-  const { db, calls } = spy();
-  await readLots(db, { where: { userId: 'u' }, order, select: { date: true } });
-  return calls[0]!['orderBy'];
-}
-
-describe('the one read of the lot table', () => {
-  it('asks for a third key, and the same one in both directions', async () => {
-    expect(await orderByOf('walk')).toEqual([{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]);
-    expect(await orderByOf('newest')).toEqual([
-      { date: 'desc' },
-      { createdAt: 'desc' },
-      { id: 'desc' },
-    ]);
+describe('the one order of the lot table', () => {
+  it('breaks a tie on date and createdAt by the key, the same way on every read', async () => {
+    const Trade = await oneInstant();
+    const ids = async () => (await Trade.orderBy(LOT_WALK).all()).map((t) => t.id);
+    expect(await ids()).toEqual(['lot-a', 'lot-b', 'lot-c']);
+    expect(await ids()).toEqual(['lot-a', 'lot-b', 'lot-c']);
   });
 
-  it('asks for no order at all when the caller only sums', async () => {
-    // Not an empty `orderBy`, which PostgreSQL would still be free to read as a sort:
-    // the key is absent, so the read costs no sort nobody looks at.
-    expect(await orderByOf('unordered')).toBeUndefined();
-  });
-
-  it('leaves the caller its own where, select and take', async () => {
-    const { db, calls } = spy();
-    await readLots(db, {
-      where: { accountId: 'a' },
-      order: 'newest',
-      take: 5,
-      select: { id: true },
-    });
-    expect(calls[0]).toEqual({
-      where: { accountId: 'a' },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-      take: 5,
-      select: { id: true },
-    });
-  });
-
-  it('asks for every column when the caller names none', async () => {
-    // The restore fingerprints a whole row, so `select` is absent rather than a
-    // hand-written list of columns that a new one would fall behind.
-    const { db, calls } = spy();
-    await readLots(db, { where: { accountId: 'a' }, order: 'unordered' });
-    expect(calls[0]).toEqual({ where: { accountId: 'a' } });
+  it('reads the same order backwards for the last orders passed', async () => {
+    const Trade = await oneInstant();
+    const newest = await Trade.orderBy(LOT_NEWEST).limit(2).all();
+    expect(newest.map((t) => t.id)).toEqual(['lot-c', 'lot-b']);
   });
 });
 

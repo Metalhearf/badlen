@@ -1,13 +1,13 @@
 // @vitest-environment node
-// No database and nothing rendered: an in-memory user row stands in, so "the second
-// login was refused" is a fact this file asserts rather than describes.
+// Nothing rendered: the user row sits in the in-process database, so "the second login
+// was refused" is a fact this file asserts rather than describes.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { cheapHash } from '../common/cheap-hash';
 import { generateSync } from 'otplib';
 import { AuthService } from './auth.service';
 import { checkTotpCode, generateTotpSecret } from './totp';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 
 /**
@@ -45,12 +45,13 @@ interface Row {
 }
 
 /**
- * A user with 2FA on, and a Prisma double whose `update` actually writes the watermark
- * back onto the row. That write is the whole point: a double that dropped `totpLastStep`
+ * A user with 2FA on, in the database, so the watermark a sign-in writes is the one the
+ * next sign-in reads. That write is the whole point: a double that dropped `totpLastStep`
  * would let the second login through and the replay would go unseen, which is exactly the
  * defect a mocked answer hides.
  */
-function makeAuth() {
+async function makeAuth() {
+  const { db, seed } = await emptyDatabase();
   const row: Row = {
     id: 'u1',
     email: 'reader@example.test',
@@ -61,34 +62,21 @@ function makeAuth() {
     totpSecret: JSON.stringify({ ciphertext: 'c', iv: 'i', authTag: 't' }),
     totpLastStep: null,
   };
-  const prisma = {
-    user: {
-      findFirst: () => Promise.resolve(row),
-      // The watermark only rises: a step at or below it writes nothing.
-      updateMany: ({ data }: { data: { totpLastStep: number } }) => {
-        if (row.totpLastStep !== null && row.totpLastStep >= data.totpLastStep) {
-          return Promise.resolve({ count: 0 });
-        }
-        row.totpLastStep = data.totpLastStep;
-        return Promise.resolve({ count: 1 });
-      },
-    },
-    // Signing in is the relay's sign of life; this account has none to put back.
-    relay: { updateMany: () => Promise.resolve({ count: 0 }) },
-  } as unknown as PrismaService;
+  await seed('User', [{ ...row }]);
   // A crypto double that hands back the real secret, so the TOTP check under test is the
   // real one and only the storage is faked.
   const secrets = {
     encrypt: () => ({ ciphertext: 'c', iv: 'i', authTag: 't' }),
     decrypt: () => secret,
   } as unknown as SecretCryptoService;
-  const auth = new AuthService(prisma, {} as never, {} as never, secrets, {} as never);
-  return { auth, row };
+  const auth = new AuthService(db, {} as never, {} as never, secrets, {} as never);
+  const stored = () => db.orm.public.User.where({ id: 'u1' }).firstOrThrow();
+  return { auth, stored };
 }
 
 describe('POST /auth/login, TOTP replay', () => {
   it('accepts a live authenticator code once', async () => {
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const user = await auth.validateUser({
       identifier: 'reader',
       password: PASSWORD,
@@ -98,7 +86,7 @@ describe('POST /auth/login, TOTP replay', () => {
   });
 
   it('refuses the same code a second time, so a captured code cannot be replayed', async () => {
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const code = liveCode();
     await auth.validateUser({ identifier: 'reader', password: PASSWORD, code });
     // Same six digits, still live, presented again: this is the hole, and it must close.
@@ -109,7 +97,7 @@ describe('POST /auth/login, TOTP replay', () => {
 
   // B11: a right code already used is not called wrong.
   it('says the code has just been used, not that it is wrong', async () => {
-    const { auth } = makeAuth();
+    const { auth } = await makeAuth();
     const code = liveCode();
     await auth.validateUser({ identifier: 'reader', password: PASSWORD, code });
     const spent = await auth
@@ -123,9 +111,9 @@ describe('POST /auth/login, TOTP replay', () => {
   });
 
   it('records the step it accepted, so nothing older can pass either', async () => {
-    const { auth, row } = makeAuth();
+    const { auth, stored } = await makeAuth();
     await auth.validateUser({ identifier: 'reader', password: PASSWORD, code: liveCode() });
-    expect(typeof row.totpLastStep).toBe('number');
+    expect(typeof (await stored()).totpLastStep).toBe('number');
   });
 });
 

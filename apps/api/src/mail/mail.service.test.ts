@@ -1,15 +1,14 @@
 // @vitest-environment node
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { SMTPServer } from 'smtp-server';
 import type { AddressInfo } from 'node:net';
 import { ConfigService } from '@nestjs/config';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { runWithLocale } from '../common/request-locale';
 import { msg } from '../common/errors';
-import type { PrismaService } from '../prisma/prisma.service';
 import { MailService, SMTP_KEY } from './mail.service';
 
 /**
@@ -89,6 +88,11 @@ afterEach(() => {
   refuseAuth = false;
 });
 
+let database: TestDatabase;
+beforeEach(async () => {
+  database = await emptyDatabase();
+});
+
 /** A port nothing is listening on, found by opening one and closing it again. */
 async function deadPort(): Promise<number> {
   const probe = createServer();
@@ -98,8 +102,12 @@ async function deadPort(): Promise<number> {
   return found;
 }
 
+/**
+ * A service on a key of its own. Every service a test makes reads the test's one database,
+ * as two instances of the API would.
+ */
 function makeService(env: Record<string, unknown> = {}) {
-  const db = new FakePrisma();
+  const db = database;
   const key = randomBytes(32).toString('base64');
   const crypto = new SecretCryptoService({
     getOrThrow: () => key,
@@ -118,7 +126,7 @@ function makeService(env: Record<string, unknown> = {}) {
   const config = {
     get: (name: string) => ({ ...defaults, ...env })[name],
   } as unknown as ConfigService as never;
-  const mail = new MailService(db.client() as unknown as PrismaService, crypto, config);
+  const mail = new MailService(db.db, crypto, config);
   return { mail, db };
 }
 
@@ -355,12 +363,11 @@ describe('where the configuration comes from', () => {
     const before = makeService();
     await before.mail.save(working({ host: 'saved.example.test', from: 'saved@example.test' }));
     const { mail, db } = makeService(env);
-    db.seed('appSetting', before.db.rows('appSetting'));
 
     expect((await mail.status()).settings!.host).toBe('127.0.0.1');
     expect(await mail.send({ to: 'a@b.test', subject: 's', text: 't' })).toBe(true);
     expect(inbox[0]!.from).toBe('from-env@example.test');
-    expect(db.rows('appSetting')).toHaveLength(1);
+    expect(await db.db.orm.public.AppSetting.all()).toHaveLength(1);
   });
 
   it('refuses to save or clear from the screen while the environment sets the server', async () => {
@@ -371,7 +378,7 @@ describe('where the configuration comes from', () => {
 
     await expect(mail.save(working())).rejects.toThrow(msg('mail.setByEnvironment'));
     await expect(mail.clear()).rejects.toThrow(msg('mail.setByEnvironment'));
-    expect(db.rows('appSetting')).toHaveLength(0);
+    expect(await db.db.orm.public.AppSetting.all()).toHaveLength(0);
   });
 
   it('reads the saved row when the environment names no host', async () => {
@@ -392,7 +399,7 @@ describe('the password', () => {
     const { mail, db } = makeService();
     await mail.save(working());
 
-    const row = db.rows('appSetting').find((r) => r.key === SMTP_KEY)!;
+    const row = await db.db.orm.public.AppSetting.where({ key: SMTP_KEY }).firstOrThrow();
     expect(String(row.value)).not.toContain(PASSWORD);
 
     const status = await mail.status();
@@ -463,15 +470,14 @@ describe('the password', () => {
     await mail.save({ ...working(), user: '', password: '' });
 
     expect((await mail.status()).passwordSet).toBe(false);
-    const row = db.rows('appSetting').find((r) => r.key === SMTP_KEY)!;
+    const row = await db.db.orm.public.AppSetting.where({ key: SMTP_KEY }).firstOrThrow();
     expect(String(row.value)).not.toContain(PASSWORD);
   });
 
   it('is reported unreadable once the encryption key has moved', async () => {
-    const { mail, db } = makeService();
+    const { mail } = makeService();
     await mail.save(working());
     const other = makeService();
-    other.db.seed('appSetting', db.rows('appSetting'));
 
     const status = await other.mail.status();
     expect(status.passwordSet).toBe(true);

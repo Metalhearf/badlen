@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Decimal } from 'decimal.js';
 import {
   readSnapshotPricing,
   readSnapshotQuantities,
@@ -8,7 +7,7 @@ import {
 } from './snapshot-pricing';
 import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
 import { sources } from '../common/sources';
 import { overWindow } from './period-param';
 
@@ -32,13 +31,13 @@ const unusedPerformance = null as never;
 
 const day = (date: string) => new Date(`${date}T00:00:00.000Z`);
 
-/** A stored row as Prisma hands it back, with the breakdown a live point writes. */
+/** A stored row, with the breakdown a live point writes. */
 function point(date: string, net: number, unpriced: number | null, asOf = '2026-03-01') {
   return {
     date: day(date),
-    net: new Decimal(net),
-    gross: new Decimal(net),
-    liabilities: new Decimal(0),
+    net: net.toFixed(2),
+    gross: net.toFixed(2),
+    liabilities: '0.00',
     breakdown: {
       byCat: { investissement: net.toFixed(2) },
       ...(unpriced === null
@@ -89,9 +88,9 @@ describe('readSnapshotPricing', () => {
 function rebuilt(date: string, net: number, assumed: number, dated = 0) {
   return {
     date: day(date),
-    net: new Decimal(net),
-    gross: new Decimal(net),
-    liabilities: new Decimal(0),
+    net: net.toFixed(2),
+    gross: net.toFixed(2),
+    liabilities: '0.00',
     breakdown: {
       reconstructed: true,
       byCat: { investissement: net.toFixed(2) },
@@ -133,7 +132,22 @@ describe('seriesGapOf', () => {
   });
 });
 
-function makeDashboard(snapshots: unknown[]) {
+type StoredPoint = ReturnType<typeof point> | ReturnType<typeof rebuilt>;
+
+/** The reader `u1`, whose stored history is `snapshots` and whose book is empty. */
+async function history(snapshots: StoredPoint[]) {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' },
+  ]);
+  await db.seed(
+    'NetWorthSnapshot',
+    snapshots.map((s) => ({ ...s, userId: 'u1' })),
+  );
+  return db.db;
+}
+
+async function makeDashboard(snapshots: StoredPoint[]) {
   const valuation = {
     computeForUser: vi.fn().mockResolvedValue({
       netWorth: { gross: '100.00', liabilities: '0.00', net: '100.00' },
@@ -142,17 +156,13 @@ function makeDashboard(snapshots: unknown[]) {
       pricing: { pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-04' },
     }),
   };
-  const prisma = {
-    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  return new DashboardService(valuation as never, prisma as never, unusedPerformance);
+  return new DashboardService(valuation as never, await history(snapshots), unusedPerformance);
 }
 
 describe('the dashboard curve says which of its points were understated', () => {
   it('names them, over the window on screen', async () => {
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       point('2026-03-01', 100, 0),
       point('2026-03-02', 60, 2),
       point('2026-03-03', 100, 0),
@@ -167,7 +177,7 @@ describe('the dashboard curve says which of its points were understated', () => 
   });
 
   it('is silent when the drawn points were all complete', async () => {
-    const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 101, 0)]);
+    const svc = await makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 101, 0)]);
     expect((await svc.build('u1', overWindow('all'), null)).seriesGap).toBeNull();
   });
 
@@ -175,7 +185,7 @@ describe('the dashboard curve says which of its points were understated', () => 
     // The note sits next to the curve, so it has to describe the curve: an outage
     // two years ago says nothing about the month on screen.
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       point('2024-01-10', 40, 3),
       point('2026-03-01', 100, 0),
       point('2026-03-04', 101, 0),
@@ -191,21 +201,12 @@ describe('the dashboard curve says which of its points were understated', () => 
 });
 
 describe('the analytics pages say which of their month ends were understated', () => {
-  const svcOf = (snapshots: unknown[]) =>
-    new AnalyticsService({
-      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      // The milestone ladder reads the reader's own rung off the preferences blob.
-      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
-      // No held line at all here, so the rule that decides which lines the money-in
-      // describes has nothing to ask about: an empty book, answered emptily.
-      $queryRaw: fakePriceReads([]),
-    } as never);
+  // No held line at all here, so the rule that decides which lines the money-in
+  // describes has nothing to ask about: an empty book, answered emptily.
+  const svcOf = async (snapshots: StoredPoint[]) => new AnalyticsService(await history(snapshots));
 
   it('reports the sampled month ends taken while a price was missing', async () => {
-    const svc = svcOf([
+    const svc = await svcOf([
       point('2026-01-31', 1000, 0),
       point('2026-02-28', 400, 2),
       point('2026-03-31', 1100, 0),
@@ -226,7 +227,7 @@ describe('the analytics pages say which of their month ends were understated', (
     // Both pages keep the last point of each month. A source down mid-month costs
     // nothing here; the same source down on the last day of the month costs two
     // months of return, which is exactly the case worth naming.
-    const svc = svcOf([
+    const svc = await svcOf([
       point('2026-01-05', 300, 4),
       point('2026-01-31', 1000, 0),
       point('2026-02-28', 1100, 0),
@@ -236,7 +237,7 @@ describe('the analytics pages say which of their month ends were understated', (
   });
 
   it('stays silent on a history written before the record existed', async () => {
-    const svc = svcOf([point('2026-01-31', 1000, null), point('2026-02-28', 400, null)]);
+    const svc = await svcOf([point('2026-01-31', 1000, null), point('2026-02-28', 400, null)]);
     expect((await svc.build('u1')).seriesGap).toBeNull();
   });
 });
@@ -249,7 +250,7 @@ describe('the analytics pages say which of their month ends were understated', (
 describe('each drawn point says whether its own figure was complete', () => {
   it('marks the point of the outage and only that one, on the dashboard curve', async () => {
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       point('2026-03-01', 100, 0),
       point('2026-03-02', 60, 2),
       point('2026-03-03', 100, 0),
@@ -265,7 +266,7 @@ describe('each drawn point says whether its own figure was complete', () => {
 
   it('marks it on a filtered category too, whose curve is the one on screen', async () => {
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 60, 2)]);
+    const svc = await makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 60, 2)]);
     const res = await svc.build('u1', overWindow('all'), ['investissement']);
     expect(res.series.map((s) => s.incomplete)).toEqual([false, true]);
     vi.useRealTimers();
@@ -275,7 +276,7 @@ describe('each drawn point says whether its own figure was complete', () => {
     // Unknown is not incomplete. Marking every point of every install that predates
     // the record would make the mark mean nothing at all.
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       point('2026-03-01', 100, null),
       { ...rebuilt('2026-03-02', 90, 1) },
     ]);
@@ -285,25 +286,15 @@ describe('each drawn point says whether its own figure was complete', () => {
   });
 
   it('marks the sampled month ends of the evolution page', async () => {
-    const svc = new AnalyticsService({
-      netWorthSnapshot: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            point('2026-01-31', 1000, 0),
-            point('2026-02-28', 400, 2),
-            point('2026-03-31', 1100, 0),
-          ]),
-      },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      // The milestone ladder reads the reader's own rung off the preferences blob.
-      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
-      // No held line at all here, so the rule that decides which lines the money-in
-      // describes has nothing to ask about: an empty book, answered emptily.
-      $queryRaw: fakePriceReads([]),
-    } as never);
+    // No held line at all here, so the rule that decides which lines the money-in
+    // describes has nothing to ask about: an empty book, answered emptily.
+    const svc = new AnalyticsService(
+      await history([
+        point('2026-01-31', 1000, 0),
+        point('2026-02-28', 400, 2),
+        point('2026-03-31', 1100, 0),
+      ]),
+    );
     const res = await svc.build('u1');
     expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
       ['2026-01-31', false],
@@ -402,7 +393,7 @@ describe('the dashboard curve says which of its points were never held', () => {
     // today s 10 units at the price of each past day, so the curve starts a year
     // ago at 500 and the pill reads +100 % on a portfolio that was empty.
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       rebuilt('2025-03-10', 500, 1),
       rebuilt('2026-02-10', 900, 1),
       point('2026-03-04', 1000, 0),
@@ -421,7 +412,7 @@ describe('the dashboard curve says which of its points were never held', () => {
 
   it('is silent when the window on screen holds no rebuilt point', async () => {
     vi.setSystemTime(day('2026-03-05'));
-    const svc = makeDashboard([
+    const svc = await makeDashboard([
       rebuilt('2025-03-10', 500, 1),
       point('2026-03-01', 990, 0),
       point('2026-03-04', 1000, 0),
@@ -433,21 +424,12 @@ describe('the dashboard curve says which of its points were never held', () => {
 });
 
 describe('the analytics pages say which of their month ends were never held', () => {
-  const svcOf = (snapshots: unknown[]) =>
-    new AnalyticsService({
-      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      holding: { findMany: vi.fn().mockResolvedValue([]) },
-      // The milestone ladder reads the reader's own rung off the preferences blob.
-      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
-      // No held line at all here, so the rule that decides which lines the money-in
-      // describes has nothing to ask about: an empty book, answered emptily.
-      $queryRaw: fakePriceReads([]),
-    } as never);
+  // No held line at all here, so the rule that decides which lines the money-in
+  // describes has nothing to ask about: an empty book, answered emptily.
+  const svcOf = async (snapshots: StoredPoint[]) => new AnalyticsService(await history(snapshots));
 
   it('reports the sampled month ends rebuilt at today s quantity', async () => {
-    const svc = svcOf([rebuilt('2025-01-31', 500, 1), point('2026-02-28', 1000, 0)]);
+    const svc = await svcOf([rebuilt('2025-01-31', 500, 1), point('2026-02-28', 1000, 0)]);
     const expected = { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' };
     // The evolution charts, and the euro net-worth heatmap of the performance page:
     // the only figure there that is not already withheld when the lots are missing.
@@ -456,7 +438,7 @@ describe('the analytics pages say which of their month ends were never held', ()
   });
 
   it('says nothing when every sampled month end was really held', async () => {
-    const svc = svcOf([point('2026-01-31', 900, 0), point('2026-02-28', 1000, 0)]);
+    const svc = await svcOf([point('2026-01-31', 900, 0), point('2026-02-28', 1000, 0)]);
     expect((await svc.build('u1')).seriesAssumption).toBeNull();
     expect((await svc.performance('u1')).seriesAssumption).toBeNull();
   });
@@ -554,7 +536,7 @@ const SNAPSHOT_READERS: ReaderDecision[] = [
 /** Source files (tests excluded) that touch the stored net-worth history. */
 function filesReadingSnapshots(): string[] {
   return sources()
-    .filter(({ text }) => /\bnetWorthSnapshot\s*\./.test(text))
+    .filter(({ text }) => /\bNetWorthSnapshot\s*\./.test(text))
     .map(({ file }) => file);
 }
 

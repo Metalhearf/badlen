@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { PrismaService } from '../prisma/prisma.service';
+import { transactionSearchText } from '@badlen/shared';
+import type { Db } from '../prisma/db';
 import type { ValuationService } from '../accounts/valuation.service';
 import type { RealEstateService } from '../real-estate/real-estate.service';
 import type { PositionsService } from '../positions/positions.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { firstOfMonthUtc, lastOfMonthUtc, subMonths, ymd } from '../common/date-utc';
 import { BudgetService } from '../budget/budget.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -54,6 +55,13 @@ const NOW = new Date();
 const MONTH = firstOfMonthUtc(subMonths(NOW, 1));
 const on = (day: number) => new Date(Date.UTC(MONTH.getUTCFullYear(), MONTH.getUTCMonth(), day));
 
+/** An operation with the columns the table requires beside the ones a case is about. */
+const operation = <T extends { id: string; label: string }>(row: T) => ({
+  searchText: transactionSearchText(row.label),
+  dedupHash: row.id,
+  ...row,
+});
+
 const TRANSACTIONS = [
   {
     id: 't1',
@@ -92,22 +100,20 @@ const TRANSACTIONS = [
   },
 ];
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [
-    { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x', investorProfile: null },
+async function world(): Promise<Db> {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await seed('Account', [
+    { id: 'a1', userId: USER, type: 'checking', name: 'Courant A' },
+    { id: 'a2', userId: USER, type: 'checking', name: 'Courant B' },
   ]);
-  db.seed('account', [
-    { id: 'a1', userId: USER, type: 'checking', name: 'Courant A', institution: null },
-    { id: 'a2', userId: USER, type: 'checking', name: 'Courant B', institution: null },
-  ]);
-  db.seed('transaction', TRANSACTIONS);
+  await seed('Transaction', TRANSACTIONS.map(operation));
   return db;
 }
 
 /** What `/budget` answers for that whole month: the figure everything else must match. */
-async function budgetExpenses(db: FakePrisma): Promise<number> {
-  const built = await new BudgetService(db.client() as PrismaService).build(
+async function budgetExpenses(db: Db): Promise<number> {
+  const built = await new BudgetService(db).build(
     USER,
     {
       window: 'custom',
@@ -163,13 +169,9 @@ const positions = {
 
 describe('what this reader spends, asked of every screen that answers it', () => {
   it('gives /profile the month the budget gives, not a third more', async () => {
-    const db = world();
+    const db = await world();
     const expenses = await budgetExpenses(db);
-    const built = await new ProfileService(
-      db.client() as PrismaService,
-      valuation,
-      realEstate,
-    ).build(USER);
+    const built = await new ProfileService(db, valuation, realEstate).build(USER);
 
     // Twelve months holding one month of spending: the budget's own month, divided by
     // the twelve the average is taken over. Counting the transfer made it 151,67.
@@ -179,13 +181,12 @@ describe('what this reader spends, asked of every screen that answers it', () =>
   });
 
   it('makes the months of emergency fund follow that figure', async () => {
-    const db = world();
+    const db = await world();
     const expenses = await budgetExpenses(db);
-    const { recommendations } = await new RecommendationsService(
-      db.client() as PrismaService,
-      valuation,
-      positions,
-    ).build(USER, 'fr');
+    const { recommendations } = await new RecommendationsService(db, valuation, positions).build(
+      USER,
+      'fr',
+    );
 
     const liquidity = recommendations.find((r) => r.id === 'liquidity');
     expect(liquidity).toBeDefined();
@@ -199,11 +200,8 @@ describe('what this reader spends, asked of every screen that answers it', () =>
   });
 
   it('keeps the transfer out of the biggest expenses of /insights', async () => {
-    const db = world();
-    const { cards } = await new InsightsService(db.client() as PrismaService, valuation).build(
-      USER,
-      'fr',
-    );
+    const db = await world();
+    const { cards } = await new InsightsService(db, valuation).build(USER, 'fr');
 
     const items = cards.find((c) => c.id === 'top-expense')?.items ?? [];
     // The rent, then the groceries, and no third line: counted, the transfer sits between
@@ -214,9 +212,9 @@ describe('what this reader spends, asked of every screen that answers it', () =>
   });
 
   it('keeps it out of the spending ring as well', async () => {
-    const db = world();
+    const db = await world();
     const expenses = await budgetExpenses(db);
-    const rows = await new CategoriesService(db.client() as PrismaService).summary(USER);
+    const rows = await new CategoriesService(db).summary(USER);
 
     // Everything this reader spent is filed nowhere, so the ring is one slice, and it
     // has to weigh what the budget says the month weighed. It weighed 1 820 before.
@@ -235,54 +233,52 @@ describe('what this reader spends, asked of every screen that answers it', () =>
 describe('the average monthly spend over a history shorter than a year', () => {
   const DAY = new Date('2026-08-15T10:00:00.000Z');
 
-  function spending(months: number, now: Date) {
-    const db = new FakePrisma();
-    db.seed('user', [
-      {
-        id: USER,
-        email: 'a@example.test',
-        username: 'a',
-        passwordHash: 'x',
-        investorProfile: null,
-      },
-    ]);
-    db.seed('account', [
-      { id: 'a1', userId: USER, type: 'checking', name: 'Courant', institution: null },
-    ]);
-    db.seed(
-      'transaction',
-      Array.from({ length: months }, (_, i) => ({
-        id: `t${i}`,
-        accountId: 'a1',
-        date: subMonths(now, i + 1),
-        amount: '-2000',
-        label: 'Loyer',
-        categoryId: null,
-      })),
+  async function spending(months: number, now: Date): Promise<Db> {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+    await seed('Account', [{ id: 'a1', userId: USER, type: 'checking', name: 'Courant' }]);
+    await seed(
+      'Transaction',
+      Array.from({ length: months }, (_, i) =>
+        operation({
+          id: `t${i}`,
+          accountId: 'a1',
+          date: subMonths(now, i + 1),
+          amount: '-2000',
+          label: 'Loyer',
+        }),
+      ),
     );
     return db;
   }
 
   it.each([1, 3, 12])('is 2 000 € over %i month(s) of history', async (months) => {
-    const db = spending(months, DAY);
-    const average = await averageMonthlyExpenses(db.client() as PrismaService, USER, DAY);
+    const db = await spending(months, DAY);
+    const average = await averageMonthlyExpenses(db, USER, DAY);
     expect(average.toFixed(2)).toBe('2000.00');
   });
 
   it('is nothing under a month, where there is no month to average', async () => {
-    const db = new FakePrisma();
-    db.seed('transaction', [
-      { id: 't0', accountId: 'a1', date: new Date('2026-08-01'), amount: '-2000', label: 'Loyer' },
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+    await seed('Account', [{ id: 'a1', userId: USER, type: 'checking', name: 'Courant' }]);
+    await seed('Transaction', [
+      operation({
+        id: 't0',
+        accountId: 'a1',
+        date: new Date('2026-08-01'),
+        amount: '-2000',
+        label: 'Loyer',
+      }),
     ]);
-    db.seed('account', [{ id: 'a1', userId: USER, type: 'checking', name: 'Courant' }]);
-    const average = await averageMonthlyExpenses(db.client() as PrismaService, USER, DAY);
+    const average = await averageMonthlyExpenses(db, USER, DAY);
     expect(average.toFixed(2)).toBe('0.00');
   });
 
   it('tells a reader one month in that 6 000 € of cash is three months', async () => {
-    const db = spending(1, new Date());
+    const db = await spending(1, new Date());
     const { recommendations } = await new RecommendationsService(
-      db.client() as PrismaService,
+      db,
       valuationOf(6_000),
       positions,
     ).build(USER, 'fr');
@@ -296,32 +292,26 @@ describe('the average monthly spend over a history shorter than a year', () => {
  * the period, and September counted 500 € spent while October counted 500 € earned.
  */
 describe('a transfer straddling the edge of the period', () => {
-  function straddling() {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: USER }]);
-    db.seed('account', [
-      { id: 'a1', userId: USER, type: 'checking', name: 'Courant A', institution: null },
-      { id: 'a2', userId: USER, type: 'checking', name: 'Courant B', institution: null },
+  async function straddling(): Promise<Db> {
+    const { db, seed } = await emptyDatabase();
+    await seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+    await seed('Account', [
+      { id: 'a1', userId: USER, type: 'checking', name: 'Courant A' },
+      { id: 'a2', userId: USER, type: 'checking', name: 'Courant B' },
     ]);
-    const row = (id: string, accountId: string, date: string, amount: string, label: string) => ({
-      id,
-      accountId,
-      date: new Date(date),
-      amount,
-      label,
-      categoryId: null,
-    });
-    db.seed('transaction', [
+    const row = (id: string, accountId: string, date: string, amount: string, label: string) =>
+      operation({ id, accountId, date: new Date(date), amount, label });
+    await seed('Transaction', [
       row('t1', 'a1', '2026-09-01', '2600', 'Salaire'),
       row('t2', 'a1', '2026-09-30', '-500', 'VIR VERS COURANT B'),
       row('t3', 'a2', '2026-10-01', '500', 'VIR DE COURANT A'),
       row('t4', 'a2', '2026-10-05', '-900', 'Loyer'),
     ]);
-    return db.client() as PrismaService;
+    return db;
   }
 
-  const month = (prisma: PrismaService, start: string, end: string) =>
-    new BudgetService(prisma).build(
+  const month = (db: Db, start: string, end: string) =>
+    new BudgetService(db).build(
       USER,
       { window: 'custom', start, end } as never,
       new Date('2026-11-10T10:00:00Z'),
@@ -329,15 +319,15 @@ describe('a transfer straddling the edge of the period', () => {
     );
 
   it('counts neither leg on the budget cards of either month', async () => {
-    const prisma = straddling();
-    const september = await month(prisma, '2026-09-01', '2026-09-30');
-    const october = await month(prisma, '2026-10-01', '2026-10-31');
+    const db = await straddling();
+    const september = await month(db, '2026-09-01', '2026-09-30');
+    const october = await month(db, '2026-10-01', '2026-10-31');
     expect([september.income, september.expenses]).toEqual(['2600.00', '0.00']);
     expect([october.income, october.expenses]).toEqual(['0.00', '900.00']);
   });
 
   it('draws no slice for it on the spending ring', async () => {
-    const rows = await new CategoriesService(straddling()).summary(
+    const rows = await new CategoriesService(await straddling()).summary(
       USER,
       '2026-09-01',
       '2026-09-30',

@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import { SettingsService, REGISTRATION_KEY, BANK_SYNC_KEY } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
 import type { SmtpSettingsDto } from '../mail/dto';
@@ -23,7 +24,7 @@ export class AdminService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AdminService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly settings: SettingsService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly mail: MailService,
@@ -49,41 +50,46 @@ export class AdminService implements OnApplicationBootstrap {
   }
 
   private async promoteFirstAdmin(): Promise<void> {
-    const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
+    const { User } = this.db.orm.public;
+    const { admins } = await User.where({ role: 'admin', isDemo: false }).aggregate((a) => ({
+      admins: a.count(),
+    }));
     if (admins > 0) return;
-    const oldest = await this.prisma.user.findFirst({
-      where: { isDemo: false },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, username: true },
-    });
+    const oldest = await User.where({ isDemo: false })
+      .orderBy((u) => u.createdAt.asc())
+      .select('id', 'username')
+      .first();
     if (!oldest) return;
-    await this.prisma.user.update({ where: { id: oldest.id }, data: { role: 'admin' } });
+    if (!(await User.where({ id: oldest.id }).updateAndCount({ role: 'admin' }))) return;
     this.logger.log(`Promoted "${oldest.username}" to admin (no admin existed)`);
   }
 
   async listUsers() {
-    const users = await this.prisma.user.findMany({
-      orderBy: { createdAt: 'asc' },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        role: true,
-        isDemo: true,
-        totpEnabled: true,
-        createdAt: true,
-        _count: { select: { accounts: true } },
-      },
-    });
+    const users = await this.db.orm.public.User.orderBy((u) => u.createdAt.asc())
+      .select(
+        'id',
+        'username',
+        'email',
+        'firstName',
+        'lastName',
+        'role',
+        'isDemo',
+        'totpEnabled',
+        'createdAt',
+      )
+      .include('accounts', (a) => a.count())
+      .all();
 
     // Live sessions and last sign-in come from the refresh tokens; a revoked or
     // expired one no longer counts as a session.
     const now = new Date();
-    const tokens = await this.prisma.refreshToken.findMany({
-      select: { userId: true, createdAt: true, lastUsedAt: true, revokedAt: true, expiresAt: true },
-    });
+    const tokens = await this.db.orm.public.RefreshToken.select(
+      'userId',
+      'createdAt',
+      'lastUsedAt',
+      'revokedAt',
+      'expiresAt',
+    ).all();
     const sessions = new Map<string, number>();
     const lastSeen = new Map<string, Date>();
     for (const tk of tokens) {
@@ -96,23 +102,20 @@ export class AdminService implements OnApplicationBootstrap {
       const seen = lastSeen.get(tk.userId);
       if (!seen || at > seen) lastSeen.set(tk.userId, at);
     }
-    const keys = await this.prisma.apiKey.groupBy({
-      by: ['userId'],
-      where: { revokedAt: null },
-      _count: { _all: true },
-    });
-    const apiKeys = new Map(keys.map((k) => [k.userId, k._count._all]));
+    const keys = await this.db.orm.public.ApiKey.where({ revokedAt: null })
+      .groupBy('userId')
+      .aggregate((a) => ({ n: a.count() }));
+    const apiKeys = new Map(keys.map((k) => [k.userId, k.n]));
     // Transaction count is not a direct user relation; fetch per user in one grouped query.
-    const txByUser = await this.prisma.transaction.groupBy({
-      by: ['accountId'],
-      _count: { _all: true },
-    });
-    const accounts = await this.prisma.account.findMany({ select: { id: true, userId: true } });
+    const txByUser = await this.db.orm.public.Transaction.groupBy('accountId').aggregate((a) => ({
+      n: a.count(),
+    }));
+    const accounts = await this.db.orm.public.Account.select('id', 'userId').all();
     const accToUser = new Map(accounts.map((a) => [a.id, a.userId]));
     const txCount = new Map<string, number>();
     for (const row of txByUser) {
       const uid = accToUser.get(row.accountId);
-      if (uid) txCount.set(uid, (txCount.get(uid) ?? 0) + row._count._all);
+      if (uid) txCount.set(uid, (txCount.get(uid) ?? 0) + row.n);
     }
     return users.map((u) => ({
       id: u.id,
@@ -127,44 +130,42 @@ export class AdminService implements OnApplicationBootstrap {
       lastSeenAt: lastSeen.get(u.id) ?? null,
       sessions: sessions.get(u.id) ?? 0,
       apiKeys: apiKeys.get(u.id) ?? 0,
-      accounts: u._count.accounts,
+      accounts: u.accounts,
       transactions: txCount.get(u.id) ?? 0,
     }));
   }
 
   async deleteUser(actingUserId: string, targetId: string): Promise<void> {
     if (actingUserId === targetId) throw new BadRequestException(msg('admin.cannotDeleteSelf'));
-    const target = await this.prisma.user.findUnique({
-      where: { id: targetId },
-      select: { role: true },
-    });
+    const target = await this.db.orm.public.User.where({ id: targetId }).select('role').first();
     if (!target) throw new NotFoundException(msg('user.notFound'));
     // The key is read before it goes with the reader; the bank keeps a consent until told otherwise.
     const closeBank = await bankSessionsCloser(
-      this.prisma,
+      this.db,
       this.secrets,
       targetId,
-      bankSessionsOf(await this.prisma.account.findMany({ where: { userId: targetId } })),
+      bankSessionsOf(await this.db.orm.public.Account.where({ userId: targetId }).all()),
     );
-    await this.prisma.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       await refuseLastAdmin(tx, targetId, 'admin.lastAdmin');
-      await tx.user.delete({ where: { id: targetId } });
+      const deleted = await tx.orm.public.User.where({ id: targetId }).deleteFirst();
+      if (!deleted) throw new NotFoundException(msg('user.notFound'));
     });
     await closeBank();
   }
 
   async setRole(actingUserId: string, targetId: string, role: 'admin' | 'user'): Promise<void> {
     if (actingUserId === targetId) throw new BadRequestException(msg('admin.cannotChangeOwnRole'));
-    const target = await this.prisma.user.findUnique({
-      where: { id: targetId },
-      select: { role: true, isDemo: true },
-    });
+    const target = await this.db.orm.public.User.where({ id: targetId })
+      .select('role', 'isDemo')
+      .first();
     if (!target) throw new NotFoundException(msg('user.notFound'));
     if (target.isDemo) throw new BadRequestException(msg('admin.demoRoleFixed'));
     if (target.role === role) return;
-    await this.prisma.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       if (role === 'user') await refuseLastAdmin(tx, targetId, 'admin.lastAdminDemote');
-      await tx.user.update({ where: { id: targetId }, data: { role } });
+      const changed = await tx.orm.public.User.where({ id: targetId }).updateAndCount({ role });
+      if (!changed) throw new NotFoundException(msg('user.notFound'));
     });
   }
 
@@ -198,10 +199,7 @@ export class AdminService implements OnApplicationBootstrap {
    * refuses throws its own words instead, which is what the screen shows.
    */
   async testSmtp(adminId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: adminId },
-      select: { email: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: adminId }).select('email').first();
     if (!user) throw new NotFoundException(msg('user.notFound'));
     const sent = await this.mail.send(this.mail.testMessage(user.email, currentLocale()));
     if (!sent) throw new BadRequestException(msg('mail.notConfigured'));

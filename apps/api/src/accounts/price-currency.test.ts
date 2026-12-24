@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Decimal } from 'decimal.js';
 import { BadRequestException } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
 import { ValuationService } from './valuation.service';
@@ -7,8 +6,7 @@ import { PositionsService } from '../positions/positions.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
-import { FakePrisma } from '../common/fake-prisma';
-import { fakePriceReads } from '../common/fake-prices';
+import { emptyDatabase } from '../common/test-db';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readSource, sources } from '../common/sources';
 
@@ -50,14 +48,16 @@ function quotesIn(currency: string, price = 200) {
 
 const noKeys = { get: async () => null };
 
-/** A reader with one investment account, over a Prisma double and a stubbed Yahoo. */
-function reader() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-  db.seed('account', [{ id: 'acc', userId: 'u1', name: 'CTO', type: 'cto', currency: 'EUR' }]);
+/** A reader with one investment account, over the test database and a stubbed Yahoo. */
+async function reader() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: 'u1', email: 'a@b.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [
+    { id: 'acc', userId: 'u1', name: 'CTO', type: 'cto', currency: 'EUR' },
+  ]);
   const composition = { fetchExpenseRatio: async () => null, fetch: async () => null };
   const service = new AccountsService(
-    db.client(),
+    db.db,
     { decrypt: (v: string) => v } as never,
     undefined as never,
     undefined as never,
@@ -66,58 +66,82 @@ function reader() {
     new EtfPriceService(),
     composition as never,
   );
-  return { db, service };
+  const asset = async (id: string) =>
+    (await db.db.orm.public.Asset.where({ id }).select('currency').first())!;
+  return { db, service, asset };
 }
 
+/** A line of ten shares, quoted in `currency`, on the account `accountId`. */
 function holdingOf(assetId: string, currency: string, quantity = '10') {
-  return {
-    assetId,
-    quantity: new Decimal(quantity),
-    costBasis: new Decimal('1000'),
-    asset: { kind: 'stock', currency },
-  };
+  return { assetId, currency, quantity };
 }
 
-function accountOf(id: string, holdings: unknown[]) {
-  return {
-    id,
-    name: id,
-    type: 'cto',
-    institution: null,
-    costBasis: null,
-    archivedAt: null,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    createdAt: new Date('2021-01-01'),
-    holdings,
-    manualBalances: [],
-  };
+/** The reader's CTO accounts, holding those lines, and the price rows stored for them. */
+async function holdingsWorld(
+  accounts: { id: string; holdings: ReturnType<typeof holdingOf>[] }[],
+  prices: Record<string, unknown>[],
+) {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: 'u1', email: 'a@b.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed(
+    'Account',
+    accounts.map((a) => ({
+      id: a.id,
+      userId: 'u1',
+      name: a.id === 'acc' ? 'CTO' : a.id,
+      type: 'cto',
+      createdAt: new Date('2021-01-01'),
+    })),
+  );
+  const lines = accounts.flatMap((a) => a.holdings.map((h) => ({ ...h, accountId: a.id })));
+  await db.seed(
+    'Asset',
+    lines.map((h) => ({
+      id: h.assetId,
+      userId: 'u1',
+      kind: 'stock',
+      name: h.assetId,
+      ticker: h.assetId,
+      currency: h.currency,
+    })),
+  );
+  await db.seed(
+    'Holding',
+    lines.map((h) => ({
+      id: `h-${h.assetId}`,
+      accountId: h.accountId,
+      assetId: h.assetId,
+      quantity: h.quantity,
+      costBasis: '1000',
+    })),
+  );
+  await db.seed('PriceHistory', prices);
+  return db;
 }
+
+const accountOf = (id: string, holdings: ReturnType<typeof holdingOf>[]) => ({ id, holdings });
 
 describe('the quote currency is recorded on the security, not assumed', () => {
   it('a security quoted in dollars is filed under USD from its first quote', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service, asset } = await reader();
+    await db.seed('Asset', [
       { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('USD'));
 
     await service.refresh('u1', 'acc');
 
     // The quote is stored, and stored honestly: in the currency it came in.
-    const [row] = db.rows('priceHistory');
+    const [row] = await db.db.orm.public.PriceHistory.where({ assetId: 'a1' }).all();
     expect(row!.currency).toBe('USD');
     // And the asset now says so, which is what every read surface goes on.
-    expect(db.rows('asset')[0]!.currency).toBe('USD');
+    expect((await asset('a1')).currency).toBe('USD');
   });
 
   it('a security quoted in euros writes no currency at all', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service, asset } = await reader();
+    await db.seed('Asset', [
       {
         id: 'a1',
         userId: 'u1',
@@ -127,35 +151,35 @@ describe('the quote currency is recorded on the security, not assumed', () => {
         currency: 'EUR',
       },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn(VALUATION_CURRENCY));
 
     await service.refresh('u1', 'acc');
-    expect(db.rows('asset')[0]!.currency).toBe(VALUATION_CURRENCY);
+    expect((await asset('a1')).currency).toBe(VALUATION_CURRENCY);
   });
 
   it('a quote in pence stays in pence: no case normalisation', async () => {
     // London quotes in GBp, which is hundredths of a pound. Upper-casing it would
     // make the label say pounds about a figure that is pence.
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service, asset } = await reader();
+    await db.seed('Asset', [
       { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'BSSL.L', name: 'S&P', currency: 'EUR' },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('GBp'));
 
     await service.refresh('u1', 'acc');
-    expect(db.rows('asset')[0]!.currency).toBe('GBp');
+    expect((await asset('a1')).currency).toBe('GBp');
   });
 });
 
 describe('a refresh does not count a line that will stay empty as refreshed', () => {
   it('a foreign quote has its own count, never that of the refreshed lines', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service } = await reader();
+    await db.seed('Asset', [
       { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
     ]);
-    db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
+    await db.seed('Holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('USD'));
 
     expect(await service.refresh('u1', 'acc')).toEqual({
@@ -166,8 +190,8 @@ describe('a refresh does not count a line that will stay empty as refreshed', ()
   });
 
   it('the three outcomes coexist on one account', async () => {
-    const { db, service } = reader();
-    db.seed('asset', [
+    const { db, service } = await reader();
+    await db.seed('Asset', [
       {
         id: 'a1',
         userId: 'u1',
@@ -179,7 +203,7 @@ describe('a refresh does not count a line that will stay empty as refreshed', ()
       { id: 'a2', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
       { id: 'a3', userId: 'u1', kind: 'stock', ticker: 'ZZZZ', name: 'Rien', currency: 'EUR' },
     ]);
-    db.seed('holding', [
+    await db.seed('Holding', [
       { id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '1' },
       { id: 'h2', accountId: 'acc', assetId: 'a2', quantity: '1' },
       { id: 'h3', accountId: 'acc', assetId: 'a3', quantity: '1' },
@@ -209,14 +233,14 @@ describe('a refresh does not count a line that will stay empty as refreshed', ()
 });
 
 describe('the valuation says why the line is missing, and not only that it is', () => {
-  function valuation(accounts: unknown[], prices: unknown[]) {
-    return new ValuationService({
-      account: { findMany: vi.fn().mockResolvedValue(accounts) },
-      $queryRaw: fakePriceReads(prices),
-      // No lot on any of these lines: the stated quantity stands, and what is under
-      // test is the currency of the price rather than the quantity.
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
-    } as never).computeForUser('u1');
+  async function valuation(
+    accounts: Parameters<typeof holdingsWorld>[0],
+    prices: Record<string, unknown>[],
+  ) {
+    // No lot on any of these lines: the stated quantity stands, and what is under
+    // test is the currency of the price rather than the quantity.
+    const db = await holdingsWorld(accounts, prices);
+    return new ValuationService(db.db).computeForUser('u1');
   }
 
   it('a line quoted in dollars is never valued, and its currency is named', async () => {
@@ -224,7 +248,7 @@ describe('the valuation says why the line is missing, and not only that it is', 
     // no total can read, which is the whole point.
     const res = await valuation(
       [accountOf('acc', [holdingOf('a1', 'USD')])],
-      [{ assetId: 'a1', date: new Date('2026-07-30'), price: new Decimal('200'), currency: 'USD' }],
+      [{ assetId: 'a1', date: new Date('2026-07-30'), price: '200', currency: 'USD' }],
     );
     expect(res.accounts[0]!.valueEur).toBe('0.00');
     expect(res.accounts[0]!.unpricedHoldings).toBe(1);
@@ -261,7 +285,7 @@ describe('the valuation says why the line is missing, and not only that it is', 
         {
           assetId: 'a1',
           date: new Date('2026-07-30'),
-          price: new Decimal('100'),
+          price: '100',
           currency: VALUATION_CURRENCY,
         },
       ],
@@ -272,28 +296,15 @@ describe('the valuation says why the line is missing, and not only that it is', 
 });
 
 describe('the positions page carries the reason row by row', () => {
-  function positions(holdings: unknown[], prices: unknown[]) {
-    const service = new PositionsService(
-      {
-        holding: { findMany: vi.fn().mockResolvedValue(holdings) },
-        $queryRaw: fakePriceReads(prices),
-        trade: { groupBy: vi.fn().mockResolvedValue([]), findMany: vi.fn().mockResolvedValue([]) },
-      } as never,
-      {} as never,
-    );
-    return service.computeForUser('u1');
+  async function positions(
+    holdings: ReturnType<typeof holdingOf>[],
+    prices: Record<string, unknown>[],
+  ) {
+    const db = await holdingsWorld([accountOf('acc', holdings)], prices);
+    return new PositionsService(db.db, {} as never).computeForUser('u1');
   }
 
-  const row = (assetId: string, currency: string) => ({
-    id: `h-${assetId}`,
-    accountId: 'acc',
-    assetId,
-    quantity: new Decimal('10'),
-    costBasis: new Decimal('1000'),
-    feesTotal: null,
-    asset: { name: assetId, ticker: assetId, isin: null, kind: 'stock', ter: null, currency },
-    account: { name: 'CTO', type: 'cto', openedAt: null },
-  });
+  const row = (assetId: string, currency: string) => holdingOf(assetId, currency);
 
   it('the foreign line carries its currency, the silent line carries none', async () => {
     const res = await positions([row('a1', 'USD'), row('a2', VALUATION_CURRENCY)], []);
@@ -310,7 +321,7 @@ describe('the positions page carries the reason row by row', () => {
     // line, so a caveat never appears above a figure that is complete.
     const res = await positions(
       [row('a1', 'USD')],
-      [{ assetId: 'a1', price: new Decimal('100'), date: new Date('2026-07-30') }],
+      [{ assetId: 'a1', price: '100', date: new Date('2026-07-30') }],
     );
     expect(res.positions[0]!.quoteCurrency).toBe('USD');
     expect(res.positions[0]!.value).toBe('1000.00');
@@ -320,7 +331,7 @@ describe('the positions page carries the reason row by row', () => {
 
 describe('an account in another currency is refused at the door', () => {
   it('refuses the creation naming the currency and the reason', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     const failure = await service
       .create('u1', { name: 'Broker US', type: 'cto', currency: 'USD' } as never)
       .catch((err: unknown) => err);
@@ -329,7 +340,7 @@ describe('an account in another currency is refused at the door', () => {
   });
 
   it('accepts the valuation currency, whatever the case', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     const created = await service.create('u1', {
       name: 'PEA',
       type: 'pea',
@@ -339,7 +350,7 @@ describe('an account in another currency is refused at the door', () => {
   });
 
   it('an account with no currency stays a euro account', async () => {
-    const { service } = reader();
+    const { service } = await reader();
     const created = await service.create('u1', { name: 'PEA', type: 'pea' } as never);
     expect(created.currency).toBe(VALUATION_CURRENCY);
   });
@@ -347,7 +358,7 @@ describe('an account in another currency is refused at the door', () => {
 
 /**
  * What one source file does about the currency of a price. Every file that touches
- * `priceHistory` needs one, so a new reader cannot filter on a hard-coded string and
+ * `PriceHistory` needs one, so a new reader cannot filter on a hard-coded string and
  * silently drop the same lines all over again.
  */
 type Decision =
@@ -436,7 +447,7 @@ const PRICE_FILES: FileDecision[] = [
 /** Source files (tests excluded) that touch stored price rows. */
 function filesTouchingPrices(): string[] {
   return sources()
-    .filter(({ text }) => /\bpriceHistory\s*\.|"PriceHistory"/.test(text))
+    .filter(({ text }) => /\.PriceHistory\s*\.|"PriceHistory"/.test(text))
     .map(({ file }) => file);
 }
 

@@ -3,6 +3,7 @@ import {
   GoneException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -14,7 +15,10 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import * as argon2 from 'argon2';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { BCP47, type Locale } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { all } from '@prisma/orm-postgres/orm-client';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '../prisma/contract';
+import { DB, type Db, type Queryable } from '../prisma/db';
 import { MailService, type MailMessage } from '../mail/mail.service';
 import { DataIoService } from '../data-io/data-io.service';
 import {
@@ -29,7 +33,6 @@ import {
   type SecondFactorProof,
 } from '../auth/auth.service';
 import type { AppConfig } from '../config/configuration';
-import type { Relay as RelayRow, User } from '../generated/prisma/client';
 import { msg, msgWith } from '../common/errors';
 import { storedLocale } from '../common/request-locale';
 import { failureLine } from '../common/unexpected-failure.filter';
@@ -53,6 +56,9 @@ const INVITES_PER_DAY = 3;
 const EXPORT_MAX_BYTES = 10 * 1024 * 1024;
 const EXPORT_FILENAME = 'badlen-export.chiffre.json';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+type RelayRow = Scalars<Models.public_Relay>;
+type UserRow = Scalars<Models.public_User>;
 
 const after = (from: Date, days: number) => new Date(from.getTime() + days * DAY);
 const spell = (d: Date, locale: Locale) =>
@@ -86,7 +92,7 @@ export class RelayService implements OnModuleInit {
   private readonly letterNotices = new Map<string, { at: number; held?: NodeJS.Timeout }>();
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly mail: MailService,
     private readonly secrets: SecretCryptoService,
     private readonly auth: AuthService,
@@ -111,13 +117,12 @@ export class RelayService implements OnModuleInit {
 
   async status(userId: string) {
     const [relay, events, mail] = await Promise.all([
-      this.prisma.relay.findUnique({ where: { userId } }),
-      this.prisma.relayEvent.findMany({
-        where: { userId },
-        orderBy: { at: 'desc' },
-        take: 20,
-        select: { at: true, kind: true, detail: true },
-      }),
+      this.db.orm.public.Relay.where({ userId }).first(),
+      this.db.orm.public.RelayEvent.where({ userId })
+        .orderBy((e) => e.at.desc())
+        .limit(20)
+        .select('at', 'kind', 'detail')
+        .all(),
       this.mail.status(),
     ]);
     const now = Date.now();
@@ -183,7 +188,7 @@ export class RelayService implements OnModuleInit {
       throw new BadRequestException(msg('relay.noMail'));
     if (!readerCanOpen(this.origin)) throw new BadRequestException(msg('relay.localOnly'));
 
-    const prior = await this.prisma.relay.findUnique({ where: { userId } });
+    const prior = await this.db.orm.public.Relay.where({ userId }).first();
     const same = prior?.relativeEmail === email;
     const invite = same ? null : token();
     const kept = same && prior?.code && this.opens(prior.code, userId) ? prior.code : null;
@@ -205,23 +210,21 @@ export class RelayService implements OnModuleInit {
       heldAt: null,
       ...(invite && { confirmedAt: null, inviteTokenHash: hashToken(invite) }),
     };
-    await underRelayLock(this.prisma, userId, async (tx) => {
+    await underRelayLock(this.db, userId, async (tx) => {
       if (invite) {
-        const armed = await tx.relayEvent.count({
-          where: { userId, kind: 'armed', at: { gt: new Date(Date.now() - DAY) } },
-        });
+        const armed = await countToday(tx, userId, 'armed');
         if (armed >= INVITES_PER_DAY)
           throw new HttpException(msg('relay.inviteLocked'), HttpStatus.TOO_MANY_REQUESTS);
       }
-      await tx.relay.upsert({
-        where: { userId },
+      await tx.orm.public.Relay.upsert({
         create: { userId, inviteTokenHash: hashToken(invite ?? token()), ...fields },
         update: fields,
+        conflictOn: ['userId'],
       });
       await journal(tx, userId, 'armed', email);
     });
     if (prior && prior.silenceDays !== dto.silenceDays)
-      await journal(this.prisma, userId, 'silence', String(dto.silenceDays));
+      await journal(this.db, userId, 'silence', String(dto.silenceDays));
 
     const locale = storedLocale(user);
     const holder = holderName(user);
@@ -257,21 +260,22 @@ export class RelayService implements OnModuleInit {
     proof: SecondFactorProof,
   ): Promise<{ code: string }> {
     const user = await this.provedBy(userId, dto.password, proof);
-    const relay = await this.prisma.relay.findUnique({ where: { userId } });
+    const relay = await this.db.orm.public.Relay.where({ userId }).first();
     if (!relay?.code) throw new NotFoundException(msg('relay.noCode'));
     if (!dto.renew) {
       if (!this.opens(relay.code, userId))
         throw new BadRequestException(msg('relay.codeUnreadable'));
-      await journal(this.prisma, userId, 'code_printed');
+      await journal(this.db, userId, 'code_printed');
       return { code: this.open(relay.code, userId) };
     }
     if (relay.stage >= SENT) throw new BadRequestException(msg('relay.codeAlreadySent'));
     const code = newOpeningCode();
-    await this.prisma.relay.update({
-      where: { id: relay.id },
-      data: { code: this.seal(code, userId) },
+    const renewed = await this.db.orm.public.Relay.where({ id: relay.id }).updateAndCount({
+      code: this.seal(code, userId),
     });
-    await journal(this.prisma, userId, 'code_renewed');
+    // Stopped by another request since it was read.
+    if (!renewed) throw new NotFoundException(msg('relay.noCode'));
+    await journal(this.db, userId, 'code_renewed');
     await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
       msgWith('relay.renewedBody', relay.relativeName, storedLocale(user)),
     ]);
@@ -284,55 +288,57 @@ export class RelayService implements OnModuleInit {
    */
   async trial(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
     const user = await this.provedBy(userId, password, proof);
-    const relay = await this.prisma.relay.findUnique({ where: { userId } });
+    const relay = await this.db.orm.public.Relay.where({ userId }).first();
     if (!relay) throw new NotFoundException(msg('relay.notFound'));
-    const sent = await this.prisma.relayEvent.count({
-      where: { userId, kind: 'trial_sent', at: { gt: new Date(Date.now() - DAY) } },
-    });
+    const sent = await countToday(this.db, userId, 'trial_sent');
     if (sent >= TRIALS_PER_DAY)
       throw new HttpException(msg('relay.trialLocked'), HttpStatus.TOO_MANY_REQUESTS);
     await this.sendOrFail(await this.dossierMail(relay, user, token(), true));
-    await journal(this.prisma, userId, 'trial_sent');
+    await journal(this.db, userId, 'trial_sent');
   }
 
   async stop(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
     const user = await this.provedBy(userId, password, proof);
-    const { count } = await this.prisma.relay.deleteMany({ where: { userId } });
+    const count = await this.db.orm.public.Relay.where({ userId }).deleteAndCount();
     if (!count) throw new NotFoundException(msg('relay.notFound'));
-    await journal(this.prisma, userId, 'stopped');
+    await journal(this.db, userId, 'stopped');
     await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
       msg('relay.stoppedBody', storedLocale(user)),
     ]);
   }
 
   async alive(userId: string): Promise<void> {
-    await recordLifeSign(this.prisma, userId, 'button');
+    await recordLifeSign(this.db, userId, 'button');
   }
 
   async aliveByLink(link: string): Promise<void> {
-    const relay = await this.prisma.relay.findFirst({
-      where: { aliveTokenHash: hashToken(link), stage: { lt: SENT } },
-    });
+    const relay = await this.db.orm.public.Relay.where({ aliveTokenHash: hashToken(link) })
+      .where((r) => r.stage.lt(SENT))
+      .first();
     if (!relay) throw new GoneException(msg('relay.linkInvalid'));
-    await recordLifeSign(this.prisma, relay.userId, 'link');
+    await recordLifeSign(this.db, relay.userId, 'link');
   }
 
   async confirm(link: string): Promise<void> {
     const relay = await this.byInvite(link);
     // Once confirmed, the invitation is only good for declining.
     if (relay.confirmedAt) throw new GoneException(msg('relay.inviteSpent'));
-    await this.prisma.relay.update({ where: { id: relay.id }, data: { confirmedAt: new Date() } });
-    await journal(this.prisma, relay.userId, 'confirmed', relay.relativeEmail);
+    const confirmed = await this.db.orm.public.Relay.where({ id: relay.id }).updateAndCount({
+      confirmedAt: new Date(),
+    });
+    // Declined or stopped since the link was read.
+    if (!confirmed) throw new GoneException(msg('relay.linkInvalid'));
+    await journal(this.db, relay.userId, 'confirmed', relay.relativeEmail);
   }
 
   async decline(link: string): Promise<void> {
     const relay = await this.byInvite(link);
     // Once the letter has left, the role was held: declining would only close the relative's copy.
-    const { count } = await this.prisma.relay.deleteMany({
-      where: { id: relay.id, stage: { lt: SENT } },
-    });
+    const count = await this.db.orm.public.Relay.where({ id: relay.id })
+      .where((r) => r.stage.lt(SENT))
+      .deleteAndCount();
     if (count === 0) throw new GoneException(msg('relay.linkInvalid'));
-    await journal(this.prisma, relay.userId, 'declined', relay.relativeEmail);
+    await journal(this.db, relay.userId, 'declined', relay.relativeEmail);
     const user = await this.auth.requireUser(relay.userId);
     await this.tell(user, msg('relay.changedSubject', storedLocale(user)), [
       msgWith('relay.declinedBody', relay.relativeName, storedLocale(user)),
@@ -357,14 +363,8 @@ export class RelayService implements OnModuleInit {
     const locale = storedLocale(user);
     const stored = relay.code;
     if (stored !== null) {
-      const failures = await underRelayLock(this.prisma, relay.userId, async (tx) => {
-        const before = await tx.relayEvent.count({
-          where: {
-            userId: relay.userId,
-            kind: 'code_failed',
-            at: { gt: new Date(Date.now() - DAY) },
-          },
-        });
+      const failures = await underRelayLock(this.db, relay.userId, async (tx) => {
+        const before = await countToday(tx, relay.userId, 'code_failed');
         if (before >= TRIES_PER_DAY)
           throw new HttpException(msg('relay.locked'), HttpStatus.TOO_MANY_REQUESTS);
         if (sameCode(this.open(stored, relay.userId), typed ?? '')) return null;
@@ -379,7 +379,7 @@ export class RelayService implements OnModuleInit {
         throw new UnauthorizedException(msg('relay.codeWrong'));
       }
     }
-    await journal(this.prisma, relay.userId, 'viewed');
+    await journal(this.db, relay.userId, 'viewed');
     await this.tell(user, msg('relay.viewedSubject', locale), [
       msgWith('relay.viewedBody', relay.relativeName, locale),
     ]);
@@ -400,9 +400,10 @@ export class RelayService implements OnModuleInit {
    * gives it its delay, rather than every missed step in one night.
    */
   async run(now: Date = new Date()): Promise<void> {
-    const relays = await this.prisma.relay.findMany({
-      where: { confirmedAt: { not: null }, heldAt: null, stage: { lt: CLOSED } },
-    });
+    const relays = await this.db.orm.public.Relay.where({ heldAt: null })
+      .where((r) => r.confirmedAt.isNotNull())
+      .where((r) => r.stage.lt(CLOSED))
+      .all();
     for (const relay of relays) {
       if (now < after(relay.stageAt, waits(relay)[relay.stage]!)) continue;
       try {
@@ -411,22 +412,23 @@ export class RelayService implements OnModuleInit {
         this.logger.warn(`Relay step for ${relay.userId} failed: ${failureLine(err)}`);
       }
     }
-    await this.prisma.relay.updateMany({ data: { checkedAt: now } });
+    await this.db.orm.public.Relay.where(all()).updateAndCount({ checkedAt: now });
   }
 
   private async step(relay: RelayRow, now: Date): Promise<void> {
     const next = relay.stage + 1;
     const link = token();
     // Claimed before anything is sent, so two processes never send the same step twice.
-    const { count } = await this.prisma.relay.updateMany({
-      where: { id: relay.id, stage: relay.stage, stageAt: relay.stageAt },
-      data: {
-        stage: next,
-        stageAt: now,
-        ...(next < SENT && { aliveTokenHash: hashToken(link) }),
-        ...(next === SENT && { aliveTokenHash: null, dossierTokenHash: hashToken(link) }),
-        ...(next === CLOSED && { dossierTokenHash: null }),
-      },
+    const count = await this.db.orm.public.Relay.where({
+      id: relay.id,
+      stage: relay.stage,
+      stageAt: relay.stageAt,
+    }).updateAndCount({
+      stage: next,
+      stageAt: now,
+      ...(next < SENT && { aliveTokenHash: hashToken(link) }),
+      ...(next === SENT && { aliveTokenHash: null, dossierTokenHash: hashToken(link) }),
+      ...(next === CLOSED && { dossierTokenHash: null }),
     });
     if (!count) return;
     try {
@@ -434,27 +436,29 @@ export class RelayService implements OnModuleInit {
     } catch (err) {
       // Put back, so tomorrow's run tries the same step again.
       const claimed = { id: relay.id, stage: next, stageAt: now };
-      const { count: putBack } = await this.prisma.relay.updateMany({
-        where: { ...claimed, ...(next === SENT && { lastAliveAt: relay.lastAliveAt }) },
-        data: {
-          stage: relay.stage,
-          stageAt: relay.stageAt,
-          aliveTokenHash: relay.aliveTokenHash,
-          dossierTokenHash: relay.dossierTokenHash,
-        },
+      const putBack = await this.db.orm.public.Relay.where({
+        ...claimed,
+        ...(next === SENT ? { lastAliveAt: relay.lastAliveAt } : {}),
+      }).updateAndCount({
+        stage: relay.stage,
+        stageAt: relay.stageAt,
+        aliveTokenHash: relay.aliveTokenHash,
+        dossierTokenHash: relay.dossierTokenHash,
       });
       // The reader showed a sign of life while the letter that never left was being sent.
       if (!putBack && next === SENT) {
-        await this.prisma.relay.updateMany({
-          where: claimed,
-          data: { stage: 0, stageAt: new Date(), aliveTokenHash: null, dossierTokenHash: null },
+        await this.db.orm.public.Relay.where(claimed).updateAndCount({
+          stage: 0,
+          stageAt: new Date(),
+          aliveTokenHash: null,
+          dossierTokenHash: null,
         });
       }
-      await journal(this.prisma, relay.userId, 'send_failed', String(next));
+      await journal(this.db, relay.userId, 'send_failed', String(next));
       throw err;
     }
     const kind = next < 4 ? 'reminder' : (['last_notice', 'sent', 'closed'] as const)[next - 4];
-    await journal(this.prisma, relay.userId, kind!, next < 4 ? String(next) : undefined);
+    await journal(this.db, relay.userId, kind!, next < 4 ? String(next) : undefined);
   }
 
   private async sendStep(relay: RelayRow, link: string): Promise<void> {
@@ -504,7 +508,7 @@ export class RelayService implements OnModuleInit {
    */
   private async dossierMail(
     relay: RelayRow,
-    user: User,
+    user: UserRow,
     link: string,
     trial: boolean,
   ): Promise<MailMessage> {
@@ -568,17 +572,18 @@ export class RelayService implements OnModuleInit {
   }
 
   private async byInvite(link: string) {
-    const relay = await this.prisma.relay.findFirst({
-      where: { inviteTokenHash: hashToken(link) },
-    });
+    const relay = await this.db.orm.public.Relay.where({
+      inviteTokenHash: hashToken(link),
+    }).first();
     if (!relay) throw new GoneException(msg('relay.linkInvalid'));
     return relay;
   }
 
   private async byDossier(link: string) {
-    const relay = await this.prisma.relay.findFirst({
-      where: { dossierTokenHash: hashToken(link), stage: SENT },
-    });
+    const relay = await this.db.orm.public.Relay.where({
+      dossierTokenHash: hashToken(link),
+      stage: SENT,
+    }).first();
     if (!relay) throw new GoneException(msg('relay.linkInvalid'));
     return relay;
   }
@@ -650,6 +655,15 @@ export class RelayService implements OnModuleInit {
       return false;
     }
   }
+}
+
+/** The events of `kind` in the day behind now: what a daily cap counts. */
+async function countToday(db: Queryable, userId: string, kind: string): Promise<number> {
+  const since = new Date(Date.now() - DAY);
+  const { n } = await db.orm.public.RelayEvent.where({ userId, kind })
+    .where((e) => e.at.gt(since))
+    .aggregate((a) => ({ n: a.count() }));
+  return n;
 }
 
 function sameCode(stored: string, typed: string): boolean {

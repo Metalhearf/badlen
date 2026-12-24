@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { accountCategoryOf, round2 } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { DB, type Db } from '../prisma/db';
 import {
   PositionsService,
   type CompositionAsset,
@@ -81,7 +81,7 @@ const LOOKUP_CONCURRENCY = 4;
 @Injectable()
 export class ScopeAnalysisService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly positions: PositionsService,
   ) {}
 
@@ -104,10 +104,9 @@ export class ScopeAnalysisService {
 
   /** One account of this reader's, or 404. */
   async forAccount(userId: string, accountId: string): Promise<ScopeAnalysis> {
-    const account = await this.prisma.account.findFirst({
-      where: { id: accountId, userId },
-      select: { id: true },
-    });
+    const account = await this.db.orm.public.Account.where({ id: accountId, userId })
+      .select('id')
+      .first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     const { positions } = await this.positions.computeForUser(userId);
     return this.analyse(positions.filter((p) => p.accountId === accountId));
@@ -155,28 +154,19 @@ export class ScopeAnalysisService {
     const priced = invested.filter((p) => p.value !== null && new Decimal(p.value).gt(0));
     if (priced.length === 0) return { sectors: [], coverage: new Decimal(0), asOf: null };
 
-    const holdings = await this.prisma.holding.findMany({
-      where: { id: { in: priced.map((p) => p.id) } },
-      select: {
-        id: true,
-        asset: {
-          select: {
-            id: true,
-            userId: true,
-            kind: true,
-            ticker: true,
-            composition: true,
-            compositionFetchedAt: true,
-          },
-        },
-      },
-    });
+    const holdings = await this.db.orm.public.Holding.where((h) => h.id.in(priced.map((p) => p.id)))
+      .select('id')
+      .include('asset', (a) =>
+        a.select('id', 'userId', 'kind', 'ticker', 'composition', 'compositionFetchedAt'),
+      )
+      .all();
 
     const lineOf = new Map(priced.map((p) => [p.id, p]));
     const bySecurity = new Map<string, { asset: CompositionAsset; value: Decimal }>();
     for (const h of holdings) {
       const line = lineOf.get(h.id);
-      if (!line) continue;
+      // A refined include is typed nullable whatever the relation; `assetId` is required.
+      if (!line || !h.asset) continue;
       const seen = bySecurity.get(h.asset.id);
       if (seen) seen.value = seen.value.plus(line.value!);
       else bySecurity.set(h.asset.id, { asset: h.asset, value: new Decimal(line.value!) });

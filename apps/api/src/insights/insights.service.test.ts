@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { emptyDatabase } from '../common/test-db';
 import { InsightsService } from './insights.service';
 
 /**
@@ -34,31 +35,37 @@ function expand(expenses: Expense[]) {
       id: `tx-${i}-${k}`,
       accountId: 'courant-1',
       date: new Date(Date.now() - (e.daysAgo ?? 30) * 86_400_000),
-      amount: new Decimal(e.amount).div(e.n ?? 1),
+      amount: new Decimal(e.amount).div(e.n ?? 1).toString(),
       label: e.label,
       categoryId: null,
+      searchText: e.label,
+      dedupHash: `tx-${i}-${k}`,
     })),
   );
 }
 
-function makeService(
+async function makeService(
   pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
   expenses: Expense[] = [],
-  snapshots: { date: Date; net: Decimal }[] = [],
+  snapshots: { date: Date; net: string }[] = [],
   topClass = 'equity',
 ) {
-  const rows = expand(expenses);
-  const prisma = {
-    netWorthSnapshot: { findMany: () => Promise.resolve(snapshots) },
-    transaction: {
-      // Asked twice: once for the pairing, over every row, once for the card, over the
-      // outflows, and every row of this fixture is an outflow, so one answer serves both.
-      findMany: () => Promise.resolve(rows),
-      count: () => Promise.resolve(0),
-    },
-    // That reader has filed nothing; the exclusion asks for the tree all the same.
-    category: { findMany: () => Promise.resolve([]) },
-  };
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  await seed('Account', [
+    { id: 'courant-1', userId: 'u1', name: 'Compte courant', type: 'checking' },
+  ]);
+  await seed('Transaction', expand(expenses));
+  await seed(
+    'NetWorthSnapshot',
+    snapshots.map((s) => ({
+      userId: 'u1',
+      date: s.date,
+      gross: s.net,
+      liabilities: '0',
+      net: s.net,
+    })),
+  );
   const valuation = {
     computeForUser: () =>
       Promise.resolve({
@@ -71,14 +78,14 @@ function makeService(
         pricing,
       }),
   };
-  return new InsightsService(prisma as never, valuation as never);
+  return new InsightsService(db, valuation as never);
 }
 
 async function detailsOf(
   pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
   locale: 'fr' | 'en' = 'fr',
 ): Promise<Record<string, string>> {
-  const { cards } = await makeService(pricing).build('u1', locale);
+  const { cards } = await (await makeService(pricing)).build('u1', locale);
   return Object.fromEntries(cards.map((c) => [c.id, c.detail]));
 }
 
@@ -138,7 +145,7 @@ describe('insight cards resting on an understated total', () => {
  */
 describe('the biggest expenses, grouped on the label', () => {
   const itemsOf = async (expenses: Expense[], locale: 'fr' | 'en' = 'fr') => {
-    const { cards } = await makeService(PRICED, expenses).build('u1', locale);
+    const { cards } = await (await makeService(PRICED, expenses)).build('u1', locale);
     return cards.find((c) => c.id === 'top-expense')?.items;
   };
 
@@ -163,10 +170,12 @@ describe('the biggest expenses, grouped on the label', () => {
   });
 
   it('counts the last year only, and says so', async () => {
-    const { cards } = await makeService(PRICED, [
-      { label: 'Voyage', amount: '-900.00' },
-      { label: 'Toiture', amount: '-15000.00', daysAgo: 400 },
-    ]).build('u1', 'fr');
+    const { cards } = await (
+      await makeService(PRICED, [
+        { label: 'Voyage', amount: '-900.00' },
+        { label: 'Toiture', amount: '-15000.00', daysAgo: 400 },
+      ])
+    ).build('u1', 'fr');
     const top = cards.find((c) => c.id === 'top-expense');
     expect(top?.title).toBe('Plus grosses dépenses sur 1 an');
     expect(top?.items?.map((i) => i.label)).toEqual(['Voyage']);
@@ -198,13 +207,13 @@ describe('the year-change card and the history it really covers', () => {
   /** Two points, the first `days` back, both ending on today's valuation. */
   function history(days: number) {
     return [
-      { date: new Date(Date.now() - days * DAY), net: new Decimal('100000') },
-      { date: new Date(), net: new Decimal('105000') },
+      { date: new Date(Date.now() - days * DAY), net: '100000' },
+      { date: new Date(), net: '105000' },
     ];
   }
 
   async function yearCard(days: number, locale: 'fr' | 'en' = 'fr') {
-    const { cards } = await makeService(PRICED, [], history(days)).build('u1', locale);
+    const { cards } = await (await makeService(PRICED, [], history(days))).build('u1', locale);
     return cards.find((c) => c.id === 'year-change');
   }
 
@@ -234,7 +243,7 @@ describe('the year-change card and the history it really covers', () => {
  */
 describe('the dominant-class sentence', () => {
   async function allocationDetail(topClass: string, locale: 'fr' | 'en') {
-    const { cards } = await makeService(PRICED, [], [], topClass).build('u1', locale);
+    const { cards } = await (await makeService(PRICED, [], [], topClass)).build('u1', locale);
     return cards.find((c) => c.id === 'allocation')!.detail;
   }
 

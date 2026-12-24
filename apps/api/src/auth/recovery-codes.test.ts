@@ -7,7 +7,8 @@ import {
   hashRecoveryCode,
   recoveryCodeMatches,
 } from './auth.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
+import { textList } from '../prisma/columns';
 import type { JwtService } from '@nestjs/jwt';
 import type { ConfigService } from '@nestjs/config';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -31,34 +32,22 @@ const row = (over: Partial<Row> = {}): Row => ({
   ...over,
 });
 
-// Minimal in-memory Prisma double: only the User row methods the recovery-code
-// paths touch. update() mutates the shared row so successive calls observe it.
 // The authenticator never verifies here (no readable secret), so a recovery code is
 // the proof these tests show.
-function makeService(user: Row): AuthService {
-  const prisma = {
-    user: {
-      findUnique: async () => user,
-      findMany: async () => [user],
-      update: async ({ data }: { data: { recoveryCodes?: string[] } }) => {
-        if (data.recoveryCodes) user.recoveryCodes = data.recoveryCodes;
-        return user;
-      },
-    },
-    // The spend's array_remove, guarded by the code still being there.
-    $executeRaw: async (_sql: TemplateStringsArray, stored: string) => {
-      if (!user.recoveryCodes.includes(stored)) return 0;
-      user.recoveryCodes = user.recoveryCodes.filter((c) => c !== stored);
-      return 1;
-    },
-  } as unknown as PrismaService;
-  return new AuthService(
-    prisma,
+async function makeService(over: Partial<Row> = {}) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ email: 'a@example.test', username: 'a', passwordHash: 'x', ...row(over) }]);
+  /** The stored forms the row holds now. */
+  const held = async () =>
+    textList((await db.orm.public.User.where({ id: 'u1' }).firstOrThrow()).recoveryCodes);
+  const service = new AuthService(
+    db,
     {} as unknown as JwtService,
     {} as unknown as ConfigService<AppConfig, true>,
     {} as unknown as SecretCryptoService,
     {} as unknown as MailService,
   );
+  return { service, held };
 }
 
 /**
@@ -68,12 +57,10 @@ function makeService(user: Row): AuthService {
  */
 // The service hashes a fresh set at production cost (no seam for a cheaper one), so the
 // three tests that regenerate or spend a code carry 15 s: a loaded box spent 5 on one.
-async function accountWithCodes(): Promise<{ service: AuthService; user: Row; codes: string[] }> {
-  const user = row();
-  const service = makeService(user);
+async function accountWithCodes() {
   const codes = generateRecoveryCodes(2);
-  user.recoveryCodes = await Promise.all(codes.map((c) => hashRecoveryCode(c)));
-  return { service, user, codes };
+  const recoveryCodes = await Promise.all(codes.map((c) => hashRecoveryCode(c)));
+  return { ...(await makeService({ recoveryCodes })), codes };
 }
 
 describe('recovery codes', () => {
@@ -117,10 +104,9 @@ describe('recovery codes', () => {
     expect(await recoveryCodeMatches(legacy, 'ABCD-2345')).toBe(true);
     expect(await recoveryCodeMatches(legacy, 'abcd-2346')).toBe(false);
 
-    const user = row({ recoveryCodes: [legacy] });
-    const svc = makeService(user);
+    const { service: svc, held } = await makeService({ recoveryCodes: [legacy] });
     expect(await svc.consumeRecoveryCode('u1', 'abcd-2345')).toBe(true);
-    expect(user.recoveryCodes).toEqual([]);
+    expect(await held()).toEqual([]);
   });
 
   /**
@@ -129,24 +115,25 @@ describe('recovery codes', () => {
    */
   it('wraps a bare SHA-256 set in argon2id at boot, and the codes still work', async () => {
     const digest = (c: string) => createHash('sha256').update(c).digest('hex');
-    const user = row({ recoveryCodes: [digest('abcd2345'), digest('wxyz6789')] });
-    const svc = makeService(user);
+    const { service: svc, held } = await makeService({
+      recoveryCodes: [digest('abcd2345'), digest('wxyz6789')],
+    });
 
     await svc.onApplicationBootstrap();
-    expect(user.recoveryCodes).toHaveLength(2);
-    for (const stored of user.recoveryCodes) {
+    const wrapped = await held();
+    expect(wrapped).toHaveLength(2);
+    for (const stored of wrapped) {
       expect(stored).not.toMatch(/^[0-9a-f]{64}$/);
       expect(stored).toContain('$argon2id$');
     }
-    const wrapped = [...user.recoveryCodes];
     // Idempotent: a second boot leaves the wrapped forms alone.
     await svc.onApplicationBootstrap();
-    expect(user.recoveryCodes).toEqual(wrapped);
+    expect(await held()).toEqual(wrapped);
 
     expect(await svc.consumeRecoveryCode('u1', 'ABCD-2345')).toBe(true);
     expect(await svc.consumeRecoveryCode('u1', 'abcd-2345')).toBe(false);
     expect(await svc.consumeRecoveryCode('u1', 'abcd-2346')).toBe(false);
-    expect(user.recoveryCodes).toHaveLength(1);
+    expect(await held()).toHaveLength(1);
   });
 
   /**
@@ -156,8 +143,8 @@ describe('recovery codes', () => {
    * standing codes on the way. `disableTotp` next door has always asked; this asks too.
    */
   it('refuses to regenerate without a proof of the current second factor', async () => {
-    const { service, user, codes } = await accountWithCodes();
-    const stored = [...user.recoveryCodes];
+    const { service, held, codes } = await accountWithCodes();
+    const stored = await held();
 
     await expect(service.regenerateRecoveryCodes('u1', {})).rejects.toBeInstanceOf(
       UnauthorizedException,
@@ -165,7 +152,7 @@ describe('recovery codes', () => {
     await expect(
       service.regenerateRecoveryCodes('u1', { recoveryCode: 'zzzz-9999' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(user.recoveryCodes).toEqual(stored);
+    expect(await held()).toEqual(stored);
 
     const { recoveryCodes } = await service.regenerateRecoveryCodes('u1', {
       recoveryCode: codes[0],
@@ -173,40 +160,41 @@ describe('recovery codes', () => {
     expect(recoveryCodes).toHaveLength(10);
     // The proven code is spent, and the whole set it belonged to is gone with it.
     expect(recoveryCodes).not.toContain(codes[0]);
-    expect(user.recoveryCodes).toHaveLength(10);
-    for (const old of stored) expect(user.recoveryCodes).not.toContain(old);
+    const after = await held();
+    expect(after).toHaveLength(10);
+    for (const old of stored) expect(after).not.toContain(old);
   }, 15_000);
 
   it('regenerate stores hashes (not raw) and returns raw once', async () => {
-    const { service, user, codes } = await accountWithCodes();
+    const { service, held, codes } = await accountWithCodes();
     const { recoveryCodes } = await service.regenerateRecoveryCodes('u1', {
       recoveryCode: codes[0],
     });
     expect(recoveryCodes).toHaveLength(10);
-    expect(user.recoveryCodes).toHaveLength(10);
-    for (const raw of recoveryCodes) expect(user.recoveryCodes).not.toContain(raw);
+    const stored = await held();
+    expect(stored).toHaveLength(10);
+    for (const raw of recoveryCodes) expect(stored).not.toContain(raw);
     // One of the stored forms is the code handed to the reader, and only one is.
-    const matches = await Promise.all(
-      user.recoveryCodes.map((h) => recoveryCodeMatches(h, recoveryCodes[0]!)),
-    );
+    const matches = await Promise.all(stored.map((h) => recoveryCodeMatches(h, recoveryCodes[0]!)));
     expect(matches.filter(Boolean)).toHaveLength(1);
   }, 15_000);
 
   it('consumes a valid code once and rejects reuse or garbage', async () => {
-    const { service, user, codes } = await accountWithCodes();
+    const { service, held, codes } = await accountWithCodes();
     const code = codes[0]!;
 
     expect(await service.consumeRecoveryCode('u1', code)).toBe(true);
-    expect(user.recoveryCodes).toHaveLength(1);
+    const left = await held();
+    expect(left).toHaveLength(1);
     // The one left is the other code, untouched.
-    expect(await recoveryCodeMatches(user.recoveryCodes[0]!, codes[1]!)).toBe(true);
+    expect(await recoveryCodeMatches(left[0]!, codes[1]!)).toBe(true);
 
     // Reuse of the same code now fails.
     expect(await service.consumeRecoveryCode('u1', code)).toBe(false);
-    expect(user.recoveryCodes).toHaveLength(1);
+    expect(await held()).toHaveLength(1);
 
     // Unknown code fails without touching the set.
     expect(await service.consumeRecoveryCode('u1', 'zzzz-9999')).toBe(false);
-    expect(user.recoveryCodes).toHaveLength(1);
+    expect(await held()).toHaveLength(1);
   }, 15_000);
 });

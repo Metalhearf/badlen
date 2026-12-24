@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { round2, type AssetClass } from '@badlen/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { sessionUserGone } from '../auth/auth.service';
+import { toJson } from '../common/json';
+import { DB, type Db } from '../prisma/db';
 import { ValuationService } from '../accounts/valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
 import { averageMonthlyExpenses } from '../transactions/counted-transactions';
@@ -52,7 +54,7 @@ export interface ProfileResponse {
 @Injectable()
 export class ProfileService {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly valuation: ValuationService,
     private readonly realEstate: RealEstateService,
   ) {}
@@ -68,7 +70,7 @@ export class ProfileService {
       return { assetClass: a.assetClass, pct: round2(a.pct) };
     });
 
-    const monthly = await averageMonthlyExpenses(this.prisma, userId);
+    const monthly = await averageMonthlyExpenses(this.db, userId);
 
     const re = await this.realEstate.computeForUser(userId);
     /* A monthly FLOW, not the debt: archived loans are out, though they still owe. A loan
@@ -78,17 +80,15 @@ export class ProfileService {
       .filter((l) => !l.archived)
       .reduce((s, l) => s + (l.schedule?.monthlyPayment ?? 0), 0);
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { investorProfile: true },
-    });
+    const user = await this.db.orm.public.User.where({ id: userId })
+      .select('investorProfile')
+      .first();
 
     // The months the reader stated on the cushion. Zero means "I hold nothing", which
     // the cushion page warns about; here it leaves the target derived.
-    const cushion = await this.prisma.goal.findFirst({
-      where: { userId, kind: 'cushion' },
-      select: { monthsCovered: true },
-    });
+    const cushion = await this.db.orm.public.Goal.where({ userId, kind: 'cushion' })
+      .select('monthsCovered')
+      .first();
     const statedMonths =
       cushion !== null && cushion.monthsCovered !== null && cushion.monthsCovered > 0
         ? cushion.monthsCovered
@@ -112,10 +112,10 @@ export class ProfileService {
 
   /** Persist the user's investor-profile questionnaire (personal, not financial). */
   async saveSituation(userId: string, situation: Situation): Promise<ProfileResponse> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { investorProfile: situation as object },
+    const saved = await this.db.orm.public.User.where({ id: userId }).updateAndCount({
+      investorProfile: toJson(situation),
     });
+    if (!saved) throw sessionUserGone();
     return this.build(userId);
   }
 }

@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+import { all } from '@prisma/orm-postgres/orm-client';
+import { openDatabase, type Db } from '../prisma/db';
 import { applyMigrations } from '../prisma/migrator';
 import { AuthService } from './auth.service';
 
@@ -17,7 +16,7 @@ import { AuthService } from './auth.service';
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const DATABASE = `first_admin_${process.pid}_${Date.now()}`;
 
-let prisma: PrismaClient;
+let db: Db;
 let auth: AuthService;
 
 async function admin(sql: string): Promise<void> {
@@ -36,26 +35,20 @@ beforeAll(async () => {
   const url = new URL(LIVE_DB_URL);
   url.pathname = `/${DATABASE}`;
   await applyMigrations(url.toString());
-  prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
-  auth = new AuthService(
-    prisma as unknown as PrismaService,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
+  db = openDatabase(url.toString());
+  auth = new AuthService(db, {} as never, {} as never, {} as never, {} as never);
 }, 60_000);
 
 afterAll(async () => {
   if (!LIVE_DB_URL) return;
-  await prisma?.$disconnect();
+  await db?.close();
   await admin(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
 });
 
 describe.skipIf(!LIVE_DB_URL)('the first account on a fresh instance', () => {
   it('makes one administrator, however many sign up at once', async () => {
     for (let round = 0; round < 5; round++) {
-      await prisma.user.deleteMany();
+      await db.orm.public.User.where(all()).deleteAll();
       await Promise.all(
         ['a', 'b', 'c'].map((who) =>
           auth.register({
@@ -65,7 +58,10 @@ describe.skipIf(!LIVE_DB_URL)('the first account on a fresh instance', () => {
           }),
         ),
       );
-      expect(await prisma.user.count({ where: { role: 'admin' } })).toBe(1);
+      const admins = await db.orm.public.User.where({ role: 'admin' }).aggregate((a) => ({
+        n: a.count(),
+      }));
+      expect(admins.n).toBe(1);
     }
   }, 60_000);
 });

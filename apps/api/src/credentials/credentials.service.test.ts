@@ -6,7 +6,8 @@ import { AccountsService } from '../accounts/accounts.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { SecretCryptoService, secretContext } from '../crypto/secret-crypto.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
+import type { Db } from '../prisma/db';
 
 function makeSecrets(): SecretCryptoService {
   const key = randomBytes(32).toString('base64');
@@ -22,9 +23,12 @@ function makeSecrets(): SecretCryptoService {
 const LEGACY_PROVIDERS = ['coingecko', 'openfigi'];
 
 /** A user owning an Ethereum wallet, with a stored key under every provider name. */
-function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): void {
-  db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-  db.seed('account', [
+async function seedWalletWithEveryKey(
+  db: TestDatabase,
+  secrets: SecretCryptoService,
+): Promise<void> {
+  await seedUser(db);
+  await db.seed('Account', [
     {
       id: 'acc-eth',
       userId: 'u1',
@@ -34,8 +38,8 @@ function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): v
       connectorMeta: { chain: 'ETH', address: '0xabc' },
     },
   ]);
-  db.seed(
-    'credential',
+  await db.seed(
+    'Credential',
     [...CREDENTIAL_PROVIDERS, ...LEGACY_PROVIDERS].map((provider) => ({
       id: `cred-${provider}`,
       userId: 'u1',
@@ -47,14 +51,26 @@ function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): v
   );
 }
 
+async function seedUser(db: TestDatabase): Promise<void> {
+  await db.seed('User', [
+    { id: 'u1', email: 'a@b.test', username: 'a', passwordHash: 'x', role: 'user' },
+  ]);
+}
+
+/** The providers of the stored rows, sorted. */
+async function storedProviders(db: TestDatabase): Promise<string[]> {
+  const rows = await db.db.orm.public.Credential.select('provider').all();
+  return rows.map((c) => c.provider).sort();
+}
+
 /** An AccountsService with only the collaborators a wallet sync reaches. */
 function makeAccounts(
-  db: FakePrisma,
+  db: Db,
   secrets: SecretCryptoService,
   eth: { getBalance: (address: string, opts: { moralisKey?: string }) => Promise<unknown> },
 ): AccountsService {
   return new AccountsService(
-    db.client(),
+    db,
     secrets,
     undefined as never,
     eth as never,
@@ -81,8 +97,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the provider keys this service stores, against the ones something reads', () => {
   it('reopens the Moralis row and hands the key to the chain client', async () => {
     const secrets = makeSecrets();
-    const db = new FakePrisma();
-    seedWalletWithEveryKey(db, secrets);
+    const db = await emptyDatabase();
+    await seedWalletWithEveryKey(db, secrets);
 
     const seen: Array<{ address: string; opts: { moralisKey?: string } }> = [];
     const eth = {
@@ -92,7 +108,7 @@ describe('the provider keys this service stores, against the ones something read
       },
     };
 
-    await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
+    await makeAccounts(db.db, secrets, eth).sync('u1', 'acc-eth');
 
     // The stored ciphertext, not the provider name, is what reaches EthService.
     expect(seen).toHaveLength(1);
@@ -102,8 +118,8 @@ describe('the provider keys this service stores, against the ones something read
   it('opens that one row and no other, with the old rows still stored beside it', async () => {
     const secrets = makeSecrets();
     const decrypt = vi.spyOn(secrets, 'decrypt');
-    const db = new FakePrisma();
-    seedWalletWithEveryKey(db, secrets);
+    const db = await emptyDatabase();
+    await seedWalletWithEveryKey(db, secrets);
 
     const eth = {
       getBalance: async (address: string) => ({
@@ -114,12 +130,12 @@ describe('the provider keys this service stores, against the ones something read
       }),
     };
 
-    await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
+    await makeAccounts(db.db, secrets, eth).sync('u1', 'acc-eth');
 
     // A row per provider is there for the taking, two of them left over from a build that
     // offered a field for them, and exactly one is opened. Without the twin case above
     // this could pass on a sync that opened nothing at all.
-    expect(db.rows('credential')).toHaveLength(4);
+    expect(await storedProviders(db)).toHaveLength(4);
     expect(decrypt).toHaveBeenCalledTimes(1);
     expect(decrypt.mock.results[0]!.value).toBe('secret-for-moralis');
   });
@@ -135,10 +151,10 @@ describe('the provider keys this service stores, against the ones something read
    * provider.
    */
   it('reports a row it cannot open as unreadable, hint and all', async () => {
-    const db = new FakePrisma();
+    const db = await emptyDatabase();
     const written = makeSecrets();
-    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-    db.seed('credential', [
+    await seedUser(db);
+    await db.seed('Credential', [
       {
         id: 'cred-moralis',
         userId: 'u1',
@@ -150,21 +166,21 @@ describe('the provider keys this service stores, against the ones something read
       },
     ]);
 
-    const sameKey = await new CredentialsService(db.client(), written).list('u1');
+    const sameKey = await new CredentialsService(db.db, written).list('u1');
     expect(sameKey[0]).toMatchObject({ configured: true, readable: true, hint: '3456' });
 
     // The same row, on an instance that has never seen the key that wrote it.
-    const other = await new CredentialsService(db.client(), makeSecrets()).list('u1');
+    const other = await new CredentialsService(db.db, makeSecrets()).list('u1');
     expect(other[0]).toMatchObject({ configured: true, readable: false, hint: '3456' });
   });
 
   it('refuses a wallet sync by naming the key, rather than by a bare failure', async () => {
-    const db = new FakePrisma();
-    seedWalletWithEveryKey(db, makeSecrets());
+    const db = await emptyDatabase();
+    await seedWalletWithEveryKey(db, makeSecrets());
 
     const eth = { getBalance: async () => ({ chain: 'ETH', address: '0xabc', balances: [] }) };
     // The same rows, on an instance running on another key.
-    const sync = makeAccounts(db, makeSecrets(), eth).sync('u1', 'acc-eth');
+    const sync = makeAccounts(db.db, makeSecrets(), eth).sync('u1', 'acc-eth');
 
     // A bare AES failure came back as a 500 with no sentence in it, which reads as
     // the provider being down: the one thing that is not happening here.
@@ -174,9 +190,9 @@ describe('the provider keys this service stores, against the ones something read
 
   it('refuses the provider names the screen no longer offers, and keeps their rows', async () => {
     const secrets = makeSecrets();
-    const db = new FakePrisma();
-    seedWalletWithEveryKey(db, secrets);
-    const service = new CredentialsService(db.client(), secrets);
+    const db = await emptyDatabase();
+    await seedWalletWithEveryKey(db, secrets);
+    const service = new CredentialsService(db.db, secrets);
 
     for (const provider of LEGACY_PROVIDERS) {
       await expect(service.set('u1', provider, 'CG-DEMO-9f2a')).rejects.toMatchObject({
@@ -189,31 +205,26 @@ describe('the provider keys this service stores, against the ones something read
     const listed = (await service.list('u1')).map((c) => c.provider).sort();
     expect(listed).toEqual(['coingecko', 'enablebanking', 'moralis', 'openfigi']);
     await service.remove('u1', 'coingecko');
-    expect(
-      db
-        .rows('credential')
-        .map((c) => c.provider)
-        .sort(),
-    ).toEqual(['enablebanking', 'moralis', 'openfigi']);
+    expect(await storedProviders(db)).toEqual(['enablebanking', 'moralis', 'openfigi']);
   });
 
   it('shows no character of a bank key, even one stored with a hint before', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-    const service = new CredentialsService(db.client(), makeSecrets());
+    const db = await emptyDatabase();
+    await seedUser(db);
+    const service = new CredentialsService(db.db, makeSecrets());
     const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
     await service.set('u1', 'enablebanking', pem, 'app-id-0001');
-    expect(db.rows('credential')[0]!.meta).toEqual({});
-    db.rows('credential')[0]!.meta = { hint: 'Zg==' };
+    expect(await db.db.orm.public.Credential.select('meta').all()).toEqual([{ meta: {} }]);
+    await db.sql(`UPDATE "Credential" SET meta = $1`, [JSON.stringify({ hint: 'Zg==' })]);
     expect((await service.list('u1'))[0]).toMatchObject({ hint: null, readable: true });
   });
 
   it('refuses a bank key that is not a private key, or that names no application', async () => {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
-    const service = new CredentialsService(db.client(), makeSecrets());
+    const db = await emptyDatabase();
+    await seedUser(db);
+    const service = new CredentialsService(db.db, makeSecrets());
     const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
@@ -226,7 +237,7 @@ describe('the provider keys this service stores, against the ones something read
         status: 400,
       });
     }
-    expect(db.rows('credential')).toEqual([]);
+    expect(await db.db.orm.public.Credential.all()).toEqual([]);
   });
 
   it('sends CoinGecko the environment key, and has no field that could send a stored one', async () => {

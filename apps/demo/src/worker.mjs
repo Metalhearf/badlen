@@ -14,7 +14,7 @@ import {
 } from '../../web/src/demo/demoDatabase.ts';
 import { expectedBytes, readCounting, sumProgress } from '../../web/src/demo/demoDownload.ts';
 
-// Only a cross-origin-isolated page has it, and Prisma's client names it in an instanceof.
+// Only a cross-origin-isolated page has it, and @nestjs/config names it in its list of built-ins.
 globalThis.SharedArrayBuffer ??= class SharedArrayBuffer {};
 
 // Quotes, ETF compositions, mail: nothing leaves the tab, whatever the server code asks.

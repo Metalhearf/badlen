@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, or, type Condition, type ModelAccessor } from '@prisma/orm-postgres/orm-client';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import {
   DEFAULT_LOCALE,
   foldForSearch,
@@ -11,8 +13,9 @@ import {
   type TransactionDirection,
   type TransactionSort,
 } from '@badlen/shared';
-import type { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { containing, toBig } from '../prisma/columns';
+import type { Contract } from '../prisma/contract';
+import { DB, type Db } from '../prisma/db';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
 import { defaultName, seedKeyOf } from '../categories/default-taxonomy';
 import { adoptSeedKeys, foldName } from '../categories/seed-keys';
@@ -155,6 +158,12 @@ export interface TransactionPageQuery {
 /** One ordering key of the list, and which way it runs. */
 type OrderKey = [field: keyof CursorRow, order: SortOrder];
 
+/** An operation's columns and relations, as a `where` or an `orderBy` callback sees them. */
+type TransactionFields = ModelAccessor<Contract, 'Transaction', 'public'>;
+
+/** A condition on an operation, applied with `.where(...)`. */
+type TransactionFilter = (t: TransactionFields) => Condition<Contract>;
+
 /**
  * Newest first, and total: `date` ties within a day and `createdAt` across a `createMany`,
  * so without `id` paging could show one line twice and never show another.
@@ -166,16 +175,33 @@ const NEWEST: OrderKey[] = [
 ];
 const OLDEST: OrderKey[] = NEWEST.map(([field]) => [field, 'asc']);
 
-const orderBy = (keys: OrderKey[]): Prisma.TransactionOrderByWithRelationInput[] =>
-  keys.map(([field, order]) => ({ [field]: order }));
+const orderBy = (keys: OrderKey[]) =>
+  keys.map(
+    ([field, order]) =>
+      (t: TransactionFields) =>
+        order === 'desc' ? t[field].desc() : t[field].asc(),
+  );
 
 const LIST_ORDER = orderBy(NEWEST);
 
-/** The joins `toRow` reads. Every method that returns a row asks for exactly these. */
-const ROW_INCLUDE = {
-  category: { select: { id: true, name: true } },
-  account: { select: { id: true, name: true } },
-} as const;
+/** One ordering key of `t` against the same key of the cursor's row. */
+function compare(
+  t: TransactionFields,
+  field: keyof CursorRow,
+  op: 'eq' | 'lt' | 'gt',
+  at: CursorRow,
+): Condition<Contract> {
+  switch (field) {
+    case 'id':
+      return t.id[op](at.id);
+    case 'date':
+      return t.date[op](at.date);
+    case 'createdAt':
+      return t.createdAt[op](at.createdAt);
+    case 'amount':
+      return t.amount[op](at.amount);
+  }
+}
 
 /**
  * A persisted operation as `toRow` reads it. Structural, so an amount only has to print
@@ -192,7 +218,8 @@ interface PersistedRow {
   tax: { toString(): string } | null;
   categoryId: string | null;
   category: { id: string; name: string } | null;
-  account: { id: string; name: string };
+  /** Typed as an included to-one relation; never null, an operation cannot outlive its account. */
+  account: { id: string; name: string } | null;
   note: string | null;
 }
 
@@ -201,7 +228,7 @@ interface CursorRow {
   id: string;
   date: Date;
   createdAt: Date;
-  amount: Prisma.Decimal;
+  amount: BigNumber;
 }
 
 /** How many rows one page reads: the request held between one and the ceiling. */
@@ -211,49 +238,64 @@ function pageSize(limit?: number): number {
 }
 
 /**
- * Strictly behind `at` in `keys`, spelled as one alternative per key: Prisma has no tuple
- * comparison.
+ * Strictly behind `at` in `keys`, spelled as one alternative per key: the keys may run in
+ * opposite directions (`bySize`), which a tuple comparison and `.cursor(...)` cannot say.
  */
-function behind(keys: OrderKey[], at: CursorRow): Prisma.TransactionWhereInput {
-  return {
-    OR: keys.map(([field, order], i) => ({
-      ...Object.fromEntries(keys.slice(0, i).map(([f]) => [f, at[f]])),
-      [field]: { [order === 'desc' ? 'lt' : 'gt']: at[field] },
-    })),
-  };
+function behind(keys: OrderKey[], at: CursorRow): TransactionFilter {
+  return (t) =>
+    or(
+      ...keys.map(([field, order], i) =>
+        and(
+          ...keys.slice(0, i).map(([f]) => compare(t, f, 'eq', at)),
+          compare(t, field, order === 'desc' ? 'lt' : 'gt', at),
+        ),
+      ),
+    );
+}
+
+/** Every condition at once; the first is always the owner's. */
+function allOf(first: TransactionFilter, ...rest: TransactionFilter[]): TransactionFilter {
+  return (t) => and(first(t), ...rest.map((f) => f(t)));
 }
 
 /**
  * What a free-text search matches on, or nothing when the caller typed nothing: the
  * `searchText` column, folded by `transactionSearchText`, and the term through the same
- * fold. A term that folds to nothing is dropped, since `contains ''` matches every row;
- * trimmed after the fold, which turns a separator into a space.
+ * fold. A term that folds to nothing is dropped, since `LIKE '%%'` matches every row;
+ * trimmed after the fold, which turns a separator into a space. The fold lowercases both
+ * sides, so `like` is enough; `containing` keeps a typed `%` or `_` literal.
  */
-function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null {
+function searchTerm(q: string | undefined): TransactionFilter | null {
   const term = foldForSearch(q ?? '').trim();
   if (term === '') return null;
-  return { searchText: { contains: term } };
+  return (t) => t.searchText.like(containing(term));
 }
 
 /**
  * The period, as a half-open range: `lt` the morning after rather than `lte` the day,
  * so an operation stamped at noon on the last day is kept.
  */
-function period(from?: string, to?: string): Prisma.TransactionWhereInput | null {
-  if (!from && !to) return null;
-  const date: Prisma.DateTimeFilter = {};
-  if (from) date.gte = new Date(`${from}T00:00:00.000Z`);
-  if (to) date.lt = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
-  return { date };
+function period(from?: string, to?: string): TransactionFilter[] {
+  const window: TransactionFilter[] = [];
+  if (from) {
+    const start = new Date(`${from}T00:00:00.000Z`);
+    window.push((t) => t.date.gte(start));
+  }
+  if (to) {
+    const end = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
+    window.push((t) => t.date.lt(end));
+  }
+  return window;
 }
 
 /**
  * Money in or money out, read off the sign of the amount: most imported rows carry no
  * `type`. An amount of exactly zero is under neither.
  */
-function sign(direction?: TransactionDirection): Prisma.TransactionWhereInput | null {
+function sign(direction?: TransactionDirection): TransactionFilter | null {
   if (!direction) return null;
-  return { amount: direction === 'in' ? { gt: 0 } : { lt: 0 } };
+  const zero = toBig(0);
+  return direction === 'in' ? (t) => t.amount.gt(zero) : (t) => t.amount.lt(zero);
 }
 
 /** A note as the column holds it: the text without its edges, or null when there is none. */
@@ -272,8 +314,8 @@ function toRow(t: PersistedRow): TransactionRow {
     type: t.type,
     fee: t.fee?.toString() ?? null,
     tax: t.tax?.toString() ?? null,
-    accountId: t.account.id,
-    accountName: t.account.name,
+    accountId: t.account!.id,
+    accountName: t.account!.name,
     categoryId: t.categoryId,
     categoryName: t.category?.name ?? null,
     note: t.note,
@@ -282,7 +324,21 @@ function toRow(t: PersistedRow): TransactionRow {
 
 @Injectable()
 export class TransactionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /** Operations with the joins `toRow` reads. Every method that returns a row reads through it. */
+  private operations() {
+    return this.db.orm.public.Transaction.include('category', (c) =>
+      c.select('id', 'name'),
+    ).include('account', (a) => a.select('id', 'name'));
+  }
+
+  /** The reader's rules in the order they apply: highest priority, then oldest. */
+  private rules(userId: string) {
+    return this.db.orm.public.CategoryRule.where({ userId })
+      .orderBy([(r) => r.priority.desc(), (r) => r.createdAt.asc()])
+      .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')));
+  }
 
   /**
    * One page of the list, with the size of the whole set. Search and filters are clauses of
@@ -297,16 +353,16 @@ export class TransactionsService {
     const [rows, total] = await Promise.all([
       query.sort === 'amount'
         ? this.bySize(where, cursor, take, order)
-        : this.prisma.transaction.findMany({
-            where: cursor ? { AND: [where, behind(keys, cursor)] } : where,
-            orderBy: orderBy(keys),
-            take,
-            include: ROW_INCLUDE,
-          }),
+        : this.operations()
+            .where(where)
+            .with((q) => cursor !== null && q.where(behind(keys, cursor)))
+            .orderBy(orderBy(keys))
+            .limit(take)
+            .all(),
       // Counted on every page, so an import landing mid-read shows on the next click.
-      this.prisma.transaction.count({ where }),
+      this.db.orm.public.Transaction.where(where).aggregate((a) => ({ n: a.count() })),
     ]);
-    return { rows: rows.map((t) => toRow(t)), total };
+    return { rows: rows.map((t) => toRow(t)), total: total.n };
   }
 
   /**
@@ -314,43 +370,43 @@ export class TransactionsService {
    * biggest first means -1 180 rent before a -4,80 baguette, which a signed order puts last.
    * At equal size a debit comes before a credit, then the newest first.
    *
-   * Prisma cannot order by `abs(amount)`, so debits and credits are each read in their own
-   * signed order, which is the size order within one sign, and merged here. Each side reads
-   * a whole page at most, so a page costs two bounded reads.
+   * The ORM orders by columns, not by `abs(amount)` short of raw SQL in both the order and
+   * the keyset, so debits and credits are each read in their own signed order, which is the
+   * size order within one sign, and merged here. Each side reads a whole page at most, so a
+   * page costs two bounded reads.
    */
   private async bySize(
-    where: Prisma.TransactionWhereInput,
+    where: TransactionFilter,
     cursor: CursorRow | null,
     take: number,
     order: SortOrder,
   ) {
     const flip = (o: SortOrder): SortOrder => (o === 'asc' ? 'desc' : 'asc');
+    const zero = toBig(0);
     const [debits, credits] = await Promise.all(
       ([-1, 1] as const).map((sign) => {
         // Bigger first means the most negative debit first: the signed order runs backwards.
         const keys: OrderKey[] = [['amount', sign < 0 ? flip(order) : order], ...NEWEST];
-        const and: Prisma.TransactionWhereInput[] = [
-          where,
-          { amount: sign < 0 ? { lt: 0 } : { gte: 0 } },
+        const side: TransactionFilter[] = [
+          sign < 0 ? (t) => t.amount.lt(zero) : (t) => t.amount.gte(zero),
         ];
         if (cursor) {
           const cursorSign = cursor.amount.isNegative() ? -1 : 1;
-          if (cursorSign === sign) and.push(behind(keys, cursor));
+          if (cursorSign === sign) side.push(behind(keys, cursor));
           else {
             // The cursor's size, on this side of zero. Credits of that same size are still
             // to come after a debit cursor; debits of that size were already served.
             const at = cursor.amount.abs().times(sign);
             const desc = keys[0]![1] === 'desc';
             const past = sign > 0 ? (desc ? 'lte' : 'gte') : desc ? 'lt' : 'gt';
-            and.push({ amount: { [past]: at } });
+            side.push((t) => t.amount[past](at));
           }
         }
-        return this.prisma.transaction.findMany({
-          where: { AND: and },
-          orderBy: orderBy(keys),
-          take,
-          include: ROW_INCLUDE,
-        });
+        return this.operations()
+          .where(allOf(where, ...side))
+          .orderBy(orderBy(keys))
+          .limit(take)
+          .all();
       }),
     );
     const merged: typeof debits = [];
@@ -359,7 +415,7 @@ export class TransactionsService {
     while (merged.length < take && (d < debits.length || c < credits.length)) {
       const debit = debits[d];
       const credit = credits[c];
-      const cmp = debit && credit ? debit.amount.abs().cmp(credit.amount) : 0;
+      const cmp = debit && credit ? debit.amount.abs().comparedTo(credit.amount)! : 0;
       if (!credit || (debit && (order === 'desc' ? cmp >= 0 : cmp <= 0))) merged.push(debits[d++]!);
       else merged.push(credits[c++]!);
     }
@@ -370,32 +426,31 @@ export class TransactionsService {
    * Which operations one request counts as its own, filters ANDed. One place, so the
    * slice and the total are cut from the same set.
    */
-  private async filter(
-    userId: string,
-    query: TransactionPageQuery,
-  ): Promise<Prisma.TransactionWhereInput> {
+  private async filter(userId: string, query: TransactionPageQuery): Promise<TransactionFilter> {
     if (query.uncategorized && query.categoryId) {
       throw new BadRequestException(msg('transaction.categoryFilterConflict'));
     }
     if (query.from && query.to && query.from > query.to) {
       throw new BadRequestException(msg('period.reversed'));
     }
-    const and: Prisma.TransactionWhereInput[] = [{ account: { userId } }];
-    if (query.accountId) and.push({ accountId: query.accountId });
+    const clauses: TransactionFilter[] = [];
+    const { accountId } = query;
+    if (accountId) clauses.push((t) => t.accountId.eq(accountId));
     const term = searchTerm(query.q);
-    if (term) and.push(term);
-    if (query.uncategorized) and.push({ categoryId: null });
+    if (term) clauses.push(term);
+    if (query.uncategorized) clauses.push((t) => t.categoryId.isNull());
     else if (query.categoryId) {
-      and.push({ categoryId: { in: await this.categoryFamily(userId, query.categoryId) } });
+      const family = await this.categoryFamily(userId, query.categoryId);
+      clauses.push((t) => t.categoryId.in(family));
     }
-    const window = period(query.from, query.to);
-    if (window) and.push(window);
+    clauses.push(...period(query.from, query.to));
     const way = sign(query.direction);
-    if (way) and.push(way);
+    if (way) clauses.push(way);
     if (query.spending !== undefined) {
-      and.push({ id: { in: await this.spent(userId, query.spending, query.from, query.to) } });
+      const ids = await this.spent(userId, query.spending, query.from, query.to);
+      clauses.push((t) => t.id.in(ids));
     }
-    return and.length === 1 ? and[0]! : { AND: and };
+    return allOf((t) => t.account.some({ userId }), ...clauses);
   }
 
   /**
@@ -410,7 +465,7 @@ export class TransactionsService {
     to?: string,
   ): Promise<string[]> {
     const keys = new Set(slices.split(','));
-    const rows = await countedTransactions(this.prisma, userId, {
+    const rows = await countedTransactions(this.db, userId, {
       ...(from ? { from: new Date(`${from}T00:00:00.000Z`) } : {}),
       ...(to ? { to: new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_399_999) } : {}),
       outflowsOnly: true,
@@ -425,15 +480,13 @@ export class TransactionsService {
    * id is refused rather than matching nothing.
    */
   private async categoryFamily(userId: string, categoryId: string): Promise<string[]> {
-    const category = await this.prisma.category.findFirst({
-      where: { id: categoryId, userId },
-      select: { id: true },
-    });
+    const category = await this.db.orm.public.Category.where({ id: categoryId, userId })
+      .select('id')
+      .first();
     if (!category) throw new BadRequestException(msg('category.invalid'));
-    const children = await this.prisma.category.findMany({
-      where: { userId, parentId: category.id },
-      select: { id: true },
-    });
+    const children = await this.db.orm.public.Category.where({ userId, parentId: category.id })
+      .select('id')
+      .all();
     return [category.id, ...children.map((c) => c.id)];
   }
 
@@ -443,10 +496,10 @@ export class TransactionsService {
    * two pages lands here too, and the browser refetches from the start.
    */
   private async cursor(userId: string, id: string): Promise<CursorRow> {
-    const row = await this.prisma.transaction.findFirst({
-      where: { id, account: { userId } },
-      select: { id: true, date: true, createdAt: true, amount: true },
-    });
+    const row = await this.db.orm.public.Transaction.where({ id })
+      .where((t) => t.account.some({ userId }))
+      .select('id', 'date', 'createdAt', 'amount')
+      .first();
     if (!row) throw new NotFoundException(msg('transaction.notFound'));
     return row;
   }
@@ -456,12 +509,12 @@ export class TransactionsService {
     accountId?: string,
     limit = TRANSACTIONS_PAGE_SIZE,
   ): Promise<TransactionRow[]> {
-    const txs = await this.prisma.transaction.findMany({
-      where: { account: { userId }, ...(accountId ? { accountId } : {}) },
-      orderBy: LIST_ORDER,
-      take: pageSize(limit),
-      include: ROW_INCLUDE,
-    });
+    const txs = await this.operations()
+      .where((t) => t.account.some({ userId }))
+      .with((q) => accountId && q.where({ accountId }))
+      .orderBy(LIST_ORDER)
+      .limit(pageSize(limit))
+      .all();
     return txs.map((t) => toRow(t));
   }
 
@@ -470,10 +523,9 @@ export class TransactionsService {
    * 'manual' for ever, and `dedupHash` hashes nothing (see `manualDedupKey`).
    */
   async create(userId: string, input: CreateTransactionDto): Promise<TransactionRow> {
-    const account = await this.prisma.account.findFirst({
-      where: { id: input.accountId, userId },
-      select: { id: true, currency: true, archivedAt: true },
-    });
+    const account = await this.db.orm.public.Account.where({ id: input.accountId, userId })
+      .select('id', 'currency', 'archivedAt')
+      .first();
     if (!account) throw new NotFoundException(msg('account.notFound'));
     refuseArchived(account);
     const currency = input.currency?.trim().toUpperCase() ?? account.currency;
@@ -483,24 +535,21 @@ export class TransactionsService {
     await this.assertOwnedCategory(userId, input.categoryId ?? null);
 
     const note = trimmedNote(input.note);
-    const created = await this.prisma.transaction.create({
-      data: {
-        accountId: account.id,
-        date: new Date(input.date),
-        // Decimal columns take the decimal string as it was typed; no Number() on the way.
-        amount: input.amount,
-        currency,
-        label: input.label,
-        type: input.type ?? null,
-        fee: input.fee ?? null,
-        tax: input.tax ?? null,
-        categoryId: input.categoryId ?? null,
-        note,
-        searchText: transactionSearchText(input.label, note),
-        source: 'manual',
-        dedupHash: manualDedupKey(),
-      },
-      include: ROW_INCLUDE,
+    const created = await this.operations().create({
+      accountId: account.id,
+      date: new Date(input.date),
+      // Decimal columns take the decimal string as it was typed; no Number() on the way.
+      amount: toBig(input.amount),
+      currency,
+      label: input.label,
+      type: input.type ?? null,
+      fee: toBig(input.fee ?? null),
+      tax: toBig(input.tax ?? null),
+      categoryId: input.categoryId ?? null,
+      note,
+      searchText: transactionSearchText(input.label, note),
+      source: 'manual',
+      dedupHash: manualDedupKey(),
     });
     return toRow(created);
   }
@@ -518,40 +567,35 @@ export class TransactionsService {
   async update(userId: string, id: string, patch: PatchTransactionDto): Promise<TransactionRow> {
     // `searchText` folds both texts and an edit usually names one, so the other comes back
     // with the row.
-    const tx = await this.prisma.transaction.findFirst({
-      where: { id, account: { userId } },
-      select: { id: true, label: true, note: true, account: { select: { archivedAt: true } } },
-    });
+    const tx = await this.db.orm.public.Transaction.where({ id })
+      .where((t) => t.account.some({ userId }))
+      .select('id', 'label', 'note')
+      .include('account', (a) => a.select('archivedAt'))
+      .first();
     if (!tx) throw new NotFoundException(msg('transaction.notFound'));
-    refuseArchived(tx.account);
+    refuseArchived(tx.account!);
     if (patch.categoryId !== undefined) {
       await this.assertOwnedCategory(userId, patch.categoryId);
     }
 
-    const data: Prisma.TransactionUpdateInput = {};
-    if (patch.date !== undefined) data.date = new Date(patch.date);
-    if (patch.amount !== undefined) data.amount = patch.amount;
-    if (patch.label !== undefined) data.label = patch.label;
-    if (patch.type !== undefined) data.type = patch.type;
-    if (patch.fee !== undefined) data.fee = patch.fee;
-    if (patch.tax !== undefined) data.tax = patch.tax;
     // Blank in, null out: an empty string would read as a note to every `!== null`.
     const note = patch.note !== undefined ? trimmedNote(patch.note) : tx.note;
-    if (patch.note !== undefined) data.note = note;
-    if (patch.label !== undefined || patch.note !== undefined) {
-      data.searchText = transactionSearchText(patch.label ?? tx.label, note);
-    }
-    if (patch.categoryId !== undefined) {
-      data.category = patch.categoryId
-        ? { connect: { id: patch.categoryId } }
-        : { disconnect: true };
-    }
-
-    const updated = await this.prisma.transaction.update({
-      where: { id },
-      data,
-      include: ROW_INCLUDE,
-    });
+    const updated = await this.operations()
+      .where({ id })
+      .updateFirst({
+        ...(patch.date !== undefined && { date: new Date(patch.date) }),
+        ...(patch.amount !== undefined && { amount: toBig(patch.amount) }),
+        ...(patch.label !== undefined && { label: patch.label }),
+        ...(patch.type !== undefined && { type: patch.type }),
+        ...(patch.fee !== undefined && { fee: toBig(patch.fee) }),
+        ...(patch.tax !== undefined && { tax: toBig(patch.tax) }),
+        ...(patch.note !== undefined && { note }),
+        ...((patch.label !== undefined || patch.note !== undefined) && {
+          searchText: transactionSearchText(patch.label ?? tx.label, note),
+        }),
+        ...(patch.categoryId !== undefined && { categoryId: patch.categoryId || null }),
+      });
+    if (!updated) throw new NotFoundException(msg('transaction.notFound'));
     return toRow(updated);
   }
 
@@ -561,34 +605,31 @@ export class TransactionsService {
    * can never match an import. Not a soft delete: every reader would need the filter.
    */
   async remove(userId: string, id: string): Promise<{ ok: true }> {
-    const tx = await this.prisma.transaction.findFirst({
-      where: { id, account: { userId } },
-      select: {
-        id: true,
-        accountId: true,
-        dedupHash: true,
-        account: { select: { archivedAt: true } },
-      },
-    });
-    if (!tx) throw new NotFoundException(msg('transaction.notFound'));
-    refuseArchived(tx.account);
+    const row = await this.db.orm.public.Transaction.where({ id })
+      .where((t) => t.account.some({ userId }))
+      .select('id', 'accountId', 'dedupHash')
+      .include('account', (a) => a.select('archivedAt'))
+      .first();
+    if (!row) throw new NotFoundException(msg('transaction.notFound'));
+    refuseArchived(row.account!);
 
     // One database transaction, so a deletion can never land without its gravestone.
-    await this.prisma.$transaction([
-      this.prisma.transaction.delete({ where: { id: tx.id } }),
-      this.prisma.deletedTransaction.upsert({
-        where: { accountId_dedupHash: { accountId: tx.accountId, dedupHash: tx.dedupHash } },
-        create: { accountId: tx.accountId, dedupHash: tx.dedupHash },
+    await this.db.transaction(async (tx) => {
+      const deleted = await tx.orm.public.Transaction.where({ id: row.id }).deleteAndCount();
+      if (deleted === 0) throw new NotFoundException(msg('transaction.notFound'));
+      await tx.orm.public.DeletedTransaction.upsert({
+        create: { accountId: row.accountId, dedupHash: row.dedupHash },
         update: { deletedAt: new Date() },
-      }),
-    ]);
+        conflictOn: ['accountId', 'dedupHash'],
+      });
+    });
     return { ok: true };
   }
 
   /** Rejects a category id belonging to somebody else, or to nobody. Null is fine. */
   private async assertOwnedCategory(userId: string, categoryId: string | null): Promise<void> {
     if (!categoryId) return;
-    const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
+    const cat = await this.db.orm.public.Category.where({ id: categoryId, userId }).first();
     if (!cat) throw new BadRequestException(msg('category.invalid'));
   }
 
@@ -608,28 +649,17 @@ export class TransactionsService {
     if (!pattern) return { pattern: null, otherUncategorized: 0, existingRule: null };
 
     const needle = normalizeLabel(pattern);
+    const { excludeId } = opts;
     const [uncategorized, rules] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: {
-          account: { userId },
-          categoryId: null,
-          ...(opts.excludeId ? { id: { not: opts.excludeId } } : {}),
-        },
-        select: { label: true },
-      }),
-      this.prisma.categoryRule.findMany({
-        where: { userId },
-        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
-        select: {
-          id: true,
-          pattern: true,
-          categoryId: true,
-          category: { select: { name: true, parent: { select: { name: true } } } },
-        },
-      }),
+      this.db.orm.public.Transaction.where({ categoryId: null })
+        .where((t) => t.account.some({ userId }))
+        .with((q) => excludeId && q.where((t) => t.id.neq(excludeId)))
+        .select('label')
+        .all(),
+      this.rules(userId).select('id', 'pattern', 'categoryId').all(),
     ]);
 
-    // Not a database `contains`: PostgreSQL folds no accents, so `LIKE` would count other
+    // Not a database substring match: PostgreSQL folds no accents, so `LIKE` would count other
     // rows than the ones the application would file.
     const otherUncategorized = uncategorized.filter((t) =>
       normalizeLabel(t.label).includes(needle),
@@ -644,8 +674,8 @@ export class TransactionsService {
             id: clash.id,
             pattern: clash.pattern,
             categoryId: clash.categoryId,
-            categoryName: clash.category.name,
-            parentName: clash.category.parent?.name ?? null,
+            categoryName: clash.category!.name,
+            parentName: clash.category!.parent?.name ?? null,
           }
         : null,
     };
@@ -668,7 +698,7 @@ export class TransactionsService {
     opts: AutoCategorizeScope = {},
   ): Promise<AutoCategorizeResult> {
     const { scanned, proposals } = await this.proposeCategories(userId, opts, true);
-    return { scanned, ...(await this.fileUnder(proposals, {})) };
+    return { scanned, ...(await this.fileUnder(proposals)) };
   }
 
   /** What `autoCategorize` would file, read without writing anything, for the reader to review. */
@@ -695,19 +725,16 @@ export class TransactionsService {
     locale?: Locale,
   ): Promise<{ categorized: number; stale: number }> {
     const picked = choices.flatMap((c) => (c.categoryId ? [c.categoryId] : []));
+    const ids = choices.map((c) => c.id);
     const [txs, categories] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: {
-          id: { in: choices.map((c) => c.id) },
-          account: { userId, archivedAt: null },
-          categoryId: null,
-        },
-        select: { id: true, label: true, amount: true, date: true, accountId: true },
-      }),
-      this.prisma.category.findMany({
-        where: { userId, id: { in: picked } },
-        select: { id: true },
-      }),
+      this.db.orm.public.Transaction.where({ categoryId: null })
+        .where((t) => and(t.id.in(ids), t.account.some({ userId, archivedAt: null })))
+        .select('id', 'label', 'amount', 'date', 'accountId')
+        .all(),
+      this.db.orm.public.Category.where({ userId })
+        .where((c) => c.id.in(picked))
+        .select('id')
+        .all(),
     ]);
     const stamps = new Map(txs.map((t) => [t.id, stampOf(t)]));
     const ours = new Set(categories.map((c) => c.id));
@@ -721,8 +748,8 @@ export class TransactionsService {
         ? [{ tx: { id: c.id }, categoryId: c.categoryId, categoryName: '' }]
         : [],
     );
-    // `categoryId: null` again, so a row filed between the read above and this write keeps its category.
-    const { categorized } = await this.fileUnder([...proposed, ...corrected], { categoryId: null });
+    // Uncategorized only again, so a row filed between the read above and this write keeps its category.
+    const { categorized } = await this.fileUnder([...proposed, ...corrected], true);
     return { categorized, stale: choices.length - categorized };
   }
 
@@ -732,25 +759,15 @@ export class TransactionsService {
    */
   private async proposeCategories(userId: string, opts: AutoCategorizeScope, create: boolean) {
     const scope = normalizeLabel(opts.pattern?.trim() ?? '');
+    const { overwrite, ids } = opts;
     const [candidates, rules] = await Promise.all([
-      this.prisma.transaction.findMany({
-        where: {
-          account: { userId, archivedAt: null },
-          ...(opts.overwrite ? {} : { categoryId: null }),
-          ...(opts.ids ? { id: { in: opts.ids } } : {}),
-        },
-        include: ROW_INCLUDE,
-        orderBy: LIST_ORDER,
-      }),
-      this.prisma.categoryRule.findMany({
-        where: { userId },
-        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
-        select: {
-          pattern: true,
-          categoryId: true,
-          category: { select: { name: true, parent: { select: { name: true } } } },
-        },
-      }),
+      this.operations()
+        .where((t) => t.account.some({ userId, archivedAt: null }))
+        .with((q) => !overwrite && q.where({ categoryId: null }))
+        .with((q) => ids !== undefined && q.where((t) => t.id.in(ids)))
+        .orderBy(LIST_ORDER)
+        .all(),
+      this.rules(userId).select('pattern', 'categoryId').all(),
     ]);
 
     // In the application, not the `where`: PostgreSQL folds no accents.
@@ -763,9 +780,9 @@ export class TransactionsService {
       .map((r) => ({
         categoryId: r.categoryId,
         pattern: r.pattern,
-        name: r.category.parent
-          ? `${r.category.parent.name} > ${r.category.name}`
-          : r.category.name,
+        name: r.category!.parent
+          ? `${r.category!.parent.name} > ${r.category!.name}`
+          : r.category!.name,
         needle: normalizeLabel(r.pattern),
       }))
       .filter((r) => r.needle.length > 0);
@@ -824,7 +841,7 @@ export class TransactionsService {
   /** One write per category; `byCategory` under the name the category carries now. */
   private async fileUnder(
     proposals: { tx: { id: string }; categoryId: string | null; categoryName: string }[],
-    where: Prisma.TransactionWhereInput,
+    uncategorizedOnly = false,
   ) {
     const groups = new Map<string, { name: string; ids: string[] }>();
     for (const p of proposals) {
@@ -836,13 +853,12 @@ export class TransactionsService {
     const byCategory: Record<string, number> = {};
     let categorized = 0;
     for (const [categoryId, { name, ids }] of groups) {
-      const res = await this.prisma.transaction.updateMany({
-        where: { ...where, id: { in: ids } },
-        data: { categoryId },
-      });
+      const count = await this.db.orm.public.Transaction.where((t) => t.id.in(ids))
+        .with((q) => uncategorizedOnly && q.where({ categoryId: null }))
+        .updateAndCount({ categoryId });
       // Two keys can land on one category name, hence the sum.
-      byCategory[name] = (byCategory[name] ?? 0) + res.count;
-      categorized += res.count;
+      byCategory[name] = (byCategory[name] ?? 0) + count;
+      categorized += count;
     }
     return { categorized, byCategory };
   }
@@ -866,12 +882,7 @@ export class TransactionsService {
     locale: Locale,
     create: boolean,
   ): Promise<Map<string, { id: string | null; label: string }>> {
-    const rows = await adoptSeedKeys(
-      create
-        ? this.prisma.category
-        : { findMany: (args) => this.prisma.category.findMany(args), update: async () => {} },
-      userId,
-    );
+    const rows = await adoptSeedKeys(this.db, userId, { write: create });
     const byKey = new Map(rows.filter((r) => r.seedKey).map((r) => [r.seedKey!, r]));
 
     const resolved = new Map<string, { id: string | null; label: string }>();
@@ -906,12 +917,9 @@ export class TransactionsService {
             ? { id: row.id, label: labelOf(row), root: row.parentId === null }
             : !create
               ? { id: null, label: defaultName(locale, key), root: true }
-              : await this.prisma.category
-                  .create({
-                    // Created with the key, so this happens once and no rename undoes it.
-                    data: { userId, name: defaultName(locale, key), parentId: null, seedKey: key },
-                    select: { id: true, name: true },
-                  })
+              : await this.db.orm.public.Category.select('id', 'name')
+                  // Created with the key, so this happens once and no rename undoes it.
+                  .create({ userId, name: defaultName(locale, key), parentId: null, seedKey: key })
                   .then((c) => ({ id: c.id, label: c.name, root: true }));
       parents.set(key, answer);
       return answer;
@@ -945,10 +953,12 @@ export class TransactionsService {
         resolved.set(pathKey, { id: null, label: `${top.label} > ${name}` });
         continue;
       }
-      const created = await this.prisma.category.create({
-        data: { userId, name, parentId: top.id, seedKey: childKey },
-        select: { id: true, name: true, parentId: true, seedKey: true },
-      });
+      const created = await this.db.orm.public.Category.select(
+        'id',
+        'name',
+        'parentId',
+        'seedKey',
+      ).create({ userId, name, parentId: top.id, seedKey: childKey });
       byKey.set(childKey, created);
       nameById.set(created.id, created.name);
       resolved.set(pathKey, { id: created.id, label: `${top.label} > ${created.name}` });

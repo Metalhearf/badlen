@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { FakePrisma } from '../common/fake-prisma';
 import { runWithLocale } from '../common/request-locale';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { clearSourceRefusals, SourceUnavailableError } from '../integrations/http';
 import { PriceService } from '../integrations/price.service';
 import { QuoteRefreshService, QUOTE_REFRESH_COOLDOWN_MS } from './quote-refresh.service';
@@ -18,12 +18,17 @@ import { QuoteRefreshService, QUOTE_REFRESH_COOLDOWN_MS } from './quote-refresh.
  */
 
 const ALICE = 'user-alice';
+const alice = { id: ALICE, email: 'alice@example.test', username: 'alice', passwordHash: 'x' };
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: ALICE, email: 'alice@example.test', role: 'user' }]);
-  db.seed('account', [{ id: 'acc', userId: ALICE, name: 'PEA', type: 'pea', currency: 'EUR' }]);
-  db.seed('asset', [
+const priceRows = (db: TestDatabase) => db.db.orm.public.PriceHistory.all();
+
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [alice]);
+  await db.seed('Account', [
+    { id: 'acc', userId: ALICE, name: 'PEA', type: 'pea', currency: 'EUR' },
+  ]);
+  await db.seed('Asset', [
     {
       id: 'asset-etf',
       userId: ALICE,
@@ -58,7 +63,7 @@ function world() {
       currency: 'EUR',
     },
   ]);
-  db.seed('holding', [
+  await db.seed('Holding', [
     { id: 'hold-etf', accountId: 'acc', assetId: 'asset-etf', quantity: '10' },
     { id: 'hold-btc', accountId: 'acc', assetId: 'asset-btc', quantity: '0.5' },
     { id: 'hold-fund', accountId: 'acc', assetId: 'asset-fund', quantity: '3' },
@@ -67,14 +72,14 @@ function world() {
 }
 
 function service(
-  db: FakePrisma,
+  db: TestDatabase,
   quote: () => Promise<{ price: number; currency: string } | null>,
   crypto: () => Promise<Record<string, number>> = () => Promise.resolve({}),
 ) {
   const etfPrice = { getQuote: vi.fn(quote) };
   const price = { getCryptoPricesEur: vi.fn(crypto) };
   return {
-    svc: new QuoteRefreshService(db.client(), etfPrice as never, price as never),
+    svc: new QuoteRefreshService(db.db, etfPrice as never, price as never),
     etfPrice,
     price,
   };
@@ -94,7 +99,7 @@ describe('refreshing one price from its row', () => {
   afterEach(() => vi.useRealTimers());
 
   it('stores today quote and answers what the row will show', async () => {
-    const db = world();
+    const db = await world();
     const { svc, etfPrice } = service(db, () => Promise.resolve({ price: 512.4, currency: 'EUR' }));
 
     const res = await refresh(svc, 'hold-etf');
@@ -106,11 +111,11 @@ describe('refreshing one price from its row', () => {
       quoteCurrency: null,
       cooldownSeconds: QUOTE_REFRESH_COOLDOWN_MS / 1000,
     });
-    expect(db.rows('priceHistory')).toHaveLength(1);
+    expect(await priceRows(db)).toHaveLength(1);
   });
 
   it('refuses a second click inside the wait, and says how long is left', async () => {
-    const db = world();
+    const db = await world();
     const { svc, etfPrice } = service(db, () => Promise.resolve({ price: 512.4, currency: 'EUR' }));
     await refresh(svc, 'hold-etf');
 
@@ -140,7 +145,7 @@ describe('refreshing one price from its row', () => {
   });
 
   it('does not push its own deadline further away when it refuses', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = service(db, () => Promise.resolve({ price: 512.4, currency: 'EUR' }));
     await refresh(svc, 'hold-etf');
 
@@ -153,7 +158,7 @@ describe('refreshing one price from its row', () => {
   });
 
   it('lets the line be refreshed again once the wait is over', async () => {
-    const db = world();
+    const db = await world();
     let value = 512.4;
     const { svc } = service(db, () => Promise.resolve({ price: value, currency: 'EUR' }));
     await refresh(svc, 'hold-etf');
@@ -162,11 +167,11 @@ describe('refreshing one price from its row', () => {
     value = 519.9;
     await expect(refresh(svc, 'hold-etf')).resolves.toMatchObject({ price: 519.9 });
     // Same day, so the quote is corrected rather than filed twice.
-    expect(db.rows('priceHistory')).toHaveLength(1);
+    expect(await priceRows(db)).toHaveLength(1);
   });
 
   it('holds each security to its own wait', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = service(
       db,
       () => Promise.resolve({ price: 512.4, currency: 'EUR' }),
@@ -180,8 +185,8 @@ describe('refreshing one price from its row', () => {
   });
 
   it('names a foreign quote instead of pretending the line was repriced', async () => {
-    const db = world();
-    db.seed('priceHistory', [
+    const db = await world();
+    await db.seed('PriceHistory', [
       {
         id: 'px-old',
         assetId: 'asset-etf',
@@ -202,7 +207,7 @@ describe('refreshing one price from its row', () => {
   });
 
   it('starts no wait when the source was the thing that failed', async () => {
-    const db = world();
+    const db = await world();
     let down = true;
     const { svc } = service(db, () => {
       if (down) throw new SourceUnavailableError('Yahoo Finance', 'network', 'fetch failed');
@@ -216,7 +221,7 @@ describe('refreshing one price from its row', () => {
   });
 
   it('starts no wait on a line no source can price, and says so', async () => {
-    const db = world();
+    const db = await world();
     const { svc, etfPrice, price } = service(db, () =>
       Promise.resolve({ price: 512.4, currency: 'EUR' }),
     );
@@ -240,7 +245,7 @@ describe('refreshing one price from its row', () => {
    * whether there is anything to take it for. Three answers, and only the first wrote.
    */
   it('says whether a quote was written, which is what the point of the day rests on', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = service(db, () => Promise.resolve({ price: 512.4, currency: 'EUR' }));
 
     await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: true });
@@ -249,7 +254,7 @@ describe('refreshing one price from its row', () => {
   });
 
   it('counts a foreign quote as written, because the stored row moved', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = service(db, () => Promise.resolve({ price: 611.2, currency: 'USD' }));
 
     // The euro figure of the line is untouched, but the price history and the currency
@@ -258,17 +263,19 @@ describe('refreshing one price from its row', () => {
   });
 
   it('writes no price its column would store as zero, so the line stays unquoted', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = service(db, () => Promise.resolve({ price: 0.000000004, currency: 'EUR' }));
     await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: false });
-    expect(db.rows('priceHistory')).toHaveLength(0);
+    expect(await priceRows(db)).toHaveLength(0);
   });
 
   it('refuses a line that is not the reader own, before any network call', async () => {
-    const db = world();
-    db.seed('user', [{ id: 'user-bob', email: 'bob@example.test', role: 'user' }]);
-    db.seed('account', [{ id: 'acc-bob', userId: 'user-bob', name: 'PEA', type: 'pea' }]);
-    db.seed('holding', [
+    const db = await world();
+    await db.seed('User', [
+      { id: 'user-bob', email: 'bob@example.test', username: 'bob', passwordHash: 'x' },
+    ]);
+    await db.seed('Account', [{ id: 'acc-bob', userId: 'user-bob', name: 'PEA', type: 'pea' }]);
+    await db.seed('Holding', [
       { id: 'hold-bob', accountId: 'acc-bob', assetId: 'asset-etf', quantity: '1' },
     ]);
     const { svc, etfPrice } = service(db, () => Promise.resolve({ price: 1, currency: 'EUR' }));
@@ -304,12 +311,12 @@ describe('a column of crypto rows clicked down', () => {
     clearSourceRefusals();
   });
 
-  function column() {
-    const db = new FakePrisma();
-    db.seed('user', [{ id: ALICE, email: 'alice@example.test', role: 'user' }]);
-    db.seed('account', [{ id: 'acc', userId: ALICE, name: 'Wallet', type: 'crypto_wallet' }]);
-    db.seed(
-      'asset',
+  async function column() {
+    const db = await emptyDatabase();
+    await db.seed('User', [alice]);
+    await db.seed('Account', [{ id: 'acc', userId: ALICE, name: 'Wallet', type: 'crypto_wallet' }]);
+    await db.seed(
+      'Asset',
       COINS.map((coin, i) => ({
         id: `asset-${i}`,
         userId: ALICE,
@@ -321,8 +328,8 @@ describe('a column of crypto rows clicked down', () => {
         currency: 'EUR',
       })),
     );
-    db.seed(
-      'holding',
+    await db.seed(
+      'Holding',
       COINS.map((_, i) => ({
         id: `hold-${i}`,
         accountId: 'acc',
@@ -334,10 +341,11 @@ describe('a column of crypto rows clicked down', () => {
   }
 
   /** A keyless CoinGecko: five distinct requests a minute, then the rest of it back. */
-  function fakeCoinGecko(sent: string[]) {
+  function fakeCoinGecko(sent: string[], allAsked: () => Promise<unknown>) {
     let served = 0;
     return vi.fn(async (url: string) => {
       sent.push(url);
+      await allAsked();
       if (++served > 5) {
         return {
           ok: false,
@@ -356,16 +364,25 @@ describe('a column of crypto rows clicked down', () => {
     });
   }
 
-  function column6() {
-    const db = column();
+  /**
+   * Six clicks overlap because a call to CoinGecko outlasts six reads of the database. A
+   * stub answers at once and the reads take their turn on the one connection, so the
+   * source here answers only once all six rows have asked.
+   */
+  async function column6() {
+    const db = await column();
     const keyless = { get: () => undefined } as unknown as ConfigService<never, true>;
-    return new QuoteRefreshService(db.client(), {} as never, new PriceService(keyless));
+    const price = new PriceService(keyless);
+    const asks = vi.fn((ids: string[]) => price.getCryptoPricesEur(ids));
+    const svc = new QuoteRefreshService(db.db, {} as never, { getCryptoPricesEur: asks } as never);
+    const allAsked = () => vi.waitFor(() => expect(asks).toHaveBeenCalledTimes(6));
+    return { svc, allAsked };
   }
 
   it('prices six rows clicked together without spending six of the minute', async () => {
     const sent: string[] = [];
-    vi.stubGlobal('fetch', fakeCoinGecko(sent));
-    const svc = column6();
+    const { svc, allAsked } = await column6();
+    vi.stubGlobal('fetch', fakeCoinGecko(sent, allAsked));
 
     const prices = await Promise.all(
       COINS.slice(0, 6).map((_, i) => refresh(svc, `hold-${i}`).then((r) => r.price)),
@@ -382,13 +399,14 @@ describe('a column of crypto rows clicked down', () => {
   });
 
   it('tells every row of a failed batch, rather than leaving one silent', async () => {
+    const { svc, allAsked } = await column6();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
+        await allAsked();
         throw new Error('fetch failed');
       }),
     );
-    const svc = column6();
 
     const outcomes = await Promise.all(
       COINS.slice(0, 6).map((_, i) =>
@@ -416,9 +434,9 @@ describe('a column of crypto rows clicked down', () => {
       };
     });
     vi.stubGlobal('fetch', source);
-    const db = column();
+    const db = await column();
     const keyless = { get: () => undefined } as unknown as ConfigService<never, true>;
-    const svc = new QuoteRefreshService(db.client(), {} as never, new PriceService(keyless));
+    const svc = new QuoteRefreshService(db.db, {} as never, new PriceService(keyless));
 
     const outcomes: string[] = [];
     for (const [i] of COINS.entries()) {

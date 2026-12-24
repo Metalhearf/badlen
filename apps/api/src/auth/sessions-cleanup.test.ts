@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SessionsCleanupService, REVOKED_GRACE_DAYS } from './sessions-cleanup.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { emptyDatabase } from '../common/test-db';
 
 interface Row {
   id: string;
@@ -10,34 +10,21 @@ interface Row {
 
 const DAY = 86_400_000;
 
-/**
- * In-memory double applying the same OR filter Prisma would, so the test states
- * which rows survive rather than which query was built.
- */
-function makeService(rows: Row[]) {
-  const prisma = {
-    refreshToken: {
-      deleteMany: ({
-        where,
-      }: {
-        where: { OR: { expiresAt?: { lt: Date }; revokedAt?: { lt: Date } }[] };
-      }) => {
-        const expiredBefore = where.OR.find((c) => c.expiresAt)?.expiresAt?.lt;
-        const revokedBefore = where.OR.find((c) => c.revokedAt)?.revokedAt?.lt;
-        const keep = rows.filter(
-          (r) =>
-            !(
-              (expiredBefore && r.expiresAt < expiredBefore) ||
-              (revokedBefore && r.revokedAt && r.revokedAt < revokedBefore)
-            ),
-        );
-        const count = rows.length - keep.length;
-        rows.splice(0, rows.length, ...keep);
-        return Promise.resolve({ count });
-      },
-    },
-  } as unknown as PrismaService;
-  return new SessionsCleanupService(prisma);
+/** The rows in the table, and the service that purges it, so a test states which rows survive. */
+async function makeService(rows: Row[]) {
+  const { db, seed } = await emptyDatabase();
+  await seed('User', [{ id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' }]);
+  await seed(
+    'RefreshToken',
+    rows.map((r) => ({ ...r, userId: 'u1', tokenHash: `hash-${r.id}` })),
+  );
+  const left = async () =>
+    (
+      await db.orm.public.RefreshToken.orderBy((t) => t.expiresAt.asc())
+        .select('id')
+        .all()
+    ).map((r) => r.id);
+  return { service: new SessionsCleanupService(db), left };
 }
 
 describe('SessionsCleanupService', () => {
@@ -49,9 +36,10 @@ describe('SessionsCleanupService', () => {
       { id: 'live', expiresAt: at(3), revokedAt: null },
       { id: 'expired', expiresAt: at(-1), revokedAt: null },
     ];
-    const removed = await makeService(rows).purge(now);
+    const { service, left } = await makeService(rows);
+    const removed = await service.purge(now);
     expect(removed).toBe(1);
-    expect(rows.map((r) => r.id)).toEqual(['live']);
+    expect(await left()).toEqual(['live']);
   });
 
   it('keeps a freshly revoked token for the grace period, then drops it', async () => {
@@ -59,14 +47,16 @@ describe('SessionsCleanupService', () => {
       { id: 'just-revoked', expiresAt: at(5), revokedAt: at(-1) },
       { id: 'long-revoked', expiresAt: at(5), revokedAt: at(-(REVOKED_GRACE_DAYS + 1)) },
     ];
-    const removed = await makeService(rows).purge(now);
+    const { service, left } = await makeService(rows);
+    const removed = await service.purge(now);
     expect(removed).toBe(1);
-    expect(rows.map((r) => r.id)).toEqual(['just-revoked']);
+    expect(await left()).toEqual(['just-revoked']);
   });
 
   it('reports nothing to do on a clean table', async () => {
     const rows: Row[] = [{ id: 'live', expiresAt: at(7), revokedAt: null }];
-    expect(await makeService(rows).purge(now)).toBe(0);
-    expect(rows).toHaveLength(1);
+    const { service, left } = await makeService(rows);
+    expect(await service.purge(now)).toBe(0);
+    expect(await left()).toHaveLength(1);
   });
 });

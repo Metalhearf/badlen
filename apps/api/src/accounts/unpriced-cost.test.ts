@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { ValuationService } from './valuation.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 
@@ -86,16 +86,16 @@ const buy = (id: string, assetId: string, quantity: string, unitPrice: string, a
  * shares of a hand-typed fund bought for 10 000 that nothing quotes. Both lines carry a
  * dated lot, so no want of lots can be mistaken for the absence being tested.
  */
-function twoEtfs() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [account]);
-  db.seed('asset', [asset('priced', 'ETF World'), asset('unpriced', 'Fonds Emergents')]);
-  db.seed('holding', [
+async function twoEtfs() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [account]);
+  await db.seed('Asset', [asset('priced', 'ETF World'), asset('unpriced', 'Fonds Emergents')]);
+  await db.seed('Holding', [
     holding('h-priced', 'priced', '100', '9000.00'),
     holding('h-unpriced', 'unpriced', '200', '10000.00'),
   ]);
-  db.seed('trade', [
+  await db.seed('Trade', [
     buy('t-priced', 'priced', '100', '90', '9000.00'),
     buy('t-unpriced', 'unpriced', '200', '50', '10000.00'),
   ]);
@@ -103,8 +103,8 @@ function twoEtfs() {
 }
 
 /** The one quote on file: 110 a share for the ETF, and nothing for the fund. */
-function quotePriced(db: FakePrisma) {
-  db.seed('priceHistory', [
+async function quotePriced(db: TestDatabase) {
+  await db.seed('PriceHistory', [
     { id: 'px-1', assetId: 'priced', date: day('2026-09-01'), price: '110', currency: 'EUR' },
   ]);
 }
@@ -117,11 +117,11 @@ function quotePriced(db: FakePrisma) {
  * night: deriving it here rather than typing a figure is what makes the comparison one
  * book seen twice instead of two fixtures that happen to agree.
  */
-async function bothScreens(db: FakePrisma) {
-  const valuation = await new ValuationService(db.client()).computeForUser(USER);
+async function bothScreens(db: TestDatabase) {
+  const valuation = await new ValuationService(db.db).computeForUser(USER);
   const pea = valuation.accounts.find((a) => a.id === account.id)!;
-  await db.client().netWorthSnapshot.deleteMany({});
-  db.seed('netWorthSnapshot', [
+  await db.sql('DELETE FROM "NetWorthSnapshot"');
+  await db.seed('NetWorthSnapshot', [
     {
       id: 'snap-1',
       userId: USER,
@@ -132,14 +132,14 @@ async function bothScreens(db: FakePrisma) {
       breakdown: { byCat: { investissement: pea.valueEur } },
     },
   ]);
-  const perf = await new AnalyticsService(db.client()).performance(USER);
+  const perf = await new AnalyticsService(db.db).performance(USER);
   return { pea, summary: perf.summary, coverage: perf.lotCoverage };
 }
 
 describe('Wealth and Performance on a line nothing quotes', () => {
   it('serves the same gain on both screens, and never a loss that never happened', async () => {
-    const db = twoEtfs();
-    quotePriced(db);
+    const db = await twoEtfs();
+    await quotePriced(db);
 
     const { pea, summary, coverage } = await bothScreens(db);
 
@@ -175,7 +175,7 @@ describe('Wealth and Performance on a line nothing quotes', () => {
   });
 
   it('stays silent rather than counting a cost against nothing, when no line is priced', async () => {
-    const db = twoEtfs();
+    const db = await twoEtfs();
 
     const { pea, summary, coverage } = await bothScreens(db);
 
@@ -201,10 +201,10 @@ describe('Wealth and Performance on a line nothing quotes', () => {
   });
 
   it('serves the figure as soon as every line is priced', async () => {
-    const db = twoEtfs();
-    quotePriced(db);
+    const db = await twoEtfs();
+    await quotePriced(db);
     // The fund gets a quote of its own: 60 a share against the 50 it was bought at.
-    db.seed('priceHistory', [
+    await db.seed('PriceHistory', [
       { id: 'px-2', assetId: 'unpriced', date: day('2026-09-01'), price: '60', currency: 'EUR' },
     ]);
 
@@ -227,14 +227,15 @@ describe('Wealth and Performance on a line nothing quotes', () => {
   });
 
   it('counts the cost of a line the reader declared dead, with its value', async () => {
-    const db = twoEtfs();
-    quotePriced(db);
+    const db = await twoEtfs();
+    await quotePriced(db);
     // The fund is not unquotable, it is dead: the reader said so. A declared-worthless
     // line weighs its real value, zero, so its cost comes along and the whole of it shows
     // as the loss it is, the one case where a cost is right to stand against a zero.
-    await db
-      .client()
-      .holding.update({ where: { id: 'h-unpriced' }, data: { worthlessAt: day('2026-08-01') } });
+    await db.sql('UPDATE "Holding" SET "worthlessAt" = $1 WHERE id = $2', [
+      day('2026-08-01'),
+      'h-unpriced',
+    ]);
 
     const { pea, summary, coverage } = await bothScreens(db);
 
@@ -250,10 +251,10 @@ describe('Wealth and Performance on a line nothing quotes', () => {
 
 describe('the gain of an envelope holding cash beside its lines', () => {
   it('counts none of the cash pocket as a gain', async () => {
-    const db = twoEtfs();
-    quotePriced(db);
+    const db = await twoEtfs();
+    await quotePriced(db);
     const stated = day('2026-09-01');
-    db.seed('manualBalance', [
+    await db.seed('ManualBalance', [
       {
         id: 'b-1',
         accountId: account.id,
@@ -265,7 +266,7 @@ describe('the gain of an envelope holding cash beside its lines', () => {
       },
     ]);
 
-    const valuation = await new ValuationService(db.client()).computeForUser(USER);
+    const valuation = await new ValuationService(db.db).computeForUser(USER);
     const pea = valuation.accounts.find((a) => a.id === account.id)!;
 
     // 11 000 of quoted line and 2 000 of cash: the line alone gained, 2 000 on its 9 000.

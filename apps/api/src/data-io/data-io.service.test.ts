@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -14,7 +14,10 @@ import {
   dedupKey,
   LIFE_EVENT_NOTE_MAX,
   TRANSACTION_LABEL_MAX_LENGTH,
+  transactionSearchText,
 } from '@badlen/shared';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
+import { emptyDatabase, type ModelName, type TestDatabase } from '../common/test-db';
 import { runWithLocale } from '../common/request-locale';
 import { sources } from '../common/sources';
 import { ACCOUNT_DETAILS_MAX_LENGTH, CreateAccountDto } from '../accounts/dto';
@@ -30,20 +33,11 @@ import {
 import type { WipeService } from './wipe.service';
 import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
 import { isNonExpense } from '../categories/default-taxonomy';
 import { PERSONAL_RULES_MAX } from '../categories/categories.service';
 import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
-
-/** Stands for a Prisma Decimal column: the export must read it through toString(), never Number(). */
-class Dec {
-  constructor(private readonly v: string) {}
-  toString() {
-    return this.v;
-  }
-}
 
 const MINE = 'user-mine';
 const THEIRS = 'user-theirs';
@@ -134,7 +128,7 @@ const ASSET_ETF = {
   coingeckoId: null,
   name: 'Mappemonde Actions',
   currency: 'EUR',
-  ter: new Dec('0.2000'),
+  ter: '0.2000',
 };
 const ASSET_BTC = {
   id: 'asset-btc',
@@ -164,7 +158,7 @@ const ASSET_UNTOUCHED = {
   coingeckoId: null,
   name: 'Fund sold last year',
   currency: 'EUR',
-  ter: new Dec('1.7500'),
+  ter: '1.7500',
 };
 const ASSETS = [ASSET_ETF, ASSET_BTC, ASSET_UNTOUCHED, ASSET_ORPHAN];
 
@@ -178,8 +172,8 @@ const GOALS = [
     kind: 'cushion',
     name: 'cushion',
     icon: null,
-    targetAmount: new Dec('9000.00'),
-    monthlyExpenses: new Dec('1500.00'),
+    targetAmount: '9000.00',
+    monthlyExpenses: '1500.00',
     monthsCovered: 6,
     horizonMonths: null,
     contributionAmount: null,
@@ -194,11 +188,11 @@ const GOALS = [
     kind: 'project',
     name: 'Le voisin part en vacances',
     icon: 'Umbrella',
-    targetAmount: new Dec('3000.00'),
+    targetAmount: '3000.00',
     monthlyExpenses: null,
     monthsCovered: null,
     horizonMonths: 10,
-    contributionAmount: new Dec('250.00'),
+    contributionAmount: '250.00',
     contributionFrequency: 'month',
     accountIds: [],
     createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -232,9 +226,9 @@ const ACCOUNTS = [
       {
         id: 'h1',
         asset: ASSET_ETF,
-        quantity: new Dec('12.5'),
-        costBasis: new Dec('1234.56'),
-        feesTotal: new Dec('18.40'),
+        quantity: '12.5',
+        costBasis: '1234.56',
+        feesTotal: '18.40',
       },
     ],
     manualBalances: [],
@@ -242,12 +236,12 @@ const ACCOUNTS = [
       {
         id: 't1',
         date: new Date('2024-03-02T00:00:00.000Z'),
-        amount: new Dec('-500.00'),
+        amount: '-500.00',
         currency: 'EUR',
         label: 'Versement',
         type: 'transfer',
-        fee: new Dec('1.50'),
-        tax: new Dec('0.30'),
+        fee: '1.50',
+        tax: '0.30',
         categoryId: 'cat-epargne',
         source: null,
         dedupHash: 'manual:1d9a0c3e-6f52-4f27-8b7b-0a41f2b6d5c1',
@@ -274,10 +268,10 @@ const ACCOUNTS = [
         securityName: 'Mappemonde Actions',
         date: new Date('2024-03-02T00:00:00.000Z'),
         side: 'buy',
-        quantity: new Dec('6.00000000'),
-        unitPrice: new Dec('82.4100'),
-        amount: new Dec('494.46'),
-        fee: new Dec('1.95'),
+        quantity: '6.00000000',
+        unitPrice: '82.4100',
+        amount: '494.46',
+        fee: '1.95',
         currency: 'EUR',
         source: 'manual',
       },
@@ -294,7 +288,7 @@ const ACCOUNTS = [
     connectorMeta: null,
     archivedAt: null,
     openedAt: new Date('2021-06-15T00:00:00.000Z'),
-    costBasis: new Dec('310000.00'),
+    costBasis: '310000.00',
     loanOriginalPrincipal: null,
     loanRatePct: null,
     loanTermMonths: null,
@@ -310,7 +304,7 @@ const ACCOUNTS = [
       {
         id: 'b1',
         date: new Date('2024-01-01T00:00:00.000Z'),
-        balance: new Dec('325000.00'),
+        balance: '325000.00',
         currency: 'EUR',
       },
     ],
@@ -330,9 +324,9 @@ const ACCOUNTS = [
         securityName: 'Bitcoin',
         date: new Date('2023-11-04T12:00:00.000Z'),
         side: 'buy',
-        quantity: new Dec('0.05000000'),
-        unitPrice: new Dec('31000.00000000'),
-        amount: new Dec('1550.00'),
+        quantity: '0.05000000',
+        unitPrice: '31000.00000000',
+        amount: '1550.00',
         fee: null,
         currency: 'EUR',
         source: 'manual',
@@ -351,8 +345,8 @@ const ACCOUNTS = [
     archivedAt: new Date('2025-02-01T09:30:00.000Z'),
     openedAt: new Date('2021-06-15T00:00:00.000Z'),
     costBasis: null,
-    loanOriginalPrincipal: new Dec('240000.00'),
-    loanRatePct: new Dec('1.2500'),
+    loanOriginalPrincipal: '240000.00',
+    loanRatePct: '1.2500',
     loanTermMonths: 300,
     linkedAccountId: 'acc-maison',
     realEstateKind: null,
@@ -360,7 +354,9 @@ const ACCOUNTS = [
     address: null,
     builtYear: null,
     details: null,
-    createdAt: new Date('2021-06-15T00:00:00.000Z'),
+    // An hour after the house: the export orders accounts by creation alone, and a tie
+    // would leave the order of the two to the database.
+    createdAt: new Date('2021-06-15T01:00:00.000Z'),
     holdings: [],
     manualBalances: [],
     transactions: [],
@@ -390,9 +386,7 @@ const ACCOUNTS = [
     builtYear: null,
     details: null,
     createdAt: new Date('2020-01-01T00:00:00.000Z'),
-    holdings: [
-      { id: 'h9', asset: ASSET_ORPHAN, quantity: new Dec('3'), costBasis: null, feesTotal: null },
-    ],
+    holdings: [{ id: 'h9', asset: ASSET_ORPHAN, quantity: '3', costBasis: null, feesTotal: null }],
     manualBalances: [],
     transactions: [],
     deletedTransactions: [],
@@ -404,13 +398,13 @@ const PRICES = [
   {
     assetId: 'asset-etf',
     date: new Date('2024-03-01T00:00:00.000Z'),
-    price: new Dec('82.4100'),
+    price: '82.4100',
     currency: 'EUR',
   },
   {
     assetId: 'asset-etf',
     date: new Date('2024-03-02T00:00:00.000Z'),
-    price: new Dec('82.9000'),
+    price: '82.9000',
     currency: 'EUR',
   },
   // Filed in pence, the way Yahoo quotes London. No total reads it, because every
@@ -419,244 +413,217 @@ const PRICES = [
   {
     assetId: 'asset-etf',
     date: new Date('2024-03-02T00:00:00.000Z'),
-    price: new Dec('7053.0000'),
+    price: '7053.0000',
     currency: 'GBp',
   },
   {
     assetId: 'asset-btc',
     date: new Date('2024-03-01T00:00:00.000Z'),
-    price: new Dec('58000.00000000'),
+    price: '58000.00000000',
     currency: 'EUR',
   },
   // The series of the fund nothing points at. It has to come back too.
   {
     assetId: 'asset-untouched',
     date: new Date('2024-03-01T00:00:00.000Z'),
-    price: new Dec('112.3400'),
+    price: '112.3400',
     currency: 'EUR',
   },
   // Belongs to the other user's asset: must never surface.
   {
     assetId: 'asset-orphan',
     date: new Date('2024-03-01T00:00:00.000Z'),
-    price: new Dec('1.0000'),
+    price: '1.0000',
     currency: 'EUR',
   },
 ];
 
 /**
- * A fake Prisma that honours the `userId` and `assetId in` filters rather than ignoring
- * them, so "another user's rows never appear" is proven by the query and not by the
- * fixture happening to hold nothing else.
+ * The fixture above, in the database, for both readers: "another user's rows never
+ * appear" is then proven by the query and not by the database happening to hold nothing
+ * else.
  */
-function makeService() {
-  const prisma = {
-    user: {
-      findUnique: vi.fn(({ where }: { where: { id: string } }) =>
-        Promise.resolve(
-          where.id === MINE
-            ? {
-                investorProfile: { birthYear: 1986, homeowner: true },
-                preferences: { palette: 'foret', theme: 'dark', privacyMode: false },
-              }
-            : { investorProfile: null, preferences: null },
-        ),
-      ),
+async function seedFixture({ seed }: TestDatabase): Promise<void> {
+  await seed('User', [
+    {
+      id: MINE,
+      email: 'mine@example.test',
+      username: 'mine',
+      passwordHash: 'x',
+      investorProfile: { birthYear: 1986, homeowner: true },
+      preferences: { palette: 'foret', theme: 'dark', privacyMode: false },
     },
-    category: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          [
-            // Renamed by the reader from `Épargne et placements` and `Épargne bancaire`,
-            // which is why they still carry those keys: the name is theirs, the key says
-            // which category of the shipped tree it is. `Épargne et placements` is one of
-            // the two families the whole product treats as movement and not as spending,
-            // so this pair is exactly what a backup must not lose.
-            {
-              id: 'cat-epargne',
-              userId: MINE,
-              name: 'Epargne',
-              parentId: null,
-              seedKey: 'epargne-et-placements',
-            },
-            {
-              id: 'cat-livret',
-              userId: MINE,
-              name: 'Livret A',
-              parentId: 'cat-epargne',
-              seedKey: 'epargne-et-placements/epargne-bancaire',
-            },
-            { id: 'cat-theirs', userId: THEIRS, name: 'Courses', parentId: null, seedKey: null },
-          ].filter((c) => c.userId === where.userId),
-        ),
-      ),
+    { id: THEIRS, email: 'theirs@example.test', username: 'theirs', passwordHash: 'x' },
+  ]);
+  await seed('Category', [
+    // Renamed by the reader from `Épargne et placements` and `Épargne bancaire`,
+    // which is why they still carry those keys: the name is theirs, the key says
+    // which category of the shipped tree it is. `Épargne et placements` is one of
+    // the two families the whole product treats as movement and not as spending,
+    // so this pair is exactly what a backup must not lose.
+    {
+      id: 'cat-epargne',
+      userId: MINE,
+      name: 'Epargne',
+      parentId: null,
+      seedKey: 'epargne-et-placements',
     },
-    categoryRule: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          [
-            { userId: MINE, pattern: 'boulangerie zola', categoryId: 'cat-livret', priority: 5 },
-            // Points at a category the export cannot name: another user's. Dropped.
-            { userId: MINE, pattern: 'orpheline', categoryId: 'cat-theirs', priority: 0 },
-            { userId: THEIRS, pattern: 'chez le voisin', categoryId: 'cat-theirs', priority: 1 },
-          ].filter((r) => r.userId === where.userId),
-        ),
-      ),
+    {
+      id: 'cat-livret',
+      userId: MINE,
+      name: 'Livret A',
+      parentId: 'cat-epargne',
+      seedKey: 'epargne-et-placements/epargne-bancaire',
     },
-    courseProgress: {
-      findUnique: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          where.userId === MINE
-            ? { read: { 'les-bases': [0, 1] }, quiz: { 'les-bases': { '0': [1] } } }
-            : null,
-        ),
-      ),
+    { id: 'cat-theirs', userId: THEIRS, name: 'Courses', parentId: null, seedKey: null },
+  ]);
+  await seed('CategoryRule', [
+    { userId: MINE, pattern: 'boulangerie zola', categoryId: 'cat-livret', priority: 5 },
+    // Points at a category the export cannot name: another user's. Dropped.
+    { userId: MINE, pattern: 'orpheline', categoryId: 'cat-theirs', priority: 0 },
+    { userId: THEIRS, pattern: 'chez le voisin', categoryId: 'cat-theirs', priority: 1 },
+  ]);
+  await seed('CourseProgress', [
+    {
+      userId: MINE,
+      read: { 'les-bases': [0, 1] },
+      quiz: { 'les-bases': { '0': [1] } },
     },
-    handOver: {
-      findUnique: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          where.userId === MINE
-            ? {
-                note: 'Rien ne presse.',
-                contacts: '',
-                papers: 'Classeur bleu.',
-                untracked: '',
-                showAmounts: false,
-              }
-            : null,
-        ),
-      ),
+  ]);
+  await seed('HandOver', [
+    {
+      userId: MINE,
+      note: 'Rien ne presse.',
+      contacts: '',
+      papers: 'Classeur bleu.',
+      untracked: '',
+      showAmounts: false,
     },
-    account: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(ACCOUNTS.filter((a) => a.userId === where.userId)),
-      ),
+  ]);
+  await seed('Asset', ASSETS);
+  await seed(
+    'Account',
+    ACCOUNTS.map(
+      ({
+        holdings: _h,
+        manualBalances: _b,
+        transactions: _t,
+        deletedTransactions: _d,
+        trades: _l,
+        ...a
+      }) => a,
+    ),
+  );
+  await seed(
+    'Holding',
+    ACCOUNTS.flatMap((a) =>
+      a.holdings.map(({ asset, ...h }) => ({ ...h, accountId: a.id, assetId: asset.id })),
+    ),
+  );
+  await seed(
+    'ManualBalance',
+    ACCOUNTS.flatMap((a) => a.manualBalances.map((b) => ({ ...b, accountId: a.id }))),
+  );
+  await seed(
+    'Transaction',
+    ACCOUNTS.flatMap((a) =>
+      a.transactions.map((t) => ({
+        ...t,
+        accountId: a.id,
+        searchText: transactionSearchText(t.label, null),
+      })),
+    ),
+  );
+  await seed(
+    'DeletedTransaction',
+    ACCOUNTS.flatMap((a) => a.deletedTransactions.map((d) => ({ ...d, accountId: a.id }))),
+  );
+  await seed(
+    'Trade',
+    ACCOUNTS.flatMap((a) =>
+      a.trades.map(({ asset, ...t }) => ({
+        ...t,
+        userId: a.userId,
+        accountId: a.id,
+        assetId: asset.id,
+      })),
+    ),
+  );
+  await seed('Goal', GOALS);
+  await seed('LifeEvent', [
+    {
+      userId: MINE,
+      type: 'family.marriage',
+      note: 'Camille',
+      startsOn: new Date('2019-07-13T00:00:00.000Z'),
+      precision: 'day',
+      approximate: false,
+      endsOn: null,
+      endPrecision: null,
+      accountId: null,
+      onCharts: true,
     },
-    asset: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(ASSETS.filter((a) => a.userId === where.userId)),
-      ),
+    { userId: THEIRS, type: 'family.pacs', note: 'x', startsOn: new Date(0) },
+  ]);
+  await seed('NetWorthSnapshot', [
+    {
+      userId: MINE,
+      date: new Date('2024-03-01T00:00:00.000Z'),
+      gross: '336234.56',
+      liabilities: '210000.00',
+      net: '126234.56',
+      breakdown: { immobilier: '325000.00' },
     },
-    trade: {
-      // The lots hang off their account in the fixtures, and the export reads them as one
-      // list of the reader's own. Sorted the way the query asks, on the three keys rather
-      // than on the date alone: a fake answering in fixture order would keep the export
-      // deterministic here while the database was free to hand it two same-day orders
-      // either way round.
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          ACCOUNTS.filter((a) => a.userId === where.userId)
-            .flatMap((a) => a.trades.map((t) => ({ ...t, accountId: a.id })))
-            .sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id)),
-        ),
-      ),
+    {
+      userId: THEIRS,
+      date: new Date('2024-03-01T00:00:00.000Z'),
+      gross: '1.00',
+      liabilities: '0.00',
+      net: '1.00',
+      breakdown: null,
     },
-    goal: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(GOALS.filter((g) => g.userId === where.userId)),
-      ),
+  ]);
+  await seed('UserAchievement', [
+    {
+      userId: MINE,
+      key: 'data_exported',
+      unlockedAt: new Date('2024-02-01T08:00:00.000Z'),
+      seenAt: null,
     },
-    lifeEvent: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          [
-            {
-              userId: MINE,
-              type: 'family.marriage',
-              note: 'Camille',
-              startsOn: new Date('2019-07-13T00:00:00.000Z'),
-              precision: 'day',
-              approximate: false,
-              endsOn: null,
-              endPrecision: null,
-              accountId: null,
-              onCharts: true,
-            },
-            { userId: THEIRS, type: 'family.pacs', note: 'x', startsOn: new Date(0) },
-          ].filter((e) => e.userId === where.userId),
-        ),
-      ),
+    {
+      userId: THEIRS,
+      key: 'first_account',
+      unlockedAt: new Date('2024-02-01T08:00:00.000Z'),
+      seenAt: null,
     },
-    netWorthSnapshot: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          [
-            {
-              userId: MINE,
-              date: new Date('2024-03-01T00:00:00.000Z'),
-              gross: new Dec('336234.56'),
-              liabilities: new Dec('210000.00'),
-              net: new Dec('126234.56'),
-              breakdown: { immobilier: '325000.00' },
-            },
-            {
-              userId: THEIRS,
-              date: new Date('2024-03-01T00:00:00.000Z'),
-              gross: new Dec('1.00'),
-              liabilities: new Dec('0.00'),
-              net: new Dec('1.00'),
-              breakdown: null,
-            },
-          ].filter((s) => s.userId === where.userId),
-        ),
-      ),
-    },
-    userAchievement: {
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          [
-            {
-              userId: MINE,
-              key: 'data_exported',
-              unlockedAt: new Date('2024-02-01T08:00:00.000Z'),
-              seenAt: null,
-            },
-            {
-              userId: THEIRS,
-              key: 'first_account',
-              unlockedAt: new Date('2024-02-01T08:00:00.000Z'),
-              seenAt: null,
-            },
-          ].filter((a) => a.userId === where.userId),
-        ),
-      ),
-    },
-    priceHistory: {
-      // The `currency` filter is honoured rather than ignored, even though the export
-      // never sends one: a fake that dropped it on the floor would keep the pence row in
-      // the answer on the day somebody narrows exportPrices to euros, and the test that
-      // says the backup carries every currency would stay green through the regression.
-      findMany: vi.fn(({ where }: { where: { assetId: { in: string[] }; currency?: string } }) =>
-        Promise.resolve(
-          PRICES.filter(
-            (p) =>
-              where.assetId.in.includes(p.assetId) &&
-              (where.currency === undefined || p.currency === where.currency),
-          ),
-        ),
-      ),
-    },
-    credential: {
-      // Sorted the way the query asks, because a deterministic export is a claim the
-      // documentation makes and a fixture in insertion order would not test it.
-      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
-        Promise.resolve(
-          CREDENTIALS.filter((c) => c.userId === where.userId).sort((a, b) =>
-            a.provider.localeCompare(b.provider),
-          ),
-        ),
-      ),
-    },
-  };
-  const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
-  return { service, prisma };
+  ]);
+  await seed('PriceHistory', PRICES);
+  await seed('Credential', CREDENTIALS);
+}
+
+/** The statements the client sent that name a table. */
+const sentTo = (db: TestDatabase, table: string) =>
+  db.statements().filter((text) => text.includes(`"${table}"`));
+
+/** The rows the client wrote to a table, each statement short of the columns it reads back. */
+const writtenTo = (db: TestDatabase, table: string) =>
+  db
+    .statements()
+    .filter((text) => new RegExp(`^(INSERT INTO|UPDATE) "public"\\."${table}" `).test(text))
+    .map((text) => text.split(' RETURNING ')[0]!);
+
+async function makeService() {
+  const db = await emptyDatabase();
+  await seedFixture(db);
+  const service = new DataIoService(db.db, columnCipher, backupCrypto);
+  return { service, db };
 }
 
 const DERIVED_KEYS = ['snapshots', 'prices', 'achievements'] as const;
 
 describe('DataIoService.export', () => {
   it('carries what is lost forever in both scopes', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     for (const scope of ['personal', 'full'] as const) {
       const out = await service.export(MINE, scope);
 
@@ -681,20 +648,62 @@ describe('DataIoService.export', () => {
   });
 
   it('asks the lines and the operations of one day in a fixed order', async () => {
-    const { service, prisma } = makeService();
-    await service.export(MINE, 'personal');
-    expect(prisma.account.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        include: expect.objectContaining({
-          holdings: expect.objectContaining({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
-          transactions: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
-        }),
-      }),
-    );
+    const { service, db } = await makeService();
+    // Written in the reverse of the order asked for, so a read that asked for none would
+    // hand them back as they were written. The fixture's own line and operation were
+    // written today, after all of these.
+    await db.seed('Holding', [
+      {
+        id: 'h-late',
+        accountId: 'acc-pea',
+        assetId: 'asset-etf',
+        quantity: '3',
+        createdAt: new Date('2024-01-02T00:00:00.000Z'),
+      },
+      {
+        id: 'h-b',
+        accountId: 'acc-pea',
+        assetId: 'asset-etf',
+        quantity: '2',
+        createdAt: new Date('2024-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'h-a',
+        accountId: 'acc-pea',
+        assetId: 'asset-etf',
+        quantity: '1',
+        createdAt: new Date('2024-01-01T00:00:00.000Z'),
+      },
+    ]);
+    const sameDay = (id: string, label: string, createdAt: string) => ({
+      id,
+      accountId: 'acc-pea',
+      date: new Date('2024-03-02T00:00:00.000Z'),
+      amount: '-1.00',
+      label,
+      searchText: label.toLowerCase(),
+      dedupHash: `manual:${id}`,
+      createdAt: new Date(createdAt),
+    });
+    await db.seed('Transaction', [
+      sameDay('t-late', 'Second', '2024-03-03T10:00:00.000Z'),
+      sameDay('t-b', 'Premier b', '2024-03-03T09:00:00.000Z'),
+      sameDay('t-a', 'Premier a', '2024-03-03T09:00:00.000Z'),
+    ]);
+
+    const out = await service.export(MINE, 'personal');
+    const pea = out.accounts.find((a) => a.name === 'PEA')!;
+    expect(pea.holdings.map((h) => h.quantity)).toEqual(['1', '2', '3', '12.5']);
+    expect(pea.transactions.map((t) => t.label)).toEqual([
+      'Premier a',
+      'Premier b',
+      'Second',
+      'Versement',
+    ]);
   });
 
   it('exports the hand-entered account columns, the property link included', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'personal');
 
     const house = out.accounts.find((a) => a.name === 'Maison')!;
@@ -704,19 +713,19 @@ describe('DataIoService.export', () => {
     expect(house.builtYear).toBe(1974);
     expect(house.details).toEqual({ dpe: 'D' });
     expect(house.openedAt).toBe('2021-06-15');
-    expect(house.costBasis).toBe('310000.00');
+    expect(house.costBasis).toBe('310000');
 
     const pret = out.accounts.find((a) => a.name === 'Pret immobilier')!;
     // An id would mean nothing to a restore: the link travels as the account's name.
     expect(pret.linkedAccountName).toBe('Maison');
-    expect(pret.loanOriginalPrincipal).toBe('240000.00');
-    expect(pret.loanRatePct).toBe('1.2500');
+    expect(pret.loanOriginalPrincipal).toBe('240000');
+    expect(pret.loanRatePct).toBe('1.25');
     expect(pret.loanTermMonths).toBe(300);
     expect(pret.archivedAt).toBe('2025-02-01T09:30:00.000Z');
   });
 
   it('exports trades under their account, amounts as strings', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'personal');
 
     const trades = out.accounts.find((a) => a.name === 'PEA')!.trades;
@@ -727,16 +736,17 @@ describe('DataIoService.export', () => {
           isin: 'ZZMAPMONDE17',
           ticker: 'MAPM',
           coingeckoId: null,
+          contract: null,
           name: 'Mappemonde Actions',
           currency: 'EUR',
-          ter: '0.2000',
+          ter: '0.2',
         },
         isin: 'ZZMAPMONDE17',
         securityName: 'Mappemonde Actions',
         date: '2024-03-02',
         side: 'buy',
-        quantity: '6.00000000',
-        unitPrice: '82.4100',
+        quantity: '6',
+        unitPrice: '82.41',
         amount: '494.46',
         fee: '1.95',
         currency: 'EUR',
@@ -750,7 +760,7 @@ describe('DataIoService.export', () => {
   });
 
   it('carries the deletions in personal: nothing recomputes a removal', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     for (const scope of ['personal', 'full'] as const) {
       const out = await service.export(MINE, scope);
       const pea = out.accounts.find((a) => a.name === 'PEA')!;
@@ -767,7 +777,7 @@ describe('DataIoService.export', () => {
   });
 
   it('leaves every recomputable table out of personal', async () => {
-    const { service, prisma } = makeService();
+    const { service, db } = await makeService();
     const out = await service.export(MINE, 'personal');
 
     for (const key of DERIVED_KEYS) {
@@ -775,13 +785,13 @@ describe('DataIoService.export', () => {
       expect(out[key]).toBeUndefined();
     }
     // Absent, not merely empty: the queries are not even run.
-    expect(prisma.netWorthSnapshot.findMany).not.toHaveBeenCalled();
-    expect(prisma.userAchievement.findMany).not.toHaveBeenCalled();
-    expect(prisma.priceHistory.findMany).not.toHaveBeenCalled();
+    for (const table of ['NetWorthSnapshot', 'UserAchievement', 'PriceHistory']) {
+      expect(sentTo(db, table), table).toEqual([]);
+    }
   });
 
   it('adds the recomputable tables in full, and only those', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const personal = await service.export(MINE, 'personal');
     const full = await service.export(MINE, 'full');
 
@@ -795,7 +805,7 @@ describe('DataIoService.export', () => {
       {
         date: '2024-03-01',
         gross: '336234.56',
-        liabilities: '210000.00',
+        liabilities: '210000',
         net: '126234.56',
         breakdown: { immobilier: '325000.00' },
       },
@@ -806,16 +816,13 @@ describe('DataIoService.export', () => {
   });
 
   it("limits prices to this reader's assets, and carries the ones nothing points at", async () => {
-    const { service, prisma } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'full');
 
     // Asked for by the reader's asset list rather than gathered from the lines and lots
     // that reach one: `asset-untouched` is reached by neither, so a list gathered that way
     // leaves its series in no file at all. `asset-orphan` belongs to somebody else and
     // still is not here.
-    const asked = prisma.priceHistory.findMany.mock.calls[0]![0].where.assetId.in;
-    expect([...asked].sort()).toEqual(['asset-btc', 'asset-etf', 'asset-untouched']);
-
     expect(out.prices!.map((p) => p.asset.name).sort()).toEqual([
       'Bitcoin',
       'Fund sold last year',
@@ -823,28 +830,34 @@ describe('DataIoService.export', () => {
     ]);
     // Bitcoin is held by no holding: it is reachable only through a trade.
     expect(out.prices!.find((p) => p.asset.coingeckoId === 'bitcoin')!.points).toEqual([
-      { date: '2024-03-01', price: '58000.00000000', currency: 'EUR' },
+      { date: '2024-03-01', price: '58000', currency: 'EUR' },
     ]);
-    expect(out.prices!.find((p) => p.asset.ticker === 'MAPM')!.points).toEqual([
-      { date: '2024-03-01', price: '82.4100', currency: 'EUR' },
-      { date: '2024-03-02', price: '82.9000', currency: 'EUR' },
-      { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
+    // The export orders a series by day alone, so the two quotes of 2 March, one per
+    // currency, are put in an order of their own here.
+    const mapm = out.prices!.find((p) => p.asset.ticker === 'MAPM')!.points;
+    expect(mapm.map((p) => p.date)).toEqual(['2024-03-01', '2024-03-02', '2024-03-02']);
+    expect([...mapm].sort((a, b) => a.currency.localeCompare(b.currency))).toEqual([
+      { date: '2024-03-01', price: '82.41', currency: 'EUR' },
+      { date: '2024-03-02', price: '82.9', currency: 'EUR' },
+      { date: '2024-03-02', price: '7053', currency: 'GBp' },
     ]);
   });
 
   it('carries a price filed in a currency no total reads, and says which one', async () => {
-    const { service, prisma } = makeService();
+    const { service, db } = await makeService();
     const out = await service.export(MINE, 'full');
 
     // The query asks for assets, never for a currency. Every other read of the table
     // names VALUATION_CURRENCY; this one is the exception valuation-currency.ts records,
     // because a backup that dropped a pence row would lose a figure no source can be
     // asked for again once the line is gone.
-    expect(prisma.priceHistory.findMany.mock.calls[0]![0].where).not.toHaveProperty('currency');
+    const [priceRead, ...more] = sentTo(db, 'PriceHistory');
+    expect(more).toEqual([]);
+    expect(priceRead!.slice(priceRead!.indexOf(' WHERE '))).not.toContain('"currency"');
 
     const points = out.prices!.find((p) => p.asset.ticker === 'MAPM')!.points;
     expect(points.filter((p) => p.currency !== 'EUR')).toEqual([
-      { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
+      { date: '2024-03-02', price: '7053', currency: 'GBp' },
     ]);
     // Written as the source stated it: upper-casing "GBp" to "GBP" would turn pence into
     // pounds, so the file keeps the case and the restore does not touch it either.
@@ -852,7 +865,7 @@ describe('DataIoService.export', () => {
   });
 
   it("never lets another user's rows into the payload", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'full');
     const serialised = JSON.stringify(out);
 
@@ -864,21 +877,19 @@ describe('DataIoService.export', () => {
   });
 
   it('scopes prices per reader rather than per table', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     // The same PriceHistory table, seen from the other side: each reader gets their own
     // assets and nothing more, which is the whole point of the filter.
     const out = await service.export(THEIRS, 'full');
     expect(out.prices!.map((p) => p.asset.name)).toEqual(['Someone else']);
-    expect(out.prices![0]!.points).toEqual([
-      { date: '2024-03-01', price: '1.0000', currency: 'EUR' },
-    ]);
+    expect(out.prices![0]!.points).toEqual([{ date: '2024-03-01', price: '1', currency: 'EUR' }]);
     expect(JSON.stringify(out)).not.toContain('Mappemonde');
   });
 });
 
 describe('DataIoController.export', () => {
-  function makeController() {
-    const { service, prisma } = makeService();
+  async function makeController() {
+    const { service } = await makeService();
     const achievements = { record: vi.fn().mockResolvedValue(undefined) };
     // Spied rather than replaced: the route's own cases above read a real export out of
     // it, and what a refusal has to prove is that this method was never reached.
@@ -890,13 +901,13 @@ describe('DataIoController.export', () => {
       noSnapshots,
       {} as never,
     );
-    return { controller, achievements, prisma, exported };
+    return { controller, achievements, exported };
   }
 
   const user = { id: MINE } as AuthUser;
 
   it('honours scope=personal, which has to be asked for by name', async () => {
-    const { controller } = makeController();
+    const { controller } = await makeController();
     const out = (await controller.export(user, 'personal')) as DataExport;
     expect(out.scope).toBe('personal');
     for (const key of DERIVED_KEYS) expect(key in out).toBe(false);
@@ -906,7 +917,7 @@ describe('DataIoController.export', () => {
   // carrying the derived tables is the one that loses nothing. An empty `?scope=` names
   // nothing either, and is read as unspoken exactly as `GET /dashboard` reads one.
   it.each([undefined, '', 'full'])('takes an unspoken scope on full: %p', async (scope) => {
-    const { controller } = makeController();
+    const { controller } = await makeController();
     const out = (await controller.export(user, scope)) as DataExport;
     expect(out.scope).toBe('full');
     for (const key of DERIVED_KEYS) expect(key in out).toBe(true);
@@ -932,7 +943,7 @@ describe('DataIoController.export', () => {
   it.each(['FULL', 'PERSONAL', 'Personal', 'personel', 'everything', 'personal ', 'all', '1'])(
     'refuses scope=%p rather than exporting everything',
     async (scope) => {
-      const { controller, exported } = makeController();
+      const { controller, exported } = await makeController();
       const outcome = await controller
         .export(user, scope)
         .then((data) => data as DataExport)
@@ -953,13 +964,13 @@ describe('DataIoController.export', () => {
 
   // And the achievement is not recorded either: a refused export is not a backup taken.
   it('records nothing when the scope is refused', async () => {
-    const { controller, achievements } = makeController();
+    const { controller, achievements } = await makeController();
     await expect(controller.export(user, 'everything')).rejects.toThrow(BadRequestException);
     expect(achievements.record).not.toHaveBeenCalled();
   });
 
   it('records the backup achievement whatever the scope', async () => {
-    const { controller, achievements } = makeController();
+    const { controller, achievements } = await makeController();
     await controller.export(user, 'full');
     expect(achievements.record).toHaveBeenCalledWith(MINE, 'data_exported');
   });
@@ -1009,7 +1020,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
   it.each([{}, { scope: null }])(
     'takes an unspoken scope the way the GET takes it, on full: %p',
     async (payload) => {
-      const { service } = makeService();
+      const { service } = await makeService();
       const achievements = { record: vi.fn().mockResolvedValue(undefined) };
       const controller = new DataIoController(
         service,
@@ -1026,7 +1037,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
   );
 
   it('seals provider keys only for whoever shows the password', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const exported = vi.spyOn(service, 'export');
     const requireOwner = vi.fn((_id: string, password: string) =>
       password === 'the-password'
@@ -1058,7 +1069,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
   });
 
   it('takes personal by its name, and full by its own', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const achievements = { record: vi.fn().mockResolvedValue(undefined) };
     const controller = new DataIoController(
       service,
@@ -1078,145 +1089,67 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
 
 /* --------------------------------------------------------------- restoring, */
 
-/**
- * A Prisma stand-in with just enough database in it to answer the two questions a
- * restore has to be asked: what landed, and what a second restore of the same file
- * adds. The unique indexes the restore leans on are enforced here rather than assumed
- * (accountId+date, accountId+dedupHash, accountId+dedupHash on the gravestones,
- * userId+date, userId+key, assetId+date+currency), so an idempotence claim is answered
- * by the index and not by the fixture happening to hold nothing.
- *
- * Trade columns come back through `Dec`, holding the value Decimal normalises it to,
- * because that is where a naive fingerprint breaks: the export writes `6.00000000` and
- * the column reads back `6`, and a restore comparing the raw strings would create the
- * lot a second time.
- */
-function fakeDb() {
-  let seq = 0;
-  const rows = {
-    user: [{ id: MINE, investorProfile: null as unknown, preferences: null as unknown }],
-    courseProgress: [] as Row[],
-    handOver: [] as Row[],
-    category: [] as Row[],
-    categoryRule: [] as Row[],
-    account: [] as Row[],
-    asset: [] as Row[],
-    holding: [] as Row[],
-    manualBalance: [] as Row[],
-    transaction: [] as Row[],
-    deletedTransaction: [] as Row[],
-    trade: [] as Row[],
-    netWorthSnapshot: [] as Row[],
-    priceHistory: [] as Row[],
-    userAchievement: [] as Row[],
-    credential: [] as Row[],
-    goal: [] as Row[],
-    lifeEvent: [] as Row[],
-  };
-
-  const model = (table: Row[], opts: { unique?: string[]; decimals?: string[] } = {}) => {
-    const stamp = (data: Row): Row => {
-      const row: Row = { id: `row-${++seq}`, ...data };
-      for (const key of opts.decimals ?? []) {
-        const v = row[key];
-        if (typeof v === 'string') row[key] = new Dec(new Decimal(v).toString());
-      }
-      return row;
-    };
-    const same = (a: Row, b: Row) => (opts.unique ?? []).every((k) => eq(a[k], b[k]));
-    return {
-      findMany: ({ where = {} }: { where?: Row } = {}) =>
-        Promise.resolve(table.filter((r) => matches(r, where))),
-      findFirst: ({ where = {} }: { where?: Row }) =>
-        Promise.resolve(table.find((r) => matches(r, where)) ?? null),
-      count: ({ where = {} }: { where?: Row } = {}) =>
-        Promise.resolve(table.filter((r) => matches(r, where)).length),
-      create: ({ data }: { data: Row }) => {
-        const row = stamp(data);
-        table.push(row);
-        return Promise.resolve(row);
-      },
-      update: ({ where, data }: { where: Row; data: Row }) => {
-        const row = table.find((r) => matches(r, flatten(where)));
-        if (!row) throw new Error('update: no such row');
-        Object.assign(row, data);
-        return Promise.resolve(row);
-      },
-      upsert: ({ where, create, update }: { where: Row; create: Row; update: Row }) => {
-        const key = flatten(where);
-        const row = table.find((r) => matches(r, key));
-        if (row) {
-          Object.assign(row, update);
-          return Promise.resolve(row);
-        }
-        const made = stamp(create);
-        table.push(made);
-        return Promise.resolve(made);
-      },
-      createMany: ({ data, skipDuplicates }: { data: Row[]; skipDuplicates?: boolean }) => {
-        let count = 0;
-        for (const d of data) {
-          if (skipDuplicates && table.some((r) => same(r, d))) continue;
-          table.push(stamp(d));
-          count++;
-        }
-        return Promise.resolve({ count });
-      },
-    };
-  };
-
-  const prisma = {
-    user: {
-      update: ({ where, data }: { where: Row; data: Row }) => {
-        const row = rows.user.find((u) => u.id === where.id)!;
-        Object.assign(row, data);
-        return Promise.resolve(row);
-      },
-    },
-    courseProgress: model(rows.courseProgress, { unique: ['userId'] }),
-    handOver: model(rows.handOver, { unique: ['userId'] }),
-    category: model(rows.category),
-    categoryRule: model(rows.categoryRule),
-    account: model(rows.account),
-    asset: model(rows.asset),
-    holding: model(rows.holding),
-    manualBalance: model(rows.manualBalance, { unique: ['accountId', 'date'] }),
-    transaction: model(rows.transaction, { unique: ['accountId', 'dedupHash'] }),
-    deletedTransaction: model(rows.deletedTransaction, { unique: ['accountId', 'dedupHash'] }),
-    trade: model(rows.trade, { decimals: ['quantity', 'unitPrice', 'amount', 'fee'] }),
-    netWorthSnapshot: model(rows.netWorthSnapshot, { unique: ['userId', 'date'] }),
-    priceHistory: model(rows.priceHistory, { unique: ['assetId', 'date', 'currency'] }),
-    userAchievement: model(rows.userAchievement, { unique: ['userId', 'key'] }),
-    credential: model(rows.credential, { unique: ['userId', 'provider'] }),
-    goal: model(rows.goal),
-    lifeEvent: model(rows.lifeEvent),
-  };
-
-  const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
-  /** Row counts per table, which is what "a second restore changes nothing" means. */
-  const census = () =>
-    Object.fromEntries(Object.entries(rows).map(([name, table]) => [name, table.length]));
-  return { service, rows, census, prisma };
-}
+/** The tables a restore writes, by the name the old rows of this file went by. */
+const LANDED = {
+  user: 'User',
+  courseProgress: 'CourseProgress',
+  handOver: 'HandOver',
+  category: 'Category',
+  categoryRule: 'CategoryRule',
+  account: 'Account',
+  asset: 'Asset',
+  holding: 'Holding',
+  manualBalance: 'ManualBalance',
+  transaction: 'Transaction',
+  deletedTransaction: 'DeletedTransaction',
+  trade: 'Trade',
+  netWorthSnapshot: 'NetWorthSnapshot',
+  priceHistory: 'PriceHistory',
+  userAchievement: 'UserAchievement',
+  credential: 'Credential',
+  goal: 'Goal',
+  lifeEvent: 'LifeEvent',
+} as const satisfies Record<string, ModelName>;
 
 type Row = Record<string, unknown>;
 
-function eq(a: unknown, b: unknown): boolean {
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  return a === b;
+/** Every row of a table as the client reads it, a Decimal column as the text it prints. */
+async function readTable({ db }: TestDatabase, model: ModelName): Promise<Row[]> {
+  const table = db.orm.public[model] as unknown as {
+    orderBy(by: (row: { id: { asc(): unknown } }) => unknown): { all(): Promise<Row[]> };
+  };
+  const read = await table.orderBy((r) => r.id.asc()).all();
+  return read.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([k, v]) => [k, BigNumber.isBigNumber(v) ? v.toString() : v]),
+    ),
+  );
 }
 
-function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([k, v]) => eq(row[k], v));
-}
-
-/** Prisma names a compound index `a_b`, wrapping the fields in one object. Unwrap it. */
-function flatten(where: Row): Row {
-  const entries = Object.entries(where);
-  if (entries.length === 1 && entries[0]![0].includes('_')) {
-    return entries[0]![1] as Row;
-  }
-  return where;
+/**
+ * The reader a restore lands on, and nothing else: their row in an emptied database. The
+ * unique indexes the restore leans on (accountId+date, accountId+dedupHash, the same on
+ * the gravestones, userId+date, userId+key, assetId+date+currency) are the schema's own
+ * here, so an idempotence claim is answered by the index and not by the fixture happening
+ * to hold nothing.
+ */
+async function landing() {
+  const db = await emptyDatabase();
+  await db.seed('User', [
+    { id: MINE, email: 'mine@example.test', username: 'mine', passwordHash: 'x' },
+  ]);
+  const service = new DataIoService(db.db, columnCipher, backupCrypto);
+  /** What a reader would find in every table the restore writes. */
+  const rows = async () => {
+    const tables = await Promise.all(
+      Object.entries(LANDED).map(async ([name, model]) => [name, await readTable(db, model)]),
+    );
+    return Object.fromEntries(tables) as Record<keyof typeof LANDED, Row[]>;
+  };
+  /** Row counts per table, which is what "a second restore changes nothing" means. */
+  const census = async () =>
+    Object.fromEntries(Object.entries(await rows()).map(([name, table]) => [name, table.length]));
+  return { db, service, rows, census };
 }
 
 /**
@@ -1228,10 +1161,21 @@ function restore(service: DataIoService, file: unknown) {
   return runWithLocale('en', () => service.import(MINE, file as never));
 }
 
-/** The file a reader would have on disk: a real export, taken from the fixture above. */
+/**
+ * The files a reader would have on disk: real exports of the fixture above, taken once
+ * before the first test, since taking one empties the database a restore lands in.
+ */
+const exported = new Map<'personal' | 'full', DataExport>();
+beforeAll(async () => {
+  const { service } = await makeService();
+  for (const scope of ['personal', 'full'] as const) {
+    exported.set(scope, await service.export(MINE, scope));
+  }
+});
+
+/** A copy of one, for a test to edit. */
 async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
-  const { service } = makeService();
-  return service.export(MINE, scope);
+  return Promise.resolve(structuredClone(exported.get(scope)!));
 }
 
 /**
@@ -1264,10 +1208,10 @@ describe('the seed key across a backup', () => {
       { name: 'Notes de frais', parentName: null, seedKey: 'frais-professionnels' },
     ];
 
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, file);
 
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     expect([...byName.keys()].sort()).toEqual(['Epargne', 'Livret A', 'Notes de frais']);
     expect(byName.get('Epargne')!.seedKey).toBe('epargne-et-placements');
     expect(byName.get('Livret A')!.seedKey).toBe('epargne-et-placements/epargne-bancaire');
@@ -1291,10 +1235,10 @@ describe('the seed key across a backup', () => {
       { name: 'Energy', parentName: 'Housing', seedKey: 'logement/energie' },
     ];
 
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await runWithLocale('fr', () => service.import(MINE, file as never));
 
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     expect([...byName.keys()].sort()).toEqual(['Energy', 'Epargne', 'Housing', 'Livret A']);
     expect(byName.get('Housing')!.seedKey).toBe('logement');
     expect(byName.get('Energy')!.seedKey).toBe('logement/energie');
@@ -1309,7 +1253,7 @@ describe('the seed key across a backup', () => {
       categories: older.categories.map((c) => ({ name: c.name, parentName: c.parentName })),
     };
 
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, file);
 
     expect(report.schemaVersion).toBe(4);
@@ -1318,7 +1262,7 @@ describe('the seed key across a backup', () => {
     // either, so there is no shape for the catch-up to read and it assigns nothing. This
     // is the loss the file now carries the key to avoid, kept here as what an old backup
     // still does: restore it, do not refuse it.
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     expect([...byName.keys()].sort()).toEqual(['Epargne', 'Livret A']);
     expect(byName.get('Epargne')!.seedKey ?? null).toBeNull();
     expect(isNonExpense(byName.get('Epargne') as never)).toBe(false);
@@ -1330,7 +1274,7 @@ describe('the seed key across a backup', () => {
     // shows one, and nothing re-judges a row that has one, so `logement` would stay
     // unclaimed for ever and the next catch-up would build a second `Logement` beside
     // the reader's.
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, {
       schemaVersion: 4,
       exportedAt: new Date().toISOString(),
@@ -1341,7 +1285,7 @@ describe('the seed key across a backup', () => {
       ],
     });
 
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     // Restored, not refused, and the catch-up gave the row the key the tree really has.
     expect(byName.get('Logement')!.seedKey).toBe('logement');
     // And a category of the reader's own stays theirs: nothing in the tree answers for it.
@@ -1356,7 +1300,7 @@ describe('the seed key across a backup', () => {
     // and nothing would have decided that. And a child under a parent of another family
     // is reachable without editing a file: merging two backups leaves `Ma house`
     // keyless because the key is taken, while its child still asks for `logement/energie`.
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, {
       schemaVersion: 4,
       exportedAt: new Date().toISOString(),
@@ -1374,7 +1318,7 @@ describe('the seed key across a backup', () => {
 
     // Restored, not refused: the rows arrive without a key, exactly as one from a backup
     // older than the column does, and the catch-up is free to judge them by name or shape.
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     expect([...byName.keys()].sort()).toEqual(['Ma maison', 'Mes retraits', 'Énergie']);
     expect(byName.get('Mes retraits')!.seedKey).toBeNull();
     expect(isNonExpense(byName.get('Mes retraits') as never)).toBe(false);
@@ -1382,7 +1326,7 @@ describe('the seed key across a backup', () => {
   });
 
   it('keeps a key whose parent carries its family', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, {
       schemaVersion: 4,
       exportedAt: new Date().toISOString(),
@@ -1393,7 +1337,7 @@ describe('the seed key across a backup', () => {
       ],
     });
 
-    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    const byName = new Map((await rows()).category.map((c) => [c.name as string, c]));
     expect(byName.get('Habitation')!.seedKey).toBe('logement');
     expect(byName.get('Chauffage')!.seedKey).toBe('logement/energie');
   });
@@ -1403,7 +1347,7 @@ describe('the seed key across a backup', () => {
     // one row, so the second file cannot have it: the row still arrives, under its own
     // name and without a key, and the restore does not answer a 500 over a column the
     // reader never typed.
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
     const second = {
@@ -1415,27 +1359,29 @@ describe('the seed key across a backup', () => {
     const report = await restore(service, second);
 
     expect(report.restored.categories).toBe(1);
-    expect(rows.category.find((c) => c.name === 'Mes placements')!.seedKey).toBeNull();
-    expect(rows.category.find((c) => c.name === 'Epargne')!.seedKey).toBe('epargne-et-placements');
+    expect((await rows()).category.find((c) => c.name === 'Mes placements')!.seedKey).toBeNull();
+    expect((await rows()).category.find((c) => c.name === 'Epargne')!.seedKey).toBe(
+      'epargne-et-placements',
+    );
   });
 });
 
 describe('DataIoService.import, the version', () => {
   it.each([5, 0, -1, 2.5, '2', null, {}])('refuses a file at version %p', async (version) => {
-    const { service, census } = fakeDb();
+    const { service, census } = await landing();
     const file = { ...(await exportedFile('personal')), schemaVersion: version };
     await expect(restore(service, file as never)).rejects.toThrow(/version/i);
     // Refused whole: not one row of it landed.
-    expect(Object.values(census()).filter((n) => n > 1)).toEqual([]);
+    expect(Object.values(await census()).filter((n) => n > 1)).toEqual([]);
   });
 
   it('refuses something that is not an export at all', async () => {
-    const { service } = fakeDb();
+    const { service } = await landing();
     await expect(restore(service, { accounts: [] })).rejects.toThrow(/Badlen/);
   });
 
   it('reads a version 1 file, and says what that format never carried', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     // The oldest shape the build still reads, two widenings back: the same keys as a
     // version 3 export, minus every one added since.
     const two = await exportedFile('personal');
@@ -1468,9 +1414,13 @@ describe('DataIoService.import, the version', () => {
     expect(report.skipped.map((s) => s.what)).toContain('file');
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 1/i);
     // And the columns that format knows nothing about are left alone rather than blanked.
-    const house = rows.account.find((a) => a.name === 'Maison')!;
-    expect(house.realEstateKind).toBeUndefined();
-    expect(house.areaSqm).toBeUndefined();
+    const house = (await rows()).account.find((a) => a.name === 'Maison')!;
+    expect(house.realEstateKind).toBeNull();
+    expect(house.areaSqm).toBeNull();
+    // Null is also what a blanking writes, so the writes are read as well: none names them.
+    const accountWrites = writtenTo(db, 'Account');
+    expect(accountWrites.length).toBeGreaterThan(0);
+    expect(accountWrites.filter((w) => /"realEstateKind"|"areaSqm"/.test(w))).toEqual([]);
   });
 });
 
@@ -1481,7 +1431,8 @@ describe('DataIoService.import, the version', () => {
  * decorator metadata to run and nothing is validated beyond the version: the `string` in
  * `DataExport` says what an export writes, never what a hand-edited file holds. It is
  * also the widest door of the lot, since one file reaches fourteen Decimal columns at
- * once, and Prisma takes a number for a Decimal without a word.
+ * once, and decimal.js, which every one of them is written through, takes a number
+ * without a word.
  */
 describe('DataIoService.import, an amount written as a JSON number', () => {
   /** The first account of the file that actually carries the collection wanted. */
@@ -1531,17 +1482,17 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
   ];
 
   it.each(BURIED)('refuses a file carrying one on %s', async (_what, bury, field) => {
-    const { service, census } = fakeDb();
+    const { service, census } = await landing();
     const file = await exportedFile('full');
     bury(file);
     await expect(restore(service, file)).rejects.toThrow(field);
     // Whole, and before a single row: a report saying one operation was dropped would
     // let the other nine hundred land rounded.
-    expect(Object.values(census()).filter((n) => n > 1)).toEqual([]);
+    expect(Object.values(await census()).filter((n) => n > 1)).toEqual([]);
   });
 
   it('says so in the reader own language, and names where to put the quotes back', async () => {
-    const { service } = fakeDb();
+    const { service } = await landing();
     const file = await exportedFile('personal');
     carrying(file, 'manualBalances')[0]!.balance = 4200.5 as never;
     await expect(runWithLocale('fr', () => service.import(MINE, file as never))).rejects.toThrow(
@@ -1555,7 +1506,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
   it('lets the file it was exported from through untouched', async () => {
     // The other half of every refusal: the guard has to be quiet on a real export, or it
     // would be a restore nobody can run.
-    const { service } = fakeDb();
+    const { service } = await landing();
     await expect(restore(service, await exportedFile('full'))).resolves.toBeTruthy();
   });
 
@@ -1616,7 +1567,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
 
 describe('DataIoService.import, what it restores', () => {
   it('puts back everything the export writes, and reports every table', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, await exportedFile('full'));
 
     expect(report).toMatchObject({
@@ -1641,7 +1592,7 @@ describe('DataIoService.import, what it restores', () => {
         lifeEvents: 1,
       },
     });
-    expect(rows.lifeEvent[0]).toMatchObject({ type: 'family.marriage', note: 'Camille' });
+    expect((await rows()).lifeEvent[0]).toMatchObject({ type: 'family.marriage', note: 'Camille' });
     // The only remarks are the two every plain restore carries: what no export ever
     // holds, and what this one does not hold because it arrived unsealed.
     expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'secondFactor', 'credentials']);
@@ -1654,7 +1605,7 @@ describe('DataIoService.import, what it restores', () => {
    * that can fail to resolve on the way back.
    */
   it('puts back the goals, with the accounts that fund them named rather than numbered', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
 
     expect(file.goals).toEqual([
@@ -1662,8 +1613,8 @@ describe('DataIoService.import, what it restores', () => {
         kind: 'cushion',
         name: 'cushion',
         icon: null,
-        targetAmount: '9000.00',
-        monthlyExpenses: '1500.00',
+        targetAmount: '9000',
+        monthlyExpenses: '1500',
         monthsCovered: 6,
         horizonMonths: null,
         contributionAmount: null,
@@ -1676,15 +1627,15 @@ describe('DataIoService.import, what it restores', () => {
 
     const report = await restore(service, file);
     expect(report.restored.goals).toBe(1);
-    const goal = rows.goal[0]!;
+    const goal = (await rows()).goal[0]!;
     expect(goal).toMatchObject({ kind: 'cushion', name: 'cushion', monthsCovered: 6 });
-    expect(goal.accountIds).toEqual([rows.account.find((a) => a.name === 'PEA')!.id]);
+    expect(goal.accountIds).toEqual([(await rows()).account.find((a) => a.name === 'PEA')!.id]);
   });
 
   // This door writes rows without LifeEventDto: a note that is an object reached Prisma, and
   // its whole `data` the journal.
   it('restores only the life events the form itself would take', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('full');
     const good = file.lifeEvents![0]!;
     file.lifeEvents = [
@@ -1697,20 +1648,20 @@ describe('DataIoService.import, what it restores', () => {
     ];
 
     const report = await restore(service, file);
-    expect(rows.lifeEvent.map((e) => e.type)).toEqual(['family.someday']);
+    expect((await rows()).lifeEvent.map((e) => e.type)).toEqual(['family.someday']);
     expect(report.skipped).toContainEqual(
       expect.objectContaining({ what: 'lifeEvents', count: 5 }),
     );
   });
 
   it('restores a goal one of whose accounts is gone, and says so', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.goals![0]!.accountNames = ['PEA', 'Compte fantome'];
 
     const report = await restore(service, file);
     expect(report.restored.goals).toBe(1);
-    expect(rows.goal[0]!.accountIds).toHaveLength(1);
+    expect((await rows()).goal[0]!.accountIds).toHaveLength(1);
     expect(report.skipped).toContainEqual({
       what: 'goals',
       count: 1,
@@ -1726,7 +1677,7 @@ describe('DataIoService.import, what it restores', () => {
    * come back as two goals both counting it.
    */
   it('does not let a tampered file link one account to two goals', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.goals!.push({
       kind: 'project',
@@ -1742,28 +1693,28 @@ describe('DataIoService.import, what it restores', () => {
     });
 
     await restore(service, file);
-    const linked = rows.goal.flatMap((g) => g.accountIds as string[]);
+    const linked = (await rows()).goal.flatMap((g) => g.accountIds as string[]);
     expect(linked).toHaveLength(1);
     expect(new Set(linked).size).toBe(1);
   });
 
   it('leaves an account to the goal already funded by it, even under another name', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     const file = await exportedFile('personal');
     await restore(service, file);
-    rows.goal[0]!.name = 'Renamed since';
+    await db.db.orm.public.Goal.where({ userId: MINE }).updateAll({ name: 'Renamed since' });
 
     await restore(service, file);
-    expect(rows.goal).toHaveLength(2);
-    expect(rows.goal.flatMap((g) => g.accountIds as string[])).toHaveLength(1);
+    expect((await rows()).goal).toHaveLength(2);
+    expect((await rows()).goal.flatMap((g) => g.accountIds as string[])).toHaveLength(1);
   });
 
   it('restores the questionnaire and the display preferences, which nothing recomputes', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    expect(rows.user[0]!.investorProfile).toEqual({ birthYear: 1986, homeowner: true });
-    expect(rows.user[0]!.preferences).toEqual({
+    expect((await rows()).user[0]!.investorProfile).toEqual({ birthYear: 1986, homeowner: true });
+    expect((await rows()).user[0]!.preferences).toEqual({
       palette: 'foret',
       theme: 'dark',
       privacyMode: false,
@@ -1771,40 +1722,40 @@ describe('DataIoService.import, what it restores', () => {
   });
 
   it('drops a preference past the bounds the settings route keeps', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.preferences = {
       theme: 'dark',
       dismissedSuggestions: Array.from({ length: 600 }, (_, i) => `tx${i}`),
     };
     const report = await restore(service, file);
-    expect(rows.user[0]!.preferences).toEqual({ theme: 'dark' });
+    expect((await rows()).user[0]!.preferences).toEqual({ theme: 'dark' });
     expect(report.skipped.find((s) => s.what === 'preferences')).toMatchObject({ count: 1 });
   });
 
   it('puts an avatar value no longer offered back to the default, and says so', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = { ...(await exportedFile('personal')), avatarIcon: 'Cat', avatarColor: 'livret' };
     const report = await restore(service, file);
 
-    expect(rows.user[0]).toMatchObject({ avatarIcon: 'Cat', avatarColor: null });
+    expect((await rows()).user[0]).toMatchObject({ avatarIcon: 'Cat', avatarColor: null });
     expect(report.skipped.map((s) => s.what)).toContain('avatar');
   });
 
   it('restores the category tree rather than flattening it', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    const epargne = rows.category.find((c) => c.name === 'Epargne')!;
-    const livret = rows.category.find((c) => c.name === 'Livret A')!;
+    const epargne = (await rows()).category.find((c) => c.name === 'Epargne')!;
+    const livret = (await rows()).category.find((c) => c.name === 'Livret A')!;
     expect(epargne.parentId).toBeNull();
     expect(livret.parentId).toBe(epargne.id);
     // And the transaction still points at its category.
-    expect(rows.transaction[0]!.categoryId).toBe(epargne.id);
+    expect((await rows()).transaction[0]!.categoryId).toBe(epargne.id);
   });
 
   it('files an operation and a rule under the parent the file names, not the first same name', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     expect(file.categoryRules[0]).toMatchObject({
       categoryName: 'Livret A',
@@ -1824,42 +1775,43 @@ describe('DataIoService.import, what it restores', () => {
     Object.assign(t, { categoryName: 'Divers', categoryParentName: 'Maison' });
 
     await restore(service, file);
+    const landed = await rows();
     const parentOf = (id: unknown) => {
-      const c = rows.category.find((r) => r.id === id)!;
-      return rows.category.find((r) => r.id === c.parentId)?.name;
+      const c = landed.category.find((r) => r.id === id)!;
+      return landed.category.find((r) => r.id === c.parentId)?.name;
     };
-    expect(parentOf(rows.transaction[0]!.categoryId)).toBe('Maison');
-    expect(parentOf(rows.categoryRule[0]!.categoryId)).toBe('Maison');
+    expect(parentOf(landed.transaction[0]!.categoryId)).toBe('Maison');
+    expect(parentOf(landed.categoryRule[0]!.categoryId)).toBe('Maison');
   });
 
   it('leaves a transaction the provenance the file names, including none', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
     // Forcing it to 'import' makes a restored line claim a bank statement it never came
     // from.
-    expect(rows.transaction[0]!.source).toBeNull();
+    expect((await rows()).transaction[0]!.source).toBeNull();
   });
 
   it('restores the hand-entered account columns and the loan-to-property link', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    const house = rows.account.find((a) => a.name === 'Maison')!;
+    const house = (await rows()).account.find((a) => a.name === 'Maison')!;
     expect(house).toMatchObject({
       realEstateKind: 'residence_principale',
       areaSqm: 92,
       address: '12 rue des Lilas',
       builtYear: 1974,
-      costBasis: '310000.00',
+      costBasis: '310000',
       details: { dpe: 'D' },
     });
     expect((house.openedAt as Date).toISOString()).toBe('2021-06-15T00:00:00.000Z');
 
-    const pret = rows.account.find((a) => a.name === 'Pret immobilier')!;
+    const pret = (await rows()).account.find((a) => a.name === 'Pret immobilier')!;
     expect(pret).toMatchObject({
-      loanOriginalPrincipal: '240000.00',
-      loanRatePct: '1.2500',
+      loanOriginalPrincipal: '240000',
+      loanRatePct: '1.25',
       loanTermMonths: 300,
       linkedAccountId: house.id,
     });
@@ -1867,13 +1819,14 @@ describe('DataIoService.import, what it restores', () => {
   });
 
   it('keeps the stored property sheet when the file carries one past the cap, and says so', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
+    await restore(service, await exportedFile('personal'));
     const file = await exportedFile('personal');
     file.accounts.find((a) => a.name === 'Maison')!.details = {
       description: 'x'.repeat(ACCOUNT_DETAILS_MAX_LENGTH),
     };
     const report = await restore(service, file);
-    expect(rows.account.find((a) => a.name === 'Maison')!.details).toBeUndefined();
+    expect((await rows()).account.find((a) => a.name === 'Maison')!.details).toEqual({ dpe: 'D' });
     expect(report.skipped).toContainEqual(
       expect.objectContaining({
         what: 'accounts',
@@ -1884,47 +1837,51 @@ describe('DataIoService.import, what it restores', () => {
   });
 
   it('cuts a restored label to the length the edit dialog takes', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const tx = file.accounts.flatMap((a) => a.transactions ?? [])[0]!;
     tx.label = 'é'.repeat(TRANSACTION_LABEL_MAX_LENGTH) + 'tail';
     await restore(service, file);
-    expect(rows.transaction[0]!.label).toBe('é'.repeat(TRANSACTION_LABEL_MAX_LENGTH));
+    expect((await rows()).transaction[0]!.label).toBe('é'.repeat(TRANSACTION_LABEL_MAX_LENGTH));
   });
 
   it('drops a loan term the edit route would refuse', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.accounts.find((a) => a.name === 'Pret immobilier')!.loanTermMonths = 2147483647;
     await restore(service, file);
-    expect(rows.account.find((a) => a.name === 'Pret immobilier')!.loanTermMonths).toBeNull();
+    expect(
+      (await rows()).account.find((a) => a.name === 'Pret immobilier')!.loanTermMonths,
+    ).toBeNull();
   });
 
   it('restores the trades under their account, amounts untouched by any float', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    const pea = rows.account.find((a) => a.name === 'PEA')!;
-    const lot = rows.trade.find((t) => t.accountId === pea.id)!;
+    const pea = (await rows()).account.find((a) => a.name === 'PEA')!;
+    const lot = (await rows()).trade.find((t) => t.accountId === pea.id)!;
     expect(lot).toMatchObject({ side: 'buy', currency: 'EUR', isin: 'ZZMAPMONDE17' });
     expect(String(lot.quantity)).toBe('6');
     expect(String(lot.amount)).toBe('494.46');
     expect(String(lot.fee)).toBe('1.95');
     // The asset-less side of the same table: a lot reachable only through its asset key.
-    expect(rows.trade).toHaveLength(2);
+    expect((await rows()).trade).toHaveLength(2);
     // Three assets for two reached through a line or a lot: the third is the fund the
     // file now carries on its own, and its name is the whole of what a list gathered from
     // the lines and the lots leaves behind.
-    expect(rows.asset.map((a) => a.name).sort()).toEqual([
+    expect((await rows()).asset.map((a) => a.name).sort()).toEqual([
       'Bitcoin',
       'Fund sold last year',
       'Mappemonde Actions',
     ]);
-    expect(String(rows.asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe('1.7500');
+    expect(String((await rows()).asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe(
+      '1.75',
+    );
   });
 
   it('leaves out a point, a quote or a balance dated outside the window, and counts them', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('full');
     const far = ['0001-01-01T00:00:00.000Z', '9999-12-31T00:00:00.000Z'];
     file.snapshots = [...file.snapshots!, ...far.map((date) => ({ ...file.snapshots![0]!, date }))];
@@ -1934,8 +1891,9 @@ describe('DataIoService.import, what it restores', () => {
     held.manualBalances = [...held.manualBalances!, { ...held.manualBalances![0]!, date: far[1]! }];
 
     const report = await restore(service, file);
-    const dates = [...rows.netWorthSnapshot, ...rows.priceHistory, ...rows.manualBalance].map((r) =>
-      (r.date as Date).toISOString(),
+    const landed = await rows();
+    const dates = [...landed.netWorthSnapshot, ...landed.priceHistory, ...landed.manualBalance].map(
+      (r) => (r.date as Date).toISOString(),
     );
     expect(dates.filter((d) => far.includes(d))).toEqual([]);
     expect(report.restored).toMatchObject({ snapshots: 1, prices: 5, balances: 1 });
@@ -1947,7 +1905,7 @@ describe('DataIoService.import, what it restores', () => {
   });
 
   it('files a restored price on its day, as every live quote is', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('full');
     const series = file.prices![0]!;
     series.points = [
@@ -1956,21 +1914,21 @@ describe('DataIoService.import, what it restores', () => {
     ];
     file.prices = [series];
     await restore(service, file);
-    expect(rows.priceHistory.map((p) => (p.date as Date).toISOString())).toEqual([
+    expect((await rows()).priceHistory.map((p) => (p.date as Date).toISOString())).toEqual([
       '2026-01-05T00:00:00.000Z',
     ]);
   });
 
   it('restores the three recomputable tables of a full file, and says so on a personal one', async () => {
-    const full = fakeDb();
+    const full = await landing();
     const fullReport = await restore(full.service, await exportedFile('full'));
-    expect(full.rows.netWorthSnapshot).toHaveLength(1);
-    expect(full.rows.priceHistory).toHaveLength(5);
-    expect(full.rows.userAchievement).toHaveLength(1);
+    expect((await full.rows()).netWorthSnapshot).toHaveLength(1);
+    expect((await full.rows()).priceHistory).toHaveLength(5);
+    expect((await full.rows()).userAchievement).toHaveLength(1);
     // One of them is the pence row, put back with the currency it left with rather than
     // normalised to euros on the way in: the restore writes `p.currency` verbatim and
     // nothing validates it, so a roundtrip loses neither the figure nor its unit.
-    expect(full.rows.priceHistory.map((p) => p.currency).sort()).toEqual([
+    expect((await full.rows()).priceHistory.map((p) => p.currency).sort()).toEqual([
       'EUR',
       'EUR',
       'EUR',
@@ -1983,11 +1941,11 @@ describe('DataIoService.import, what it restores', () => {
       'credentials',
     ]);
 
-    const personal = fakeDb();
+    const personal = await landing();
     const report = await restore(personal.service, await exportedFile('personal'));
-    expect(personal.rows.netWorthSnapshot).toHaveLength(0);
-    expect(personal.rows.priceHistory).toHaveLength(0);
-    expect(personal.rows.userAchievement).toHaveLength(0);
+    expect((await personal.rows()).netWorthSnapshot).toHaveLength(0);
+    expect((await personal.rows()).priceHistory).toHaveLength(0);
+    expect((await personal.rows()).userAchievement).toHaveLength(0);
     // Absent is not the same as dropped, and the report says which one it was.
     const line = report.skipped.find((s) => s.what === 'snapshots, prices, achievements')!;
     expect(line.count).toBe(0);
@@ -1995,7 +1953,7 @@ describe('DataIoService.import, what it restores', () => {
   });
 
   it('lands an account type the create route would refuse, having only asked it to exist', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     // What ACCOUNT_TYPES holds the create route to, and what a hand-edited file carries
     // past it: the restore reads acc.type for truthiness and writes it as it stands.
@@ -2009,37 +1967,52 @@ describe('DataIoService.import, what it restores', () => {
 
     await restore(service, file);
 
-    expect(rows.account.map((a) => a.type)).toContain('per');
+    expect((await rows()).account.map((a) => a.type)).toContain('per');
     // And nothing downstream throws on it: the class it cannot name reads as 'other'.
     expect(accountAssetClass('per')).toBe('other');
   });
 
   it('refuses an account with no type at all, since that is the one thing it checks', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const dropped = file.accounts[0]!.name;
     file.accounts[0]!.type = '';
 
     await restore(service, file);
 
-    expect(rows.account.map((a) => a.name)).not.toContain(dropped);
-    expect(rows.account).toHaveLength(file.accounts.length - 1);
+    expect((await rows()).account.map((a) => a.name)).not.toContain(dropped);
+    expect((await rows()).account).toHaveLength(file.accounts.length - 1);
   });
 });
 
 describe('DataIoService.import, twice', () => {
   it('changes nothing the second time', async () => {
-    const { service, rows, census } = fakeDb();
+    const { service, rows, census } = await landing();
     const file = await exportedFile('full');
+    // Written the way the column prints them, scale and all, as a file from another build
+    // or a hand's edit can: a restore comparing the text rather than the number would
+    // take `6.00000000` for a lot it does not hold yet and write it a second time.
+    for (const account of file.accounts) {
+      for (const lot of account.trades) {
+        lot.quantity = new Decimal(lot.quantity).toFixed(8);
+        lot.unitPrice = new Decimal(lot.unitPrice).toFixed(8);
+      }
+    }
+    // Every row as a reader sees it. `updatedAt` aside: the whole-row writes stamp it
+    // again with the same values, which is a restore and not a change.
+    const state = async () =>
+      JSON.stringify(await rows(), (key, value: unknown) =>
+        key === 'updatedAt' ? undefined : value,
+      );
 
     const first = await restore(service, file);
-    const after = census();
-    const before = JSON.stringify(rows);
+    const after = await census();
+    const before = await state();
 
     const second = await restore(service, file);
 
-    expect(census()).toEqual(after);
-    expect(JSON.stringify(rows)).toBe(before);
+    expect(await census()).toEqual(after);
+    expect(await state()).toBe(before);
     // Every row table reports nothing new. The three whole-column writes on User are
     // done again with the same value, which is a restore, not a duplicate.
     expect({
@@ -2072,21 +2045,21 @@ describe('DataIoService.import, twice', () => {
   });
 
   it('creates a genuine pair of identical lots once, not once per restore', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     // Two lots a broker really can fill on one day: same day, same price, same size.
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     pea.trades.push({ ...pea.trades[0]! });
 
     await restore(service, file);
-    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
+    expect((await rows()).trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
 
     await restore(service, file);
-    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
+    expect((await rows()).trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
   });
 
   it('keeps two lines of one fund in one account apart, restored once or twice', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     pea.holdings.push({
@@ -2096,40 +2069,49 @@ describe('DataIoService.import, twice', () => {
       feesTotal: null,
       entryDate: '2025-06-01T00:00:00.000Z',
     });
-    const lines = () => rows.holding.map((h) => `${String(h.quantity)} @ ${String(h.costBasis)}`);
+    // Sorted, since the rows come back in no order of their own.
+    const lines = async () =>
+      (await rows()).holding.map((h) => `${String(h.quantity)} @ ${String(h.costBasis)}`).sort();
 
     const first = await restore(service, file);
     expect(first.restored.holdings).toBe(2);
-    expect(lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
+    expect(await lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
 
     const second = await restore(service, file);
     expect(second.restored.holdings).toBe(0);
-    expect(lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
+    expect(await lines()).toEqual(['12.5 @ 1234.56', '5 @ 500']);
 
     // A figure corrected in the file updates its own line, and only that one.
     pea.holdings[1]!.quantity = '6';
     await restore(service, file);
-    expect(lines()).toEqual(['12.5 @ 1234.56', '6 @ 500']);
+    expect(await lines()).toEqual(['12.5 @ 1234.56', '6 @ 500']);
   });
 
   it('pairs 3 000 lines of one fund in linear time on a second restore, where it took 10 s', async () => {
     const held = [...Array(3_000).keys()].map((i) => ({
       id: `h${i}`,
       assetId: 'fund',
-      quantity: new Decimal(i + 1),
+      quantity: new BigNumber(i + 1),
       costBasis: null,
       feesTotal: null,
       entryDate: null,
     }));
     const updated: string[] = [];
-    const prisma = {
-      holding: {
-        findMany: async () => held,
-        update: async ({ where, data }: { where: { id: string }; data: { quantity: string } }) =>
-          void updated.push(`${where.id}=${data.quantity}`),
-      },
+    // The one collection of the client this file stands in for: the time measured is the
+    // pairing's, and three thousand writes to the in-process database take seconds of their
+    // own, which would hide the ten the pairing used to take.
+    const Holding = {
+      where: (where: { accountId?: string; id?: string }) => ({
+        all: async () => held,
+        updateAll: async (data: { quantity: BigNumber }) =>
+          void updated.push(`${where.id}=${data.quantity.toString()}`),
+      }),
     };
-    const service = new DataIoService(prisma as never, columnCipher, null as never);
+    const service = new DataIoService(
+      { orm: { public: { Holding } } } as never,
+      columnCipher,
+      null as never,
+    );
     const holdings = held.map((_, i) => ({
       asset: {},
       quantity: String(i + 1.5),
@@ -2158,14 +2140,14 @@ describe('DataIoService.import, twice', () => {
    * copy of a lot either.
    */
   it('puts back the label the file names, whatever it is, and never matches on it', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     // A label no writer of this repository produces, and no validator refuses.
     pea.trades[0]!.source = 'releve-2019.pdf';
 
     await restore(service, file);
-    const lot = rows.trade.find((t) => t.isin === 'ZZMAPMONDE17')!;
+    const lot = (await rows()).trade.find((t) => t.isin === 'ZZMAPMONDE17')!;
     expect(lot.source).toBe('releve-2019.pdf');
 
     // Same lot, a different label: the fingerprint matches all the same, so nothing is
@@ -2173,14 +2155,16 @@ describe('DataIoService.import, twice', () => {
     pea.trades[0]!.source = 'boursedirect';
     const second = await restore(service, file);
     expect(second.restored.trades).toBe(0);
-    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(1);
-    expect(rows.trade.find((t) => t.isin === 'ZZMAPMONDE17')!.source).toBe('releve-2019.pdf');
+    expect((await rows()).trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(1);
+    expect((await rows()).trade.find((t) => t.isin === 'ZZMAPMONDE17')!.source).toBe(
+      'releve-2019.pdf',
+    );
   });
 });
 
 describe('DataIoService.import, the tombstones', () => {
   it('keeps a restored gravestone burying the line it names', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     // The same file carries a line and the gravestone of that line: the user deleted it
@@ -2196,7 +2180,7 @@ describe('DataIoService.import, the tombstones', () => {
 
     const report = await restore(service, file);
 
-    expect(rows.transaction).toHaveLength(0);
+    expect((await rows()).transaction).toHaveLength(0);
     expect(report.restored.transactions).toBe(0);
     expect(report.restored.tombstones).toBe(3);
     const line = report.skipped.find((s) => s.reason.match(/tombstone/i))!;
@@ -2204,38 +2188,40 @@ describe('DataIoService.import, the tombstones', () => {
   });
 
   it('never resurrects what the user deleted after the export was taken', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     const file = await exportedFile('personal');
 
     // A first restore lands the line, the reader then deletes it the way the app does.
     await restore(service, file);
-    expect(rows.transaction).toHaveLength(1);
-    const gone = rows.transaction[0]!;
-    rows.transaction.length = 0;
-    rows.deletedTransaction.push({
-      id: 'grave',
-      accountId: gone.accountId,
-      dedupHash: gone.dedupHash,
-      deletedAt: new Date('2024-06-01T00:00:00.000Z'),
-    });
+    expect((await rows()).transaction).toHaveLength(1);
+    const gone = (await rows()).transaction[0]!;
+    await db.sql('DELETE FROM "Transaction" WHERE id = $1', [gone.id]);
+    await db.seed('DeletedTransaction', [
+      {
+        id: 'grave',
+        accountId: gone.accountId,
+        dedupHash: gone.dedupHash,
+        deletedAt: new Date('2024-06-01T00:00:00.000Z'),
+      },
+    ]);
 
     // Restoring the very same file, which still names the line, must not bring it back.
     const report = await restore(service, file);
 
-    expect(rows.transaction).toHaveLength(0);
+    expect((await rows()).transaction).toHaveLength(0);
     expect(report.restored.transactions).toBe(0);
     expect(report.skipped.some((s) => s.reason.match(/tombstone/i))).toBe(true);
   });
 
   it('says when a file names the same operation twice', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     pea.transactions.push({ ...pea.transactions[0]! });
 
     const report = await restore(service, file);
 
-    expect(rows.transaction).toHaveLength(1);
+    expect((await rows()).transaction).toHaveLength(1);
     const line = report.skipped.find((s) => s.reason.match(/fingerprint/i))!;
     expect(line).toMatchObject({ what: 'transactions', count: 1 });
   });
@@ -2251,17 +2237,17 @@ describe('DataIoService.import, the tombstones', () => {
  */
 describe('DataIoService, the columns a round trip used to lose', () => {
   it('carries the hand-entered money an export used to leave behind', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'personal');
     const pea = out.accounts.find((a) => a.name === 'PEA')!;
 
     // Ongoing charges of a fund: typed in on the positions page, refetched by nothing.
-    expect(pea.holdings[0]!.asset.ter).toBe('0.2000');
+    expect(pea.holdings[0]!.asset.ter).toBe('0.2');
     // Cumulative fees of a held line: the one column its edit route accepts.
-    expect(pea.holdings[0]!.feesTotal).toBe('18.40');
+    expect(pea.holdings[0]!.feesTotal).toBe('18.4');
     // Fee and withheld tax of an operation, both money, both absent until now.
-    expect(pea.transactions[0]!.fee).toBe('1.50');
-    expect(pea.transactions[0]!.tax).toBe('0.30');
+    expect(pea.transactions[0]!.fee).toBe('1.5');
+    expect(pea.transactions[0]!.tax).toBe('0.3');
     // And every one of them as a string: a Decimal column never travels as a float.
     for (const v of [
       pea.holdings[0]!.asset.ter,
@@ -2274,58 +2260,63 @@ describe('DataIoService, the columns a round trip used to lose', () => {
   });
 
   it('puts that money back where it was', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    expect(String(rows.asset.find((a) => a.name === 'Mappemonde Actions')!.ter)).toBe('0.2000');
-    expect(rows.holding[0]!.feesTotal).toBe('18.40');
-    expect(rows.transaction[0]!.fee).toBe('1.50');
-    expect(rows.transaction[0]!.tax).toBe('0.30');
+    expect(String((await rows()).asset.find((a) => a.name === 'Mappemonde Actions')!.ter)).toBe(
+      '0.2',
+    );
+    expect((await rows()).holding[0]!.feesTotal).toBe('18.4');
+    expect((await rows()).transaction[0]!.fee).toBe('1.5');
+    expect((await rows()).transaction[0]!.tax).toBe('0.3');
   });
 
   it('gives an asset already in the database the charge the file states', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     // The reader restores onto an account where the fund is already held, TER-less.
-    rows.asset.push({
-      id: 'asset-existing',
-      userId: MINE,
-      kind: 'etf',
-      isin: 'ZZMAPMONDE17',
-      name: 'Mappemonde Actions',
-      currency: 'EUR',
-      ter: null,
-    });
+    await db.seed('Asset', [
+      {
+        id: 'asset-existing',
+        userId: MINE,
+        kind: 'etf',
+        isin: 'ZZMAPMONDE17',
+        name: 'Mappemonde Actions',
+        currency: 'EUR',
+        ter: null,
+      },
+    ]);
 
     await restore(service, await exportedFile('personal'));
 
-    expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
-    expect(String(rows.asset.find((a) => a.id === 'asset-existing')!.ter)).toBe('0.2000');
+    expect((await rows()).asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
+    expect(String((await rows()).asset.find((a) => a.id === 'asset-existing')!.ter)).toBe('0.2');
   });
 
   it('reads the assets and accounts already there once, however many lines name them', async () => {
-    const { service, rows, prisma } = fakeDb();
-    rows.account.push({ id: 'held-house', userId: MINE, name: 'Chalet', type: 'real_estate' });
+    const { db, service, rows } = await landing();
+    await db.seed('Account', [
+      { id: 'held-house', userId: MINE, name: 'Chalet', type: 'real_estate' },
+    ]);
     const file = await exportedFile('personal');
     file.accounts.find((a) => a.name === 'Pret immobilier')!.linkedAccountName = 'Chalet';
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     pea.holdings = Array.from({ length: 30 }, () => pea.holdings[0]!);
-    const reads = [
-      vi.spyOn(prisma.asset, 'findFirst'),
-      vi.spyOn(prisma.account, 'findFirst'),
-      vi.spyOn(prisma.asset, 'findMany'),
-    ];
 
     await restore(service, file);
 
-    expect(reads.map((r) => r.mock.calls.length)).toEqual([0, 0, 1]);
-    expect(rows.account.find((a) => a.name === 'Pret immobilier')!.linkedAccountId).toBe(
+    const reads = (table: string) =>
+      sentTo(db, table).filter(
+        (text) => text.startsWith('SELECT') && text.includes(`FROM "public"."${table}"`),
+      );
+    expect([reads('Asset').length, reads('Account').length]).toEqual([1, 1]);
+    expect((await rows()).account.find((a) => a.name === 'Pret immobilier')!.linkedAccountId).toBe(
       'held-house',
     );
-    expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
+    expect((await rows()).asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
   });
 
   it('restores a coin without an id that is not shaped like one, and says so once', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const crafted = 'bitcoin&vs_currencies=usd&x=' + 'y'.repeat(5000);
     const file = JSON.parse(
       JSON.stringify(await exportedFile('full')).replaceAll('"bitcoin"', JSON.stringify(crafted)),
@@ -2333,14 +2324,16 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 
     const report = await restore(service, file);
 
-    expect(rows.asset.find((a) => a.name === 'Bitcoin')).toMatchObject({ coingeckoId: null });
+    expect((await rows()).asset.find((a) => a.name === 'Bitcoin')).toMatchObject({
+      coingeckoId: null,
+    });
     expect(report.skipped.filter((s) => s.what === 'assets')).toEqual([
       expect.objectContaining({ count: 1 }),
     ]);
   });
 
   it('carries the fingerprint of an operation rather than recomputing it', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     const hash = pea.transactions[0]!.dedupHash;
@@ -2356,11 +2349,11 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 
     await restore(service, file);
 
-    expect(rows.transaction[0]!.dedupHash).toBe(hash);
+    expect((await rows()).transaction[0]!.dedupHash).toBe(hash);
   });
 
   it('brings back both of two identical hand-entered operations', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     const pea = file.accounts.find((a) => a.name === 'PEA')!;
     // Two coffees, same day, same price, same label: legal by design, which is why a
@@ -2374,45 +2367,48 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 
     // Recomputing the fingerprint gave the pair one value, and the unique index on
     // (accountId, dedupHash) kept one of the two. Silently.
-    expect(rows.transaction).toHaveLength(2);
+    expect((await rows()).transaction).toHaveLength(2);
     expect(report.restored.transactions).toBe(2);
     expect(report.skipped.some((s) => s.reason.match(/fingerprint/i))).toBe(false);
   });
 
   it('restores the reader’s own categorization rules, and says which it could not', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     // Its category is in neither the file nor the database.
     file.categoryRules.push({ pattern: 'inconnue', categoryName: 'Nulle part', priority: 0 });
 
     const report = await restore(service, file);
 
-    expect(rows.categoryRule).toHaveLength(1);
-    expect(rows.categoryRule[0]).toMatchObject({ pattern: 'boulangerie zola', priority: 5 });
-    expect(rows.categoryRule[0]!.categoryId).toBe(
-      rows.category.find((c) => c.name === 'Livret A')!.id,
+    expect((await rows()).categoryRule).toHaveLength(1);
+    expect((await rows()).categoryRule[0]).toMatchObject({
+      pattern: 'boulangerie zola',
+      priority: 5,
+    });
+    expect((await rows()).categoryRule[0]!.categoryId).toBe(
+      (await rows()).category.find((c) => c.name === 'Livret A')!.id,
     );
     const line = report.skipped.find((s) => s.what === 'categoryRules')!;
     expect(line).toMatchObject({ count: 1 });
 
     // And a second restore of the same file adds none of them again.
     await restore(service, file);
-    expect(rows.categoryRule).toHaveLength(1);
+    expect((await rows()).categoryRule).toHaveLength(1);
   });
 
   it('stops restoring rules at the cap, and says how many it left out', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     for (let i = 0; i < PERSONAL_RULES_MAX + 10; i++) {
       file.categoryRules.push({ pattern: `motif ${i}`, categoryName: 'Livret A', priority: 0 });
     }
     const report = await restore(service, file);
-    expect(rows.categoryRule).toHaveLength(PERSONAL_RULES_MAX);
+    expect((await rows()).categoryRule).toHaveLength(PERSONAL_RULES_MAX);
     expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 11 });
   });
 
   it('leaves out a rule the rules screen would refuse, and counts it', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.categoryRules = [
       { pattern: 'x'.repeat(201), categoryName: 'Livret A', priority: 0 },
@@ -2422,16 +2418,16 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       { pattern: '  boulangerie  ', categoryName: 'Livret A', priority: 2 },
     ];
     const report = await restore(service, file);
-    expect(rows.categoryRule.map((r) => r.pattern)).toEqual(['boulangerie']);
+    expect((await rows()).categoryRule.map((r) => r.pattern)).toEqual(['boulangerie']);
     expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 4 });
   });
 
   it('restores where the reader had got to in the course', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, await exportedFile('personal'));
 
-    expect(rows.courseProgress).toHaveLength(1);
-    expect(rows.courseProgress[0]).toMatchObject({
+    expect((await rows()).courseProgress).toHaveLength(1);
+    expect((await rows()).courseProgress[0]).toMatchObject({
       userId: MINE,
       read: { 'les-bases': [0, 1] },
       quiz: { 'les-bases': { '0': [1] } },
@@ -2440,7 +2436,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
   });
 
   it('holds a restored course to the caps the course route keeps', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.courseProgress = {
       read: Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`c${i}`, [0]])),
@@ -2448,33 +2444,33 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       lessons: { done: ['a'.repeat(500), 'l1'], answers: {}, reviews: {} },
     };
     await restore(service, file);
-    const [row] = rows.courseProgress;
+    const [row] = (await rows()).courseProgress;
     expect(Object.keys(row!.read as object)).toHaveLength(40);
     expect(row!.lessons).toEqual({ done: ['l1'], answers: {}, reviews: {} });
   });
 
   it('restores the letter to the relatives', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, await exportedFile('personal'));
 
-    expect(rows.handOver).toEqual([
+    expect((await rows()).handOver).toEqual([
       expect.objectContaining({ userId: MINE, papers: 'Classeur bleu.', showAmounts: false }),
     ]);
     expect(report.restored.handOver).toBe(1);
   });
 
   it('leaves a letter longer than its screen allows as it was, and says so', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const file = await exportedFile('personal');
     file.handOver!.note = 'x'.repeat(HAND_OVER_FIELD_MAX + 1);
     const report = await restore(service, file);
-    expect(rows.handOver).toEqual([]);
+    expect((await rows()).handOver).toEqual([]);
     expect(report.restored.handOver).toBe(0);
     expect(report.skipped.find((s) => s.what === 'handOver')).toMatchObject({ count: 1 });
   });
 
   it('names what an export never carries, on every restore, in both languages', async () => {
-    const { service } = fakeDb();
+    const { service } = await landing();
     const file = await exportedFile('full');
     const report = await restore(service, file);
 
@@ -2488,7 +2484,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(line.reason).not.toMatch(/mapping/i);
     expect(line.reason).not.toMatch(/entered again/i);
 
-    const { service: other } = fakeDb();
+    const { service: other } = await landing();
     const fr = await runWithLocale('fr', () => other.import(MINE, file as never));
     const frLine = fr.skipped.find((s) => s.what === 'apiKeys')!;
     expect(frLine.reason).toMatch(/nouvelle clé/i);
@@ -2499,7 +2495,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
   it('says the second factor is in neither file, on every restore, in both languages', async () => {
     const file = await exportedFile('full');
 
-    const { service } = fakeDb();
+    const { service } = await landing();
     const line = (await restore(service, file)).skipped.find((s) => s.what === 'secondFactor')!;
     expect(line.count).toBe(0);
     expect(line.reason).toMatch(/two-factor/i);
@@ -2509,7 +2505,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     // saying "an unencrypted file" here would send them to make one that helps no more.
     expect(line.reason).toMatch(/encrypted file as much as in a plain one/i);
 
-    const { service: other } = fakeDb();
+    const { service: other } = await landing();
     const fr = await runWithLocale('fr', () => other.import(MINE, file as never));
     const frLine = fr.skipped.find((s) => s.what === 'secondFactor')!;
     expect(frLine.reason).toMatch(/double authentification/i);
@@ -2517,7 +2513,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
   });
 
   it('leaves the new columns alone in a version 2 file rather than blanking them', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     // The shape as it was this morning: the same keys, minus the ones added since.
     const three = await exportedFile('personal');
     const file = {
@@ -2551,18 +2547,19 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     const report = await restore(service, file as never);
 
     expect(report.schemaVersion).toBe(2);
-    expect(rows.holding[0]!.feesTotal).toBeUndefined();
-    expect(rows.asset[0]!.ter).toBeNull();
-    expect(rows.courseProgress).toHaveLength(0);
+    expect((await rows()).holding[0]!.feesTotal).toBeNull();
+    expect(writtenTo(db, 'Holding').filter((w) => w.includes('"feesTotal"'))).toEqual([]);
+    expect((await rows()).asset[0]!.ter).toBeNull();
+    expect((await rows()).courseProgress).toHaveLength(0);
     // A file that carries no fingerprint gets one computed from the content, which is
     // what the restore did to every row before this format existed.
-    expect(rows.transaction[0]!.dedupHash).toBe('2024-03-02|-500|versement');
+    expect((await rows()).transaction[0]!.dedupHash).toBe('2024-03-02|-500|versement');
     // And the reason the counts are short is stated rather than left to be noticed.
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 2/i);
   });
 
   it('restores a file that still carries the per-operation platform fee, reading past it', async () => {
-    const { service, rows } = fakeDb();
+    const { db, service, rows } = await landing();
     const now = await exportedFile('personal');
     const file = {
       ...now,
@@ -2575,9 +2572,12 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 
     await restore(service, file as never);
 
-    expect(rows.account[0]).toMatchObject({ platformFeeAnnual: '18.00' });
-    expect(rows.account[0]).not.toHaveProperty('platformFeePerOperation');
-    expect(rows.account[0]).not.toHaveProperty('platformFeeAnnualPct');
+    expect((await rows()).account[0]).toMatchObject({ platformFeeAnnual: '18' });
+    expect((await rows()).account[0]).not.toHaveProperty('platformFeePerOperation');
+    expect((await rows()).account[0]!.platformFeeAnnualPct).toBeNull();
+    expect(writtenTo(db, 'Account').filter((w) => w.includes('"platformFeeAnnualPct"'))).toEqual(
+      [],
+    );
   });
 });
 
@@ -2633,7 +2633,7 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   const PASSPHRASE = 'moules-frites-a-quai-1867';
 
   it('leaves a file without a passphrase exactly as it was: readable, and secretless', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const plain = await service.exportFile(MINE, 'personal');
     const before = await service.export(MINE, 'personal');
 
@@ -2656,7 +2656,7 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   // Reading it as "wallet addresses live in Credential" is the misreading that put a
   // false sentence on the export screen.
   it('carries the stored provider keys when a passphrase is given', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
     if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
 
@@ -2693,7 +2693,7 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   });
 
   it('two seals of the same data are two different files', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const a = await service.exportFile(MINE, 'personal', PASSPHRASE);
     const b = await service.exportFile(MINE, 'personal', PASSPHRASE);
     if (!isEncryptedBackup(a) || !isEncryptedBackup(b)) throw new Error('expected sealed files');
@@ -2702,18 +2702,21 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   });
 
   it('restores the secrets out of a sealed file, under this instance own key', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
 
-    const db = fakeDb();
+    const db = await landing();
     const report = await restore(db.service, { ...sealed, passphrase: PASSPHRASE });
 
     expect(report.encryption).toBe('passphrase');
     expect(report.restored.credentials).toBe(2);
     // Re-encrypted with the key of the instance doing the restoring, which is what
     // makes a backup restorable on a machine that never saw the old one.
-    expect(db.rows.credential.map((c) => c.provider).sort()).toEqual(['btc_address', 'coingecko']);
-    expect(db.rows.credential.find((c) => c.provider === 'coingecko')!.ciphertext).toBe(
+    expect((await db.rows()).credential.map((c) => c.provider).sort()).toEqual([
+      'btc_address',
+      'coingecko',
+    ]);
+    expect((await db.rows()).credential.find((c) => c.provider === 'coingecko')!.ciphertext).toBe(
       'enc(CG-DEMO-9f2a)',
     );
     // The row the source instance could not read is named rather than missing.
@@ -2722,15 +2725,15 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
     // And a second restore of the same file writes nothing new.
     const second = await restore(db.service, { ...sealed, passphrase: PASSPHRASE });
     expect(second.restored.credentials).toBe(0);
-    expect(db.rows.credential).toHaveLength(2);
+    expect((await db.rows()).credential).toHaveLength(2);
   });
 
   it('says which of the two shapes it received, and what a plain one costs', async () => {
-    const db = fakeDb();
+    const db = await landing();
     const report = await restore(db.service, await exportedFile('personal'));
 
     expect(report.encryption).toBe('none');
-    expect(db.rows.credential).toHaveLength(0);
+    expect((await db.rows()).credential).toHaveLength(0);
     const line = report.skipped.find((s) => s.what === 'credentials')!;
     expect(line.reason).toMatch(/no provider API key/i);
     expect(line.reason).toMatch(/passphrase/i);
@@ -2742,18 +2745,20 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
   });
 
   it('writes no key out of a plain file that carries one, and says the file carried it', async () => {
-    const db = fakeDb();
+    const db = await landing();
     // The one the reader pasted themselves, through PUT /credentials/:provider.
-    db.rows.credential.push({
-      id: 'cred-own',
-      userId: MINE,
-      provider: 'moralis',
-      label: 'mine',
-      ciphertext: 'enc(the-reader-own-key-1111)',
-      iv: 'iv',
-      authTag: 'tag',
-      meta: { hint: '1111' },
-    });
+    await db.db.seed('Credential', [
+      {
+        id: 'cred-own',
+        userId: MINE,
+        provider: 'moralis',
+        label: 'mine',
+        ciphertext: 'enc(the-reader-own-key-1111)',
+        iv: 'iv',
+        authTag: 'tag',
+        meta: { hint: '1111' },
+      },
+    ]);
 
     const report = await restore(db.service, {
       ...(await exportedFile('personal')),
@@ -2768,8 +2773,8 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
     expect(report.encryption).toBe('none');
     expect(report.restored.credentials).toBe(0);
     // The key the reader holds is the key they pasted, and no second provider appeared.
-    expect(db.rows.credential).toHaveLength(1);
-    expect(db.rows.credential[0]!.ciphertext).toBe('enc(the-reader-own-key-1111)');
+    expect((await db.rows()).credential).toHaveLength(1);
+    expect((await db.rows()).credential[0]!.ciphertext).toBe('enc(the-reader-own-key-1111)');
     // And the report names what it refused rather than printing a count of 0 beside a
     // sentence saying the file carried no key at all.
     const credentials = report.skipped.filter((s) => s.what === 'credentials');
@@ -2810,37 +2815,39 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
     };
     expect(JSON.stringify(onChain)).toContain(ADDRESS);
 
-    const db = fakeDb();
+    const db = await landing();
     await restore(db.service, onChain);
     expect(
-      db.rows.account.map((a) => (a.connectorMeta as { address?: string } | null)?.address),
+      (await db.rows()).account.map(
+        (a) => (a.connectorMeta as { address?: string } | null)?.address,
+      ),
     ).toContain(ADDRESS);
   });
 
   it('refuses a wrong passphrase clearly, and writes nothing', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
 
-    const db = fakeDb();
+    const db = await landing();
     await expect(
       restore(db.service, { ...sealed, passphrase: 'moules-frites-a-quai-1868' }),
     ).rejects.toThrow(/Wrong passphrase/i);
     // Not a partial restore: the tag is checked before a byte of plaintext comes back.
-    expect(db.rows.account).toHaveLength(0);
-    expect(db.rows.credential).toHaveLength(0);
+    expect((await db.rows()).account).toHaveLength(0);
+    expect((await db.rows()).credential).toHaveLength(0);
   });
 
   it('refuses a sealed file with no passphrase at all rather than half-reading it', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
 
-    const db = fakeDb();
+    const db = await landing();
     await expect(restore(db.service, sealed as never)).rejects.toThrow(/passphrase is needed/i);
-    expect(db.rows.account).toHaveLength(0);
+    expect((await db.rows()).account).toHaveLength(0);
   });
 
   it('refuses an envelope whose derivation asks for more than an export writes', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
     if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
     // A file is attacker-supplied input on this path, and argon2 does what it is told.
@@ -2850,12 +2857,12 @@ describe('DataIoService, the sealed backup', { timeout: 15_000 }, () => {
       passphrase: PASSPHRASE,
     };
 
-    const db = fakeDb();
+    const db = await landing();
     await expect(restore(db.service, greedy as never)).rejects.toThrow(/costlier derivation/i);
   });
 
   it('refuses a passphrase too short to be worth deriving from', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     await expect(
       runWithLocale('en', () => service.exportFile(MINE, 'personal', 'court')),
     ).rejects.toThrow(/10 characters/i);
@@ -2881,11 +2888,14 @@ function stripComments(text: string): string {
  * the knowledge that a second screen now depends on it.
  */
 describe('the table an export never carries', () => {
-  const writeVerbs = 'create|createMany|update|updateMany|upsert|delete|deleteMany';
+  const writeVerbs =
+    'create|createAll|createAndCount|updateFirst|updateAll|updateAndCount|upsert|' +
+    'deleteFirst|deleteAll|deleteAndCount';
   const code = sources().map((s) => ({ file: s.file, code: stripComments(s.text) }));
+  /** A chain from the model to the verb, within one statement. */
   const touching = (model: string, verbs: string) =>
     code
-      .filter((s) => new RegExp(`prisma\\.${model}\\.(${verbs})\\b`).test(s.code))
+      .filter((s) => new RegExp(`orm\\.public\\.${model}\\b[^;]*?\\.(${verbs})\\(`).test(s.code))
       .map((s) => s.file)
       .sort();
 
@@ -2893,8 +2903,8 @@ describe('the table an export never carries', () => {
     // POST /api-keys, listed and revoked from the same screen: a real row, a real loss.
     // The creation is named on its own, since the revocation alone would keep the file
     // in the list while nothing filled the table any more.
-    expect(touching('apiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
-    expect(touching('apiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
+    expect(touching('ApiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
+    expect(touching('ApiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
   });
 });
 
@@ -2908,7 +2918,7 @@ describe('the table an export never carries', () => {
  */
 describe('what a roundtrip used to lose without saying so', () => {
   it('carries an asset nothing holds and nothing traded, in both scopes', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     for (const scope of ['personal', 'full'] as const) {
       const out = await service.export(MINE, scope);
       expect(out.assets.map((a) => a.name).sort()).toEqual([
@@ -2920,13 +2930,13 @@ describe('what a roundtrip used to lose without saying so', () => {
       expect(out.assets.map((a) => a.name)).not.toContain('Someone else');
       const sold = out.assets.find((a) => a.name === 'Fund sold last year')!;
       // The charge is hand-typed and nothing recomputes it. That is the whole loss.
-      expect(sold.ter).toBe('1.7500');
+      expect(sold.ter).toBe('1.75');
       expect(sold.isin).toBe('ZZWORLDETF13');
     }
   });
 
   it('keeps the hour a lot was stamped with, and keeps a day a day', async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const out = await service.export(MINE, 'personal');
 
     const noon = out.accounts
@@ -2939,10 +2949,10 @@ describe('what a roundtrip used to lose without saying so', () => {
   });
 
   it('puts that lot back at the hour it left with', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, await exportedFile('personal'));
 
-    const btc = rows.trade.find((t) => t.securityName === 'Bitcoin')!;
+    const btc = (await rows()).trade.find((t) => t.securityName === 'Bitcoin')!;
     expect((btc.date as Date).toISOString()).toBe('2023-11-04T12:00:00.000Z');
   });
 
@@ -2972,23 +2982,23 @@ describe('what a roundtrip used to lose without saying so', () => {
   });
 
   it('restores two accounts that share a name, with a balance each', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, sameName() as never);
 
     expect(report.restored.accounts).toBe(2);
-    expect(rows.account).toHaveLength(2);
-    expect(rows.account.map((a) => a.institution).sort()).toEqual([
+    expect((await rows()).account).toHaveLength(2);
+    expect((await rows()).account.map((a) => a.institution).sort()).toEqual([
       'Banque Colibri',
       'Banque du Toucan',
     ]);
     // One balance each, and on the right one: the whole point is that the second account's
     // money does not land on the first.
     for (const [institution, balance] of [
-      ['Banque du Toucan', '3000.00'],
-      ['Banque Colibri', '7000.00'],
+      ['Banque du Toucan', '3000'],
+      ['Banque Colibri', '7000'],
     ]) {
-      const account = rows.account.find((a) => a.institution === institution)!;
-      const held = rows.manualBalance.filter((b) => b.accountId === account.id);
+      const account = (await rows()).account.find((a) => a.institution === institution)!;
+      const held = (await rows()).manualBalance.filter((b) => b.accountId === account.id);
       expect(held).toHaveLength(1);
       expect(String(held[0]!.balance)).toBe(balance);
     }
@@ -3008,37 +3018,37 @@ describe('what a roundtrip used to lose without saying so', () => {
   });
 
   it('attaches a reference to the line it names, not to the first of its name', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, fundedBySecond([1]) as never);
 
-    const colibri = rows.account.find((a) => a.institution === 'Banque Colibri')!;
-    expect(rows.goal[0]!.accountIds).toEqual([colibri.id]);
+    const colibri = (await rows()).account.find((a) => a.institution === 'Banque Colibri')!;
+    expect((await rows()).goal[0]!.accountIds).toEqual([colibri.id]);
     expect(report.skipped.find((s) => s.what === 'accounts')).toBeUndefined();
   });
 
   it('says that a file naming a shared name alone made a reference ambiguous', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     const report = await restore(service, fundedBySecond() as never);
 
-    const toucan = rows.account.find((a) => a.institution === 'Banque du Toucan')!;
-    expect(rows.goal[0]!.accountIds).toEqual([toucan.id]);
+    const toucan = (await rows()).account.find((a) => a.institution === 'Banque du Toucan')!;
+    expect((await rows()).goal[0]!.accountIds).toEqual([toucan.id]);
     const line = report.skipped.find((s) => s.what === 'accounts')!;
     expect(line.count).toBe(1);
     expect(line.reason).toMatch(/same name/i);
   });
 
   it('pairs the same lines with the same rows on a second restore', async () => {
-    const { service, rows } = fakeDb();
+    const { service, rows } = await landing();
     await restore(service, sameName() as never);
     const second = await restore(service, sameName() as never);
 
     // Not four accounts, and not four balances: a restore run twice is a restore.
-    expect(rows.account).toHaveLength(2);
-    expect(rows.manualBalance).toHaveLength(2);
+    expect((await rows()).account).toHaveLength(2);
+    expect((await rows()).manualBalance).toHaveLength(2);
     expect(second.restored.accounts).toBe(0);
-    const colibri = rows.account.find((a) => a.institution === 'Banque Colibri')!;
-    expect(String(rows.manualBalance.find((b) => b.accountId === colibri.id)!.balance)).toBe(
-      '7000.00',
-    );
+    const colibri = (await rows()).account.find((a) => a.institution === 'Banque Colibri')!;
+    expect(
+      String((await rows()).manualBalance.find((b) => b.accountId === colibri.id)!.balance),
+    ).toBe('7000');
   });
 });

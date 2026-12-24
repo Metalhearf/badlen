@@ -1,22 +1,21 @@
-// Prisma 7 reads the CLI's datasource URL from here; the runtime connection goes through
-// the driver adapter in src/prisma/prisma.service.ts.
-import { existsSync } from 'node:fs';
-import { defineConfig } from 'prisma/config';
+// Prisma 8's configuration, read by `pnpm contract:emit` only. The schema is still Prisma
+// 7's, and so are the SQL migrations under prisma/migrations (prisma7.config.ts): Prisma 8
+// reads the schema as the source of its contract, and src/prisma/contract.json and
+// contract.d.ts are what it writes from it. The running API checks nothing against a
+// database signature (src/prisma/db.ts), so no database is named here.
+import {
+  defineConfig as ormConfig,
+  postgres18,
+  postgresDriver,
+  prisma7Schema,
+} from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
-// Prisma 7 no longer auto-loads .env. Only a checkout has one: the runtime image
-// migrates through src/prisma/migrator.ts.
-if (existsSync('.env')) {
-  process.loadEnvFile();
-}
-
-export default defineConfig({
-  schema: 'prisma/schema.prisma',
-  migrations: {
-    path: 'prisma/migrations',
-  },
-  datasource: {
-    // Not Prisma's env(), which throws when the variable is missing and breaks
-    // `prisma generate` in CI and the image build, neither of which has a database.
-    url: process.env.DATABASE_URL ?? '',
-  },
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: prisma7Schema('prisma/schema.prisma', {
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    }),
+    output: 'src/prisma',
+  }),
 });

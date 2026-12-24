@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase } from '../common/test-db';
 import { GoalsService } from './goals.service';
 import { PatchGoalDto } from './dto';
 
@@ -26,9 +25,9 @@ async function throughThePipe(payload: object): Promise<PatchGoalDto> {
 
 /** One reader and one goal stating everything a goal can state. */
 async function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
-  const goals = new GoalsService(db.client() as PrismaService);
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  const goals = new GoalsService(db.db);
   const after = await goals.create(USER, {
     name: 'Voyage',
     icon: 'Plane',
@@ -50,7 +49,7 @@ describe('a correction that only moves one field', () => {
       name: 'Voyage au Japon',
       icon: 'Plane',
       horizonMonths: 12,
-      contributionAmount: '50.00',
+      contributionAmount: '50',
       contributionFrequency: 'month',
     });
   });
@@ -61,10 +60,10 @@ describe('a correction that only moves one field', () => {
     const after = await goals.patch(USER, id, await throughThePipe({ targetAmount: '2000.00' }));
 
     expect(after.goals[0]).toMatchObject({
-      targetAmount: '2000.00',
+      targetAmount: '2000',
       icon: 'Plane',
       horizonMonths: 12,
-      contributionAmount: '50.00',
+      contributionAmount: '50',
       contributionFrequency: 'month',
     });
   });
@@ -79,7 +78,7 @@ describe('a correction that takes something back', () => {
     expect(after.goals[0]).toMatchObject({
       horizonMonths: null,
       icon: 'Plane',
-      contributionAmount: '50.00',
+      contributionAmount: '50',
       contributionFrequency: 'month',
     });
   });

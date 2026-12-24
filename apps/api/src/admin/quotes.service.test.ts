@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-import { FakePrisma } from '../common/fake-prisma';
 import { runWithLocale } from '../common/request-locale';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { SourceUnavailableError } from '../integrations/http';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -21,19 +21,17 @@ const TODAY = '2026-08-01';
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const SHARE = 'isin:ZZAIRSOLIDE9';
 const FUND = 'isin:ZZPRUDENT012';
+const user = (id: string) => ({ id, email: `${id}@example.test`, username: id, passwordHash: 'x' });
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [
-    { id: ALICE, email: 'alice@example.test', role: 'user' },
-    { id: BOB, email: 'bob@example.test', role: 'user' },
-  ]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [user(ALICE), user(BOB)]);
+  await db.seed('Account', [
     { id: 'acc-a', userId: ALICE, name: 'CTO', type: 'cto', currency: 'EUR' },
     { id: 'acc-b', userId: BOB, name: 'CTO', type: 'cto', currency: 'EUR' },
   ]);
   const share = { kind: 'stock', isin: 'ZZAIRSOLIDE9', ticker: 'ASOL', coingeckoId: null };
-  db.seed('asset', [
+  await db.seed('Asset', [
     { id: 'share-a', userId: ALICE, name: 'Air Solide', currency: 'EUR', ...share },
     {
       id: 'share-b',
@@ -65,7 +63,7 @@ function world() {
       currency: 'EUR',
     },
   ]);
-  db.seed('holding', [
+  await db.seed('Holding', [
     {
       id: 'h1',
       accountId: 'acc-a',
@@ -95,23 +93,22 @@ function world() {
       createdAt: day('2026-01-02'),
     },
   ]);
-  db.seed('priceHistory', [
+  await db.seed('PriceHistory', [
     { id: 'p1', assetId: 'share-a', date: day('2026-07-31'), price: '100', currency: 'EUR' },
     { id: 'p2', assetId: 'share-b', date: day('2026-07-10'), price: '90', currency: 'EUR' },
     { id: 'p3', assetId: 'fund-a', date: day('2026-07-01'), price: '150', currency: 'EUR' },
   ]);
-  db.seed('appSetting', []);
   return db;
 }
 
 function stack(
-  db: FakePrisma,
+  db: TestDatabase,
   quote: (symbol: string) => Promise<{ price: number; currency: string } | null>,
 ) {
   const etfPrice = { getQuote: vi.fn(quote) };
   const price = { getCryptoPricesEur: vi.fn().mockResolvedValue({}) };
-  const refresh = new QuoteRefreshService(db.client(), etfPrice as never, price as never);
-  return { svc: new QuotesService(db.client(), refresh), etfPrice };
+  const refresh = new QuoteRefreshService(db.db, etfPrice as never, price as never);
+  return { svc: new QuotesService(db.db, refresh), etfPrice };
 }
 
 const en = <T>(fn: () => Promise<T>) => runWithLocale('en', fn);
@@ -124,7 +121,7 @@ describe('Prices and sources', () => {
   afterEach(() => vi.useRealTimers());
 
   it('lists one row per security, dated by the copy left furthest behind', async () => {
-    const { svc } = stack(world(), () => Promise.resolve(null));
+    const { svc } = stack(await world(), () => Promise.resolve(null));
     const lines = await svc.list();
 
     // No price at all first, then the oldest: the screen exists for those.
@@ -148,8 +145,8 @@ describe('Prices and sources', () => {
   });
 
   it('forgets a failure a later price has answered', async () => {
-    const db = world();
-    db.seed('priceHistory', [
+    const db = await world();
+    await db.seed('PriceHistory', [
       { id: 'p4', assetId: 'share-a', date: day(TODAY), price: '95', currency: 'EUR' },
       { id: 'p5', assetId: 'share-b', date: day(TODAY), price: '95', currency: 'EUR' },
     ]);
@@ -159,7 +156,7 @@ describe('Prices and sources', () => {
   });
 
   it('forces a symbol on every copy, fetches with it, and names the readers it moved', async () => {
-    const db = world();
+    const db = await world();
     const { svc, etfPrice } = stack(db, () => Promise.resolve({ price: 104, currency: 'EUR' }));
 
     expect(await en(() => svc.forceSymbol(SHARE, 'ASOL.PA'))).toEqual([ALICE, BOB]);
@@ -175,11 +172,11 @@ describe('Prices and sources', () => {
       failure: null,
     });
     // The prices already stored stay where they were.
-    expect(db.rows('priceHistory').filter((p) => p.assetId === 'share-b')).toHaveLength(2);
+    expect(await db.db.orm.public.PriceHistory.where({ assetId: 'share-b' }).all()).toHaveLength(2);
   });
 
   it('keeps the forced symbol and writes the failure when the source is down', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = stack(db, () =>
       Promise.reject(new SourceUnavailableError('Yahoo Finance', 'timeout', 'test')),
     );
@@ -192,8 +189,9 @@ describe('Prices and sources', () => {
   });
 
   it('gives a line added later the forced symbol rather than the resolver answer', async () => {
-    const db = world();
-    db.seed('account', [{ id: 'acc-c', userId: 'carol', name: 'PEA', type: 'pea' }]);
+    const db = await world();
+    await db.seed('User', [user('carol')]);
+    await db.seed('Account', [{ id: 'acc-c', userId: 'carol', name: 'PEA', type: 'pea' }]);
     const { svc } = stack(db, () => Promise.resolve(null));
     await en(() => svc.forceSymbol(SHARE, 'ASOL.PA'));
 
@@ -201,7 +199,7 @@ describe('Prices and sources', () => {
     const etf = { getQuote: vi.fn().mockResolvedValue(null) };
     const composition = { fetchExpenseRatio: async () => null };
     const accounts = new AccountsService(
-      db.client(),
+      db.db,
       undefined as never,
       undefined as never,
       undefined as never,
@@ -213,11 +211,12 @@ describe('Prices and sources', () => {
     await accounts.addHolding('carol', 'acc-c', { isin: 'ZZAIRSOLIDE9', quantity: '1' } as never);
 
     expect(etf.getQuote).toHaveBeenCalledWith('ASOL.PA');
-    expect(db.rows('asset').find((a) => a.userId === 'carol')?.ticker).toBe('ASOL.PA');
+    const carols = await db.db.orm.public.Asset.where({ userId: 'carol' }).first();
+    expect(carols?.ticker).toBe('ASOL.PA');
   });
 
   it('takes the symbol away, leaving a line only a person prices', async () => {
-    const db = world();
+    const db = await world();
     const { svc, etfPrice } = stack(db, () => Promise.resolve(null));
     expect(await en(() => svc.forceSymbol(SHARE, null))).toEqual([]);
     expect(etfPrice.getQuote).not.toHaveBeenCalled();
@@ -229,14 +228,14 @@ describe('Prices and sources', () => {
   });
 
   it('forces no symbol on a coin', async () => {
-    const { svc } = stack(world(), () => Promise.resolve(null));
+    const { svc } = stack(await world(), () => Promise.resolve(null));
     await expect(en(() => svc.forceSymbol('coingecko:bitcoin', 'BTC-EUR'))).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
   it('says which source is down on a refresh, and writes it on the line', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = stack(db, () =>
       Promise.reject(new SourceUnavailableError('Yahoo Finance', 'network', 'test')),
     );
@@ -246,14 +245,15 @@ describe('Prices and sources', () => {
   });
 
   it('writes an empty answer as a failure of its own', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = stack(db, () => Promise.resolve(null));
     expect(await en(() => svc.refresh(SHARE))).toEqual([]);
-    expect(db.rows('asset').find((a) => a.id === 'share-a')?.quoteError).toBe('empty');
+    const share = await db.db.orm.public.Asset.where({ id: 'share-a' }).first();
+    expect(share?.quoteError).toBe('empty');
   });
 
   it('files a price typed by hand on a line no source prices', async () => {
-    const db = world();
+    const db = await world();
     const { svc } = stack(db, () => Promise.resolve(null));
 
     expect(await en(() => svc.setPrice(FUND, '2026-07-31', '152.5'))).toEqual([ALICE]);
@@ -264,7 +264,7 @@ describe('Prices and sources', () => {
   });
 
   it('refuses a typed price on a line a source would overwrite, and a price of zero', async () => {
-    const { svc } = stack(world(), () => Promise.resolve(null));
+    const { svc } = stack(await world(), () => Promise.resolve(null));
     await expect(en(() => svc.setPrice(SHARE, '2026-07-31', '100'))).rejects.toBeInstanceOf(
       BadRequestException,
     );
@@ -274,12 +274,12 @@ describe('Prices and sources', () => {
   });
 
   /** A third reader's copy of an ISIN another reader holds, restored under a ticker of theirs. */
-  function planted(db: FakePrisma, isin: string, kind: string) {
-    db.seed('user', [{ id: 'user-eve', email: 'eve@example.test', role: 'user' }]);
-    db.seed('account', [
+  async function planted(db: TestDatabase, isin: string, kind: string) {
+    await db.seed('User', [user('user-eve')]);
+    await db.seed('Account', [
       { id: 'acc-e', userId: 'user-eve', name: 'CTO', type: 'cto', currency: 'EUR' },
     ]);
-    db.seed('asset', [
+    await db.seed('Asset', [
       {
         id: 'planted',
         userId: 'user-eve',
@@ -292,7 +292,7 @@ describe('Prices and sources', () => {
         createdAt: day('2025-01-01'),
       },
     ]);
-    db.seed('holding', [
+    await db.seed('Holding', [
       {
         id: 'h5',
         accountId: 'acc-e',
@@ -304,36 +304,40 @@ describe('Prices and sources', () => {
   }
 
   it("asks each copy's own symbol, so a planted copy never prices another reader's", async () => {
-    const db = world();
-    planted(db, 'ZZAIRSOLIDE9', 'stock');
+    const db = await world();
+    await planted(db, 'ZZAIRSOLIDE9', 'stock');
     const { svc, etfPrice } = stack(db, (symbol) =>
       Promise.resolve({ price: symbol === 'ASOL' ? 101 : 640, currency: 'EUR' }),
     );
 
     expect((await en(() => svc.refresh(SHARE))).sort()).toEqual([ALICE, BOB, 'user-eve'].sort());
     expect(etfPrice.getQuote.mock.calls.map(([s]) => s).sort()).toEqual(['ASOL', 'EVIL.PA']);
-    const today = (id: string) =>
-      db
-        .rows('priceHistory')
-        .find((p) => p.assetId === id && (p.date as Date).getTime() === day(TODAY).getTime())
-        ?.price.toString();
-    expect([today('share-a'), today('share-b'), today('planted')]).toEqual(['101', '101', '640']);
+    const today = async (assetId: string) =>
+      (
+        await db.db.orm.public.PriceHistory.where({ assetId, date: day(TODAY) }).first()
+      )?.price.toString();
+    expect([await today('share-a'), await today('share-b'), await today('planted')]).toEqual([
+      '101',
+      '101',
+      '640',
+    ]);
   });
 
   it('refuses a typed price when any copy of the line has a source', async () => {
-    const db = world();
-    planted(db, 'ZZPRUDENT012', 'stock');
+    const db = await world();
+    await planted(db, 'ZZPRUDENT012', 'stock');
     const { svc } = stack(db, () => Promise.resolve(null));
     await expect(en(() => svc.setPrice(FUND, '2026-07-31', '5'))).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    expect(db.rows('priceHistory').filter((p) => p.assetId === 'fund-a')).toHaveLength(1);
+    expect(await db.db.orm.public.PriceHistory.where({ assetId: 'fund-a' }).all()).toHaveLength(1);
   });
 
   it("names a line after the latest copy, not after the first reader's", async () => {
-    const db = world();
-    planted(db, 'ZZAIRSOLIDE9', 'stock');
-    const set = (id: string, data: object) => db.client().asset.update({ where: { id }, data });
+    const db = await world();
+    await planted(db, 'ZZAIRSOLIDE9', 'stock');
+    const set = (id: string, data: { name?: string; createdAt?: Date }) =>
+      db.db.orm.public.Asset.where({ id }).updateAll(data);
     await set('planted', { name: 'Named by the first' });
     await set('share-a', { createdAt: day('2026-01-01') });
     await set('share-b', { createdAt: day('2026-02-01'), name: 'Air Solide SA' });
@@ -342,8 +346,8 @@ describe('Prices and sources', () => {
   });
 
   it('takes a typed price once the symbol a copy carries is taken away', async () => {
-    const db = world();
-    planted(db, 'ZZPRUDENT012', 'stock');
+    const db = await world();
+    await planted(db, 'ZZPRUDENT012', 'stock');
     const { svc } = stack(db, () => Promise.resolve(null));
     await en(() => svc.forceSymbol(FUND, null));
     expect(await en(() => svc.setPrice(FUND, '2026-07-31', '5'))).toEqual(
@@ -352,7 +356,7 @@ describe('Prices and sources', () => {
   });
 
   it('is told by the nightly backfill which lines came back empty', async () => {
-    const db = world();
+    const db = await world();
     const etfPrice = {
       getHistory: vi.fn((symbol: string) =>
         symbol === 'ASOL'
@@ -364,16 +368,15 @@ describe('Prices and sources', () => {
       getBinanceDailyEur: vi.fn().mockResolvedValue({ points: [], outage: null }),
       getMarketChartEur: vi.fn().mockResolvedValue([{ date: TODAY, price: 50_000 }]),
     };
-    const prisma = db.client();
     const snapshots = new SnapshotsService(
-      prisma,
-      new ValuationService(prisma),
+      db.db,
+      new ValuationService(db.db),
       price as never,
       etfPrice as never,
     );
     await snapshots.backfillForUser(ALICE);
 
-    const rows = new Map(db.rows('asset').map((a) => [a.id, a]));
+    const rows = new Map((await db.db.orm.public.Asset.all()).map((a) => [a.id, a]));
     expect(rows.get('share-a')?.quoteError).toBe('status');
     expect(rows.get('btc-a')?.quoteError ?? null).toBeNull();
     // Bob's copy is his own night's business.

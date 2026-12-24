@@ -2,8 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { transactionSearchText } from '@badlen/shared';
 import { ImportService } from './import.service';
 import { collectRoutes } from '../common/controller-routes';
+import { emptyDatabase } from '../common/test-db';
 
 /**
  * What this file covers, and what covers the rest.
@@ -19,80 +21,63 @@ import { collectRoutes } from '../common/controller-routes';
  * `POST /v1/import` takes a batch behind an API key carrying `transactions:write`, and
  * `POST /v1/import/reconcile` is its dry run; those two delegate to `importCanonical`
  * and `reconcile` here, and this file is their test. `POST /data/import` restores an
- * export, writing its operations with its own `createMany` and reading the same
- * gravestones by its own `findMany`, so nothing of this service is on that path.
+ * export, writing its operations with its own insert and reading the same gravestones
+ * by its own query, so nothing of this service is on that path.
  *
- * The faux prisma holds rows in memory rather than asserting on calls, because the
- * numbers under test are differences the service reads back from the store:
- * `imported` is a count before against a count after, and the duplicate handling is
- * the unique (accountId, dedupHash) index doing its job.
+ * The suite runs on a real database rather than asserting on calls, because the numbers
+ * under test are differences the service reads back from the store: `imported` is a
+ * count before against a count after, and the duplicate handling is the unique
+ * (accountId, dedupHash) index doing its job.
  */
 interface Row {
   id: string;
   accountId: string;
   date: Date;
   amount: string;
+  currency: string;
   label: string;
   dedupHash: string;
-  categoryId?: string | null;
+  categoryId: string | null;
 }
 
-function makeService(opts: { account?: { id: string; name: string } | null; rows?: Row[] } = {}) {
-  const rows: Row[] = [...(opts.rows ?? [])];
-  const account =
-    opts.account === undefined ? { id: 'acc-1', name: 'Compte courant' } : opts.account;
+type Seeded = Pick<Row, 'id' | 'accountId' | 'date' | 'amount' | 'label' | 'dedupHash'> & {
+  categoryId?: string;
+};
 
-  const prisma = {
-    account: { findFirst: vi.fn().mockResolvedValue(account) },
-    transaction: {
-      findMany: vi.fn(({ where, select }: any) => {
-        let out = rows.filter((r) => r.accountId === where.accountId);
-        if (where.dedupHash?.in) out = out.filter((r) => where.dedupHash.in.includes(r.dedupHash));
-        if (where.categoryId === null) out = out.filter((r) => !r.categoryId);
-        if (where.date?.gte)
-          out = out.filter((r) => r.date >= where.date.gte && r.date <= where.date.lte);
-        return Promise.resolve(
-          out.map((r) => {
-            const picked: Record<string, unknown> = {};
-            for (const k of Object.keys(select ?? {})) picked[k] = (r as never)[k];
-            return picked;
-          }),
-        );
-      }),
-      count: vi.fn(({ where }: any) =>
-        Promise.resolve(rows.filter((r) => r.accountId === where.accountId).length),
-      ),
-      findFirst: vi.fn(({ where }: any) => {
-        const mine = rows
-          .filter((r) => r.accountId === where.accountId)
-          .sort((a, b) => b.date.getTime() - a.date.getTime());
-        return Promise.resolve(mine[0] ? { date: mine[0].date } : null);
-      }),
-      // skipDuplicates on the (accountId, dedupHash) unique index.
-      createMany: vi.fn(({ data }: any) => {
-        for (const d of data) {
-          if (rows.some((r) => r.accountId === d.accountId && r.dedupHash === d.dedupHash))
-            continue;
-          rows.push({ id: `t${rows.length + 1}`, ...d });
-        }
-        return Promise.resolve({ count: 0 });
-      }),
-    },
-    // Gravestones of deleted lines, read by both the commit and the dry run. Empty here:
-    // what a non-empty one does to each is exercised in transactions/manual-entry.test.ts,
-    // where the deletion that writes it and the imports that read it share one store.
-    deletedTransaction: { findMany: vi.fn(() => Promise.resolve([])) },
-  };
-  // Every model the service reaches for, recorded on the way through. What an import
-  // does *not* touch is a guarantee the achievement history milestones rest on, and
-  // the only way to hold a negative like that is to watch the whole surface.
-  const touched = new Set<string>();
-  const watched = new Proxy(prisma, {
-    get(target, key: string) {
-      touched.add(key);
-      return target[key as keyof typeof prisma];
-    },
-  });
+async function makeService(opts: { rows?: Seeded[] } = {}) {
+  const { db, seed, sql, statements } = await emptyDatabase();
+  await seed('User', [
+    { id: 'u1', email: 'u1@example.test', username: 'u1', passwordHash: 'x' },
+    { id: 'u2', email: 'u2@example.test', username: 'u2', passwordHash: 'x' },
+  ]);
+  await seed('Account', [
+    { id: 'acc-1', userId: 'u1', name: 'Compte courant', type: 'checking' },
+    // Somebody else's, under an id the reader may well send.
+    { id: 'acc-autre', userId: 'u2', name: 'Compte courant', type: 'checking' },
+  ]);
+  await seed('Category', [{ id: 'c-resto', userId: 'u1', name: 'Restaurants' }]);
+  await seed(
+    'Transaction',
+    (opts.rows ?? []).map((r) => ({ ...r, searchText: transactionSearchText(r.label) })),
+  );
+  // Gravestones of deleted lines, read by both the commit and the dry run. None here:
+  // what one does to each is exercised in transactions/manual-entry.test.ts, where the
+  // deletion that writes it and the imports that read it share one store.
+
+  /** The account's lines as a reader sees them, the amount as the column keeps it. */
+  const rows = () =>
+    sql<Row & Record<string, unknown>>(
+      'SELECT id, "accountId", date, amount, currency, label, "dedupHash", "categoryId" ' +
+        'FROM "Transaction" ORDER BY date, "dedupHash"',
+    );
+  /** The tables named by what the service sent since `from`. */
+  const touched = (from = 0) =>
+    new Set(
+      statements()
+        .slice(from)
+        .flatMap((q) => [...q.matchAll(/(?:FROM|INTO|UPDATE|JOIN)\s+(?:"public"\.)?"(\w+)"/gi)])
+        .map((m) => m[1]!),
+    );
   /**
    * The one categorizer, as the import reaches it. What it does with a row is the subject
    * of `transactions/transactions.service.test.ts` and of `import-categorizes.live.test.ts`;
@@ -103,17 +88,17 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
       Promise.resolve({ scanned: opts.ids?.length ?? 0, categorized: 0, byCategory: {} }),
     ),
   };
-  // Prisma and the categorizer, and no extractor argument: the arity is asserted at the
-  // foot of the file.
-  const svc = new ImportService(watched as never, transactions as never);
-  return { svc, prisma, rows, touched, transactions };
+  // The database and the categorizer, and no extractor argument: the arity is asserted at
+  // the foot of the file.
+  const svc = new ImportService(db, transactions as never);
+  return { svc, rows, statements, touched, transactions };
 }
 
 const tx = (date: string, amount: string, label: string) => ({ date, amount, label });
 
 describe('ImportService: the ingestion path', () => {
   it('imports a batch into an account and answers how many rows it wrote', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const res = await svc.importCanonical('u1', 'acc-1', [
       tx('2026-07-01', '-42.50', 'Boulangerie'),
       tx('2026-07-02', '2500.00', 'Salaire'),
@@ -126,13 +111,14 @@ describe('ImportService: the ingestion path', () => {
       deleted: 0,
       categorized: 0,
     });
-    expect(rows).toHaveLength(2);
+    const written = await rows();
+    expect(written).toHaveLength(2);
     // The stored amount is the string it arrived as: a Decimal column, never a float.
-    expect(rows.map((r) => r.amount)).toEqual(['-42.50', '2500.00']);
+    expect(written.map((r) => r.amount)).toEqual(['-42.50', '2500.00']);
   });
 
   it('ignores a row already there without counting it as imported', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const lot = [tx('2026-07-01', '-42.50', 'Boulangerie')];
     await svc.importCanonical('u1', 'acc-1', lot);
 
@@ -162,7 +148,7 @@ describe('ImportService: the ingestion path', () => {
    * @badlen/shared.
    */
   it('keeps both identical debits of the same day', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows: read } = await makeService();
     const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     const releve = [
       tx('2026-07-02', '2850.00', 'VIR SEPA SALAIRE'),
@@ -172,6 +158,7 @@ describe('ImportService: the ingestion path', () => {
     ];
 
     const res = await svc.importCanonical('u1', 'acc-1', releve);
+    const rows = await read();
 
     expect(res).toEqual({
       received: 4,
@@ -205,7 +192,7 @@ describe('ImportService: the ingestion path', () => {
    * twin rows included.
    */
   it('adds nothing when the same statement, twin rows included, is imported again', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     const releve = [tx('2026-07-02', '2850.00', 'VIR SEPA SALAIRE'), hosting, hosting];
     await svc.importCanonical('u1', 'acc-1', releve);
@@ -222,7 +209,7 @@ describe('ImportService: the ingestion path', () => {
       deleted: 0,
       categorized: 0,
     });
-    expect(rows).toHaveLength(3);
+    expect(await rows()).toHaveLength(3);
   });
 
   /**
@@ -230,14 +217,14 @@ describe('ImportService: the ingestion path', () => {
    * and the batch brings two. The missing one goes in, the other is recognised.
    */
   it('completes a statement where only one of two twin rows was already there', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     await svc.importCanonical('u1', 'acc-1', [hosting]);
 
     const res = await svc.importCanonical('u1', 'acc-1', [hosting, hosting]);
 
     expect(res).toMatchObject({ received: 2, imported: 1, skipped: 1, duplicates: 1 });
-    expect(rows).toHaveLength(2);
+    expect(await rows()).toHaveLength(2);
   });
 
   /**
@@ -250,7 +237,7 @@ describe('ImportService: the ingestion path', () => {
    * which they filed and nothing here may take back.
    */
   it('hands the categorizer the batch, minus what the reader has already filed', async () => {
-    const { svc, transactions } = makeService({
+    const { svc, rows, transactions } = await makeService({
       rows: [
         {
           id: 'deja',
@@ -272,22 +259,23 @@ describe('ImportService: the ingestion path', () => {
     expect(transactions.autoCategorize).toHaveBeenCalledTimes(1);
     const [userId, opts] = transactions.autoCategorize.mock.calls[0]!;
     expect(userId).toBe('u1');
-    expect(opts.ids).toEqual(['t2']);
+    const monoprix = (await rows()).find((r) => r.label === 'CB MONOPRIX')!;
+    expect(opts.ids).toEqual([monoprix.id]);
   });
 
   it('refuses an account the reader does not own', async () => {
-    const { svc } = makeService({ account: null });
+    const { svc } = await makeService();
     await expect(
       svc.importCanonical('u1', 'acc-autre', [tx('2026-07-01', '-1.00', 'X')]),
     ).rejects.toThrow();
   });
 
   it('refuses a malformed batch instead of writing part of it', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     await expect(
       svc.importCanonical('u1', 'acc-1', [{ date: '01/07/2026', amount: 'douze', label: '' }]),
     ).rejects.toThrow();
-    expect(rows).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
   });
 
   it('writes no history point, even over ten years of statements', async () => {
@@ -296,30 +284,31 @@ describe('ImportService: the ingestion path', () => {
     // is drawn from NetWorthSnapshot, whose past is reconstructed from PriceHistory,
     // ManualBalance and Trade, and an import reaches none of the four. Ten yearly
     // statements here, and the models touched are still only the three below.
-    const { svc, rows, touched } = makeService();
+    const { svc, rows, touched } = await makeService();
     const decade = Array.from({ length: 10 }, (_, i) =>
       tx(`${2016 + i}-03-15`, '-42.50', `Releve ${2016 + i}`),
     );
     const res = await svc.importCanonical('u1', 'acc-1', decade);
 
     expect(res.imported).toBe(10);
-    expect(rows).toHaveLength(10);
-    expect([...touched].sort()).toEqual(['account', 'deletedTransaction', 'transaction']);
-    for (const model of ['netWorthSnapshot', 'priceHistory', 'manualBalance', 'trade']) {
-      expect(touched.has(model)).toBe(false);
+    expect(await rows()).toHaveLength(10);
+    const tables = touched();
+    expect([...tables].sort()).toEqual(['Account', 'DeletedTransaction', 'Transaction']);
+    for (const model of ['NetWorthSnapshot', 'PriceHistory', 'ManualBalance', 'Trade']) {
+      expect(tables.has(model)).toBe(false);
     }
   });
 });
 
 describe('ImportService.reconcile: the review before writing', () => {
   it('writes nothing and serves the batch totals: the dry run', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-02', '2500.00', 'Salaire'),
       tx('2026-07-01', '-42.50', 'Boulangerie'),
       tx('2026-07-03', '-7.50', 'Cafe'),
     ]);
-    expect(rows).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
     expect(res.totals).toEqual({ inflow: '2500.00', outflow: '-50.00', net: '2450.00' });
     expect(res.range).toEqual({ from: '2026-07-01', to: '2026-07-03' });
     expect(res.new).toBe(3);
@@ -327,7 +316,7 @@ describe('ImportService.reconcile: the review before writing', () => {
   });
 
   it('announces the exact duplicate and puts it in question', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const deja = [tx('2026-07-01', '-42.50', 'Boulangerie')];
     await svc.importCanonical('u1', 'acc-1', deja);
 
@@ -338,7 +327,7 @@ describe('ImportService.reconcile: the review before writing', () => {
   });
 
   it('flags a near-duplicate: same date, same amount, different label', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     await svc.importCanonical('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Boulangerie')]);
 
     const res = await svc.reconcile('u1', 'acc-1', [
@@ -365,9 +354,9 @@ describe('ImportService.reconcile: the review before writing', () => {
    * and twenty labels came back per request.
    */
   it('answers about the batch it was sent, never about the ledger it compared it to', async () => {
-    const { svc, prisma } = makeService();
+    const { svc, statements } = await makeService();
     await svc.importCanonical('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Taxe fonciere Paris')]);
-    prisma.transaction.findMany.mockClear();
+    const from = statements().length;
 
     const res = await svc.reconcile('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Impots')]);
     expect(res.relabeled).toBe(1);
@@ -377,19 +366,19 @@ describe('ImportService.reconcile: the review before writing', () => {
     expect(Object.keys(res)).not.toContain('existing');
     // And the label never left the database either: a column not selected is a column no
     // later rewrite of this answer can put back in by accident.
-    const selected = prisma.transaction.findMany.mock.calls.map(
-      ([args]: [{ select?: Record<string, unknown> }]) => Object.keys(args.select ?? {}),
-    );
-    expect(selected.every((columns: string[]) => !columns.includes('label'))).toBe(true);
+    const reads = statements()
+      .slice(from)
+      .filter((q) => q.includes('"Transaction"'));
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((q) => !q.includes('"label"'))).toBe(true);
   });
 
   it('compares nothing with the stored lines for a key that may not read them', async () => {
-    const { svc, prisma } = makeService();
+    const { svc } = await makeService();
     await svc.importCanonical('u1', 'acc-1', [
       tx('2026-07-01', '-42.50', 'Boulangerie'),
       tx('2026-07-20', '-9.00', 'Cafe'),
     ]);
-    prisma.transaction.findMany.mockClear();
 
     const batch = [tx('2026-07-01', '-42.50', 'Autre libelle'), tx('2026-07-02', '-1.00', 'X')];
     expect((await svc.reconcile('u1', 'acc-1', batch)).relabeled).toBe(1);
@@ -409,7 +398,7 @@ describe('ImportService.reconcile: the review before writing', () => {
    * them, and it fails on the float version.
    */
   it('sums the totals to the exact cent, even past two decimals', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-01', '127.498', 'A'),
       tx('2026-07-02', '161.115', 'B'),
@@ -421,7 +410,7 @@ describe('ImportService.reconcile: the review before writing', () => {
   });
 
   it('rounds half a cent up rather than by the bits of a float', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-01', '177.525', 'A'),
       tx('2026-07-02', '-44.123', 'B'),
@@ -440,28 +429,28 @@ describe('ImportService.reconcile: the review before writing', () => {
    * the same batch, and the shortest batch that shows it is the twin one.
    */
   it('announces two writes on two twin rows, and writes two', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
 
     const dryRun = await svc.reconcile('u1', 'acc-1', [hosting, hosting]);
     expect(dryRun).toMatchObject({ total: 2, new: 2, duplicates: 0, deleted: 0 });
     expect(dryRun.totals.outflow).toBe('-29.90');
-    expect(rows).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
 
     const real = await svc.importCanonical('u1', 'acc-1', [hosting, hosting]);
     expect(real.imported).toBe(dryRun.new);
     expect(real.duplicates).toBe(dryRun.duplicates);
-    expect(rows).toHaveLength(2);
+    expect(await rows()).toHaveLength(2);
     // And the fingerprints announced are the ones written, not a prediction: the report
     // no longer echoes the whole batch back, so the proof is the replay — sent again, the
     // same batch comes back flagged on the very rows the first send created.
     const replay = await svc.reconcile('u1', 'acc-1', [hosting, hosting]);
     expect(replay).toMatchObject({ total: 2, new: 0, duplicates: 2 });
-    expect(replay.flagged.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
+    expect(replay.flagged.map((i) => i.dedupHash)).toEqual((await rows()).map((r) => r.dedupHash));
   });
 
   it('serves empty totals on an empty batch, bounding no range', async () => {
-    const { svc } = makeService();
+    const { svc } = await makeService();
     const res = await svc.reconcile('u1', 'acc-1', []);
     expect(res.totals).toEqual({ inflow: '0.00', outflow: '0.00', net: '0.00' });
     expect(res.range).toEqual({ from: null, to: null });
@@ -478,7 +467,7 @@ describe('ImportService.reconcile: the review before writing', () => {
     const batch = Array.from({ length: 60 }, (_, i) =>
       tx(`2026-03-${String((i % 28) + 1).padStart(2, '0')}`, `-${i + 1}.00`, `Ligne ${i + 1}`),
     );
-    const { svc } = makeService();
+    const { svc } = await makeService();
     await svc.importCanonical('u1', 'acc-1', batch);
 
     const replay = await svc.reconcile('u1', 'acc-1', batch);
@@ -508,13 +497,13 @@ describe('ImportService.reconcile: the review before writing', () => {
  */
 describe('ImportService: what a refused batch is told', () => {
   const refused = async (batch: unknown) => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     const said = await svc.importCanonical('u1', 'acc-1', batch).then(
       () => null,
       (err: Error) => err.message,
     );
     // Atomic, and said so: a caller told nothing was written can correct and resend.
-    expect(rows).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
     expect(said).toContain("Rien n'a été écrit");
     return said ?? '';
   };
@@ -560,11 +549,11 @@ describe('ImportService: what a refused batch is told', () => {
   });
 
   it('takes a lower-case euro as the euro', async () => {
-    const { svc, rows } = makeService();
+    const { svc, rows } = await makeService();
     await svc.importCanonical('u1', 'acc-1', [
       { ...tx('2026-01-05', '-10.00', 'Euros'), currency: 'eur' },
     ]);
-    expect(rows[0]).toMatchObject({ currency: 'EUR' });
+    expect((await rows())[0]).toMatchObject({ currency: 'EUR' });
   });
 
   it('counts the lines it does not name, rather than answering as long as the batch', async () => {

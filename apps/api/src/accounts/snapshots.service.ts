@@ -1,20 +1,22 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Prisma } from '../generated/prisma/client';
+import type { JsonValue } from '@prisma/orm-postgres/contract-builder';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
-import { PrismaService } from '../prisma/prisma.service';
+import { toBig } from '../prisma/columns';
+import { DB, type Db, type Tx } from '../prisma/db';
 import { COINGECKO, PriceService, type BinanceHistory } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService, YAHOO } from '../integrations/etf-price.service';
 import { EARLIEST_STATED_DAY, storedCategoryOf } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
-import { historyValuer, priceSeriesOf } from '../common/history-valuation';
+import { historyValuer, priceSeriesOf, type HistoryPrice } from '../common/history-valuation';
 import { toJson } from '../common/json';
 import { AMOUNT_CEILING, fitsAmountColumn } from '../common/decimal-input';
 import { msgWith } from '../common/errors';
 import { VALUATION_CURRENCY, storablePrice } from '../common/valuation-currency';
-import { readLots } from '../common/lot-quantity';
+import { LOT_WALK } from '../common/lot-quantity';
 import { recordQuote } from '../positions/quote-refresh.service';
 import { latestPriceMap } from './counted-cost';
 
@@ -61,13 +63,26 @@ export interface UnpricedLine {
  */
 export type SnapshotOutcome = { recorded: true } | { recorded: false; reason: string };
 
+/** The holdings whose securities a backfill asks the sources about: one line, or one account's. */
+export type BackfillLines = { id: string } | { accountId: string };
+
+/** One point as the walk writes it. */
+interface SnapshotRow {
+  userId: string;
+  date: Date;
+  gross: BigNumber;
+  liabilities: BigNumber;
+  net: BigNumber;
+  breakdown: JsonValue;
+}
+
 /** Records a daily net-worth point per user, powering the evolution charts. */
 @Injectable()
 export class SnapshotsService {
   private readonly logger = new Logger(SnapshotsService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly valuation: ValuationService,
     private readonly price: PriceService,
     private readonly etfPrice: EtfPriceService,
@@ -104,15 +119,15 @@ export class SnapshotsService {
       return { recorded: false, reason };
     }
     const point = {
-      gross: v.netWorth.gross,
-      liabilities: v.netWorth.liabilities,
-      net: v.netWorth.net,
+      gross: toBig(v.netWorth.gross),
+      liabilities: toBig(v.netWorth.liabilities),
+      net: toBig(v.netWorth.net),
       breakdown,
     };
-    await this.prisma.netWorthSnapshot.upsert({
-      where: { userId_date: { userId, date } },
+    await this.db.orm.public.NetWorthSnapshot.upsert({
       create: { userId, date, ...point },
       update: point,
+      conflictOn: ['userId', 'date'],
     });
     return { recorded: true };
   }
@@ -126,11 +141,10 @@ export class SnapshotsService {
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async runForAll(): Promise<void> {
     // The demo is re-anchored by its own seed; refreshing it would drift it and call out.
-    const users = await this.prisma.user.findMany({
-      where: { isDemo: false },
-      select: { id: true },
-      orderBy: { id: 'asc' },
-    });
+    const users = await this.db.orm.public.User.where({ isDemo: false })
+      .select('id')
+      .orderBy((u) => u.id.asc())
+      .all();
     const deadline = Date.now() + SnapshotsService.NIGHTLY_RETRY_BUDGET_MS;
     for (const [i, u] of users.entries()) {
       // An equal share of what is left, so one wide portfolio cannot spend every reader's wait.
@@ -155,14 +169,11 @@ export class SnapshotsService {
    */
   async backfillForUser(
     userId: string,
-    {
-      retryBudgetMs = 0,
-      lines = {},
-    }: { retryBudgetMs?: number; lines?: Prisma.HoldingWhereInput } = {},
+    { retryBudgetMs = 0, lines }: { retryBudgetMs?: number; lines?: BackfillLines } = {},
   ): Promise<BackfillReport> {
-    const assets = await this.prisma.asset.findMany({
-      where: { userId, holdings: { some: lines } },
-    });
+    const assets = await this.db.orm.public.Asset.where({ userId })
+      .where((a) => (lines ? a.holdings.some(lines) : a.holdings.some()))
+      .all();
     const deadline = Date.now() + retryBudgetMs;
     const budget = () => Math.max(0, deadline - Date.now());
     const unavailable = new Map<string, SourceUnavailableError>();
@@ -203,12 +214,11 @@ export class SnapshotsService {
           const symbol = `${asset.ticker}-EUR`;
           answered = await ask(YAHOO, () => this.storeEtfHistory(asset.id, symbol, budget()));
         }
-        if (answered !== null)
-          await recordQuote(this.prisma, [asset.id], answered ? null : 'empty');
+        if (answered !== null) await recordQuote(this.db, [asset.id], answered ? null : 'empty');
       } catch (err) {
         if (err instanceof SourceUnavailableError) {
           unavailable.set(err.source, err);
-          await recordQuote(this.prisma, [asset.id], err.reason);
+          await recordQuote(this.db, [asset.id], err.reason);
         }
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
       }
@@ -224,13 +234,13 @@ export class SnapshotsService {
 
   /** The securities a walk could not price, by name; read only when there are some. */
   private async nameAssets(
+    db: Tx,
     unpriced: Map<string, { points: number; from: number; to: number }>,
   ): Promise<UnpricedLine[]> {
     if (unpriced.size === 0) return [];
-    const named = await this.prisma.asset.findMany({
-      where: { id: { in: [...unpriced.keys()] } },
-      select: { id: true, name: true },
-    });
+    const named = await db.orm.public.Asset.where((a) => a.id.in([...unpriced.keys()]))
+      .select('id', 'name')
+      .all();
     const byId = new Map(named.map((a) => [a.id, a.name]));
     return [...unpriced]
       .sort(([, a], [, b]) => b.points - a.points)
@@ -289,15 +299,15 @@ export class SnapshotsService {
   ) {
     const kept = points.filter((p) => storablePrice(p.price));
     if (kept.length === 0) return;
-    await this.prisma.priceHistory.createMany({
-      data: kept.map((p) => ({
+    await this.db.orm.public.PriceHistory.createAndCount(
+      kept.map((p) => ({
         assetId,
         date: new Date(`${p.date}T00:00:00.000Z`),
-        price: p.price,
+        price: toBig(p.price),
         currency,
       })),
-      skipDuplicates: true, // keeps today's synced price
-    });
+      { onConflict: 'skip' }, // keeps today's synced price
+    );
   }
 
   /**
@@ -306,9 +316,13 @@ export class SnapshotsService {
    */
   private reconstruct(userId: string, rewriteFrom?: Date) {
     // One walk per reader at a time: a second would drop the rows the first is writing.
-    return this.prisma.$transaction(
+    return this.db.transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`;
+        await tx.execute(
+          tx.raw.sql`SELECT pg_advisory_xact_lock(hashtext(${`badlen:snapshots:${userId}`}))`
+            .affectedCount()
+            .build(),
+        );
         return this.walk(tx, userId, rewriteFrom);
       },
       { timeout: 120_000 },
@@ -316,7 +330,7 @@ export class SnapshotsService {
   }
 
   private async walk(
-    db: Prisma.TransactionClient,
+    db: Tx,
     userId: string,
     rewriteFrom?: Date,
   ): Promise<{
@@ -325,49 +339,38 @@ export class SnapshotsService {
     outOfRange: number;
     unpriced: UnpricedLine[];
   }> {
-    const holdings = await db.holding.findMany({
-      where: { account: { userId } },
-      select: {
-        accountId: true,
-        assetId: true,
-        quantity: true,
-        entryDate: true,
-        createdAt: true,
-        worthlessAt: true,
-        account: { select: { type: true } },
-      },
-    });
-    const balances = await db.manualBalance.findMany({
-      where: { account: { userId } },
-      orderBy: { date: 'asc' },
-      select: { accountId: true, date: true, balance: true, account: { select: { type: true } } },
-    });
+    const holdings = await db.orm.public.Holding.where((h) => h.account.some({ userId }))
+      .select('accountId', 'assetId', 'quantity', 'entryDate', 'createdAt', 'worthlessAt')
+      .include('account', (a) => a.select('type'))
+      .all();
+    const balances = await db.orm.public.ManualBalance.where((b) => b.account.some({ userId }))
+      .orderBy((b) => b.date.asc())
+      .select('accountId', 'date', 'balance')
+      .include('account', (a) => a.select('type'))
+      .all();
     // A rewrite reads the history from its day on, plus the one quote each line stands on then.
-    const since = rewriteFrom
+    const since: HistoryPrice[] = rewriteFrom
       ? [...(await latestPriceMap(db, userId, rewriteFrom))].map(([assetId, p]) => ({
           assetId,
           ...p,
         }))
       : [];
     const prices = since.concat(
-      await db.priceHistory.findMany({
-        where: {
-          asset: { userId },
-          currency: VALUATION_CURRENCY,
-          ...(rewriteFrom && { date: { gte: rewriteFrom } }),
-        },
-        orderBy: { date: 'asc' },
-        select: { assetId: true, date: true, price: true },
-      }),
+      await db.orm.public.PriceHistory.where({ currency: VALUATION_CURRENCY })
+        .where((p) => p.asset.some({ userId }))
+        .with((q) => rewriteFrom && q.where((p) => p.date.gte(rewriteFrom)))
+        .orderBy((p) => p.date.asc())
+        .select('assetId', 'date', 'price')
+        .all(),
     );
 
     // Dated lots give a line its real quantity over time. Keyed by account and security, never
     // security alone, or a fund held on two accounts draws each line at the sum of both.
-    const trades = await readLots(db, {
-      where: { account: { userId }, assetId: { not: null } },
-      order: 'walk',
-      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
-    });
+    const trades = await db.orm.public.Trade.where((t) => t.account.some({ userId }))
+      .where((t) => t.assetId.isNotNull())
+      .orderBy(LOT_WALK)
+      .select('accountId', 'assetId', 'date', 'side', 'quantity')
+      .all();
 
     const floor = rewriteFrom?.getTime() ?? -Infinity;
     const dates = [...new Set(prices.map((p) => p.date.getTime()))]
@@ -378,30 +381,30 @@ export class SnapshotsService {
     // Its parts are filed under their own account's category, right for a fund held twice.
     const valueDay = historyValuer({
       holdings,
-      balances: balances.map((b) => ({ ...b, accountType: b.account.type })),
+      balances: balances.map((b) => ({ ...b, accountType: b.account!.type })),
       prices: priceSeriesOf(prices),
       lots: trades,
     });
     const accountCat = new Map<string, string>();
     for (const h of holdings) {
-      accountCat.set(h.accountId, storedCategoryOf(h.account));
+      accountCat.set(h.accountId, storedCategoryOf(h.account!));
     }
     for (const b of balances) {
-      accountCat.set(b.accountId, storedCategoryOf(b.account));
+      accountCat.set(b.accountId, storedCategoryOf(b.account!));
     }
 
     // Every row dropped is walked again, priced day or not: a rewritten point may sit on a weekend.
     // A rewrite drops only from its day: nothing before it rests on what changed.
-    const dropped: Prisma.NetWorthSnapshotWhereInput = rewriteFrom
-      ? { userId, date: { gte: rewriteFrom } }
-      : { userId, breakdown: { path: ['reconstructed'], equals: true } };
-    const dropTimes = (
-      await db.netWorthSnapshot.findMany({ where: dropped, select: { date: true } })
-    ).map((s) => s.date.getTime());
-    await db.netWorthSnapshot.deleteMany({ where: dropped });
+    const dropped = db.orm.public.NetWorthSnapshot.where({ userId }).where((s, { fns }) =>
+      rewriteFrom
+        ? s.date.gte(rewriteFrom)
+        : fns.raw`${s.breakdown} -> 'reconstructed' = 'true'::jsonb`.returns('pg/bool@1'),
+    );
+    const dropTimes = (await dropped.select('date').all()).map((s) => s.date.getTime());
+    await dropped.deleteAndCount();
     const existing = rewriteFrom
       ? []
-      : await db.netWorthSnapshot.findMany({ where: { userId }, select: { date: true } });
+      : await db.orm.public.NetWorthSnapshot.where({ userId }).select('date').all();
     const existingTimes = new Set(existing.map((s) => s.date.getTime()));
 
     // At night, also every day missing between the first live point and the last, so a history
@@ -419,11 +422,11 @@ export class SnapshotsService {
     }
     const walked = [...new Set([...dates, ...dropTimes, ...gaps])].sort((a, b) => a - b);
 
-    let rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
+    let rows: SnapshotRow[] = [];
     let points = 0;
     const flush = async () => {
       if (rows.length === 0) return;
-      await db.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
+      await db.orm.public.NetWorthSnapshot.createAndCount(rows, { onConflict: 'skip' });
       points += rows.length;
       rows = [];
     };
@@ -471,9 +474,9 @@ export class SnapshotsService {
       rows.push({
         userId,
         date: new Date(t),
-        gross: assets.toFixed(2),
-        liabilities: debts.toFixed(2),
-        net: net.toFixed(2),
+        gross: toBig(assets.toFixed(2)),
+        liabilities: toBig(debts.toFixed(2)),
+        net: toBig(net.toFixed(2)),
         breakdown: toJson({
           reconstructed: true,
           byCat: byCatStr,
@@ -485,7 +488,7 @@ export class SnapshotsService {
           },
         }),
       });
-      // A walk from 1900 is 46 000 rows: one createMany of them all exhausts the heap.
+      // A walk from 1900 is 46 000 rows: one insert of them all exhausts the heap.
       if (rows.length === SNAPSHOT_WRITE_BATCH) await flush();
     }
     await flush();
@@ -496,7 +499,7 @@ export class SnapshotsService {
       points,
       rewritten: rewriteFrom ? dropTimes.filter((t) => t >= rewriteFrom.getTime()).length : 0,
       outOfRange,
-      unpriced: await this.nameAssets(unpriced),
+      unpriced: await this.nameAssets(db, unpriced),
     };
   }
 }

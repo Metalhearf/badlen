@@ -6,7 +6,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { AccountsService } from './accounts.service';
 import {
   AddBalanceDto,
@@ -30,15 +30,15 @@ import {
 
 const USER = 'user-1';
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [
+async function world() {
+  const db = await emptyDatabase();
+  await db.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await db.seed('Account', [
     { id: 'acc-livret', userId: USER, name: 'Livret A', type: 'savings', currency: 'EUR' },
     { id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' },
     { id: 'acc-wallet', userId: USER, name: 'Grimoire', type: 'crypto_wallet', currency: 'EUR' },
   ]);
-  db.seed('asset', [
+  await db.seed('Asset', [
     {
       id: 'asset-cw8',
       userId: USER,
@@ -53,13 +53,18 @@ function world() {
 }
 
 const me = USER;
+
+/** The rows of a table as PostgreSQL prints them: a numeric column at its own scale. */
+const column = (db: TestDatabase, table: 'ManualBalance' | 'Holding' | 'Asset') =>
+  db.sql(`SELECT * FROM "${table}" ORDER BY "createdAt", id`);
+const lines = (db: TestDatabase) => db.db.orm.public.Holding.all();
 const unreachable = null as never;
 
 /** The service, with the one source a creation route can still reach stubbed silent. */
-function service(db: FakePrisma) {
+function service(db: TestDatabase) {
   const etfPrice = { getQuote: vi.fn().mockResolvedValue({ price: 512.4, currency: 'EUR' }) };
   return new AccountsService(
-    db.client(),
+    db.db,
     unreachable,
     unreachable,
     unreachable,
@@ -214,14 +219,17 @@ describe('What a creation route accepts as an amount', () => {
 
 describe('What the column really receives', () => {
   it('writes the balance exactly as it was typed', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddBalanceDto, { balance: '-1234.56', date: '2026-03-02' });
     await service(db).addBalance(me, 'acc-livret', body);
-    expect(db.rows('manualBalance')[0]).toMatchObject({ balance: '-1234.56', currency: 'EUR' });
+    expect((await column(db, 'ManualBalance'))[0]).toMatchObject({
+      balance: '-1234.56',
+      currency: 'EUR',
+    });
   });
 
   it('writes the held line with its eighteen decimals and its cost basis', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, {
       isin: 'ZZTESTETF018',
       quantity: '0.123456789012345678',
@@ -230,17 +238,17 @@ describe('What the column really receives', () => {
       ter: '0.2200',
     });
     await service(db).addHolding(me, 'acc-pea', body);
-    expect(db.rows('holding')[0]).toMatchObject({
+    expect((await column(db, 'Holding'))[0]).toMatchObject({
       quantity: '0.123456789012345678',
       costBasis: '15000.00',
       feesTotal: '12.50',
     });
     // The TER belongs to the fund and is written on the asset, as a string all the same.
-    expect(db.rows('asset')[0]).toMatchObject({ ter: '0.2200' });
+    expect((await column(db, 'Asset'))[0]).toMatchObject({ ter: '0.2200' });
   });
 
   it('writes the crypto line without going back through String() on a number', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddCryptoHoldingDto, {
       symbol: 'sol',
       quantity: '12.345678901234567891',
@@ -250,7 +258,7 @@ describe('What the column really receives', () => {
     await service(db).addCryptoHolding(me, 'acc-wallet', body);
     // The eighteen decimals the column keeps, none of them representable together in a
     // double: the service passes the string on instead of calling String() on a number.
-    expect(db.rows('holding')[0]).toMatchObject({
+    expect((await column(db, 'Holding'))[0]).toMatchObject({
       quantity: '12.345678901234567891',
       costBasis: '900.00',
     });
@@ -275,23 +283,23 @@ describe('A security the account already holds', () => {
   const later = { isin: 'ZZTESTETF018', quantity: '4', entryDate: '2026-03-09' };
 
   it('writes a further purchase on the key surface', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, line);
     await service(db).addHolding(me, 'acc-pea', body, true);
 
     const { body: second } = await through(AddHoldingDto, later);
     await service(db).addHolding(me, 'acc-pea', second, true);
-    expect(db.rows('holding')).toHaveLength(2);
+    expect(await lines(db)).toHaveLength(2);
   });
 
   it('writes the same call once, however many times it arrives', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, line);
     const first = await service(db).addHolding(me, 'acc-pea', body, true);
     const again = await service(db).addHolding(me, 'acc-pea', body, true);
     const thrice = await service(db).addHolding(me, 'acc-pea', body, true);
 
-    expect(db.rows('holding')).toHaveLength(1);
+    expect(await lines(db)).toHaveLength(1);
     // The repeat answers with the line that is there rather than with a new id, so a
     // caller that keeps the answer keeps pointing at the purchase it made.
     expect(again.id).toBe(first.id);
@@ -299,38 +307,38 @@ describe('A security the account already holds', () => {
   });
 
   it('counts the quantity as it was typed and as the column reads it back', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, { ...line, quantity: '12.5' });
     await service(db).addHolding(me, 'acc-pea', body, true);
     // What a column of eighteen decimals hands back for the same purchase. Through
     // Decimal the two are one fingerprint; compared as text they would be two.
-    db.rows('holding')[0].quantity = '12.500000000000000000';
+    expect((await column(db, 'Holding'))[0]).toMatchObject({ quantity: '12.500000000000000000' });
 
     await service(db).addHolding(me, 'acc-pea', body, true);
-    expect(db.rows('holding')).toHaveLength(1);
+    expect(await lines(db)).toHaveLength(1);
   });
 
   it('writes a second identical purchase only when the call declares its rank', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, line);
     await service(db).addHolding(me, 'acc-pea', body, true);
 
     const { body: declared } = await through(AddHoldingDto, { ...line, occurrence: 2 });
     await service(db).addHolding(me, 'acc-pea', declared, true);
-    expect(db.rows('holding')).toHaveLength(2);
+    expect(await lines(db)).toHaveLength(2);
 
     // And that call is itself replayable: the account already carries 2 of them.
     await service(db).addHolding(me, 'acc-pea', declared, true);
-    expect(db.rows('holding')).toHaveLength(2);
+    expect(await lines(db)).toHaveLength(2);
   });
 
   it('refuses a rank beyond the next one rather than writing one line per attempt', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, { ...line, occurrence: 3 });
     const refused = service(db).addHolding(me, 'acc-pea', body, true);
     await expect(refused).rejects.toBeInstanceOf(ConflictException);
     await expect(refused).rejects.toThrow(/3/);
-    expect(db.rows('holding')).toHaveLength(0);
+    expect(await lines(db)).toHaveLength(0);
   });
 
   it('refuses a rank below 1, or not whole, at the door', async () => {
@@ -340,7 +348,7 @@ describe('A security the account already holds', () => {
   });
 
   it('still refuses a purchase with no entry day, named by what is there', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, line);
     await service(db).addHolding(me, 'acc-pea', body, true);
 
@@ -356,14 +364,14 @@ describe('A security the account already holds', () => {
     await expect(refused).rejects.toThrow(/ZZTESTETF018/);
     await expect(refused).rejects.toThrow(/12\.5 \(2026-01-02\)/);
     // And nothing was written: the refusal lands before the TER and before the create.
-    expect(db.rows('holding')).toHaveLength(1);
+    expect(await lines(db)).toHaveLength(1);
   });
 
   it('quotes no held line to a key that may not read them, and echoes only what it sent', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, { ...line, costBasis: '500' });
     await service(db).addHolding(me, 'acc-pea', body, true);
-    db.rows('holding')[0].worthlessAt = new Date('2026-02-01');
+    await db.sql(`UPDATE "Holding" SET "worthlessAt" = $1`, [new Date('2026-02-01')]);
 
     const { body: dateless } = await through(AddHoldingDto, { isin: line.isin, quantity: '1' });
     const refused = service(db).addHolding(me, 'acc-pea', dateless, true, false);
@@ -375,13 +383,13 @@ describe('A security the account already holds', () => {
     expect(Object.keys(again).sort()).toEqual(
       ['accountId', 'assetId', 'costBasis', 'entryDate', 'feesTotal', 'id', 'quantity'].sort(),
     );
-    expect(db.rows('holding')).toHaveLength(1);
+    expect(await lines(db)).toHaveLength(1);
   });
 
   it('answers a key that may not read the lines the same, however many match', async () => {
     const answers: string[] = [];
     for (const held of [0, 1, 2, 5]) {
-      const db = world();
+      const db = await world();
       const { body } = await through(AddHoldingDto, line);
       for (let i = 1; i <= held; i++) {
         const { body: nth } = await through(AddHoldingDto, { ...line, occurrence: i });
@@ -406,10 +414,10 @@ describe('A security the account already holds', () => {
   });
 
   it('is written through the application route, where the second lot is legitimate', async () => {
-    const db = world();
+    const db = await world();
     const { body } = await through(AddHoldingDto, line);
     await service(db).addHolding(me, 'acc-pea', body);
     await service(db).addHolding(me, 'acc-pea', body);
-    expect(db.rows('holding')).toHaveLength(2);
+    expect(await lines(db)).toHaveLength(2);
   });
 });

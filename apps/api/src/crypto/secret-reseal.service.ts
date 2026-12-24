@@ -1,5 +1,5 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { DB, type Db } from '../prisma/db';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import { SMTP_KEY } from '../mail/mail.service';
 import { SecretCryptoService, secretContext, type EncryptedSecret } from './secret-crypto.service';
@@ -14,55 +14,58 @@ export class SecretResealService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SecretResealService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(DB) private readonly db: Db,
     private readonly secrets: SecretCryptoService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     try {
-      // A row is a millisecond or two, so Prisma's five seconds would cap the instance size; and
-      // the demonstration's one connection is busy seeding, so its two seconds to start are too few.
-      const count = await this.prisma.$transaction(
+      // A row is a millisecond or two, so a cap of seconds would limit the instance size.
+      const count = await this.db.transaction(
         async (tx) => {
           let resealed = 0;
-          const users = await tx.user.findMany({
-            where: { totpSecret: { not: null } },
-            select: { id: true, totpSecret: true },
-          });
+          const users = await tx.orm.public.User.where((u) => u.totpSecret.isNotNull())
+            .select('id', 'totpSecret')
+            .all();
           for (const { id, totpSecret } of users) {
             const fresh = this.reseal(totpSecret!, secretContext.totp(id));
             if (!fresh) continue;
-            await tx.user.update({ where: { id }, data: { totpSecret: JSON.stringify(fresh) } });
+            await tx.orm.public.User.where({ id }).updateAll({ totpSecret: JSON.stringify(fresh) });
             resealed++;
           }
-          const relays = await tx.relay.findMany({
-            where: { code: { not: null } },
-            select: { userId: true, code: true },
-          });
+          const relays = await tx.orm.public.Relay.where((r) => r.code.isNotNull())
+            .select('userId', 'code')
+            .all();
           for (const { userId, code } of relays) {
             const fresh = this.reseal(code!, secretContext.relayCode(userId));
             if (!fresh) continue;
-            await tx.relay.update({ where: { userId }, data: { code: JSON.stringify(fresh) } });
+            await tx.orm.public.Relay.where({ userId }).updateAll({ code: JSON.stringify(fresh) });
             resealed++;
           }
-          for (const cred of await tx.credential.findMany({ where: { keyId: null } })) {
+          for (const cred of await tx.orm.public.Credential.where({ keyId: null }).all()) {
             const fresh = this.reseal(cred, secretContext.credential(cred.userId, cred.provider));
             if (!fresh) continue;
-            await tx.credential.update({ where: { id: cred.id }, data: fresh });
+            const { ciphertext, iv, authTag, keyId } = fresh;
+            await tx.orm.public.Credential.where({ id: cred.id }).updateAll({
+              ciphertext,
+              iv,
+              authTag,
+              keyId: keyId ?? null,
+            });
             resealed++;
           }
-          const smtp = await tx.appSetting.findUnique({ where: { key: SMTP_KEY } });
+          const smtp = await tx.orm.public.AppSetting.where({ key: SMTP_KEY }).first();
           const stored = smtp && (JSON.parse(smtp.value) as { password: EncryptedSecret | null });
           const password =
             stored?.password && this.reseal(stored.password, secretContext.smtpPassword);
           if (password) {
             const value = JSON.stringify({ ...stored, password });
-            await tx.appSetting.update({ where: { key: SMTP_KEY }, data: { value } });
+            await tx.orm.public.AppSetting.where({ key: SMTP_KEY }).updateAll({ value });
             resealed++;
           }
           return resealed;
         },
-        { maxWait: 120_000, timeout: 120_000 },
+        { timeout: 120_000 },
       );
       this.secrets.retireLegacy();
       if (count) this.logger.log(`${count} stored secret(s) resealed with a key id and a context`);

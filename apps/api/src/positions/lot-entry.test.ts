@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { sumAmounts } from '@badlen/shared';
-import { FakePrisma } from '../common/fake-prisma';
+import { emptyDatabase, type TestDatabase } from '../common/test-db';
+import { LOT_WALK } from '../common/lot-quantity';
 import { PositionsController } from './positions.controller';
 import { PositionsService } from './positions.service';
 import { LotsService } from './lots.service';
@@ -30,11 +31,13 @@ const CREATED = new Date('2026-01-10T00:00:00.000Z');
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-function world() {
-  const db = new FakePrisma();
-  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
-  db.seed('account', [{ id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' }]);
-  db.seed('asset', [
+async function world() {
+  const t = await emptyDatabase();
+  await t.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
+  await t.seed('Account', [
+    { id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' },
+  ]);
+  await t.seed('Asset', [
     {
       id: 'asset-cw8',
       userId: USER,
@@ -46,7 +49,7 @@ function world() {
       ter: null,
     },
   ]);
-  db.seed('holding', [
+  await t.seed('Holding', [
     {
       id: 'hold-pea',
       accountId: 'acc-pea',
@@ -61,33 +64,43 @@ function world() {
   ]);
   // Three months of month-end quotes, rising: enough for a curve and for a lot placed
   // before the first of them to be visible as a start.
-  db.seed('priceHistory', [
+  await t.seed('PriceHistory', [
     { id: 'px-1', assetId: 'asset-cw8', date: day('2026-03-31'), price: '400', currency: 'EUR' },
     { id: 'px-2', assetId: 'asset-cw8', date: day('2026-04-30'), price: '450', currency: 'EUR' },
     { id: 'px-3', assetId: 'asset-cw8', date: day('2026-05-31'), price: '500', currency: 'EUR' },
   ]);
-  return db;
+  return t;
 }
 
 const me = { id: USER } as never;
 
 /** The controller, with the history rewrite recorded rather than run. */
-function controller(db: FakePrisma) {
+function controller({ db }: TestDatabase) {
   const snapshots = { runForUser: vi.fn(), rewriteFrom: vi.fn() };
   const api = new PositionsController(
-    new PositionsService(db.client(), {} as never),
+    new PositionsService(db, {} as never),
     {} as never,
-    new LotsService(db.client()),
+    new LotsService(db),
     snapshots as never,
   );
   return { api, snapshots };
 }
 
-const lots = (db: FakePrisma) => db.rows('trade');
+/** The lots on file in the order they are walked, each decimal as the column gives it. */
+async function lots({ db }: TestDatabase) {
+  const rows = await db.orm.public.Trade.orderBy(LOT_WALK).all();
+  return rows.map((r) => ({
+    ...r,
+    quantity: r.quantity.toString(),
+    unitPrice: r.unitPrice.toString(),
+    amount: r.amount.toString(),
+    fee: r.fee?.toString() ?? null,
+  }));
+}
 
 describe('Entering a dated lot on a line', () => {
   it('writes the five stated values, and computes the gross amount', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
       side: 'buy',
@@ -95,27 +108,27 @@ describe('Entering a dated lot on a line', () => {
       unitPrice: '380.40',
       fee: '1.90',
     });
-    expect(lots(db)).toHaveLength(1);
-    expect(lots(db)[0]).toMatchObject({
+    expect(await lots(db)).toHaveLength(1);
+    expect((await lots(db))[0]).toMatchObject({
       userId: USER,
       accountId: 'acc-pea',
       assetId: 'asset-cw8',
       side: 'buy',
       quantity: '2.5',
-      unitPrice: '380.40',
+      unitPrice: '380.4',
       // Quantity times unit price, to the cent, and the fee kept apart: the realized-gain
       // walk reads this column as the gross cost of the order.
-      amount: '951.00',
-      fee: '1.90',
+      amount: '951',
+      fee: '1.9',
       currency: 'EUR',
       // The one value the product writes here beside the demonstration seed's `demo`.
       source: 'manual',
     });
-    expect((lots(db)[0]!.date as Date).toISOString()).toBe('2026-02-14T00:00:00.000Z');
+    expect((await lots(db))[0]!.date.toISOString()).toBe('2026-02-14T00:00:00.000Z');
   });
 
   it("keeps the security's identity on the lot, for the day the line is gone", async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
       side: 'buy',
@@ -124,22 +137,22 @@ describe('Entering a dated lot on a line', () => {
     });
     // A line deleted later leaves its lots behind, and these two columns are then all
     // that says what they were lots of.
-    expect(lots(db)[0]).toMatchObject({ isin: 'ZZWORLDETF13', securityName: 'MSCI World' });
+    expect((await lots(db))[0]).toMatchObject({ isin: 'ZZWORLDETF13', securityName: 'MSCI World' });
   });
 
   it('accepts a unit price of zero: a free allocation really did cost nothing', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
       side: 'buy',
       quantity: '3',
       unitPrice: '0',
     });
-    expect(lots(db)[0]).toMatchObject({ unitPrice: '0', amount: '0.00' });
+    expect((await lots(db))[0]).toMatchObject({ unitPrice: '0', amount: '0' });
   });
 
   it('refuses a lot of zero quantity rather than keeping it', async () => {
-    const db = world();
+    const db = await world();
     await expect(
       controller(db).api.addLot(me, 'hold-pea', {
         date: '2026-02-14',
@@ -148,11 +161,11 @@ describe('Entering a dated lot on a line', () => {
         unitPrice: '400',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(lots(db)).toHaveLength(0);
+    expect(await lots(db)).toHaveLength(0);
   });
 
   it('refuses a sale larger than what the line has bought', async () => {
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
@@ -168,13 +181,13 @@ describe('Entering a dated lot on a line', () => {
         unitPrice: '420',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(lots(db)).toHaveLength(1);
+    expect(await lots(db)).toHaveLength(1);
   });
 
   it('refuses a sale dated before the buy it would sell, which the book then ignores', async () => {
     // A sell of 2013 typed for 2023, in front of a buy of 2019: the sum is fine, but on its
     // day nothing is held, so the walk the books make by date would drop it in silence.
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-05-02',
@@ -196,9 +209,9 @@ describe('Entering a dated lot on a line', () => {
       quantity: '4',
       unitPrice: '410',
     });
-    expect(lots(db)).toHaveLength(2);
+    expect(await lots(db)).toHaveLength(2);
     // Nor may the buy move past the sale it pays for.
-    const buy = lots(db).find((l) => l.side === 'buy')!;
+    const buy = (await lots(db)).find((l) => l.side === 'buy')!;
     await expect(
       api.patchLot(me, 'hold-pea', buy.id, { date: '2026-07-01' }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -209,7 +222,7 @@ describe('Entering a dated lot on a line', () => {
     // to be valued at today's quantity from the day it was created, and it is now valued
     // at what the lots say was held. Starting the rewrite at the lot's own date would
     // leave the earlier half drawn under the other rule.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-04-02',
@@ -224,7 +237,7 @@ describe('Entering a dated lot on a line', () => {
   it("goes back to the lot when it predates the line's creation", async () => {
     // A migrated portfolio: the line was typed this year and bought years ago. The lot is
     // then the earliest day the history has to be recomputed from.
-    const db = world();
+    const db = await world();
     const { api, snapshots } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2015-06-01',
@@ -237,7 +250,7 @@ describe('Entering a dated lot on a line', () => {
 });
 
 describe('Correcting and deleting a lot', () => {
-  async function withLot(db: FakePrisma) {
+  async function withLot(db: TestDatabase) {
     const c = controller(db);
     const created = await c.api.addLot(me, 'hold-pea', {
       date: '2026-03-02',
@@ -252,46 +265,46 @@ describe('Correcting and deleting a lot', () => {
   }
 
   it('corrects one field and leaves the others, recomputing the amount', async () => {
-    const db = world();
+    const db = await world();
     const { api, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { quantity: '6' });
-    expect(lots(db)[0]).toMatchObject({
+    expect((await lots(db))[0]).toMatchObject({
       quantity: '6',
       unitPrice: '400',
       // Recomputed, because it is a product of the two and one of them moved: leaving it
       // would put a cost of five shares beside a quantity of six.
-      amount: '2400.00',
-      fee: '2.00',
+      amount: '2400',
+      fee: '2',
       side: 'buy',
     });
   });
 
   it('leaves the amount alone when neither the quantity nor the price is corrected', async () => {
-    const db = world();
+    const db = await world();
     const { api, id } = await withLot(db);
     // A lot as a restore can leave it: 5 units at 400, and an amount of 2010 because that
     // is what really left the account. The product of the two columns says 2000, and the
     // cost basis of the line is walked from the amount.
-    await db.client().trade.update({ where: { id }, data: { amount: '2010.00' } });
+    await db.sql('UPDATE "Trade" SET amount = $1 WHERE id = $2', ['2010.00', id]);
 
     await api.patchLot(me, 'hold-pea', id, { date: '2026-05-20' });
 
     // The reader came to fix a day. Re-deriving the amount here would have taken ten euros
     // off their cost basis, silently, on a form that says nothing about money.
-    expect(lots(db)[0]).toMatchObject({ date: day('2026-05-20'), amount: '2010.00' });
+    expect((await lots(db))[0]).toMatchObject({ date: day('2026-05-20'), amount: '2010' });
   });
 
   it('clears the fees with a null, and leaves them when the key is absent', async () => {
-    const db = world();
+    const db = await world();
     const { api, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { unitPrice: '410' });
-    expect(lots(db)[0]!.fee).toBe('2.00');
+    expect((await lots(db))[0]!.fee).toBe('2');
     await api.patchLot(me, 'hold-pea', id, { fee: null });
-    expect(lots(db)[0]!.fee).toBeNull();
+    expect((await lots(db))[0]!.fee).toBeNull();
   });
 
   it('rewrites from the older of the two dates when the lot changes day', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { date: '2026-05-20' });
     // The lot left 2 March, so that day is stale too, and the line began before either.
@@ -299,12 +312,12 @@ describe('Correcting and deleting a lot', () => {
   });
 
   it('refuses to correct a lot through a line other than its own', async () => {
-    const db = world();
+    const db = await world();
     const { api, id } = await withLot(db);
-    db.seed('asset', [
+    await db.seed('Asset', [
       { id: 'asset-other', userId: USER, name: 'S&P 500', kind: 'etf', currency: 'EUR', ter: null },
     ]);
-    db.seed('holding', [
+    await db.seed('Holding', [
       {
         id: 'hold-other',
         accountId: 'acc-pea',
@@ -320,20 +333,20 @@ describe('Correcting and deleting a lot', () => {
     await expect(api.patchLot(me, 'hold-other', id, { quantity: '9' })).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(lots(db)[0]!.quantity).toBe('5');
+    expect((await lots(db))[0]!.quantity).toBe('5');
   });
 
   it('deletes a lot and rewrites what it carried', async () => {
-    const db = world();
+    const db = await world();
     const { api, snapshots, id } = await withLot(db);
     await api.removeLot(me, 'hold-pea', id);
-    expect(lots(db)).toHaveLength(0);
+    expect(await lots(db)).toHaveLength(0);
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, CREATED);
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to delete a buy that sales have already consumed', async () => {
-    const db = world();
+    const db = await world();
     const { api, id } = await withLot(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-04-02',
@@ -344,7 +357,7 @@ describe('Correcting and deleting a lot', () => {
     // Taking the buy away would leave the line selling five units it never bought, which
     // is the same impossible quantity a sell typed too large would produce.
     await expect(api.removeLot(me, 'hold-pea', id)).rejects.toBeInstanceOf(BadRequestException);
-    expect(lots(db)).toHaveLength(2);
+    expect(await lots(db)).toHaveLength(2);
   });
 });
 
@@ -356,7 +369,7 @@ describe('Correcting and deleting a lot', () => {
  */
 describe('What the entered lots unlock', () => {
   /** A buy, a second buy and a sell: the shape a realized gain is read off. */
-  async function threeLots(db: FakePrisma) {
+  async function threeLots(db: TestDatabase) {
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-02-02',
@@ -380,7 +393,7 @@ describe('What the entered lots unlock', () => {
   }
 
   it('the realized gain stops being unknown and is what the sale brought in', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     // Nothing on file: unknown, and stated as unknown rather than as zero.
     expect((await api.list(me)).summary.realized).toBeNull();
@@ -394,7 +407,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it('the cost basis and the unit cost come from the lots, and the gain with them', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     // Typed by hand: ten units for 4000, so a unit cost of 400 against a price of 500.
     let row = (await api.list(me)).positions[0]!;
@@ -413,11 +426,11 @@ describe('What the entered lots unlock', () => {
     // And the gain is the value of those ten units against what those ten units cost.
     expect(row.gainAbs).toBe('1100.00');
     // The amount typed is untouched underneath, ready to come back.
-    expect(row.editable.costBasis).toBe('4000.00');
+    expect(row.editable.costBasis).toBe('4000');
   });
 
   it('hands the line back to its stated amount when the last lot goes', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     await threeLots(db);
     const lots = (await api.detail(me, 'hold-pea')).lots;
@@ -434,7 +447,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it("the line's curve starts at its first buy, not at the first known quote", async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     // Without lots the curve is drawn over every stored price, at today's quantity: three
     // month ends, from a March the reader may not have owned anything in.
@@ -455,7 +468,7 @@ describe('What the entered lots unlock', () => {
   it('draws nothing before the first lot', async () => {
     // The other half of the same fact: a line whose first lot is in May is not drawn in
     // March at all, rather than drawn at a quantity of zero or at the stated one.
-    const db = world();
+    const db = await world();
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
       date: '2026-05-02',
@@ -468,7 +481,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it('the sparkline follows the quantity really held', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     await threeLots(db);
     const row = (await api.list(me)).positions[0]!;
@@ -477,7 +490,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it('serves the lots with what it takes to correct them one by one', async () => {
-    const db = world();
+    const db = await world();
     const api = controller(db).api;
     await threeLots(db);
     const detail = await api.detail(me, 'hold-pea');
@@ -495,18 +508,18 @@ describe('What the entered lots unlock', () => {
 });
 
 describe('the state machine audit of 2026-11-10, second pass: orders answer one line', () => {
-  const accounts = (db: FakePrisma) =>
+  const accounts = ({ db }: TestDatabase) =>
     new AccountsService(
-      db.client(),
+      db,
       ...(Array(7).fill({}) as [never, never, never, never, never, never, never]),
     );
   const buy = { date: '2026-02-14', side: 'buy', quantity: '10', unitPrice: '400' } as const;
-  const held = async (db: FakePrisma) =>
+  const held = async (db: TestDatabase) =>
     sumAmounts((await controller(db).api.list(me)).positions.map((p) => p.quantity));
 
   it('refuses an order while two lines of the security share the account, and keeps 10 + 5', async () => {
-    const db = world();
-    db.seed('holding', [
+    const db = await world();
+    await db.seed('Holding', [
       {
         id: 'hold-pea-2',
         accountId: 'acc-pea',
@@ -520,16 +533,16 @@ describe('the state machine audit of 2026-11-10, second pass: orders answer one 
     await expect(controller(db).api.addLot(me, 'hold-pea', buy)).rejects.toMatchObject({
       status: 409,
     });
-    expect(lots(db)).toEqual([]);
+    expect(await lots(db)).toEqual([]);
     expect(await held(db)).toBe('15.00');
   });
 
   it('refuses a second line of a security whose orders answer the first', async () => {
-    const db = world();
+    const db = await world();
     await controller(db).api.addLot(me, 'hold-pea', buy);
     await expect(
       accounts(db).addHolding(USER, 'acc-pea', { isin: 'ZZWORLDETF13', quantity: '5' } as never),
     ).rejects.toMatchObject({ status: 409 });
-    expect(db.rows('holding')).toHaveLength(1);
+    expect(await db.db.orm.public.Holding.all()).toHaveLength(1);
   });
 });
