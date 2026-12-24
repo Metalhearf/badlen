@@ -183,7 +183,8 @@ describe('the rule between the two panels', () => {
     setPreference('overviewSplit', 55);
     const kept = render0();
     expect(now()).toBe(55);
-    expect(kept.style.gridTemplateColumns).toBe('calc(55% - 8px) minmax(0, 1fr)');
+    // jsdom 31 writes the zero of a minmax() as 0px; the browser computes the same track.
+    expect(kept.style.gridTemplateColumns).toBe('calc(55% - 8px) minmax(0px, 1fr)');
 
     cleanup();
     setPreference('overviewSplit', 5000);
@@ -213,7 +214,7 @@ describe('the three-card row and its two rules', () => {
     atWidth(WIDE_ROW);
     const row = render3();
     expect(row.className).toContain('lg:min-h-125');
-    expect(row.style.gridTemplateColumns).toBe('calc(47% - 8px) calc(24% - 16px) minmax(0, 1fr)');
+    expect(row.style.gridTemplateColumns).toBe('calc(47% - 8px) calc(24% - 16px) minmax(0px, 1fr)');
     expect(rules().map((r) => r.getAttribute('aria-label'))).toEqual([
       'Partage de la rangée entre la courbe et la répartition',
       'Partage de la rangée entre la répartition et les dépenses',

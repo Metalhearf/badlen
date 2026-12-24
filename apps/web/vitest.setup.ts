@@ -50,6 +50,16 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+/**
+ * jsdom 31 implements pointer capture and refuses any pointer id it never saw go down. The
+ * suite fires pointer events by hand, so there is no pointer to capture: the methods do
+ * nothing, as they did when jsdom 30 did not have them.
+ */
+if (typeof Element !== 'undefined' && Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
+
 // Nor a popover, which its stylesheet hides for good: shown, it is put back in the flow.
 if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.showPopover) {
   HTMLElement.prototype.showPopover = function (this: HTMLElement) {
@@ -58,6 +68,49 @@ if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.showPopover) {
   HTMLElement.prototype.hidePopover = function (this: HTMLElement) {
     this.style.display = '';
   };
+}
+
+/**
+ * jsdom 31 runs its animation frames off one timer that it keeps for the window. The watch
+ * below clears that timer between tests, and jsdom is never told, so it believes a frame is
+ * still due and no frame fires again in the worker. jsdom 30 ran them off an interval the
+ * watch does not see, so the frames are kept that way here.
+ */
+if (typeof globalThis.document !== 'undefined') {
+  const frames = new Map<number, FrameRequestCallback>();
+  let nextFrame = 1;
+  let clock: ReturnType<typeof setInterval> | null = null;
+  const requestFrame = (callback: FrameRequestCallback): number => {
+    const handle = nextFrame++;
+    frames.set(handle, callback);
+    clock ??= setInterval(() => {
+      const now = performance.now();
+      for (const [handle, callback] of [...frames]) {
+        frames.delete(handle);
+        callback(now);
+      }
+      if (frames.size === 0 && clock !== null) {
+        clearInterval(clock);
+        clock = null;
+      }
+    }, 1000 / 60);
+    return handle;
+  };
+  const cancelFrame = (handle: number) => {
+    frames.delete(handle);
+  };
+  globalThis.requestAnimationFrame = requestFrame;
+  globalThis.cancelAnimationFrame = cancelFrame;
+  if (typeof window !== 'undefined') {
+    window.requestAnimationFrame = requestFrame;
+    window.cancelAnimationFrame = cancelFrame;
+  }
+  // Closing a window dropped its frames; a file's frames must not outlive the file either.
+  afterEach(() => {
+    frames.clear();
+    if (clock !== null) clearInterval(clock);
+    clock = null;
+  });
 }
 
 /**

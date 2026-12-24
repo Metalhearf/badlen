@@ -180,9 +180,10 @@ describe('NetWorthChartCard: the figure', () => {
     for (const figure of screen.getAllByText('90 183,40 €')) {
       for (let el: Element | null = figure; el; el = el.parentElement)
         expect(el.className).not.toMatch(/\btruncate\b/);
-      // Eleven glyphs of 0.6em each, beside the 3rem of the masking button.
+      // Eleven glyphs of 0.6em each, beside the 3rem of the masking button. jsdom 31 expands
+      // that product and keeps six significant digits: 1 / 11 / 0.6 * (100cqi - 3rem).
       expect(figure.closest<HTMLElement>('[style]')?.style.fontSize).toBe(
-        `min(1em, ${1 / 11 / 0.6} * (100cqi - 3rem))`,
+        'min(1em, 15.1515cqi - 0.454545rem)',
       );
     }
   });

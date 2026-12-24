@@ -256,9 +256,10 @@ describe('AchievementToasts, the time a card is given', () => {
     await act(async () => void mount());
 
     await act(async () => void vi.advanceTimersByTime(11000));
-    expect(bar()).toBe(`${(4 / 6) * 100}%`);
+    // jsdom 31 serializes a percentage to six significant digits: 4 / 6 * 100 reads 66.6667%.
+    expect(bar()).toBe('66.6667%');
     await act(async () => void vi.advanceTimersByTime(3000));
-    expect(bar()).toBe(`${(4 / 6) * 100}%`);
+    expect(bar()).toBe('66.6667%');
     await act(async () => void vi.advanceTimersByTime(3000));
     expect(bar()).toBe(`${(3 / 6) * 100}%`);
   });
