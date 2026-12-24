@@ -346,7 +346,10 @@ describe('the expenses card drawn compact, as bars', () => {
     const bar = (name: string) =>
       (legendRow(name).firstElementChild!.lastElementChild!.firstElementChild as HTMLElement).style
         .width;
-    expect([bar('Logement'), bar('Vie quotidienne')]).toEqual(['100%', '33.33333333333333%']);
+    // jsdom's serialisation of a fractional width changed with its CSS parser: compare the
+    // share, not the spelling of it.
+    expect(bar('Logement')).toBe('100%');
+    expect(parseFloat(bar('Vie quotidienne'))).toBeCloseTo(100 / 3, 3);
     // And still says when a handful of operations is all there is.
     expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
   });

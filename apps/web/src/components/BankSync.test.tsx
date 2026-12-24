@@ -36,7 +36,7 @@ const settle = () =>
 
 let root: HTMLElement;
 let search = '';
-const text = (key: string, values?: Record<string, string>) => i18n.t(key, values);
+const text = (key: string, values: Record<string, string> = {}) => i18n.t(key, values);
 const button = (label: string) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
 

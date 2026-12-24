@@ -56,3 +56,11 @@ overrides:
   # without AVX, where 0.5.2 runs; 0.5.3 only fixes scopedStyleStrategy
   # 'attribute', which neither site uses. Drop once a later binding loads there.
   '@astrojs/compiler-rs': '0.5.2'
+  # pagefind 1.6.0 ships a binary built with AVX, which the x86-64 CPU of the machine this
+  # was checked on lacks: the docs build dies on "Illegal instruction" in the search index
+  # step. 1.5.2 runs there. Drop once a later pagefind runs without AVX.
+  'pagefind': '1.5.2'
+  # oxc-parser 0.162.0's native binding is built with AVX, which the x86-64 CPU of the machine
+  # this was checked on lacks: knip dies on "Illegal instruction" before it reads a file. 0.156.0
+  # loads there. Drop once a later oxc-parser loads without AVX.
+  'oxc-parser': '0.156.0'

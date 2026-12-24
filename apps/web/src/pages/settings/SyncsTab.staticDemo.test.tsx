@@ -69,7 +69,7 @@ describe('the syncs tab in the static demonstration', () => {
       </MemoryRouter>,
     ).container;
     await settle();
-    const t = (key: string, v?: Record<string, unknown>) => i18n.t(key, v);
+    const t = (key: string, v: Record<string, unknown> = {}) => i18n.t(key, v);
     const byLabel = (label: string) =>
       root.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
 

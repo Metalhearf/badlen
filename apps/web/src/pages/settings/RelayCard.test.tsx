@@ -43,7 +43,8 @@ const settle = () =>
 let root: HTMLElement;
 const button = (label: string) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
-const label = (key: string, values?: Record<string, string>) => i18n.t(`settings:${key}`, values);
+const label = (key: string, values: Record<string, string> = {}) =>
+  i18n.t(`settings:${key}`, values);
 const type = (selector: string, value: string) =>
   act(async () => {
     const el = root.querySelector<HTMLInputElement>(selector)!;

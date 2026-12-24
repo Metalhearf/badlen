@@ -48,7 +48,10 @@ export function CushionDialog({
   const derived = deriveProfile(profile, situation);
   // The estimate explains itself by the factors that produced it, so it is asked for
   // the derived figure rather than for whichever figure won: see targetWhy.
-  const why = targetWhy(tp, situation, { age: derived.age, targetIsCustom: false });
+  const why = targetWhy((key, params = {}) => tp(key, params), situation, {
+    age: derived.age,
+    targetIsCustom: false,
+  });
   // An estimate only means something once the reader has said something: with no
   // employment status on file the scale falls back to its own default, and "based on your
   // situation" over that would be the app quoting a situation it was never told.

@@ -234,7 +234,7 @@ function useProfileItems(): {
   const status = covered === null ? null : emergencyFundStatus(covered, d.targetMonths);
   // Why this many months. Built by lib/profile so the Profile tab, which names the
   // same figure under the field that overrides it, says it the same way.
-  const why = targetWhy(t, sit, d);
+  const why = targetWhy((key, params = {}) => t(key, params), sit, d);
   items.push({
     // Tile ids are persisted in badlen:insights:hidden, so this one keeps its
     // original spelling: renaming it would unhide a tile the user hid.

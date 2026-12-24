@@ -1,8 +1,9 @@
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { stubElementRect } from '../test/rect';
 
 installLocalStorage();
 
@@ -380,33 +381,10 @@ describe('Budget: the recurring expenses', () => {
  * 26" to a reader who had asked for ISO everywhere else.
  */
 describe('Budget: the months of the trends block', () => {
-  // jsdom lays nothing out, so recharts' responsive container measures a box of zero
-  // and draws no axis at all. Both halves are needed, and both are put back after: the
-  // observer it builds on mount, and the size it reads before observing.
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  const realRect = Element.prototype.getBoundingClientRect;
-  beforeAll(() => {
-    globalThis.ResizeObserver ??= ResizeObserverStub as never;
-  });
-  beforeEach(() => {
-    Element.prototype.getBoundingClientRect = () =>
-      ({
-        width: 640,
-        height: 288,
-        top: 0,
-        left: 0,
-        right: 640,
-        bottom: 288,
-        x: 0,
-        y: 0,
-      }) as DOMRect;
-  });
+  // jsdom lays nothing out, so recharts measures a box of zero and draws no axis at all:
+  // the box is given for this file (src/test/rect.ts).
+  stubElementRect(640, 288);
   afterEach(() => {
-    Element.prototype.getBoundingClientRect = realRect;
     localStorage.removeItem('badlen:pref:date');
   });
 

@@ -57,7 +57,7 @@ const settle = () =>
   act(async () => {
     for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
   });
-const text = (key: string, values?: Record<string, unknown>) => i18n.t(key, values);
+const text = (key: string, values: Record<string, unknown> = {}) => i18n.t(key, values);
 const label = (key: string) => i18n.t(`settings:${key}`);
 let root: HTMLElement;
 const button = (name: string) =>

@@ -49,7 +49,7 @@ const click = async (el: Element) => {
 };
 const link = (text: string) =>
   [...root.querySelectorAll('a')].find((a) => a.textContent?.includes(text))!;
-const s = (key: string, values?: Record<string, unknown>) => i18n.t(`settings:${key}`, values);
+const s = (key: string, values: Record<string, unknown> = {}) => i18n.t(`settings:${key}`, values);
 
 describe('a page of sections on a phone: the list, then one section per screen', () => {
   const media = { phone: installMatchMedia(true) };
