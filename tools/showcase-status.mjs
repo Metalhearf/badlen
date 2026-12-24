@@ -39,8 +39,6 @@
  *
  * A report rather than a test, for the reason written in the translation one: a gate that
  * goes red on the commit which has done nothing wrong is a gate people learn to skip.
- * `--check` exits 1 for whoever wires it into a job of their own, and
- * `.github/workflows/showcase-freshness.yml` is that job, on a schedule.
  */
 import ts from 'typescript';
 import { execFileSync } from 'node:child_process';
@@ -425,5 +423,3 @@ console.log(
     `${unseen.length ? ` · ${unseen.length} pas encore commise(s)` : ''}`,
 );
 if (late.length) console.log(`\nÀ refaire : pnpm showcase (tools/README.md tient la recette).`);
-
-if (process.argv.includes('--check') && late.length > 0) process.exitCode = 1;

@@ -282,7 +282,6 @@ The vocabulary those translations have to follow, and the writing rules, are in
 
 ```sh
 pnpm showcase:status          # the report
-pnpm showcase:status:check    # exit 1 if any capture is late
 ```
 
 An image never fails a test. The set was retaken on 2026-10-13 and the period control was
@@ -319,8 +318,7 @@ that took it. Git alone cannot answer it: a retake that comes back byte for byte
 commit, and the image would be called late for ever. A set taken before that record
 existed falls back to the image's own last commit.
 
-A report and not a test, for the reason the translation one gives, and a daily
-`workflow_dispatch`-able job (`.github/workflows/showcase-freshness.yml`) rather than a
+A report and not a test, for the reason the translation one gives, and not a
 step of the gate: the commit that redraws a control has done nothing wrong, and reading
 these dates costs seconds where retaking the set needs a live instance and a browser. The
 proxy errors are the same two: a reformatted component asks for a retake that changes

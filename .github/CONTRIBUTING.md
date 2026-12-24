@@ -125,8 +125,8 @@ One command runs the gate, and it is the same one the `check` job runs
 pnpm check
 ```
 
-It is `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and
-`pnpm knip`, in that order, stopping at the first one that fails and ending on
+It is seven steps: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`,
+`pnpm knip` and `pnpm licenses:check`, in that order, stopping at the first one that fails and ending on
 `check failed at: pnpm <step>`. The list lives in that one script: reciting it by hand is how
 `format:check` once got left out, and since it is first, nothing behind it ran either.
 
@@ -157,8 +157,10 @@ them first of all. The whole tree is formatted, so run the writer before you pus
 
 `pnpm check` does not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
-as skipped and says nothing further. CI runs them on every push, in the `Against a real database`
-job, which then asserts test by test that none of them was skipped rather than reading the report.
+as skipped and says nothing further. CI runs them in the `Against a real database` job of
+`.github/workflows/live.yml`, on a push to `main` or a pull request that touches the API, the shared
+package or the dependency setup, not on every push. That job asserts test by test that none of them
+was skipped rather than reading the report.
 
 Run them yourself before pushing anything that touches the API, with a free port of your own:
 
@@ -173,7 +175,7 @@ roundtrip file invoked twice because its two phases cannot share a database. It 
 container when it is done. It takes about a minute, against a push and a wait. Each suite's own
 header also names a container and a command for running that one file alone.
 
-One more thing the five commands do cover, and that is worth knowing before it fails on you: the
+One more thing the seven commands do cover, and that is worth knowing before it fails on you: the
 documentation site's REST API reference is generated, not written. Both language versions of it are
 pages of the site (`docs/src/content/docs/automation/api-reference.md` and its French twin),
 and `apps/api/src/api-keys/public-api-reference.test.ts` re-runs the generator on every `pnpm test`

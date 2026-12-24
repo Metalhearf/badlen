@@ -56,7 +56,6 @@
     "translations": "node tools/translation-status.mjs",
     "translations:check": "node tools/translation-status.mjs --check",
     "showcase:status": "node tools/showcase-status.mjs",
-    "showcase:status:check": "node tools/showcase-status.mjs --check",
     "knip": "knip",
     "format": "node tools/prettier.mjs && node tools/format-mdx.mjs",
     "format:check": "node tools/prettier.mjs --check && node tools/format-mdx.mjs --check"
