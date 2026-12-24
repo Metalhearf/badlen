@@ -121,6 +121,15 @@ const pendingOf = (json: unknown) => {
 /** Where the return sends the browser, read by the account's page: `?banque=<outcome>`. */
 type Outcome = 'reliee' | 'lecture-echouee' | 'refusee' | 'plusieurs' | 'aucun' | 'echec';
 
+// Some banks fill `name` with the holder, which is the same on every account of a household.
+function pickerLabel(b: EbSessionAccount) {
+  const iban = b.account_id?.iban;
+  const label = [b.details ?? b.product, iban && `•••• ${iban.slice(-4)}`]
+    .filter(Boolean)
+    .join(' ');
+  return label || (b.name ?? null);
+}
+
 // The identifiers end up in a path of the provider's API, so only their exact shape passes.
 function readMeta(json: unknown): BankMeta | null {
   const m = json as Partial<BankMeta> | null;
@@ -391,7 +400,7 @@ export class BankSyncService {
         const accounts = free.map((b) => ({
           uid: b.uid,
           identification_hash: b.identification_hash,
-          name: b.name ?? b.product ?? null,
+          name: pickerLabel(b),
         }));
         await this.prisma.account.update({
           where: { id: target.id },

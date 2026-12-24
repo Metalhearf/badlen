@@ -420,6 +420,36 @@ describe('the authorisation round trip', () => {
     expect(meta(db)).toMatchObject({ accountUid: CURRENT.uid, history: 'pending' });
   });
 
+  it('labels two current accounts of one holder by product and last IBAN digits', async () => {
+    const holder = 'M JEAN DUPONT';
+    const first = {
+      ...CURRENT,
+      name: holder,
+      details: 'Compte Courant',
+      account_id: { iban: 'FR7612345678901234567890123' },
+    };
+    const second = {
+      ...first,
+      uid: randomUUID(),
+      identification_hash: 'h2',
+      product: 'Compte Joint',
+      details: null,
+      account_id: { iban: 'FR7612345678901234567894567' },
+    };
+    const { service } = setup();
+    const { calls } = bank({
+      'POST /sessions': () => reply(200, { session_id: SESSION, accounts: [first, second] }),
+    });
+    const { state, nonce } = await stateOf(service, calls);
+    expect(await service.finish({ code: 'c', state }, {}, nonce)).toBe(page('plusieurs'));
+    expect((await service.status('u1')).accounts[0]).toMatchObject({
+      choices: [
+        { uid: first.uid, name: 'Compte Courant •••• 0123' },
+        { uid: second.uid, name: 'Compte Joint •••• 4567' },
+      ],
+    });
+  });
+
   it('keeps the offered accounts for the hour when two current ones leave a choice, and links the one picked', async () => {
     const other = { ...CURRENT, uid: randomUUID(), identification_hash: 'h2', name: 'Joint' };
     const { service, db, imports } = setup();

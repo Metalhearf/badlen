@@ -24,7 +24,9 @@ export interface EbSessionAccount {
   identification_hashes?: string[];
   cash_account_type?: string;
   name?: string | null;
+  details?: string | null;
   product?: string | null;
+  account_id?: { iban?: string | null } | null;
 }
 
 interface EbBalance {
