@@ -26,7 +26,7 @@ import { overWindow } from '../accounts/period-param';
  *     -e POSTGRES_DB=ds -p 56731:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://ds:ds@127.0.0.1:56731/ds?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/demo/demo-stack-windows.live.test.ts
  *
  *   docker rm -fv badlen-db-demo-stack

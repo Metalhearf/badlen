@@ -18,5 +18,5 @@
 
 - [ ] Code, comments and documentation are in English (the user interface stays French and English).
 - [ ] New user-facing strings exist in both `locales/fr` and `locales/en`.
-- [ ] A schema change ships its generated migration under `apps/api/prisma/migrations`.
+- [ ] A schema change ships its generated migration under `apps/api/migrations`.
 - [ ] No personal data, no real account numbers and no secrets in the diff.

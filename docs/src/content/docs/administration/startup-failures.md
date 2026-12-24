@@ -66,8 +66,8 @@ Only `down -v` deletes what the database holds.
 
 For that last one, put the old password back.
 
-A line that names a migration rather than a variable comes after an update, or from a dump newer
-than the build: [A database the new build refuses](/administration/updating/) says what to do.
+A line that names a migration or a contract rather than a variable comes after an update, or from a
+dump newer than the build: [A database the new build refuses](/administration/updating/) says what to do.
 
 :::danger
 Starting from an empty database instead is `docker compose down -v`, which deletes everything it

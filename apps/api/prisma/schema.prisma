@@ -2,9 +2,9 @@
 // Everything is scoped by `userId` so the mono-user app can become multi-user without a rewrite.
 // Money is stored as Decimal, never float. Base valuation currency is EUR.
 
-// Read by two tools (CONTRIBUTING.md): Prisma 7's CLI writes the SQL migrations from it
-// (prisma7.config.ts), and Prisma 8 emits from it the contract the API's client is typed
-// and run by (prisma.config.ts, `pnpm contract:emit`). No client is generated from it.
+// Read by two tools (CONTRIBUTING.md): `prisma migration plan` writes the migrations from it,
+// and `pnpm contract:emit` emits the contract the API's client is typed and run by
+// (prisma.config.ts). No client is generated from it.
 
 datasource db {
   provider = "postgresql"

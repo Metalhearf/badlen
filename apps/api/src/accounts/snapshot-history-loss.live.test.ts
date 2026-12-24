@@ -20,7 +20,7 @@ import { utcToday } from '../common/date-utc';
  *     -e POSTGRES_DB=hl -p 55472:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://hl:hl@127.0.0.1:55472/hl?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/snapshot-history-loss.live.test.ts
  *
  *   docker rm -fv badlen-db-loss

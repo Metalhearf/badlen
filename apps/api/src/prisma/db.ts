@@ -21,7 +21,7 @@ export const DB = Symbol('Db');
  * The client for `url`. Nothing connects until the first query, so the API still comes up
  * without its database (see unreachable.ts).
  *
- * The signature check is off because the schema belongs to the SQL migrations the image
+ * The signature check is off because the schema belongs to the migrations the image
  * applies (migrator.ts), not to Prisma 8's own migration graph, so no database carries a
  * signature for it to read; with the check on, every first query would warn
  * `CONTRACT.SIGNATURE_MISSING`.

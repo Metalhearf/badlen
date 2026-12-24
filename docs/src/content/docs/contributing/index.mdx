@@ -34,7 +34,7 @@ names the pnpm, which Corepack installs for you.
   3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
      that package through its compiled output.
 
-  4. `pnpm --filter @badlen/api prisma:migrate` for the schema, then `pnpm dev`,
+  4. `pnpm --filter @badlen/api prisma:deploy` to create the schema, then `pnpm dev`,
      which serves the API on `:3001` and the web app on `:5173`.
 </Steps>
 
@@ -75,7 +75,7 @@ of them was skipped there. Replay them as CI does, on a port of your own: `PG_PO
 
 ## Opening a pull request
 
-A schema change ships its generated migration under `apps/api/prisma/migrations`, a new
+A schema change ships its generated migration under `apps/api/migrations`, a new
 user-facing string exists in both `locales/fr` and `locales/en` with the same keys, and no
 real figures, account numbers or secrets go in the diff. Commit subjects follow
 Conventional Commits, as in `feat: add cost basis to positions view`; the changelog is generated

@@ -51,7 +51,7 @@ import { readSource } from '../common/sources';
  *     -e POSTGRES_DB=pw -p 55437:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://pw:pw@127.0.0.1:55437/pw?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/password-policy.live.test.ts
  *
  *   docker rm -fv badlen-db-pw

@@ -30,7 +30,7 @@ import { RealEstateService } from '../real-estate/real-estate.service';
  *     -e POSTGRES_DB=lt -p 55471:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://lt:lt@127.0.0.1:55471/lt?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/loan-terms-build-a-schedule.live.test.ts
  *
  *   docker rm -fv badlen-db-loanterms

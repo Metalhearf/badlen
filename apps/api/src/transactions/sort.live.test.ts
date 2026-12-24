@@ -15,7 +15,7 @@ import { TransactionsService, type TransactionPageQuery } from './transactions.s
  *     -e POSTGRES_PASSWORD=sort -e POSTGRES_DB=sort -p 55486:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://sort:sort@127.0.0.1:55486/sort?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/transactions/sort.live.test.ts
  *
  *   docker rm -fv badlen-db-sort

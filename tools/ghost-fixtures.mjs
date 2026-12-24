@@ -365,8 +365,8 @@ async function main() {
   try {
     if (!(await waitForPostgres(pgName))) throw new Error('the container never became ready');
     console.log('\n=== the schema, on a database that has never been seeded ===');
-    const migrated = run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma7', 'migrate', 'deploy'], { env: { DATABASE_URL: url } }); // prettier-ignore
-    if (!migrated) throw new Error('prisma7 migrate deploy failed');
+    const migrated = run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma', 'db', 'migrate'], { env: { DATABASE_URL: url } }); // prettier-ignore
+    if (!migrated) throw new Error('prisma db migrate failed');
 
     console.log(`\n=== the API, seeding the demonstration account on ${CLOCK} ===`);
     // Its own `.env` is still read, so the secrets below are what a checkout without one

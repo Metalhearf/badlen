@@ -33,13 +33,13 @@ new container starts and applies the new migrations.
 
 ## A database the new build refuses
 
-The application checks the migrations the database already carries before it applies any, and stops
-rather than touch a history it does not recognise. The container then restarts in a loop, as
+The application checks the records Prisma keeps in the database before it applies any migration, and
+stops rather than touch a history it does not recognise. The container then restarts in a loop, as
 [Startup failures](/administration/startup-failures/) describes, and `docker compose logs app`
 names the case.
 
-`The database carries the migration …, which this build does not` means this build is older than
-the database: go back to the newer sources rather than downgrade. A migration cannot be undone, so
+`The records Prisma keeps for itself in this database are at a contract the installed Prisma does not
+know` means this build is older than the database: go back to the newer sources rather than downgrade. A migration cannot be undone, so
 the way back to an older version is a backup taken before the update.
 
 Since 2026-11-12 the instance compares email addresses in lower case, and the update that brings

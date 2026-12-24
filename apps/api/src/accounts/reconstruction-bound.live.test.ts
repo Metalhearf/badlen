@@ -37,7 +37,7 @@ const unusedPerformance = null as never;
  *     -e POSTGRES_DB=bd -p 55471:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://bd:bd@127.0.0.1:55471/bd?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/reconstruction-bound.live.test.ts
  *
  *   docker rm -fv badlen-db-bound

@@ -69,9 +69,12 @@
       // config/configuration.ts, and the second to bring the schema up to date before
       // anything serves (see those files, and Dockerfile.api).
       "entry": ["src/preflight.ts", "src/migrate.ts"],
+      // Read by the Prisma CLI and the migration engine, never imported: the schema is named by a
+      // string in prisma.config.ts, and the migrations are written by `prisma migration plan`.
+      "ignore": ["migrations/**", "prisma/schema.prisma"],
       // Knip's prisma plugin finds the schema through a `schema` key, which only Prisma 7's
       // configuration has: Prisma 8's names it inside its contract source.
-      "prisma": { "config": ["prisma.config.ts", "prisma7.config.ts"] },
+      "prisma": { "config": ["prisma.config.ts"] },
     },
     "apps/demo": {
       // esbuild's entry, and the shims build.mjs hands it by path rather than by import.

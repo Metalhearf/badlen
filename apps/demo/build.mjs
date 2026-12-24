@@ -64,7 +64,7 @@ const BUILTINS = new Set(
     .filter((f) => f.endsWith('.mjs'))
     .map((f) => f.slice(0, -4)),
 );
-const MIGRATIONS = join(API, 'prisma', 'migrations');
+const MIGRATIONS = join(API, 'migrations', 'app');
 
 // Names what a stored database was made by: any commit can change the schema or the seed.
 const BUILD = (() => {
@@ -109,7 +109,8 @@ await build({
     {
       name: 'badlen-demo',
       setup(b) {
-        // Every migration the repository has, so a new one reaches the demonstration unasked.
+        // Every operation of every migration the repository carries, so a new one reaches the
+        // demonstration unasked. Each step is one statement and its parameters.
         b.onResolve({ filter: /^virtual:migrations$/ }, () => ({
           path: 'migrations',
           namespace: 'virtual',
@@ -117,10 +118,14 @@ await build({
         b.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({
           contents: `export const migrations = ${JSON.stringify(
             readdirSync(MIGRATIONS, { withFileTypes: true })
-              .filter((d) => d.isDirectory())
+              .filter((d) => d.isDirectory() && d.name !== 'refs')
               .map((d) => d.name)
               .sort()
-              .map((d) => readFileSync(join(MIGRATIONS, d, 'migration.sql'), 'utf8')),
+              .flatMap((d) =>
+                JSON.parse(readFileSync(join(MIGRATIONS, d, 'ops.json'), 'utf8')).flatMap(
+                  (operation) => operation.execute,
+                ),
+              ),
           )};`,
           loader: 'js',
         }));

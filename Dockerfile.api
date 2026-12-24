@@ -34,8 +34,9 @@ COPY apps/api apps/api
 #   - the Prisma CLI is a development dependency, so the production closure leaves it and
 #     its subtree behind. It was carried here once, to apply the migrations at start, and
 #     it brought Prisma Studio, a WebAssembly database and a charting stack with it:
-#     half the image for one command. apps/api/src/prisma/migrator.ts does that command's
-#     work instead, and migrator.live.test.ts proves the two leave the same database.
+#     half the image for one command. apps/api/src/prisma/migrator.ts calls the migration
+#     engine the client's toolchain already ships, and migrator.live.test.ts proves it
+#     builds the same schema the CLI does.
 #   - `--no-optional` drops the optional dependencies nothing here loads.
 #   - the contract has to be emitted before the compile: `prisma contract emit` writes
 #     apps/api/src/prisma/contract.json, which `nest build` copies into dist beside the

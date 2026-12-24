@@ -103,7 +103,7 @@ globalThis.__pgliteReady = (async () => {
   }
   if (!db) {
     db = building = await create();
-    for (const sql of migrations) await db.exec(sql);
+    for (const step of migrations) await db.query(step.sql, step.params ?? []);
   }
   step('database');
   return db;

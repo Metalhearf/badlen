@@ -313,21 +313,20 @@ filled with a sentence fails the gate rather than the About screen.
 
 The schema is `apps/api/prisma/schema.prisma`, and two Prisma releases read it. The API runs on
 Prisma 8, whose client is typed and driven by the contract it emits from that file
-(`apps/api/prisma.config.ts`, `src/prisma/db.ts`). The SQL migrations are still written and applied
-by Prisma 7's CLI, installed as `@prisma/prisma7` with its own `prisma7` command and
-`apps/api/prisma7.config.ts`, until they move to Prisma 8's own migrations. To create and apply a
-migration during development:
+(`apps/api/prisma.config.ts`, `src/prisma/db.ts`). The migrations are Prisma 8's too, under
+`apps/api/migrations`. To plan a migration after editing the schema, and to apply it to a
+development database:
 
 ```bash
 pnpm --filter @badlen/api prisma:migrate --name my_change
+pnpm --filter @badlen/api prisma:deploy
 pnpm --filter @badlen/api contract:emit
 ```
 
-Commit the generated migration folder under `apps/api/prisma/migrations`, and append its
-`sha256sum` to `apps/api/src/prisma/applied-migrations.test.ts`: once applied, a migration is never
-edited, comments included, or `migrate dev` offers to reset the database. The CLI's datasource URL
-lives in `apps/api/prisma7.config.ts`, not in the schema; the running API opens its own connection
-from `DATABASE_URL` in `src/prisma/prisma.module.ts`.
+Commit the generated package under `apps/api/migrations`. Once applied, a migration is never edited,
+comments included: the engine records each migration's hash in the database and refuses a changed one.
+The CLI's connection comes from `DATABASE_URL` in the environment (`prisma:deploy`); the running API
+opens its own connection from `DATABASE_URL` in `src/prisma/prisma.module.ts`.
 
 In production the application applies its own migrations: the runtime image's `CMD` runs
 `node dist/migrate.js` and starts the server only if it exits zero (`Dockerfile.api`). A migration
@@ -337,44 +336,29 @@ up-to-date database costs one connection and one query, so an ordinary `up` pays
 
 ### Why the image migrates without the CLI
 
-`src/prisma/migrator.ts` does what `prisma7 migrate deploy` does, and the image carries it instead of
-the CLI. That is the one place this repository reimplements a tool it depends on, so the reason is on
-the record: the CLI cannot be carried alone. Its entry point requires Prisma Studio's data layer on
-the first line it runs, and Studio brings a charting stack, a WebAssembly database for local
-development and a functional-programming runtime. Deploying the API with `prisma` as a `dependency`
-put all of it in the image: 245 MB of packages, for a command that reads one table, runs five files
-of SQL and writes five rows. Pruning the CLI's own subtree was tried before this and does not work:
-delete Studio and the CLI stops starting.
+`src/prisma/migrator.ts` calls the migration engine that ships with the client's toolchain
+(`@prisma/orm-postgres/control`), and the image carries it instead of the `prisma` CLI. The CLI cannot
+be carried alone: its entry point loads Prisma Studio's data layer on the first line it runs, and
+Studio brings a charting stack, a WebAssembly database for local development and a
+functional-programming runtime. Deploying the API with `prisma` as a `dependency` put all of it in the
+image: 245 MB of packages, for a command that reads one table and writes a few rows.
 
-So `@prisma/prisma7` is a devDependency, where `migrate dev` and `migrate status` still use it, and
-nothing in the runtime image loads it. Everything the migrator does is an agreement with that absent
-tool (the bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the
-advisory lock `72707369`, the refusals before it writes), and none of it is asserted from a constant.
-`src/prisma/migrator.live.test.ts` runs the real CLI into one empty database and the migrator into
-another, compares every column of every table and every bookkeeping row, and then asks the CLI to
-read a database only the migrator has touched. A release that changes any of that format reddens that
-suite, which is the only reason to trust this arrangement a year from now.
-
-`prisma7.config.ts` is where the CLI reads the datasource URL, which no longer matters to the image
-and still matters to every `migrate` command run from a checkout.
+`prisma` stays a devDependency, where `prisma:migrate`, `prisma:deploy` and `contract:emit` run, and
+nothing in the runtime image loads it. `src/prisma/migrator.live.test.ts` runs the CLI into one empty
+database and the migrator into another and compares every column, index and constraint, then checks
+that the CLI verifies what the migrator built, and that a database built before the migrations were
+squashed is adopted without a schema change.
 
 ### The baseline migration
 
-`migrations/0_init` is the whole schema in one file. The history has been squashed into it twice:
-the first 38 migrations on 2026-08-17, and the 18 that followed on 2026-11-04.
+`migrations/app/<timestamp>_baseline` is the whole schema in one package. The Prisma 7 history
+was replaced by this one on 2026-12-24. Generate it from an empty contract, never by hand:
+`prisma migration plan --from @empty --name baseline`.
 
-It is generated from a database those migrations built, not from `schema.prisma`, so the physical
-column order is theirs and `pg_dump -s` of a database built either way is the same file:
-`prisma7 migrate diff --from-empty --to-config-datasource --script`, with the `"public".` prefix
-removed. The tables still have to land in `public`: Prisma 8's client names that schema in every
-query and ignores `?schema=` in the URL.
-
-Some of the replaced migrations also repaired or deleted rows. A database created from now on has
-none to repair, so the baseline carries none of that. All of them are in the history, under the
-parent of the commit `git log --diff-filter=D -1 -- apps/api/prisma/migrations` names.
-
-A database that still carries the replaced migrations is not upgraded: the migrator refuses any
-migration this build does not carry, the way it refuses one from a newer build.
+A database built by the replaced Prisma 7 history is adopted, not rebuilt: the engine applies the
+baseline, every operation's postcheck already holds, and only its own bookkeeping is written. A database
+with no history at all is built from the baseline. Before the first start on an existing instance, take a
+`pg_dump` as `docs/src/content/docs/administration/backups.md` describes.
 
 ## Adding a translation
 

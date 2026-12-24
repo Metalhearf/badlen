@@ -36,13 +36,14 @@ nouveau conteneur démarre et applique les nouvelles migrations.
 
 ## Une base que la nouvelle version refuse
 
-Avant d'appliquer quoi que ce soit, l'application lit les migrations que la base porte
-déjà, et s'arrête plutôt que de toucher un historique qu'elle ne reconnaît pas. Le
+Avant d'appliquer quoi que ce soit, l'application lit les enregistrements que Prisma tient
+dans la base, et s'arrête plutôt que de toucher un historique qu'elle ne reconnaît pas. Le
 conteneur redémarre alors en boucle, comme le décrit [Échecs au
 démarrage](/fr/administration/startup-failures/), et `docker compose logs app` nomme le cas,
 en anglais.
 
-`The database carries the migration …, which this build does not` signifie que cette version
+`The records Prisma keeps for itself in this database are at a contract the installed Prisma does not
+know` signifie que cette version
 est plus ancienne que la base : revenez aux sources plus récentes au lieu de rétrograder. Une
 migration ne s'annule pas : le seul chemin vers une version antérieure est une sauvegarde
 faite avant la mise à jour.

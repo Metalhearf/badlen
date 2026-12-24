@@ -72,7 +72,7 @@ Seul `down -v` efface les données de la base.
 
 Dans ce dernier cas, remettez l'ancien mot de passe.
 
-Une ligne qui nomme une migration plutôt qu'une variable vient d'une mise à jour, ou d'un
+Une ligne qui nomme une migration ou un contrat plutôt qu'une variable vient d'une mise à jour, ou d'un
 dump plus récent que la version installée : [Une base que la nouvelle version
 refuse](/fr/administration/updating/) indique quoi faire.
 

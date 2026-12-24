@@ -6,6 +6,9 @@ pnpm-lock.yaml
 apps/web/dev-dist
 apps/api/src/generated
 
+# Written by the migration engine, whose hashes cover these bytes: a reformat would change them.
+apps/api/migrations
+
 # Astro writes its generated types into the docs package on every build.
 docs/.astro
 

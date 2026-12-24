@@ -36,7 +36,7 @@ import { TransactionsService } from '../transactions/transactions.service';
  *     -e POSTGRES_DB=sk -p 55486:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://sk:sk@127.0.0.1:55486/sk?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/categories/seed-keys.live.test.ts
  *
  *   docker rm -fv badlen-db-seed-keys

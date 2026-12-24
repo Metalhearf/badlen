@@ -37,7 +37,7 @@ celle de pnpm, que Corepack installe pour vous.
   3. `pnpm --filter @badlen/shared build`, **avant** toute vérification de types : l'API
      utilise ce paquet sous sa forme compilée.
 
-  4. `pnpm --filter @badlen/api prisma:migrate` pour le schéma, puis `pnpm dev`,
+  4. `pnpm --filter @badlen/api prisma:deploy` pour créer le schéma, puis `pnpm dev`,
      qui sert l'API sur `:3001` et l'application web sur `:5173`.
 </Steps>
 
@@ -83,7 +83,7 @@ port à vous : `PG_PORT=55613 pnpm live`.
 ## Ouvrir une pull request
 
 Un changement de schéma s'accompagne de sa migration générée, dans
-`apps/api/prisma/migrations` ; toute nouvelle chaîne visible par l'utilisateur doit
+`apps/api/migrations` ; toute nouvelle chaîne visible par l'utilisateur doit
 exister à la fois dans `locales/fr` et dans `locales/en`, avec les mêmes clés ; et aucun
 vrai chiffre, numéro de compte ou secret ne doit figurer dans le diff. Les messages de
 commit suivent Conventional Commits, par exemple `feat: add cost basis to positions view` ; le

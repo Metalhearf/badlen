@@ -50,7 +50,7 @@ import { overWindow } from './period-param';
  *     -e POSTGRES_DB=pp -p 55491:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://pp:pp@127.0.0.1:55491/pp?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/accounts/category-regrouping.live.test.ts
  *
  *   docker rm -fv badlen-db-papier

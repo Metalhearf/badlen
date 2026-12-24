@@ -66,3 +66,6 @@ tools/privacy-out/
 tools/dialogs-out/
 tools/docs-contrast-out/
 tools/share-cards-out/
+
+# The `db` ref the CLI advances on the developer's own database. Per database, so never committed.
+apps/api/migrations/**/refs/

@@ -27,7 +27,7 @@ import { openDatabase, type Db } from '../prisma/db';
  *     postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://rt:rt@127.0.0.1:55432/rt?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_PHASE=seed pnpm exec vitest run src/data-io/roundtrip.live.test.ts
  *
  *   docker rm -f badlen-db-roundtrip && docker volume rm badlen-roundtrip-pgdata

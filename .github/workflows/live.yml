@@ -80,11 +80,23 @@ jobs:
 
       - uses: ./.github/actions/workspace-install
 
+      # `prisma db migrate` migrates a database but does not create it.
+      - name: Create the databases they use
+        run: |
+          for db in live_suites live_roundtrip_seed live_roundtrip_restore; do
+            psql -c "CREATE DATABASE $db"
+          done
+        env:
+          PGHOST: localhost
+          PGUSER: badlen
+          PGPASSWORD: badlen
+          PGDATABASE: badlen
+
       # Every live file but the two-phase one shares this database: each scopes its rows
       # to a username of its own. The list is found, not written, so no file runs nowhere.
       # --no-file-parallelism: two files hold wall-clock budgets on a two-core runner.
       - name: Prepare the database they share
-        run: pnpm --filter @badlen/api exec prisma7 migrate deploy
+        run: pnpm --filter @badlen/api exec prisma db migrate
         env:
           DATABASE_URL: ${{ env.SUITES_DB_URL }}
 
@@ -109,7 +121,7 @@ jobs:
       # The roundtrip seeds and restores the same email, which is unique, so its two
       # phases need two databases; the export files carry what crosses between them.
       - name: Prepare the database the roundtrip is seeded into
-        run: pnpm --filter @badlen/api exec prisma7 migrate deploy
+        run: pnpm --filter @badlen/api exec prisma db migrate
         env:
           DATABASE_URL: ${{ env.SEED_DB_URL }}
 
@@ -126,7 +138,7 @@ jobs:
           LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
 
       - name: Prepare the empty database the roundtrip restores into
-        run: pnpm --filter @badlen/api exec prisma7 migrate deploy
+        run: pnpm --filter @badlen/api exec prisma db migrate
         env:
           DATABASE_URL: ${{ env.RESTORE_DB_URL }}
 

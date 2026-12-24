@@ -10,7 +10,7 @@
  *
  * So this is that arrangement, executable:
  *
- *   - one server, three databases, each created by the `prisma7 migrate deploy` pointed
+ *   - one server, three databases, each created by `prisma db migrate` pointed
  *     at it (cheaper than a container apiece, and it needs no client tool here);
  *   - the suite list is found on disk rather than written down, because a list written
  *     down is how a suite comes to run nowhere at all;
@@ -31,8 +31,7 @@
  * A container of its own rather than a server you already have, and that is the one
  * design decision worth stating: the roundtrip file needs two databases that have never
  * seen its account, and emptying a database that already exists means either a
- * `migrate reset` (which prisma 7 refuses to run unattended) or a client tool this
- * repository does not depend on. A fresh container is empty by construction, costs about
+ * reset of its migrations or a client tool this repository does not depend on. A fresh container is empty by construction, costs about
  * five seconds, and is what CI gets for free.
  *
  * Never the running instance: ports 5432, 5173 and 3001, and the two database
@@ -111,11 +110,24 @@ function main() {
     die('the container never became ready');
   }
 
-  // The three databases live.yml uses. `migrate deploy` creates the one it is pointed at.
+  // The three databases live.yml uses. `prisma db migrate` does not create the database it is
+  // pointed at, so each one is made here, on the server this run started.
   const url = (name) => `postgresql://live:live@127.0.0.1:${PG_PORT}/${name}?schema=public`;
   const SUITES_DB = url('live_suites');
   const SEED_DB = url('live_roundtrip_seed');
   const RESTORE_DB = url('live_roundtrip_restore');
+  for (const name of ['live_suites', 'live_roundtrip_seed', 'live_roundtrip_restore']) {
+    if (
+      !run(
+        'docker',
+        ['exec', PG_NAME, 'psql', '-U', 'live', '-d', 'live', '-c', `CREATE DATABASE ${name}`],
+        { quiet: true },
+      )
+    ) {
+      run('docker', ['rm', '-fv', PG_NAME], { quiet: true });
+      die(`could not create the database ${name}`);
+    }
+  }
   const dumpDir = join(tmpdir(), `badlen-roundtrip-${process.pid}`);
   const reportDir = join(tmpdir(), `badlen-live-reports-${process.pid}`);
   mkdirSync(reportDir, { recursive: true });
@@ -140,7 +152,7 @@ function main() {
   // go rather than one file per push.
   const prepare = (title, target) => {
     const ok = step(title, () =>
-      run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma7', 'migrate', 'deploy'], {
+      run('pnpm', ['--filter', '@badlen/api', 'exec', 'prisma', 'db', 'migrate'], {
         env: { DATABASE_URL: target },
       }),
     );

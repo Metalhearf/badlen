@@ -62,7 +62,7 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  *     -e POSTGRES_DB=iso -p 55435:5432 postgres:18-alpine
  *   export LIVE_DB_URL='postgresql://iso:iso@127.0.0.1:55435/iso?schema=public'
  *   cd apps/api
- *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma7 migrate deploy
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma db migrate
  *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/common/tenant-isolation.live.test.ts
  *
  *   docker rm -fv badlen-db-isolation
