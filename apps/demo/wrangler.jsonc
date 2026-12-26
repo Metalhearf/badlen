@@ -8,7 +8,7 @@
   "name": "badlen-demo",
 
   // Cloudflare asks every project to pin the day it starts; no Worker script runs, so nothing
-  // hangs on it. The site's own date, kept in step.
+  // hangs on it. The front page's date, kept in step.
   "compatibility_date": "2026-10-06",
 
   // The demonstration has one address, demo.badlen.fr: no *.workers.dev copy, no preview URLs.
