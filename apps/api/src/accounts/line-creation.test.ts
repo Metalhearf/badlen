@@ -367,23 +367,57 @@ describe('A security the account already holds', () => {
     expect(await lines(db)).toHaveLength(1);
   });
 
-  it('quotes no held line to a key that may not read them, and echoes only what it sent', async () => {
+  /**
+   * Regression: the 409 asked for an entry day only when the security was
+   * already held, so a key without `positions:read` could tell which ISINs an account holds.
+   * Such a key is now asked for the day on every call, held or not.
+   */
+  it('asks a key that may not read the lines for an entry day whether or not the security is held', async () => {
+    const { body: dateless } = await through(AddHoldingDto, { isin: line.isin, quantity: '1' });
+    const answers: string[] = [];
+    for (const held of [false, true]) {
+      const db = await world();
+      if (held) {
+        const { body } = await through(AddHoldingDto, { ...line, costBasis: '500' });
+        await service(db).addHolding(me, 'acc-pea', body, true);
+      }
+      const before = (await lines(db)).length;
+      const refused = service(db).addHolding(me, 'acc-pea', dateless, true, false);
+      await expect(refused).rejects.toBeInstanceOf(BadRequestException);
+      await expect(refused).rejects.toThrow(/entryDate/);
+      await expect(refused).rejects.not.toThrow(/12\.5|2026-01-02/);
+      answers.push(
+        await refused.then(
+          () => '',
+          (e: Error) => e.message,
+        ),
+      );
+      expect(await lines(db)).toHaveLength(before);
+    }
+    expect(answers[0]).toBe(answers[1]);
+  });
+
+  it('echoes to a key that may not read the lines only what it sent', async () => {
     const db = await world();
     const { body } = await through(AddHoldingDto, { ...line, costBasis: '500' });
     await service(db).addHolding(me, 'acc-pea', body, true);
-    await db.sql(`UPDATE "Holding" SET "worthlessAt" = $1`, [new Date('2026-02-01')]);
-
-    const { body: dateless } = await through(AddHoldingDto, { isin: line.isin, quantity: '1' });
-    const refused = service(db).addHolding(me, 'acc-pea', dateless, true, false);
-    await expect(refused).rejects.toBeInstanceOf(ConflictException);
-    await expect(refused).rejects.toThrow(/entryDate/);
-    await expect(refused).rejects.not.toThrow(/12\.5|2026-01-02/);
-
     const again = await service(db).addHolding(me, 'acc-pea', body, true, false);
     expect(Object.keys(again).sort()).toEqual(
       ['accountId', 'assetId', 'costBasis', 'entryDate', 'feesTotal', 'id', 'quantity'].sort(),
     );
     expect(await lines(db)).toHaveLength(1);
+  });
+
+  /** Regression: the upsert's stored row said whether a balance existed that day, and when it was entered. */
+  it('answers a key that may not read the accounts with what it sent, not the stored row', async () => {
+    const db = await world();
+    const { body } = await through(AddBalanceDto, { balance: '100.00', date: '2026-03-02' });
+    await service(db).addBalance(me, 'acc-livret', body);
+    const { body: again } = await through(AddBalanceDto, { balance: '250.00', date: '2026-03-02' });
+    const answer = await service(db).setBalance(me, 'acc-livret', again, false);
+    expect(Object.keys(answer).sort()).toEqual(['accountId', 'balance', 'currency', 'date']);
+    expect(String(answer.balance)).toBe('250');
+    expect((await column(db, 'ManualBalance'))[0]).toMatchObject({ balance: '250.00' });
   });
 
   it('answers a key that may not read the lines the same, however many match', async () => {

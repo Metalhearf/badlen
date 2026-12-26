@@ -108,8 +108,8 @@ const FR = {
   /** A day-shaped string that is not a day: `new Date` silently rolls `2026-02-31` to 3 March. */
   'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
-  'account.addressTakenUnnamed':
-    "Un autre portefeuille suit déjà cette adresse. Déliez-la d'abord de ce portefeuille.",
+  'account.addressNeedsRead':
+    'Créer un portefeuille avec une adresse demande une clé qui lit les comptes (accounts:read)\u202f: sans elle, la réponse dirait si cette adresse est déjà suivie.',
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.platformFeeTwoUnits':
@@ -117,6 +117,8 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Ligne introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas\u202f: supprimez la ligne',
+  'holding.entryDayNeedsRead':
+    "Une clé qui ne lit pas les lignes (positions:read) doit envoyer l'entryDate de chaque achat\u202f: sans elle, la réponse dirait si le compte détient déjà ce titre.",
   'holding.occurrenceNeedsRead':
     "Un rang d'achat au-delà du premier demande une clé qui lit les lignes (positions:read)\u202f: sans elle, la réponse dirait combien de lignes le compte détient.",
   // A line with lots reads these figures from them, so a typed one would have no effect.
@@ -687,14 +689,16 @@ const EN: Record<keyof typeof FR, string> = {
   'account.archived': 'This account is archived: reactivate it to enter anything in it.',
   'date.notADay': 'There is no such day in the calendar.',
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
-  'account.addressTakenUnnamed':
-    'Another wallet already reads this address. Unlink it from that wallet first.',
+  'account.addressNeedsRead':
+    'Creating a wallet with an address needs a key that reads the accounts (accounts:read): without it, the answer would tell whether this address is already watched.',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
   'account.platformFeeTwoUnits': 'The yearly platform fee is in euros or a percentage, not both.',
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
   'holding.notFound': 'Line not found',
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
+  'holding.entryDayNeedsRead':
+    'A key that does not read the lines (positions:read) must send the entryDate of every purchase: without it, the answer would tell whether the account already holds this security.',
   'holding.occurrenceNeedsRead':
     'A purchase rank past the first needs a key that reads the lines (positions:read): without it, the answer would tell how many lines the account holds.',
   'holding.quantityFromLots':
@@ -2187,13 +2191,6 @@ const PARAMETERIZED = {
       `Ce compte détient déjà ${isin}. Ligne(s) en place, quantité puis jour d'entrée\u202f: ${lines}. Rien n'a été écrit\u202f: sans jour d'entrée, rien ne distingue cet appel d'un appel refait après une coupure. Renvoyez l'achat avec son entryDate\u202f: il sera écrit une fois, quel que soit le nombre d'envois. Pour un second achat identique le même jour, ajoutez occurrence\u202f: 2.`,
     en: (isin: string, lines: string) =>
       `This account already holds ${isin}. The line(s) in place, quantity then entry day: ${lines}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
-  },
-  /** The same refusal, to a key that may not read the held lines: none is quoted. */
-  'holding.alreadyOnAccountAskDay': {
-    fr: (isin: string) =>
-      `Ce compte détient déjà ${isin}. Rien n'a été écrit\u202f: sans jour d'entrée, rien ne distingue cet appel d'un appel refait après une coupure. Renvoyez l'achat avec son entryDate\u202f: il sera écrit une fois, quel que soit le nombre d'envois. Pour un second achat identique le même jour, ajoutez occurrence\u202f: 2.`,
-    en: (isin: string) =>
-      `This account already holds ${isin}. Nothing was written: without an entry day, nothing tells this call from a call made again after a dropped connection. Send the purchase again with its entryDate and it is written once, however many times it arrives. For a second identical purchase on the same day, add occurrence: 2.`,
   },
   /** A rank that is not the next one: a gap would let a repeating client write a line per attempt. */
   'holding.occurrenceAhead': {

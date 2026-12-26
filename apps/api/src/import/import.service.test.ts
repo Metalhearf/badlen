@@ -91,7 +91,7 @@ async function makeService(opts: { rows?: Seeded[] } = {}) {
   // The database and the categorizer, and no extractor argument: the arity is asserted at
   // the foot of the file.
   const svc = new ImportService(db, transactions as never);
-  return { svc, rows, statements, touched, transactions };
+  return { svc, rows, sql, statements, touched, transactions };
 }
 
 const tx = (date: string, amount: string, label: string) => ({ date, amount, label });
@@ -386,7 +386,39 @@ describe('ImportService.reconcile: the review before writing', () => {
     expect(res).not.toHaveProperty('relabeled');
     expect(res).not.toHaveProperty('fuzzy');
     expect(res.questions).toEqual([]);
-    expect(res).toMatchObject({ total: 2, new: 2, duplicates: 0 });
+    expect(res).toMatchObject({ total: 2 });
+  });
+
+  /**
+   * Regression: `duplicates`, `deleted`, `new` and `flagged` were the
+   * ledger comparison itself, so a write-only key could test 20,000 guessed lines per
+   * request for the operations the account holds, and for the ones the reader deleted.
+   */
+  it('tells a key that may not read the lines nothing of what the account holds or had deleted', async () => {
+    const { svc, rows, sql } = await makeService();
+    const held = tx('2026-07-01', '-42.50', 'Boulangerie');
+    const buried = tx('2026-07-05', '-7.00', 'Cinema');
+    await svc.importCanonical('u1', 'acc-1', [held, buried]);
+    const cinema = (await rows()).find((r) => r.label === 'Cinema')!;
+    await sql('DELETE FROM "Transaction" WHERE id = $1', [cinema.id]);
+    await sql(
+      'INSERT INTO "DeletedTransaction" (id, "accountId", "dedupHash") VALUES ($1, $2, $3)',
+      ['d1', 'acc-1', cinema.dedupHash],
+    );
+
+    const guess = async (batch: ReturnType<typeof tx>[]) =>
+      svc.reconcile('u1', 'acc-1', batch, false);
+    const heldAndDeleted = await guess([held, buried]);
+    for (const key of ['new', 'duplicates', 'deleted', 'flagged']) {
+      expect(heldAndDeleted).not.toHaveProperty(key);
+    }
+    expect(heldAndDeleted.questions).toEqual([]);
+    const unknown = await guess([
+      tx('2026-07-01', '-42.50', 'Autre'),
+      tx('2026-07-05', '-7.00', 'Autre'),
+    ]);
+    expect(Object.keys(heldAndDeleted).sort()).toEqual(Object.keys(unknown).sort());
+    expect(heldAndDeleted.questions).toEqual(unknown.questions);
   });
 
   /**
@@ -446,7 +478,7 @@ describe('ImportService.reconcile: the review before writing', () => {
     // same batch comes back flagged on the very rows the first send created.
     const replay = await svc.reconcile('u1', 'acc-1', [hosting, hosting]);
     expect(replay).toMatchObject({ total: 2, new: 0, duplicates: 2 });
-    expect(replay.flagged.map((i) => i.dedupHash)).toEqual((await rows()).map((r) => r.dedupHash));
+    expect(replay.flagged!.map((i) => i.dedupHash)).toEqual((await rows()).map((r) => r.dedupHash));
   });
 
   it('serves empty totals on an empty batch, bounding no range', async () => {
@@ -473,10 +505,10 @@ describe('ImportService.reconcile: the review before writing', () => {
     const replay = await svc.reconcile('u1', 'acc-1', batch);
     expect(replay).toMatchObject({ total: 60, new: 0, duplicates: 60 });
     // The counters carry the whole truth; the list is a sample a reader can be shown.
-    expect(replay.flagged).toHaveLength(20);
-    expect(replay.flagged.every((f) => f.isDuplicate)).toBe(true);
+    expect(replay.flagged!).toHaveLength(20);
+    expect(replay.flagged!.every((f) => f.isDuplicate)).toBe(true);
     // And it does not hand back what the caller sent: no currency, no fee, no tax.
-    expect(Object.keys(replay.flagged[0]!).sort()).toEqual([
+    expect(Object.keys(replay.flagged![0]!).sort()).toEqual([
       'amount',
       'date',
       'dedupHash',

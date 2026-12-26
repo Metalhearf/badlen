@@ -146,7 +146,7 @@ export class AccountsService {
     private readonly etfComposition: EtfCompositionService,
   ) {}
 
-  /** `readsAccounts` false, for a key without `accounts:read`: a refusal names no account. */
+  /** `readsAccounts` false, for a key without `accounts:read`: a wallet with an address is refused, for the answer would say whether it is watched. */
   async create(userId: string, dto: CreateAccountDto, readsAccounts = true) {
     // Nothing converts money, so another currency would be summed as euros: refused.
     const currency = dto.currency?.trim().toUpperCase() ?? VALUATION_CURRENCY;
@@ -163,8 +163,10 @@ export class AccountsService {
       if (!dto.chain || !dto.address) {
         throw new BadRequestException(msg('account.cryptoNeedsAddress'));
       }
+      // Whether the address is already watched is an accounts:read fact, and the refusal would tell it.
+      if (!readsAccounts) throw new ForbiddenException(msg('account.addressNeedsRead'));
       connectorMeta = { chain: dto.chain, address: dto.address.trim() };
-      await this.refuseAddress(userId, connectorMeta, undefined, readsAccounts);
+      await this.refuseAddress(userId, connectorMeta);
     }
 
     const account = await this.db.orm.public.Account.create({
@@ -226,12 +228,7 @@ export class AccountsService {
   }
 
   /** An address of the wrong shape, or one another wallet of this reader already reads. */
-  private async refuseAddress(
-    userId: string,
-    meta: CryptoMeta,
-    exceptId?: string,
-    readsAccounts = true,
-  ) {
+  private async refuseAddress(userId: string, meta: CryptoMeta, exceptId?: string) {
     refuseMalformedAddress(meta.chain, meta.address);
     // Two wallets reading one address would count its coins twice in the net worth.
     const wallets = await this.db.orm.public.Account.where({ userId, type: 'crypto_wallet' })
@@ -244,12 +241,7 @@ export class AccountsService {
       const m = readConnectorMeta(w);
       return m?.chain === meta.chain && key(m.address) === key(meta.address);
     });
-    if (taken)
-      throw new ConflictException(
-        readsAccounts
-          ? msgWith('account.addressTaken', taken.name)
-          : msg('account.addressTakenUnnamed'),
-      );
+    if (taken) throw new ConflictException(msgWith('account.addressTaken', taken.name));
   }
 
   /**
@@ -394,6 +386,14 @@ export class AccountsService {
     );
     const gone = [...bankSessionsOf([account])].filter((s) => !kept.has(s));
     await closeBankSessions(this.db, this.secrets, userId, gone);
+  }
+
+  /** `readsAccounts` false, for a key without `accounts:read`: the answer is what was sent, not the stored row. */
+  async setBalance(userId: string, id: string, dto: AddBalanceDto, readsAccounts: boolean) {
+    const row = await this.addBalance(userId, id, dto);
+    if (readsAccounts) return row;
+    const { accountId, date, balance, currency } = row;
+    return { accountId, date, balance, currency };
   }
 
   async addBalance(userId: string, id: string, dto: AddBalanceDto) {
@@ -556,10 +556,11 @@ export class AccountsService {
       const held = await this.db.orm.public.Holding.where({ accountId: id, assetId: asset.id })
         .orderBy((h) => h.createdAt.asc())
         .all();
+      if (!readsLines && !dto.entryDate) {
+        // Asked of every call, held or not: asking only on a held security tells which are held.
+        throw new BadRequestException(msg('holding.entryDayNeedsRead'));
+      }
       if (held.length && !dto.entryDate) {
-        if (!readsLines) {
-          throw new ConflictException(msgWith('holding.alreadyOnAccountAskDay', dto.isin));
-        }
         const lines = held
           .map((h) => `${toDecimal(h.quantity).toString()} (${ymd(h.entryDate ?? h.createdAt)})`)
           .join(', ');

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BigNumber } from '@prisma/orm-postgres/runtime';
@@ -181,16 +182,29 @@ describe('PUT /accounts/:id/address', () => {
     expect(await db.db.orm.public.Account.all()).toHaveLength(3);
   });
 
-  it('names no wallet to a caller that may not read the accounts', async () => {
-    const db = await world();
-    const refused = service(db).svc.create(
-      USER,
-      { name: 'Encore', type: 'crypto_wallet', chain: 'ETH', address: ETH_ADDRESS },
-      false,
-    );
-    await expect(refused).rejects.toBeInstanceOf(ConflictException);
-    await expect(refused).rejects.not.toThrow('Lu');
-    expect(await db.db.orm.public.Account.all()).toHaveLength(3);
+  /**
+   * Regression: a key without `accounts:read` could tell, with no write,
+   * whether the reader already watches a candidate address, from a 409 against a create.
+   */
+  it('answers a caller that may not read the accounts the same whether the address is watched or not', async () => {
+    const answers: string[] = [];
+    for (const address of [ETH_ADDRESS, '0x52908400098527886E0F7030069857D2E4169EE7']) {
+      const db = await world();
+      const refused = service(db).svc.create(
+        USER,
+        { name: 'Encore', type: 'crypto_wallet', chain: 'ETH', address },
+        false,
+      );
+      await expect(refused).rejects.toBeInstanceOf(ForbiddenException);
+      answers.push(
+        await refused.then(
+          () => '',
+          (e: Error) => e.message,
+        ),
+      );
+      expect(await db.db.orm.public.Account.all()).toHaveLength(3);
+    }
+    expect(answers[0]).toBe(answers[1]);
   });
 
   it('is a wallet thing only', async () => {

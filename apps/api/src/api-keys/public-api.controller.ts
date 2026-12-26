@@ -97,8 +97,13 @@ export class PublicApiController {
 
   @Post('accounts/:id/balance')
   @Scopes('accounts:write')
-  setBalance(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddBalanceDto) {
-    return this.accountsService.addBalance(user.id, id, dto);
+  setBalance(
+    @CurrentUser() user: AuthUser,
+    @KeyScopes() held: ApiKeyScope[],
+    @Param('id') id: string,
+    @Body() dto: AddBalanceDto,
+  ) {
+    return this.accountsService.setBalance(user.id, id, dto, held.includes('accounts:read'));
   }
 
   /**
@@ -106,7 +111,8 @@ export class PublicApiController {
    * purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a
    * call carrying an entry day is written once however many times it arrives and answers
    * with the line already there; without one, on a security already held, it is refused
-   * instead and names the lines in place; and a second identical purchase on one day is
+   * instead and names the lines in place (a key without `positions:read` is asked for the
+   * day on every call, held or not); and a second identical purchase on one day is
    * declared by setting `occurrence` to 2, which is as replayable as the first call and
    * needs a key that also holds `positions:read`.
    *

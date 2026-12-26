@@ -199,28 +199,35 @@ export class ImportService {
     const report = {
       accountId,
       total: items.length,
-      new: fresh,
-      duplicates,
-      deleted,
       range: { from, to },
       totals: {
         inflow: inflow.toFixed(2),
         outflow: outflow.toFixed(2),
         net: inflow.plus(outflow).toFixed(2),
       },
-      questions,
-      flagged: items
-        .filter((i) => i.isDuplicate || i.isDeleted)
-        .slice(0, NAMED_LINES)
-        .map(({ date, amount, label, dedupHash, isDuplicate, isDeleted }) => ({
-          date,
-          amount,
-          label,
-          dedupHash,
-          isDuplicate,
-          isDeleted,
-        })),
-      ...(readsLines ? { relabeled: fuzzy.length, fuzzy: fuzzy.slice(0, NAMED_LINES) } : {}),
+      // Every other field comes from comparing the batch with the stored ledger, which a key
+      // without `transactions:read` must not learn: it would confirm guessed lines.
+      questions: readsLines ? questions : [],
+      ...(readsLines
+        ? {
+            new: fresh,
+            duplicates,
+            deleted,
+            flagged: items
+              .filter((i) => i.isDuplicate || i.isDeleted)
+              .slice(0, NAMED_LINES)
+              .map(({ date, amount, label, dedupHash, isDuplicate, isDeleted }) => ({
+                date,
+                amount,
+                label,
+                dedupHash,
+                isDuplicate,
+                isDeleted,
+              })),
+            relabeled: fuzzy.length,
+            fuzzy: fuzzy.slice(0, NAMED_LINES),
+          }
+        : {}),
     };
     return { report, items, overlap };
   }

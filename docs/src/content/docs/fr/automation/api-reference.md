@@ -30,11 +30,13 @@ qu'à une clé qui possède la portée du chiffre dont elle dépend (`dashboard:
 patrimoine net, son évolution sur un an et la répartition, `accounts:read` pour la
 plus-value latente, `transactions:read` pour les plus grosses dépenses et les principales
 catégories). Les écritures suivent la même règle : la simulation de rapprochement ne
-compare un lot aux opérations enregistrées, dans `relabeled`, `fuzzy` et la question de
-chevauchement, que pour une clé qui possède `transactions:read`, et un achat refusé faute
-de jour d'entrée ne cite les lignes détenues qu'à une clé qui possède `positions:read`. Un
-portefeuille refusé parce qu'un autre suit déjà son adresse ne nomme cet autre qu'à une clé qui
-possède `accounts:read`.
+compare un lot aux opérations enregistrées (`new`, `duplicates`, `deleted`, `flagged`,
+`relabeled`, `fuzzy` et les questions) que pour une clé qui possède `transactions:read`, et
+renvoie sinon les totaux du lot envoyé ; un achat refusé faute de jour d'entrée ne cite les
+lignes détenues qu'à une clé qui possède `positions:read`, et une clé qui ne l'a pas doit
+envoyer le jour à chaque appel. Créer un portefeuille avec une adresse demande
+`accounts:read`, et un solde est renvoyé tel qu'envoyé, non tel qu'enregistré, à une clé qui
+ne l'a pas.
 Deux choix sont délibérés : `analytics:read` renvoie les séries de valeur et
 la dérive que l'écran des réglages mentionne sous cette portée, c'est-à-dire le patrimoine
 net dans le temps, et `GET /api/v1/accounts` renvoie la valeur de chaque compte sans son
@@ -269,6 +271,17 @@ Response:
 
 ```
 {
+  new?: number
+  duplicates?: number
+  deleted?: number
+  flagged?: {
+    date: string
+    amount: string
+    label: string
+    dedupHash: string
+    isDuplicate: boolean
+    isDeleted: boolean
+  }[]
   relabeled?: number
   fuzzy?: {
     date: string
@@ -277,9 +290,6 @@ Response:
   }[]
   accountId: string
   total: number
-  new: number
-  duplicates: number
-  deleted: number
   range: {
     from: string
     to: string
@@ -290,14 +300,6 @@ Response:
     net: string
   }
   questions: string[]
-  flagged: {
-    date: string
-    amount: string
-    label: string
-    dedupHash: string
-    isDuplicate: boolean
-    isDeleted: boolean
-  }[]
 }
 ```
 
@@ -332,12 +334,17 @@ Response:
   accountId: string
   balance: string (decimal)
   changeKind: string | null
+} | {
+  accountId: string
+  date: string (ISO 8601)
+  balance: string (decimal)
+  currency: string
 }
 ```
 
 ### POST /api/v1/accounts/:id/holdings
 
-A purchase of a security this account already holds is written as a further line; a purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a call carrying an entry day is written once however many times it arrives and answers with the line already there; without one, on a security already held, it is refused instead and names the lines in place; and a second identical purchase on one day is declared by setting `occurrence` to 2, which is as replayable as the first call and needs a key that also holds `positions:read`.
+A purchase of a security this account already holds is written as a further line; a purchase is named by its `entryDate`, `quantity`, `costBasis` and `feesTotal`, so a call carrying an entry day is written once however many times it arrives and answers with the line already there; without one, on a security already held, it is refused instead and names the lines in place (a key without `positions:read` is asked for the day on every call, held or not); and a second identical purchase on one day is declared by setting `occurrence` to 2, which is as replayable as the first call and needs a key that also holds `positions:read`.
 
 Scope: `accounts:write`
 

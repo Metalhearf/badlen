@@ -562,7 +562,7 @@ const CASES: {
   },
   {
     route: 'POST /v1/accounts/:id/balance',
-    act: (w) => w.v1.setBalance(w.bob, w.ids.accAlice, { balance: 1 } as never),
+    act: (w) => w.v1.setBalance(w.bob, ['accounts:write'], w.ids.accAlice, { balance: 1 } as never),
     intact: async (w) => {
       const { ManualBalance } = db.orm.public;
       const balances = ManualBalance.where({ accountId: w.ids.accAlice });

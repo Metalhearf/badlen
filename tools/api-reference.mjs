@@ -97,10 +97,12 @@ an insights card is served only to a key carrying the scope of the figure it res
 (\`dashboard:read\` for the net worth, its change over the year and the allocation,
 \`accounts:read\` for the unrealised gain, \`transactions:read\` for the biggest expenses and
 the main categories). The writes follow the same rule: the reconcile dry run compares a batch
-with the stored operations, in \`relabeled\`, \`fuzzy\` and the overlap question, only for a
-key carrying \`transactions:read\`, and a purchase refused for want of an entry day quotes the
-held lines only to a key carrying \`positions:read\`; a wallet refused for an address another
-wallet already reads names that wallet only to a key carrying \`accounts:read\`.
+with the stored operations (\`new\`, \`duplicates\`, \`deleted\`, \`flagged\`, \`relabeled\`,
+\`fuzzy\` and the questions) only for a key carrying \`transactions:read\`, and otherwise
+answers the totals of the batch it was sent; a purchase without an entry day is refused with
+the held lines quoted only to a key carrying \`positions:read\`, and a key without it is asked
+for the day on every call; a wallet created with an address needs \`accounts:read\`, and a
+balance is answered with what was sent, not the stored row, to a key without it.
 Two things are deliberate: \`analytics:read\`
 answers the value series and the drift the settings screen names under it, which is the net
 worth over time, and \`GET /api/v1/accounts\` answers what each account is worth without its
@@ -129,11 +131,13 @@ qu'à une clé qui possède la portée du chiffre dont elle dépend (\`dashboard
 patrimoine net, son évolution sur un an et la répartition, \`accounts:read\` pour la
 plus-value latente, \`transactions:read\` pour les plus grosses dépenses et les principales
 catégories). Les écritures suivent la même règle${NBSP}: la simulation de rapprochement ne
-compare un lot aux opérations enregistrées, dans \`relabeled\`, \`fuzzy\` et la question de
-chevauchement, que pour une clé qui possède \`transactions:read\`, et un achat refusé faute
-de jour d'entrée ne cite les lignes détenues qu'à une clé qui possède \`positions:read\`. Un
-portefeuille refusé parce qu'un autre suit déjà son adresse ne nomme cet autre qu'à une clé qui
-possède \`accounts:read\`.
+compare un lot aux opérations enregistrées (\`new\`, \`duplicates\`, \`deleted\`, \`flagged\`,
+\`relabeled\`, \`fuzzy\` et les questions) que pour une clé qui possède \`transactions:read\`, et
+renvoie sinon les totaux du lot envoyé${NBSP}; un achat refusé faute de jour d'entrée ne cite les
+lignes détenues qu'à une clé qui possède \`positions:read\`, et une clé qui ne l'a pas doit
+envoyer le jour à chaque appel. Créer un portefeuille avec une adresse demande
+\`accounts:read\`, et un solde est renvoyé tel qu'envoyé, non tel qu'enregistré, à une clé qui
+ne l'a pas.
 Deux choix sont délibérés${NBSP}: \`analytics:read\` renvoie les séries de valeur et
 la dérive que l'écran des réglages mentionne sous cette portée, c'est-à-dire le patrimoine
 net dans le temps, et \`GET /api/v1/accounts\` renvoie la valeur de chaque compte sans son
