@@ -32,6 +32,7 @@ import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
 import { holdRelay, recordLifeSign } from '../hand-over/life-sign';
 import { revokeEveryKey } from '../api-keys/api-keys.service';
+import { passwordStillHeld, underCredentialLock } from './credential-lock';
 import { formatRetryDelay, msg, msgWith } from '../common/errors';
 import { currentLocale, storedLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
@@ -75,6 +76,12 @@ export interface UserPreferences {
   // Percentages only the browser reads, to lay out the overview's top row.
   overviewSplit?: number;
   overviewSplitWide?: number[];
+}
+
+/** A login's user and the password hash it was proved against, which `signIn` re-checks. */
+export interface ProvedLogin {
+  user: PublicUser;
+  passwordHash: string;
 }
 
 export interface PublicUser {
@@ -207,6 +214,11 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async validateUser(dto: LoginDto): Promise<PublicUser> {
+    return (await this.proveLogin(dto)).user;
+  }
+
+  /** The password and second factor checked, with the hash they were checked against. */
+  async proveLogin(dto: LoginDto): Promise<ProvedLogin> {
     const user = await this.db.orm.public.User.where((u) =>
       or(u.email.eq(dto.identifier.toLowerCase()), u.username.eq(dto.identifier)),
     ).first();
@@ -241,7 +253,24 @@ export class AuthService implements OnApplicationBootstrap {
     }
     // A person typed the password, and the code when there is one: the relay's sign of life.
     await recordLifeSign(this.db, user.id, 'login');
-    return this.toPublic(user);
+    return { user: this.toPublic(user), passwordHash: user.passwordHash };
+  }
+
+  /** Opens the session a login proved, unless the password changed since it was proved. */
+  async signIn(
+    proved: ProvedLogin,
+    userAgent: string | undefined,
+    ip: string | undefined,
+    persistent: boolean,
+  ): Promise<TokenPair> {
+    const userId = proved.user.id;
+    const tokens = await underCredentialLock(this.db, userId, async (tx) =>
+      (await passwordStillHeld(tx, userId, proved.passwordHash))
+        ? this.mintTokens(tx, userId, userAgent, ip, persistent)
+        : null,
+    );
+    if (!tokens) throw new UnauthorizedException(msg('auth.invalidCredentials'));
+    return tokens;
   }
 
   /** `openedAt` is for a renewal, which continues its session: the row keeps the day it opened. */
@@ -253,10 +282,22 @@ export class AuthService implements OnApplicationBootstrap {
     openedAt?: Date,
     familyId?: string,
   ): Promise<TokenPair> {
+    return this.mintTokens(this.db, userId, userAgent, ip, persistent, openedAt, familyId);
+  }
+
+  private async mintTokens(
+    q: Queryable,
+    userId: string,
+    userAgent?: string,
+    ip?: string,
+    persistent = true,
+    openedAt?: Date,
+    familyId?: string,
+  ): Promise<TokenPair> {
     const now = new Date();
     const refreshToken = randomBytes(48).toString('hex');
     const refreshExpiresAt = this.refreshExpiry(now);
-    const session = await this.db.orm.public.RefreshToken.select('id').create({
+    const session = await q.orm.public.RefreshToken.select('id').create({
       userId,
       tokenHash: hashToken(refreshToken),
       expiresAt: refreshExpiresAt,
@@ -304,20 +345,24 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   async revokeOtherSessions(userId: string, currentToken?: string): Promise<void> {
-    await this.db.orm.public.RefreshToken.where({ userId, revokedAt: null })
-      .with((q) => currentToken && q.where((t) => t.tokenHash.neq(hashToken(currentToken))))
-      .updateAndCount({ revokedAt: new Date() });
-    await this.endWhatASessionLeft(userId);
-    await writeUser(this.db, userId, NO_PENDING_EMAIL);
+    const held = await underCredentialLock(this.db, userId, async (tx) => {
+      await tx.orm.public.RefreshToken.where({ userId, revokedAt: null })
+        .with((q) => currentToken && q.where((t) => t.tokenHash.neq(hashToken(currentToken))))
+        .updateAndCount({ revokedAt: new Date() });
+      const relay = await endWhatASessionLeft(tx, userId);
+      await writeUser(tx, userId, NO_PENDING_EMAIL);
+      return relay;
+    });
+    await this.tellRelayHeld(userId, held);
   }
 
   /**
-   * What a stolen session could leave behind and outlive the remedy that ends it: an API key,
-   * and a relay pointed at another address. The keys go; the relay waits for its owner.
+   * The owner is told that the relay holds, once the remedy has committed.
    */
-  private async endWhatASessionLeft(userId: string): Promise<void> {
-    await revokeEveryKey(this.db, userId);
-    const relay = await holdRelay(this.db, userId);
+  private async tellRelayHeld(
+    userId: string,
+    relay: { relativeName: string; relativeEmail: string } | null,
+  ): Promise<void> {
     if (!relay) return;
     const user = await this.requireUser(userId);
     const locale = storedLocale(user);
@@ -365,31 +410,37 @@ export class AuthService implements OnApplicationBootstrap {
     if (record?.user && this.demoClosed(record.user)) {
       throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
-    const spent = record
-      ? await this.db.orm.public.RefreshToken.where({ id: record.id, revokedAt: null })
-          .where((t) => t.expiresAt.gt(now))
-          .updateAndCount({ revokedAt: now })
-      : 0;
-    if (!record || spent === 0) {
-      // Spent earlier than two tabs renewing together could explain: a copy of the cookie is
-      // in other hands, so the session it was renewed into ends too.
-      if (record?.revokedAt && now.getTime() - record.revokedAt.getTime() > REUSE_GRACE_MS) {
-        const family = record.familyId ?? record.id;
-        await this.db.orm.public.RefreshToken.where({ userId: record.userId, revokedAt: null })
-          .where((t) => or(t.id.eq(family), t.familyId.eq(family)))
-          .updateAndCount({ revokedAt: now });
-        await this.db.orm.public.User.where({ id: record.userId }).updateAndCount(NO_PENDING_EMAIL);
+    if (!record) throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
+    // Under the credential lock, so a remedy's sweep never falls between the spend and the
+    // successor's insert, where it could not see the successor.
+    const tokens = await underCredentialLock(this.db, record.userId, async (tx) => {
+      const spent = await tx.orm.public.RefreshToken.where({ id: record.id, revokedAt: null })
+        .where((t) => t.expiresAt.gt(now))
+        .updateAndCount({ revokedAt: now });
+      if (spent === 0) {
+        // Spent earlier than two tabs renewing together could explain: a copy of the cookie is
+        // in other hands, so the session it was renewed into ends too.
+        if (record.revokedAt && now.getTime() - record.revokedAt.getTime() > REUSE_GRACE_MS) {
+          const family = record.familyId ?? record.id;
+          await tx.orm.public.RefreshToken.where({ userId: record.userId, revokedAt: null })
+            .where((t) => or(t.id.eq(family), t.familyId.eq(family)))
+            .updateAndCount({ revokedAt: now });
+          await tx.orm.public.User.where({ id: record.userId }).updateAndCount(NO_PENDING_EMAIL);
+        }
+        return null;
       }
-      throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
-    }
-    return this.issueTokens(
-      record.userId,
-      record.userAgent ?? undefined,
-      record.ip ?? undefined,
-      record.persistent,
-      record.createdAt,
-      record.familyId ?? record.id,
-    );
+      return this.mintTokens(
+        tx,
+        record.userId,
+        record.userAgent ?? undefined,
+        record.ip ?? undefined,
+        record.persistent,
+        record.createdAt,
+        record.familyId ?? record.id,
+      );
+    });
+    if (!tokens) throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
+    return tokens;
   }
 
   async revoke(refreshToken: string): Promise<void> {
@@ -523,11 +574,16 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /** The password, then the second factor: a wrong password never spends a recovery code. */
-  async requireOwner(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
+  async requireOwner(
+    userId: string,
+    password: string,
+    proof: SecondFactorProof,
+  ): Promise<{ passwordHash: string }> {
     const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     await this.requireSecondFactor(user, proof);
+    return { passwordHash: user.passwordHash };
   }
 
   /**
@@ -715,7 +771,7 @@ export class AuthService implements OnApplicationBootstrap {
       await this.requireSecondFactor(current, { code: dto.code, recoveryCode: dto.recoveryCode });
       token = randomBytes(32).toString('hex');
     }
-    const user = await writeUser(this.db, userId, {
+    const changes = {
       ...(dto.username !== undefined ? { username: dto.username } : {}),
       // Empty string clears the name.
       ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
@@ -729,7 +785,17 @@ export class AuthService implements OnApplicationBootstrap {
             emailTokenExpiresAt: new Date(Date.now() + LINK_TTL_MS),
           }
         : {}),
-    });
+    };
+    // An address asked for under a password the owner has since changed would outlive
+    // `NO_PENDING_EMAIL`, which the change wrote before this write.
+    const user = email
+      ? await underCredentialLock(this.db, userId, async (tx) => {
+          if (!(await passwordStillHeld(tx, userId, current.passwordHash))) {
+            throw new UnauthorizedException(msg('auth.wrongPassword'));
+          }
+          return writeUser(tx, userId, changes);
+        })
+      : await writeUser(this.db, userId, changes);
     if (token && email) {
       const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/confirmer-adresse?token=${token}`;
       this.sendLink('email', user.username, email, url);
@@ -872,23 +938,26 @@ export class AuthService implements OnApplicationBootstrap {
     // Only after the current password: an unproven caller must not spend the expensive check.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
-    await writeUser(this.db, userId, {
-      // A pending reset link is another way in, so it ends with the old password.
-      passwordHash,
-      resetTokenHash: null,
-      resetTokenExpiresAt: null,
-      ...NO_PENDING_EMAIL,
+    const { session, held } = await underCredentialLock(this.db, userId, async (tx) => {
+      await writeUser(tx, userId, {
+        // A pending reset link is another way in, so it ends with the old password.
+        passwordHash,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+        ...NO_PENDING_EMAIL,
+      });
+      const session = currentToken
+        ? await tx.orm.public.RefreshToken.where({ userId, tokenHash: hashToken(currentToken) })
+            .select('persistent')
+            .first()
+        : null;
+      // Revoke every session so a compromised password cannot linger.
+      await tx.orm.public.RefreshToken.where({ userId, revokedAt: null }).updateAndCount({
+        revokedAt: new Date(),
+      });
+      return { session, held: await endWhatASessionLeft(tx, userId) };
     });
-    const session = currentToken
-      ? await this.db.orm.public.RefreshToken.where({ userId, tokenHash: hashToken(currentToken) })
-          .select('persistent')
-          .first()
-      : null;
-    // Revoke every session so a compromised password cannot linger.
-    await this.db.orm.public.RefreshToken.where({ userId, revokedAt: null }).updateAndCount({
-      revokedAt: new Date(),
-    });
-    await this.endWhatASessionLeft(userId);
+    await this.tellRelayHeld(userId, held);
     return session?.persistent ?? false;
   }
 
@@ -957,19 +1026,23 @@ export class AuthService implements OnApplicationBootstrap {
     // After the token, which proves the asker, as in `changePassword`.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
-    const reset = await this.db.orm.public.User.where({ id: user.id }).updateAndCount({
-      passwordHash,
-      resetTokenHash: null,
-      resetTokenExpiresAt: null,
-      ...NO_PENDING_EMAIL,
+    const held = await underCredentialLock(this.db, user.id, async (tx) => {
+      const reset = await tx.orm.public.User.where({ id: user.id }).updateAndCount({
+        passwordHash,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+        ...NO_PENDING_EMAIL,
+      });
+      if (!reset) return 'gone' as const;
+      // Revoke every session so old credentials cannot linger.
+      await tx.orm.public.RefreshToken.where({
+        userId: user.id,
+        revokedAt: null,
+      }).updateAndCount({ revokedAt: new Date() });
+      return endWhatASessionLeft(tx, user.id);
     });
-    if (!reset) throw new GoneException(msg('auth.resetLinkInvalid'));
-    // Revoke every session so old credentials cannot linger.
-    await this.db.orm.public.RefreshToken.where({
-      userId: user.id,
-      revokedAt: null,
-    }).updateAndCount({ revokedAt: new Date() });
-    await this.endWhatASessionLeft(user.id);
+    if (held === 'gone') throw new GoneException(msg('auth.resetLinkInvalid'));
+    await this.tellRelayHeld(user.id, held);
   }
 
   async findDemoUser(): Promise<PublicUser | null> {
@@ -1031,6 +1104,16 @@ async function writeUser(db: Queryable, id: string, data: MutationUpdateInput<Co
   const user = await db.orm.public.User.where({ id }).updateFirst(data);
   if (!user) throw sessionUserGone();
   return user;
+}
+
+/**
+ * What a stolen session could leave behind and outlive the remedy that ends it: an API key,
+ * and a relay pointed at another address. The keys go; the relay waits for its owner, who
+ * is answered with it to be told.
+ */
+async function endWhatASessionLeft(q: Queryable, userId: string) {
+  await revokeEveryKey(q, userId);
+  return holdRelay(q, userId);
 }
 
 /** Sign-ups and self-deletions, one at a time: each counts the real accounts. */

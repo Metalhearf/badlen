@@ -54,7 +54,16 @@ interface Stack {
 async function startStack(hops: number, proxies = '172.18.0.0/16, 127.0.0.1'): Promise<Stack> {
   const recorded: (string | undefined)[] = [];
   const auth = {
-    validateUser: () => Promise.resolve({ id: 'u-1', username: 'owner' }),
+    proveLogin: () =>
+      Promise.resolve({ user: { id: 'u-1', username: 'owner' }, passwordHash: 'h' }),
+    signIn: (_proved: unknown, _userAgent?: string, ip?: string) => {
+      recorded.push(ip);
+      return Promise.resolve({
+        accessToken: 'a',
+        refreshToken: 'r',
+        refreshExpiresAt: new Date(0),
+      });
+    },
     register: () => Promise.resolve({ id: 'u-1', username: 'owner' }),
     issueTokens: (_userId: string, _userAgent?: string, ip?: string) => {
       recorded.push(ip);

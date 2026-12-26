@@ -135,15 +135,15 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const user = await this.auth.validateUser(dto);
-    const tokens = await this.auth.issueTokens(
-      user.id,
+    const proved = await this.auth.proveLogin(dto);
+    const tokens = await this.auth.signIn(
+      proved,
       req.headers['user-agent'],
       this.clientIp(req),
       dto.rememberMe !== false,
     );
     this.setCookies(res, tokens);
-    return user;
+    return proved.user;
   }
 
   @Public()

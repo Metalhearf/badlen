@@ -92,6 +92,7 @@ async function world(origin = 'https://wealth.example') {
   return {
     db,
     prisma,
+    mail,
     handOver,
     relay,
     sent,
@@ -266,6 +267,27 @@ describe('setting up the relay', () => {
     await w.relay.decline(link);
     expect(await w.relays()).toEqual([]);
     expect(await w.events()).toEqual(['armed', 'confirmed', 'declined']);
+  });
+});
+
+/**
+ * Security audit of 26 December 2026, group "revocation": a set-up proved with the old
+ * password, still in flight when the owner changes it, wrote `heldAt: null` after the
+ * remedy's hold and pointed a relay the owner was meant to find held at a stranger.
+ */
+describe('a set-up proved before the password changed', () => {
+  it('writes nothing once the owner has changed the password', async () => {
+    const w = await world();
+    const status = w.mail.status.bind(w.mail);
+    w.mail.status = async () => {
+      await w.prisma.orm.public.User.where({ id: 'u1' }).updateAndCount({
+        passwordHash: await cheapHash('another long passphrase'),
+      });
+      return status();
+    };
+    await expect(w.relay.setUp('u1', SETUP, {})).rejects.toThrow();
+    expect(await w.theRelay()).toBeNull();
+    expect(w.sent).toEqual([]);
   });
 });
 

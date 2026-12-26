@@ -1,10 +1,17 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { API_KEY_SCOPES, isApiKeyScope, type ApiKeyScope } from '@badlen/shared';
 import { textList } from '../prisma/columns';
 import { DB, type Db, type Queryable } from '../prisma/db';
 import type { CreateApiKeyDto } from './dto';
 import { msg, msgWith } from '../common/errors';
+import { passwordStillHeld, underCredentialLock } from '../auth/credential-lock';
 
 /** Metadata returned to the UI. Never carries the raw key. */
 export interface ApiKeyInfo {
@@ -50,6 +57,7 @@ export class ApiKeysService {
   async create(
     userId: string,
     dto: Pick<CreateApiKeyDto, 'name' | 'scopes' | 'expiresAt'>,
+    provedPasswordHash: string,
   ): Promise<CreatedApiKey> {
     const scopes = [...new Set(dto.scopes)];
     if (scopes.length === 0) throw new BadRequestException(msg('apiKey.scopeRequired'));
@@ -71,13 +79,20 @@ export class ApiKeysService {
     const key = `sk_${randomBytes(32).toString('hex')}`;
     const prefix = key.slice(0, 11); // "sk_" + 8 hex chars
 
-    const row = await this.db.orm.public.ApiKey.create({
-      userId,
-      name: dto.name.trim(),
-      keyHash: hashKey(key),
-      prefix,
-      scopes,
-      expiresAt,
+    // The password was proved before this insert: a change or reset since sweeps the keys that
+    // exist, so a key written after it needs the proof to still hold.
+    const row = await underCredentialLock(this.db, userId, async (tx) => {
+      if (!(await passwordStillHeld(tx, userId, provedPasswordHash))) {
+        throw new UnauthorizedException(msg('auth.wrongPassword'));
+      }
+      return tx.orm.public.ApiKey.create({
+        userId,
+        name: dto.name.trim(),
+        keyHash: hashKey(key),
+        prefix,
+        scopes,
+        expiresAt,
+      });
     });
 
     return { ...this.toInfo(row), key };

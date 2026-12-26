@@ -37,6 +37,7 @@ import { msg, msgWith } from '../common/errors';
 import { storedLocale } from '../common/request-locale';
 import { failureLine } from '../common/unexpected-failure.filter';
 import { HandOverService, holderName } from './hand-over.service';
+import { lockCredentials, passwordStillHeld } from '../auth/credential-lock';
 import { SENT, journal, recordLifeSign, underRelayLock } from './life-sign';
 
 // What each stage waits, in days after the one before: with the default silence of 90,
@@ -211,6 +212,13 @@ export class RelayService implements OnModuleInit {
       ...(invite && { confirmedAt: null, inviteTokenHash: hashToken(invite) }),
     };
     await underRelayLock(this.db, userId, async (tx) => {
+      // After the relay lock, which a remedy never takes while it holds this one. The password
+      // was proved before the lock: a change since has held the relay, and this write would
+      // clear that hold.
+      await lockCredentials(tx, userId);
+      if (!(await passwordStillHeld(tx, userId, user.passwordHash))) {
+        throw new UnauthorizedException(msg('auth.wrongPassword'));
+      }
       if (invite) {
         const armed = await countToday(tx, userId, 'armed');
         if (armed >= INVITES_PER_DAY)

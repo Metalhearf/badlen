@@ -20,7 +20,7 @@ describe('ApiKeysService', () => {
   });
 
   it('creates a key, returns the raw key once and stores only its hash', async () => {
-    const created = await svc.create('u1', { name: 'Notebook', scopes: ['accounts:read'] });
+    const created = await svc.create('u1', { name: 'Notebook', scopes: ['accounts:read'] }, 'x');
     expect(created.key).toMatch(/^sk_[0-9a-f]{64}$/);
     expect(created.prefix).toBe(created.key.slice(0, 11));
     // list() never leaks the raw key.
@@ -30,10 +30,14 @@ describe('ApiKeysService', () => {
   });
 
   it('verifies a valid key and rejects the wrong one', async () => {
-    const created = await svc.create('u1', {
-      name: 'k',
-      scopes: ['accounts:read', 'prices:read'],
-    });
+    const created = await svc.create(
+      'u1',
+      {
+        name: 'k',
+        scopes: ['accounts:read', 'prices:read'],
+      },
+      'x',
+    );
     const ok = await svc.verify(created.key);
     expect(ok).not.toBeNull();
     expect(ok!.userId).toBe('u1');
@@ -45,7 +49,7 @@ describe('ApiKeysService', () => {
 
   it('bumps lastUsedAt on a successful verify', async () => {
     const { svc: s, stored } = await makeService();
-    const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] });
+    const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] }, 'x');
     expect((await stored()).lastUsedAt).toBeNull();
     await s.verify(created.key);
     // The write runs fire-and-forget, so it lands after verify has answered.
@@ -54,11 +58,15 @@ describe('ApiKeysService', () => {
 
   it('rejects an expired key', async () => {
     const { svc: s, db } = await makeService();
-    const created = await s.create('u1', {
-      name: 'k',
-      scopes: ['accounts:read'],
-      expiresAt: new Date(Date.now() + 60_000).toISOString(),
-    });
+    const created = await s.create(
+      'u1',
+      {
+        name: 'k',
+        scopes: ['accounts:read'],
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+      'x',
+    );
     // Force expiry in the stored row.
     await db.orm.public.ApiKey.where({ id: created.id }).updateAll({
       expiresAt: new Date(Date.now() - 1000),
@@ -67,7 +75,7 @@ describe('ApiKeysService', () => {
   });
 
   it('rejects a revoked key', async () => {
-    const created = await svc.create('u1', { name: 'k', scopes: ['accounts:read'] });
+    const created = await svc.create('u1', { name: 'k', scopes: ['accounts:read'] }, 'x');
     await svc.revoke('u1', created.id);
     expect(await svc.verify(created.key)).toBeNull();
     expect(await svc.list('u1')).toHaveLength(0);
@@ -75,17 +83,21 @@ describe('ApiKeysService', () => {
 
   it('refuses creation with an unfuture expiry', async () => {
     await expect(
-      svc.create('u1', {
-        name: 'k',
-        scopes: ['accounts:read'],
-        expiresAt: new Date(Date.now() - 1000).toISOString(),
-      }),
+      svc.create(
+        'u1',
+        {
+          name: 'k',
+          scopes: ['accounts:read'],
+          expiresAt: new Date(Date.now() - 1000).toISOString(),
+        },
+        'x',
+      ),
     ).rejects.toThrow();
   });
 
   it('stores the hash, not the plaintext', async () => {
     const { svc: s, stored } = await makeService();
-    const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] });
+    const created = await s.create('u1', { name: 'k', scopes: ['accounts:read'] }, 'x');
     const { keyHash } = await stored();
     expect(keyHash).toBe(createHash('sha256').update(created.key).digest('hex'));
     expect(keyHash).not.toBe(created.key);

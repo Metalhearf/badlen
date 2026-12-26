@@ -26,11 +26,11 @@ export class ApiKeysController {
   @Post()
   // Returns the raw key exactly once; the client must copy it immediately.
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateApiKeyDto) {
-    await this.auth.requireOwner(user.id, dto.password, {
+    const proved = await this.auth.requireOwner(user.id, dto.password, {
       code: dto.code,
       recoveryCode: dto.recoveryCode,
     });
-    return this.apiKeys.create(user.id, dto);
+    return this.apiKeys.create(user.id, dto, proved.passwordHash);
   }
 
   @Delete(':id')
