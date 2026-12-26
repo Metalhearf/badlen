@@ -1904,6 +1904,30 @@ describe('DataIoService.import, what it restores', () => {
     ]);
   });
 
+  it("stores an account's restored lines before its balances, which the bank sync reads by createdAt", async () => {
+    const { service, rows } = await landing();
+    const file = await exportedFile('full');
+    const held = file.accounts.find((a) => a.manualBalances?.length)!;
+    held.transactions = [
+      { ...file.accounts.find((a) => a.transactions?.length)!.transactions![0]!, dedupHash: 'h-1' },
+    ];
+
+    await restore(service, file);
+    const landed = await rows();
+
+    const checked = landed.manualBalance.filter((b) =>
+      landed.transaction.some((t) => t.accountId === b.accountId),
+    );
+    expect(checked.length).toBeGreaterThan(0);
+    for (const b of checked) {
+      for (const t of landed.transaction.filter((t) => t.accountId === b.accountId)) {
+        expect((t.createdAt as Date).getTime()).toBeLessThanOrEqual(
+          (b.createdAt as Date).getTime(),
+        );
+      }
+    }
+  });
+
   it('files a restored price on its day, as every live quote is', async () => {
     const { service, rows } = await landing();
     const file = await exportedFile('full');

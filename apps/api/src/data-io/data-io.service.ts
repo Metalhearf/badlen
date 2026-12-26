@@ -753,10 +753,11 @@ export class DataIoService {
       const accountId = restoredAccounts.ids[i];
       if (!accountId) continue;
       await this.restoreHoldings(asset, accountId, acc, report);
-      unreachable += await this.restoreBalances(accountId, acc, report);
       // Gravestones first, so they bury the file's own lines too.
       const graves = await this.restoreTombstones(accountId, acc, report);
       const dropped = await this.restoreTransactions(accountId, acc, categoryIdOf, graves, report);
+      // After the lines: the bank sync counts a line stored after its balance as not yet in it.
+      unreachable += await this.restoreBalances(accountId, acc, report);
       buried += dropped.buried;
       repeated += dropped.repeated;
       await this.restoreTrades(userId, asset, accountId, acc, report);

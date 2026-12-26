@@ -545,7 +545,11 @@ export class BankSyncService {
           .where(stillReading(meta))
           .aggregate((a) => ({ n: a.count() }))
       ).n > 0;
-    const result = await this.imports.importCanonical(userId, account.id, linked ? lines : []);
+    const result = await this.imports.importCanonical(
+      userId,
+      account.id,
+      linked ? await this.withoutRelabeled(account.id, lines, from) : [],
+    );
     // Booked only: the expected balance (XPCD) counts the pending lines left out above.
     const closing =
       linked &&
@@ -572,6 +576,38 @@ export class BankSyncService {
   }
 
   /**
+   * The bank lists a booked line again with a shortened label, which would be a new line
+   * to the import's fingerprint. Within the read's window, a line with the date and amount
+   * of a stored one whose label starts with its own is that line, and is left out.
+   */
+  private async withoutRelabeled(accountId: string, lines: CanonicalTransaction[], from: string) {
+    if (!lines.length) return lines;
+    const stored = await this.db.orm.public.Transaction.where({ accountId })
+      .where((t) => t.date.gte(new Date(from)))
+      .select('date', 'amount', 'label')
+      .all();
+    const key = (date: string, amount: Decimal) => `${date}|${amount.toFixed(2)}`;
+    const free = new Map<string, string[]>();
+    for (const t of stored) {
+      const k = key(ymd(t.date), toDecimal(t.amount));
+      free.set(k, [...(free.get(k) ?? []), t.label]);
+    }
+    // A stored line the read lists under its own label is not the long form of another.
+    for (const l of lines) {
+      const labels = free.get(key(l.date, new Decimal(l.amount)));
+      const at = labels?.indexOf(l.label) ?? -1;
+      if (at >= 0) labels!.splice(at, 1);
+    }
+    return lines.filter((l) => {
+      const labels = free.get(key(l.date, new Decimal(l.amount)));
+      const at = labels?.findIndex((s) => s.length > l.label.length && s.startsWith(l.label)) ?? -1;
+      if (at < 0) return true;
+      labels!.splice(at, 1);
+      return false;
+    });
+  }
+
+  /**
    * The bank's booked balance becomes today's point only when it equals Badlen's last one
    * plus every line since, to the cent. Otherwise nothing is written and the gap is kept:
    * no field of the bank's says which lines its balance already counts.
@@ -586,7 +622,21 @@ export class BankSyncService {
       .with((q) => base !== null && q.where((t) => t.date.gt(base.date)))
       .select('amount')
       .all();
-    const expected = since.reduce(
+    // The bank lists some lines days after their date, so after the point of that day was
+    // written. A line stored after the point and after its day ended is not in it; the week
+    // is the read's own overlap. A point keeps the createdAt of its day's first write while
+    // later reads that day rewrite it, so only a line stored after its day ended is surely outside it.
+    const late = base
+      ? await this.db.orm.public.Transaction.where({ accountId: account.id })
+          .where((t) => t.date.gte(new Date(base.date.getTime() - 7 * DAY)))
+          .where((t) => t.date.lte(base.date))
+          .where((t) =>
+            t.createdAt.gt(new Date(Math.max(base.createdAt.getTime(), base.date.getTime() + DAY))),
+          )
+          .select('amount')
+          .all()
+      : [];
+    const expected = [...since, ...late].reduce(
       (sum, t) => sum.plus(toDecimal(t.amount)),
       base ? toDecimal(base.balance) : new Decimal(0),
     );

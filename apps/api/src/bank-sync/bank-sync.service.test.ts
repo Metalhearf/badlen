@@ -773,6 +773,61 @@ describe('the reads after the first', () => {
     expect((await service.status('u1')).accounts[0]!.gap).toBeNull();
   });
 
+  it('counts lines the bank listed after the day of the point, and not the ones stored with it', async () => {
+    const { service, db } = await withBase();
+    const at = (daysAgo: number, hour: number) =>
+      new Date(
+        `${ymd(new Date(Date.now() - daysAgo * 86_400_000))}T${String(hour).padStart(2, '0')}:00:00Z`,
+      );
+    const day = at(3, 0);
+    // Created by the day's first read and rewritten by later ones, so its createdAt is early.
+    await db.seed('ManualBalance', [
+      { id: 'p', accountId: 'acc', date: day, balance: '87.50', createdAt: at(3, 1) },
+    ]);
+    const stamped = (amount: string, label: string, date: Date, createdAt: Date) => ({
+      ...stored('acc', { date: ymd(date), amount, label, currency: 'EUR' }),
+      createdAt,
+    });
+    await db.seed('Transaction', [
+      stamped('-12.50', 'COUNTED BY THE POINT', day, at(3, 7)),
+      stamped('-30.00', 'LISTED THE NEXT MORNING', day, at(2, 7)),
+      stamped('-5.00', 'LISTED THREE DAYS LATE', at(5, 0), at(2, 7)),
+    ]);
+    bank({
+      [READ]: () => reply(200, { transactions: [] }),
+      [BALANCES]: balances('52.50', '52.50'),
+    });
+
+    await service.sync('u1', 'acc', {});
+
+    expect(await point(db)).toBe('52.50');
+  });
+
+  it('does not write a booked line twice when the bank lists it again with a shortened label', async () => {
+    const { service, db } = await withBase();
+    const booked = (label: string) =>
+      line({
+        booking_date: ymd(new Date(Date.now() - 3 * 86_400_000)),
+        remittance_information: [label],
+      });
+
+    bank({
+      [READ]: () =>
+        reply(200, { transactions: [booked('PRLV SEPA ELECTRICITE FACTURE 1234 MENSUEL')] }),
+      [BALANCES]: balances('87.50', '87.50'),
+    });
+    await service.sync('u1', 'acc', {});
+    vi.restoreAllMocks();
+    bank({
+      [READ]: () => reply(200, { transactions: [booked('PRLV SEPA ELECTRICITE')] }),
+      [BALANCES]: balances('87.50', '87.50'),
+    });
+    await service.sync('u1', 'acc', {});
+
+    expect(await rows(db, 'Transaction')).toHaveLength(1);
+    expect(await point(db)).toBe('87.50');
+  });
+
   it('calls a gap that outlasts a day of reads a divergence, still writing nothing', async () => {
     const { service, db } = await withBase();
     bank({ [READ]: lines('12.50'), [BALANCES]: balances('57.50', '57.50') });

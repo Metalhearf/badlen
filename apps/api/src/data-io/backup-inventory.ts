@@ -22,6 +22,8 @@ type LeftOut = Record<string, string>;
 
 const SURROGATE = 'A surrogate id: an export names rows by their natural key, never by id.';
 const CLOCK = 'Row bookkeeping, written by the database on the way in.';
+const SYNC_ORDER =
+  'Written on the way in. The bank sync reads a line stored after its balance as not yet counted, so a restore writes lines before balances.';
 const ISSUED_ONCE =
   'A key is issued once and shown once; a restored hash names a secret nobody holds.';
 const IDENTITY =
@@ -291,7 +293,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
     leftOut: {
       id: SURROGATE,
       accountId: 'The balance travels inside its account.',
-      createdAt: CLOCK,
+      createdAt: SYNC_ORDER,
     },
   },
   DeletedTransaction: {
@@ -323,7 +325,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
         'on the way back in by the one function that folds them anywhere. Carrying it ' +
         'would put a stored fold beside sources a hand-edited file may have moved, and a ' +
         'fold that disagrees with its sources is a row the search cannot find.',
-      createdAt: CLOCK,
+      createdAt: SYNC_ORDER,
     },
   },
   Category: {
