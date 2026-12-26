@@ -85,7 +85,6 @@ export default defineConfig({
     '/fr/start-here/online-demo': '/fr/start-here/demo/',
     '/start-here/why-no-bank-sync': '/how-it-works/reading-a-bank/',
     '/fr/start-here/why-no-bank-sync': '/fr/how-it-works/reading-a-bank/',
-    // Its title said there was no bank reading, until there was one.
     '/how-it-works/why-no-bank-sync': '/how-it-works/reading-a-bank/',
     '/fr/how-it-works/why-no-bank-sync': '/fr/how-it-works/reading-a-bank/',
     '/automation/import-statements': '/getting-data-in/with-your-assistant/#the-import-route',
