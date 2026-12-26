@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateSync } from 'node:zlib';
 
 import sharp from 'sharp';
+import { decompress } from 'wawoff2';
 
 /**
  * The product's two typefaces, handed to the text renderer that draws the share card.
@@ -26,11 +26,9 @@ import sharp from 'sharp';
  *
  * ## Why they are converted
  *
- * `@fontsource` ships WOFF and WOFF2; the FreeType inside `sharp`'s libvips reads neither
- * (measured: a directory holding only the WOFF files renders every glyph as a box). WOFF
- * is a compressed wrapper around the plain sfnt tables and `node:zlib` is all it takes to
- * unwrap one, which is `sfnt` below. WOFF2 would need a Brotli-compressed glyph transform
- * and a dependency; WOFF needs neither.
+ * `@fontsource` ships WOFF2 only. WOFF2 is a Brotli-compressed form with a glyph transform,
+ * and `wawoff2` (the Google reference decoder, compiled to WebAssembly) unpacks it to the
+ * plain TrueType file the renderer is given.
  *
  * ## Why there is a proof below
  *
@@ -53,68 +51,29 @@ import sharp from 'sharp';
 
 /** The three faces the card draws in, as `@fontsource` names their files. */
 const SOURCES = {
-  display: '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff',
-  body: '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff',
-  mono: '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff',
+  display: '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2',
+  body: '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2',
+  mono: '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2',
 };
 
 export type Face = keyof typeof SOURCES;
 
-interface Table {
-  tag: string;
-  checksum: number;
-  length: number;
-  data: Buffer;
-}
-
-/** The tables of a WOFF, each one inflated unless it was stored whole. */
-function tables(woff: Buffer): Table[] {
-  if (woff.toString('latin1', 0, 4) !== 'wOFF') throw new Error('not a WOFF file');
-  const count = woff.readUInt16BE(12);
-  return Array.from({ length: count }, (_unused, index) => {
-    const at = 44 + index * 20;
-    const offset = woff.readUInt32BE(at + 4);
-    const compressed = woff.readUInt32BE(at + 8);
-    const length = woff.readUInt32BE(at + 12);
-    const stored = woff.subarray(offset, offset + compressed);
-    return {
-      tag: woff.toString('latin1', at, at + 4),
-      checksum: woff.readUInt32BE(at + 16),
-      length,
-      data: compressed < length ? inflateSync(stored) : stored,
-    };
-  });
-}
-
-/** The same tables, back in the sfnt layout FreeType reads: a directory, then 4-byte runs. */
-function sfnt(woff: Buffer, parts: Table[]): Buffer {
-  const directory = Buffer.alloc(12 + parts.length * 16);
-  const largestPowerOfTwo = 2 ** Math.floor(Math.log2(parts.length));
-  directory.writeUInt32BE(woff.readUInt32BE(4), 0);
-  directory.writeUInt16BE(parts.length, 4);
-  directory.writeUInt16BE(largestPowerOfTwo * 16, 6);
-  directory.writeUInt16BE(Math.log2(largestPowerOfTwo), 8);
-  directory.writeUInt16BE((parts.length - largestPowerOfTwo) * 16, 10);
-
-  const padded: Buffer[] = [];
-  let offset = directory.length;
-  parts.forEach((part, index) => {
+/** A table of a TrueType file, found through its sfnt directory. */
+function table(ttf: Buffer, tag: string): Buffer | undefined {
+  const count = ttf.readUInt16BE(4);
+  for (let index = 0; index < count; index += 1) {
     const at = 12 + index * 16;
-    directory.write(part.tag, at, 'latin1');
-    directory.writeUInt32BE(part.checksum, at + 4);
-    directory.writeUInt32BE(offset, at + 8);
-    directory.writeUInt32BE(part.length, at + 12);
-    const run = Buffer.alloc(Math.ceil(part.data.length / 4) * 4);
-    part.data.copy(run);
-    padded.push(run);
-    offset += run.length;
-  });
-  return Buffer.concat([directory, ...padded]);
+    if (ttf.toString('latin1', at, at + 4) === tag) {
+      const offset = ttf.readUInt32BE(at + 8);
+      return ttf.subarray(offset, offset + ttf.readUInt32BE(at + 12));
+    }
+  }
+  return undefined;
 }
 
 /** Name 1, the family, in the Windows platform's UTF-16 -- the record every font carries. */
-function family(parts: Table[]): string {
-  const name = parts.find((part) => part.tag === 'name')?.data;
+function family(ttf: Buffer): string {
+  const name = table(ttf, 'name');
   if (!name) throw new Error('font carries no name table');
   const count = name.readUInt16BE(2);
   const strings = name.readUInt16BE(4);
@@ -132,33 +91,41 @@ function family(parts: Table[]): string {
 }
 
 let faces: Record<Face, string> | undefined;
+let loaded: Promise<Record<Face, string>> | undefined;
 let proof: Promise<void> | undefined;
 
 /**
- * The family name to ask pango for, per face, after pointing fontconfig at this build's
- * own directory. Done once: fontconfig reads `FONTCONFIG_FILE` when it first initialises,
- * so the variable has to be set before anything in the process sets type.
+ * Unpacks the three faces to TrueType in a directory of this build's own and points fontconfig at
+ * it. Done once: fontconfig reads `FONTCONFIG_FILE` when it first initialises, so the variable has
+ * to be set before anything in the process sets type.
  */
-export function fontFaces(): Record<Face, string> {
-  if (faces) return faces;
-  const require = createRequire(import.meta.url);
-  const directory = mkdtempSync(join(tmpdir(), 'badlen-share-fonts-'));
-  const names: Partial<Record<Face, string>> = {};
-  for (const [face, source] of Object.entries(SOURCES) as [Face, string][]) {
-    const woff = readFileSync(require.resolve(source));
-    const parts = tables(woff);
-    writeFileSync(join(directory, `${face}.ttf`), sfnt(woff, parts));
-    names[face] = family(parts);
-  }
-  writeFileSync(
-    join(directory, 'fonts.conf'),
-    '<?xml version="1.0"?>\n' +
-      '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n' +
-      `<fontconfig><dir>${directory}</dir><cachedir>${directory}</cachedir></fontconfig>\n`,
-  );
-  process.env.FONTCONFIG_FILE = join(directory, 'fonts.conf');
-  faces = names as Record<Face, string>;
-  return faces;
+export function loadFaces(): Promise<Record<Face, string>> {
+  loaded ??= (async () => {
+    const require = createRequire(import.meta.url);
+    const directory = mkdtempSync(join(tmpdir(), 'badlen-share-fonts-'));
+    const names: Partial<Record<Face, string>> = {};
+    for (const [face, source] of Object.entries(SOURCES) as [Face, string][]) {
+      const ttf = Buffer.from(await decompress(readFileSync(require.resolve(source))));
+      writeFileSync(join(directory, `${face}.ttf`), ttf);
+      names[face] = family(ttf);
+    }
+    writeFileSync(
+      join(directory, 'fonts.conf'),
+      '<?xml version="1.0"?>\n' +
+        '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n' +
+        `<fontconfig><dir>${directory}</dir><cachedir>${directory}</cachedir></fontconfig>\n`,
+    );
+    process.env.FONTCONFIG_FILE = join(directory, 'fonts.conf');
+    faces = names as Record<Face, string>;
+    return faces;
+  })();
+  return loaded;
+}
+
+/** The family name to ask pango for, once `loadFaces` has resolved. */
+export function faceName(face: Face): string {
+  if (!faces) throw new Error('the share card faces are not loaded: await loadFaces() first');
+  return faces[face];
 }
 
 /** How wide one face sets a string, which is all the proof below needs. */
@@ -176,7 +143,7 @@ async function measure(face: string, words: string): Promise<number> {
  */
 export function proveFaces(): Promise<void> {
   proof ??= (async () => {
-    const found = fontFaces();
+    const found = await loadFaces();
     for (const face of ['display', 'body'] as const) {
       const [narrow, wide] = await Promise.all([
         measure(found[face], 'iiiiiiiiii'),

@@ -85,8 +85,8 @@
     },
     "site": {
       // The two font families, reached the way a file has to be reached rather than
-      // imported: `src/shareFonts.ts` resolves one `.woff` out of each package and
-      // unwraps it for the renderer that draws the share card. Knip reads imports, and
+      // imported: `src/shareFonts.ts` resolves one `.woff2` out of each package and
+      // decodes it for the renderer that draws the share card. Knip reads imports, and
       // there is none to read.
       "ignoreDependencies": ["@fontsource/ibm-plex-sans", "@fontsource/jetbrains-mono"],
       // The press kit's layout, named by path in the `layout` field of its two MDX pages'
