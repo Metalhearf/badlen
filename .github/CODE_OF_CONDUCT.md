@@ -9,10 +9,7 @@ anyone acting on the project's behalf elsewhere.
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainer, [@Metalhearf](https://github.com/Metalhearf), using
-the contact details on that profile. If you would rather not write publicly and have no way to reach
-the maintainer privately, open an issue saying only that you have a report to make and asking for a
-private channel; leave the details out of it.
+Report unacceptable behaviour privately to the maintainer at [conduct@badlen.fr](mailto:conduct@badlen.fr).
 
 Do not use the security advisory channel for this. It exists for vulnerabilities in the software and
 nothing else.

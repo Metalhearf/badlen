@@ -443,9 +443,9 @@ function Ledger({ split, segment }: { split: CategorySplit; segment: Segment }) 
 /**
  * The home of the wealth screen: what the reader is worth, then everything it is made of.
  *
- * One page and not three to pick between. The maintainer liked a different thing in each of
- * three drawings — the overview at the top, the statement in the middle, the pockets as
- * the grouping — and a setting added is easy while a setting withdrawn is a step back,
+ * One page and not three to pick between. Three drawings each favoured a different arrangement:
+ * the overview at the top, the statement in the middle, the pockets as the grouping. A
+ * setting added is easy while a setting withdrawn is a step back,
  * so the three are folded into one screen rather than offered as a choice.
  */
 export function WealthOverview({ split }: { split: CategorySplit }) {

@@ -175,7 +175,7 @@ console.log('The alias can go. In the four package.json files that carry it:');
 console.log('  - drop the "typescript": "npm:@typescript/typescript6@^6.0.2" line;');
 console.log('  - rename "@typescript/native": "npm:typescript@^7.x" back to "typescript";');
 console.log('  - point the `node node_modules/@typescript/native/bin/tsc` scripts at');
-console.log('    node_modules/typescript/bin/tsc, and drop the local note that');
+console.log('    node_modules/typescript/bin/tsc, and drop any note that');
 console.log('    forbids shortening them;');
 console.log('  - drop "@typescript/native" from knip.jsonc ignoreDependencies;');
 console.log('  - delete this script, its pnpm ts7:check entry and its workflow.');
