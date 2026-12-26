@@ -21,9 +21,9 @@ export function toBig(v: Decimal | string | number | null): BigNumber | null {
 }
 
 /**
- * A text list column as the code here holds one. The Prisma 7 schema declares these
- * `String[]`, which Prisma 8 reads as a column that may be NULL holding elements that may
- * be NULL, since the migrations never said otherwise; none of these columns stores either.
+ * A text list column as the code here holds one. The schema declares these `String?[]?`,
+ * a column that may be NULL holding elements that may be NULL, since the migrations never
+ * said otherwise; none of these columns stores either.
  */
 export function textList(v: readonly (string | null)[] | null): string[] {
   return (v ?? []).filter((item): item is string => item !== null);

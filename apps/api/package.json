@@ -14,7 +14,7 @@
     "prisma:migrate": "prisma migration plan",
     "prisma:deploy": "prisma db migrate",
     "contract:emit": "prisma contract emit",
-    "postinstall": "if [ -f prisma/schema.prisma ]; then pnpm contract:emit; fi"
+    "postinstall": "if [ -f prisma/schema.prisma ] && [ -x node_modules/.bin/prisma ]; then pnpm contract:emit; fi"
   },
   "dependencies": {
     "@badlen/shared": "workspace:*",

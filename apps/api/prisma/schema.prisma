@@ -1,3 +1,5 @@
+// use prisma-8
+
 // Badlen data model.
 // Everything is scoped by `userId` so the mono-user app can become multi-user without a rewrite.
 // Money is stored as Decimal, never float. Base valuation currency is EUR.
@@ -6,63 +8,72 @@
 // and `pnpm contract:emit` emits the contract the API's client is typed and run by
 // (prisma.config.ts). No client is generated from it.
 
-datasource db {
-  provider = "postgresql"
+// The tables were first built by Prisma 7, and this schema states what that built where
+// Prisma 8 defaults to something else: dates are `timestamp(3)` without a time zone, a
+// unique field is a unique index under its Prisma 7 name, a foreign key cascades on update
+// and has an index only where an `@@index` names its columns, and a text list may be NULL
+// and hold NULL. Writing Prisma 8's default instead is a schema change, planned as a migration.
+capabilities {
+  +postgres18
+  +postgresDriver
 }
 
 model User {
-  id           String   @id @default(ulid())
-  email        String   @unique
-  username     String   @unique
-  passwordHash String
-  role         String   @default("user")
-  firstName    String?
-  lastName     String?
+  id                  String                        @id @onCreate(ulid())
+  email               String
+  username            String
+  passwordHash        String
+  role                String                        @default("user")
+  firstName           String?
+  lastName            String?
   // An icon of AVATAR_ICONS and an accent of AVATAR_COLORS (@badlen/shared); null is the initial.
-  avatarIcon   String?
-  avatarColor  String?
+  avatarIcon          String?
+  avatarColor         String?
   // The demonstration account (apps/api/src/demo), which production never seeds.
-  isDemo       Boolean  @default(false)
+  isDemo              Boolean                       @default(false)
   // Investor-profile questionnaire. Personal, not financial.
-  investorProfile Json?
+  investorProfile     Json(storage: jsonb)?
   // Display preferences that follow the account rather than the browser. Every key
   // optional: an absent key means the reader never chose, so the local default stands.
-  preferences     Json?
+  preferences         Json(storage: jsonb)?
   // AES-256-GCM encrypted TOTP secret (JSON: ciphertext/iv/authTag), null until set up.
-  totpSecret   String?
-  totpEnabled  Boolean  @default(false)
+  totpSecret          String?
+  totpEnabled         Boolean                       @default(false)
   // argon2id hashes of one-time recovery codes, removed on use. Sets minted before the
   // move off SHA-256 are wrapped at boot; see `recoveryCodeMatches` in auth/auth.service.ts.
-  recoveryCodes String[] @default([])
+  recoveryCodes       String?[]?                    @default([])
   // TOTP replay watermark: a code at or below this time step is refused.
-  totpLastStep Int?
+  totpLastStep        Int?
   // SHA-256 of a single-use reset token and its expiry; null outside a reset.
   resetTokenHash      String?
-  resetTokenExpiresAt DateTime?
+  resetTokenExpiresAt DateTime(storage: timestamp)?
   // An address asked for but not yet proved: it replaces `email` once the link mailed to
   // it is opened. The token is stored as its SHA-256, like the reset one.
   pendingEmail        String?
   emailTokenHash      String?
-  emailTokenExpiresAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  emailTokenExpiresAt DateTime(storage: timestamp)?
+  createdAt           DateTime(storage: timestamp)  @default(now()) @onCreate(now())
+  updatedAt           DateTime(storage: timestamp)  @onCreate(now()) @onUpdate(now())
 
-  accounts       Account[]
-  assets         Asset[]
-  categories     Category[]
-  credentials    Credential[]
-  refreshTokens  RefreshToken[]
-  snapshots      NetWorthSnapshot[]
-  apiKeys        ApiKey[]
-  trades         Trade[]
-  categoryRules  CategoryRule[]
-  courseProgress CourseProgress?
-  achievements   UserAchievement[]
-  goals          Goal[]
-  lifeEvents     LifeEvent[]
-  handOver       HandOver?
-  relay          Relay?
-  relayEvents    RelayEvent[]
+  accounts            Account[]
+  assets              Asset[]
+  categories          Category[]
+  credentials         Credential[]
+  refreshTokens       RefreshToken[]
+  snapshots           NetWorthSnapshot[]
+  apiKeys             ApiKey[]
+  trades              Trade[]
+  categoryRules       CategoryRule[]
+  courseProgress      CourseProgress?
+  achievements        UserAchievement[]
+  goals               Goal[]
+  lifeEvents          LifeEvent[]
+  handOver            HandOver?
+  relay               Relay?
+  relayEvents         RelayEvent[]
+
+  @@index([email], map: "User_email_key", unique: true)
+  @@index([username], map: "User_username_key", unique: true)
 }
 
 // A named envelope the reader is putting money aside for. The safety cushion is one of
@@ -72,221 +83,229 @@ model User {
 // state that over an array; GoalsService enforces it on every write
 // (goals.service.test.ts).
 model Goal {
-  id        String   @id @default(ulid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String                            @id @onCreate(ulid())
+  userId                String
+  user                  User                              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   // 'cushion' or 'project'. At most one cushion per reader, upserted by its route; not a
   // unique index, which would also forbid a second project.
-  kind      String   @default("project")
-  name      String
+  kind                  String                            @default("project")
+  name                  String
   // Lucide icon name. Null on the cushion, which carries its own mark.
-  icon      String?
+  icon                  String?
   // On a cushion, recomputed from the two figures below on every write.
-  targetAmount          Decimal  @db.Decimal(38, 2)
+  targetAmount          Decimal(precision: 38, scale: 2)
   // Cushion only: the monthly expenses to cover, and how many months of them.
-  monthlyExpenses       Decimal? @db.Decimal(38, 2)
+  monthlyExpenses       Decimal(precision: 38, scale: 2)?
   monthsCovered         Int?
   // Project only: how far away the reader put it, in months. Null means they did not say.
   horizonMonths         Int?
   // Optional regular effort: an amount and week|month|quarter|year, both or neither.
-  contributionAmount    Decimal? @db.Decimal(38, 2)
+  contributionAmount    Decimal(precision: 38, scale: 2)?
   contributionFrequency String?
   // By id: an account that disappears simply stops being counted.
-  accountIds String[] @default([])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  accountIds            String?[]?                        @default([])
+  createdAt             DateTime(storage: timestamp)      @default(now()) @onCreate(now())
+  updatedAt             DateTime(storage: timestamp)      @onCreate(now()) @onUpdate(now())
 
-  @@index([userId])
+  @@index([userId], map: "Goal_userId_idx")
 }
 
 // A dated fact of the reader's life, stated by them: a marriage, a child, a job, a move.
 // What the accounts, loans, profile and goals already date is derived by TimelineService on
 // every read and never copied here.
 model LifeEvent {
-  id          String    @id @default(ulid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String                        @id @onCreate(ulid())
+  userId       String
+  user         User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   // LIFE_EVENT_TYPES in packages/shared: 'family.child_birth', 'work.job'... The type fixes
   // the category, the drawing, and whether it is a moment or a period.
-  type        String
+  type         String
   // A label read after the type ("Léa", "12 rue des Lilas"), LIFE_EVENT_NOTE_MAX points.
-  note        String?
+  note         String?
   // The first day of what the reader stated: 2017-03-01 for "mars 2017".
-  startsOn    DateTime
+  startsOn     DateTime(storage: timestamp)
   // 'day' | 'month' | 'year': how much of startsOn the reader stated.
-  precision   String    @default("day")
+  precision    String                        @default("day")
   // "vers 2010" behind, "estimé" ahead.
-  approximate Boolean   @default(false)
+  approximate  Boolean                       @default(false)
   // Periods only; null on a period means it is still running.
-  endsOn       DateTime?
+  endsOn       DateTime(storage: timestamp)?
   endPrecision String?
-  accountId   String?
-  account     Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  accountId    String?
+  account      Account?                      @relation(fields: [accountId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
   // Off: on the frise only, never on a chart.
-  onCharts    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  onCharts     Boolean                       @default(true)
+  createdAt    DateTime(storage: timestamp)  @default(now()) @onCreate(now())
+  updatedAt    DateTime(storage: timestamp)  @onCreate(now()) @onUpdate(now())
 
-  @@index([userId])
+  @@index([userId], map: "LifeEvent_userId_idx")
 }
 
 // Where a reader is in the course, server-side so it follows them across devices and
 // survives a cleared browser. Read and written whole, never aggregated in SQL.
 model CourseProgress {
-  id        String   @id @default(ulid())
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String                       @id @onCreate(ulid())
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   // From before the course had lessons; the browser converts them while `lessons` is null.
-  read      Json     @default("{}") // { chapterSlug: [sectionIndex, ...] }
-  quiz      Json     @default("{}") // { chapterSlug: { sectionIndex: [pickedOption|null, ...] } }
-  lessons   Json? // { done: [lessonId], answers: { questionId: option }, reviews: { questionId: { step, due, seen? } } }
-  updatedAt DateTime @updatedAt
+  read      Json(storage: jsonb)         @default(json`{}`) // { chapterSlug: [sectionIndex, ...] }
+  quiz      Json(storage: jsonb)         @default(json`{}`) // { chapterSlug: { sectionIndex: [pickedOption|null, ...] } }
+  lessons   Json(storage: jsonb)? // { done: [lessonId], answers: { questionId: option }, reviews: { questionId: { step, due, seen? } } }
+  updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+
+  @@index([userId], map: "CourseProgress_userId_key", unique: true)
 }
 
 // The letter to the reader's relatives (Settings > Hand-over): what only the reader can
 // write, printed above the accounts whose `inLetter` is set.
 model HandOver {
-  id          String   @id @default(ulid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  note        String   @default("")
-  contacts    String   @default("")
-  papers      String   @default("")
-  untracked   String   @default("")
-  showAmounts Boolean  @default(true)
-  updatedAt   DateTime @updatedAt
+  id          String                       @id @onCreate(ulid())
+  userId      String
+  user        User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  note        String                       @default("")
+  contacts    String                       @default("")
+  papers      String                       @default("")
+  untracked   String                       @default("")
+  showAmounts Boolean                      @default(true)
+  updatedAt   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+
+  @@index([userId], map: "HandOver_userId_key", unique: true)
 }
 
 // The relay: with no sign of life from the reader, the letter goes to the relative named
 // here (hand-over/relay.service.ts holds the calendar). Never exported: arming one takes a
 // password, a second factor and an address its owner confirmed.
 model Relay {
-  id              String    @id @default(ulid())
-  userId          String    @unique
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  relativeName    String
-  relativeEmail   String
-  confirmedAt     DateTime?
+  id               String                        @id @onCreate(ulid())
+  userId           String
+  user             User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  relativeName     String
+  relativeEmail    String
+  confirmedAt      DateTime(storage: timestamp)?
   // SHA-256 of the link that lets the relative confirm or decline the role.
-  inviteTokenHash String
+  inviteTokenHash  String
   // The opening code, encrypted like a TOTP secret; null when the reader chose none.
-  code            String?
+  code             String?
   // The full export joins the letter, sealed under the code above; never without one.
-  withExport      Boolean   @default(false)
+  withExport       Boolean                       @default(false)
   // Days without a sign of life before the first reminder: 60, 90 or 180.
-  silenceDays     Int       @default(90)
-  lastAliveAt     DateTime  @default(now())
+  silenceDays      Int                           @default(90)
+  lastAliveAt      DateTime(storage: timestamp)  @default(now()) @onCreate(now())
   // 0 waiting, 1 to 3 reminders sent, 4 last notice sent, 5 letter sent, 6 online copy closed.
-  stage           Int       @default(0)
+  stage            Int                           @default(0)
   // When the stage began; each next one is due a set number of days after it.
-  stageAt         DateTime  @default(now())
+  stageAt          DateTime(storage: timestamp)  @default(now()) @onCreate(now())
   // SHA-256 of the "I am here" link of the latest reminder, and of the relative's copy.
-  aliveTokenHash  String?
+  aliveTokenHash   String?
   dossierTokenHash String?
   // The last night run that looked at this relay, so a stopped instance shows.
-  checkedAt       DateTime?
+  checkedAt        DateTime(storage: timestamp)?
   // Set when the password changes or the other sessions end: nothing leaves until the reader
   // saves the relay again from their own session, since whoever held the old one could have set it.
-  heldAt          DateTime?
-  createdAt       DateTime  @default(now())
+  heldAt           DateTime(storage: timestamp)?
+  createdAt        DateTime(storage: timestamp)  @default(now()) @onCreate(now())
+
+  @@index([userId], map: "Relay_userId_key", unique: true)
 }
 
 // What happened to a relay, shown to its owner. Kept to the latest hundred per reader.
 model RelayEvent {
-  id     String   @id @default(ulid())
+  id     String                       @id @onCreate(ulid())
   userId String
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  at     DateTime @default(now())
+  user   User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "RelayEvent_userId_at_idx")
+  at     DateTime(storage: timestamp) @default(now()) @onCreate(now())
   kind   String
   detail String?
 
-  @@index([userId, at])
+  @@index([userId, at], map: "RelayEvent_userId_at_idx")
 }
 
 // One unlocked achievement. Derivable criteria are re-evaluated on every read, so this
 // only dates the unlock and remembers the celebration; facts only the browser knows
 // arrive through the signal endpoint.
 model UserAchievement {
-  id         String    @id @default(ulid())
+  id         String                        @id @onCreate(ulid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   key        String
-  unlockedAt DateTime  @default(now())
-  seenAt     DateTime? // set once the unlock has been shown to the user
+  unlockedAt DateTime(storage: timestamp)  @default(now()) @onCreate(now())
+  seenAt     DateTime(storage: timestamp)? // set once the unlock has been shown to the user
 
-  @@unique([userId, key])
-  @@index([userId])
+  @@index([userId, key], map: "UserAchievement_userId_key_key", unique: true)
+  @@index([userId], map: "UserAchievement_userId_idx")
 }
 
 // Scoped, revocable API keys for /v1. `scopes` can carry `accounts:write` and
 // `transactions:write` (the MCP import tools), so revoking is not only about reading.
 // Only the SHA-256 of the key is stored; the raw key is shown once.
 model ApiKey {
-  id         String    @id @default(ulid())
+  id         String                        @id @onCreate(ulid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   name       String
-  keyHash    String    @unique // SHA-256 of the opaque key
+  keyHash    String // SHA-256 of the opaque key
   prefix     String // first chars, shown in the UI to identify the key (e.g. "sk_a1b2c3")
-  scopes     String[] // e.g. ["accounts:read","transactions:read"]
-  expiresAt  DateTime?
-  lastUsedAt DateTime?
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  scopes     String?[]? // e.g. ["accounts:read","transactions:read"]
+  expiresAt  DateTime(storage: timestamp)?
+  lastUsedAt DateTime(storage: timestamp)?
+  revokedAt  DateTime(storage: timestamp)?
+  createdAt  DateTime(storage: timestamp)  @default(now()) @onCreate(now())
 
-  @@index([userId])
+  @@index([keyHash], map: "ApiKey_keyHash_key", unique: true)
+  @@index([userId], map: "ApiKey_userId_idx")
 }
 
 model RefreshToken {
-  id         String    @id @default(ulid())
+  id         String                        @id @onCreate(ulid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash  String    @unique
-  expiresAt  DateTime
-  revokedAt  DateTime?
+  user       User                          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  tokenHash  String
+  expiresAt  DateTime(storage: timestamp)
+  revokedAt  DateTime(storage: timestamp)?
   userAgent  String?
   ip         String?
   // A row is one session; the hash rotates on it, so this is when it was last renewed.
-  lastUsedAt DateTime?
+  lastUsedAt DateTime(storage: timestamp)?
   // "Remember me": a dated cookie when true, a browser-session one when false. Every
   // renewal reissues the cookie in the same kind.
-  persistent Boolean   @default(true)
-  createdAt  DateTime  @default(now())
+  persistent Boolean                       @default(true)
+  createdAt  DateTime(storage: timestamp)  @default(now()) @onCreate(now())
   // The row the session was opened as, carried by every renewal; NULL on that first row.
   familyId   String?
 
-  @@index([userId])
+  @@index([tokenHash], map: "RefreshToken_tokenHash_key", unique: true)
+  @@index([userId], map: "RefreshToken_userId_idx")
 }
 
 model Account {
-  id            String   @id @default(ulid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
+  id                    String                            @id @onCreate(ulid())
+  userId                String
+  user                  User                              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  name                  String
   // AccountType, the eleven values ACCOUNT_TYPES declares in packages/shared: checking,
   // savings, cto, pea, av, crypto_wallet, crowdlending, real_estate, loan, object, other.
   // Only @IsIn on CreateAccountDto holds the column to that list; a restore writes
   // whatever its file carries, and accountAssetClass answers 'other' for an unknown value
   // rather than throwing.
-  type          String
-  institution   String?
-  currency      String   @default("EUR")
+  type                  String
+  institution           String?
+  currency              String                            @default("EUR")
   // Optional, and in the clear: an IBAN names an account and does not open one
   // (packages/shared/src/bank-identifiers.ts). Shown masked through `maskIban`.
-  iban          String?
-  bic           String?
-  syncMode      String   @default("manual") // manual|connector
+  iban                  String?
+  bic                   String?
+  syncMode              String                            @default("manual") // manual|connector
   // A crypto wallet's chain and address, in the clear, read by the sync on every run.
-  connectorMeta Json?
-  archivedAt    DateTime? // closed/archived account: greyed in UI, still counts for history
-  openedAt      DateTime? // account opening / first payment date (drives PEA 5y & AV 8y tax maturity); loan start date
-  costBasis     Decimal? @db.Decimal(38, 2) // out-of-pocket invested (for manual investment accounts like crowdlending) -> drives +/- value
+  connectorMeta         Json(storage: jsonb)?
+  archivedAt            DateTime(storage: timestamp)? // closed/archived account: greyed in UI, still counts for history
+  openedAt              DateTime(storage: timestamp)? // account opening / first payment date (drives PEA 5y & AV 8y tax maturity); loan start date
+  costBasis             Decimal(precision: 38, scale: 2)? // out-of-pocket invested (for manual investment accounts like crowdlending) -> drives +/- value
   // What the reader says they have paid into a capped envelope (CONTRIBUTION_CAP_EUR in
   // packages/shared), and when they said it. Stated, never derived: the cap is on
   // payments, and this database holds none (a Trade can be paid by a sale inside the
   // plan). The date is written by the API, so a screen can say how old the figure is.
-  contributionsEur      Decimal?  @db.Decimal(38, 2)
-  contributionsStatedAt DateTime?
+  contributionsEur      Decimal(precision: 38, scale: 2)?
+  contributionsStatedAt DateTime(storage: timestamp)?
   // Which regulated product a 'savings' account is (SAVINGS_PRODUCTS in packages/shared).
   // Stated, never derived: the ceiling is per product and a name like "Livret" can be an
   // in-house taxable passbook. Null means "not told", and no ceiling is applied.
@@ -295,18 +314,18 @@ model Account {
   // of the account's value (17.2 is 17.2 %), never both. No bank's fee schedule ships in
   // this code. Null means "not told", never "nothing charged": fees.service.ts counts the
   // accounts that say nothing.
-  platformFeeAnnual    Decimal? @db.Decimal(38, 2)
-  platformFeeAnnualPct Decimal? @db.Decimal(9, 4)
+  platformFeeAnnual     Decimal(precision: 38, scale: 2)?
+  platformFeeAnnualPct  Decimal(precision: 9, scale: 4)?
   // What this account's gains are taxed at when the ordinary case is not the reader's:
   // social levies, income tax before the envelope's threshold, income tax after it.
   // Null means the defaults in packages/shared/src/tax.ts. Percentages, not fractions:
   // 17.2 is 17.2 %.
-  taxSocialPct        Decimal? @db.Decimal(9, 4)
-  taxIncomePct        Decimal? @db.Decimal(9, 4)
-  taxMaturedIncomePct Decimal? @db.Decimal(9, 4)
+  taxSocialPct          Decimal(precision: 9, scale: 4)?
+  taxIncomePct          Decimal(precision: 9, scale: 4)?
+  taxMaturedIncomePct   Decimal(precision: 9, scale: 4)?
   // Loan terms (type 'loan'): drive the amortization schedule (principal vs interest, payoff date).
-  loanOriginalPrincipal Decimal? @db.Decimal(38, 2)
-  loanRatePct           Decimal? @db.Decimal(9, 4) // annual nominal rate, percent
+  loanOriginalPrincipal Decimal(precision: 38, scale: 2)?
+  loanRatePct           Decimal(precision: 9, scale: 4)? // annual nominal rate, percent
   loanTermMonths        Int?
   // Links a financing loan to the property it funds (set on the loan, pointing at the real_estate account).
   linkedAccountId       String?
@@ -316,124 +335,124 @@ model Account {
   address               String?
   builtYear             Int?
   // Rich real-estate sheet (property type, DPE, fees, rooms...).
-  details               Json?
+  details               Json(storage: jsonb)?
   // Whether the letter to the reader's relatives (HandOver) lists this account.
-  inLetter              Boolean  @default(true)
+  inLetter              Boolean                           @default(true)
   // How this account's CSV statements map onto operations (StatementTemplate in
   // packages/shared), written by the statement import once the reader confirms one.
-  statementTemplate     Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  statementTemplate     Json(storage: jsonb)?
+  createdAt             DateTime(storage: timestamp)      @default(now()) @onCreate(now())
+  updatedAt             DateTime(storage: timestamp)      @onCreate(now()) @onUpdate(now())
 
-  holdings       Holding[]
-  manualBalances ManualBalance[]
-  transactions   Transaction[]
-  deletedTransactions DeletedTransaction[]
-  trades         Trade[]
-  lifeEvents     LifeEvent[]
+  holdings              Holding[]
+  manualBalances        ManualBalance[]
+  transactions          Transaction[]
+  deletedTransactions   DeletedTransaction[]
+  trades                Trade[]
+  lifeEvents            LifeEvent[]
 
-  @@index([userId])
+  @@index([userId], map: "Account_userId_idx")
 }
 
 model Asset {
-  id          String   @id @default(ulid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind        String // etf|fund|stock|crypto
-  isin        String?
-  ticker      String?
-  coingeckoId String?
+  id                   String                           @id @onCreate(ulid())
+  userId               String
+  user                 User                             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  kind                 String // etf|fund|stock|crypto
+  isin                 String?
+  ticker               String?
+  coingeckoId          String?
   // A chain token's identity, `<chain>:<contract address>`: its symbol is whatever its contract says.
-  contract    String?
-  name        String
-  currency    String   @default("EUR")
+  contract             String?
+  name                 String
+  currency             String                           @default("EUR")
   // Fund ongoing charges (TER), annual percentage, entered by the user.
-  ter         Decimal? @db.Decimal(6, 4)
+  ter                  Decimal(precision: 6, scale: 4)?
   // Cached fund composition (sectors, top holdings), refreshed lazily.
-  composition          Json?
-  compositionFetchedAt DateTime?
+  composition          Json(storage: jsonb)?
+  compositionFetchedAt DateTime(storage: timestamp)?
   // Why the last fetch of this asset's price came back empty (an OutageReason, or
   // `empty`), and when. Cleared by the next fetch that answers.
-  quoteError   String?
-  quoteErrorAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  quoteError           String?
+  quoteErrorAt         DateTime(storage: timestamp)?
+  createdAt            DateTime(storage: timestamp)     @default(now()) @onCreate(now())
+  updatedAt            DateTime(storage: timestamp)     @onCreate(now()) @onUpdate(now())
 
-  holdings Holding[]
-  prices   PriceHistory[]
-  trades   Trade[]
+  holdings             Holding[]
+  prices               PriceHistory[]
+  trades               Trade[]
 
-  @@index([userId])
-  @@index([isin])
+  @@index([userId], map: "Asset_userId_idx")
+  @@index([isin], map: "Asset_isin_idx")
 }
 
 // A dated buy/sell lot for a security. `assetId` links to a held Asset when available;
 // `isin`/`securityName` keep the identity of a security no longer held.
 model Trade {
-  id           String   @id @default(ulid())
+  id           String                            @id @onCreate(ulid())
   userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   accountId    String
-  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account      Account                           @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   assetId      String?
-  asset        Asset?   @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  asset        Asset?                            @relation(fields: [assetId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   isin         String?
   securityName String?
-  date         DateTime
+  date         DateTime(storage: timestamp)
   side         String // buy|sell
-  quantity     Decimal  @db.Decimal(38, 8)
-  unitPrice    Decimal  @db.Decimal(38, 8)
-  amount       Decimal  @db.Decimal(38, 2)
-  fee          Decimal? @db.Decimal(38, 2)
-  currency     String   @default("EUR")
+  quantity     Decimal(precision: 38, scale: 8)
+  unitPrice    Decimal(precision: 38, scale: 8)
+  amount       Decimal(precision: 38, scale: 2)
+  fee          Decimal(precision: 38, scale: 2)?
+  currency     String                            @default("EUR")
   // `manual` (LotsService) or `demo` (DemoSeedService); a restore can carry anything.
   // Only the export reads it, and restoreTrades leaves it out of the fingerprint.
   source       String?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime(storage: timestamp)      @default(now()) @onCreate(now())
 
-  @@index([userId])
-  @@index([assetId])
-  @@index([accountId])
+  @@index([userId], map: "Trade_userId_idx")
+  @@index([assetId], map: "Trade_assetId_idx")
+  @@index([accountId], map: "Trade_accountId_idx")
 }
 
 model Holding {
-  id        String   @id @default(ulid())
-  accountId String
-  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  assetId   String
-  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  quantity  Decimal  @db.Decimal(38, 18)
-  costBasis Decimal? @db.Decimal(38, 2) // total amount invested, in account currency
-  feesTotal Decimal? @db.Decimal(38, 2) // cumulative fees paid on this line (brokerage, etc.)
+  id          String                            @id @onCreate(ulid())
+  accountId   String
+  account     Account                           @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  assetId     String
+  asset       Asset                             @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: false)
+  quantity    Decimal(precision: 38, scale: 18)
+  costBasis   Decimal(precision: 38, scale: 2)? // total amount invested, in account currency
+  feesTotal   Decimal(precision: 38, scale: 2)? // cumulative fees paid on this line (brokerage, etc.)
   // The day the reader declared this line worth nothing (delisted, wound up). Only a
   // person writes it: a source answering zero means it has nothing. The line values at
   // zero and its cost basis keeps counting, so the loss shows.
-  worthlessAt DateTime?
+  worthlessAt DateTime(storage: timestamp)?
   // The day this line entered the portfolio, as the reader states it. Without it the
   // reconstruction starts at `createdAt`. Null means "nothing stated", never "today".
-  entryDate DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  entryDate   DateTime(storage: timestamp)?
+  createdAt   DateTime(storage: timestamp)      @default(now()) @onCreate(now())
+  updatedAt   DateTime(storage: timestamp)      @onCreate(now()) @onUpdate(now())
 
-  @@index([accountId])
+  @@index([accountId], map: "Holding_accountId_idx")
 }
 
 // For simple accounts (checking, savings) tracked by a dated balance history.
 model ManualBalance {
-  id        String   @id @default(ulid())
-  accountId String
-  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  date      DateTime
-  balance   Decimal  @db.Decimal(38, 2)
-  currency  String   @default("EUR")
+  id         String                           @id @onCreate(ulid())
+  accountId  String
+  account    Account                          @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  date       DateTime(storage: timestamp)
+  balance    Decimal(precision: 38, scale: 2)
+  currency   String                           @default("EUR")
   // BalanceChangeKind (BALANCE_CHANGE_KINDS in packages/shared): what the step from the
   // previous balance to this one was. Null means "nobody has said", and /movements draws
   // it as a bare variation rather than guessing.
   changeKind String?
-  createdAt DateTime @default(now())
+  createdAt  DateTime(storage: timestamp)     @default(now()) @onCreate(now())
 
-  @@unique([accountId, date])
-  @@index([accountId])
+  @@index([accountId, date], map: "ManualBalance_accountId_date_key", unique: true)
+  @@index([accountId], map: "ManualBalance_accountId_idx")
 }
 
 // The gravestone of a deleted transaction, so a statement imported twice does not
@@ -442,31 +461,31 @@ model ManualBalance {
 // Do NOT add a "not deleted" filter to the read paths: the rows are really gone, which is
 // why this is a tombstone and not a soft delete forgotten in one of 30 call sites.
 model DeletedTransaction {
-  id        String   @id @default(ulid())
+  id        String                       @id @onCreate(ulid())
   accountId String
-  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account   Account                      @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   // Copy of the deleted row's Transaction.dedupHash; not a foreign key, the row is gone.
   dedupHash String
-  deletedAt DateTime @default(now())
+  deletedAt DateTime(storage: timestamp) @default(now()) @onCreate(now())
 
   // Deleting the same fingerprint again refreshes the date instead of stacking rows.
-  @@unique([accountId, dedupHash])
-  @@index([accountId])
+  @@index([accountId, dedupHash], map: "DeletedTransaction_accountId_dedupHash_key", unique: true)
+  @@index([accountId], map: "DeletedTransaction_accountId_idx")
 }
 
 model Transaction {
-  id         String    @id @default(ulid())
+  id         String                            @id @onCreate(ulid())
   accountId  String
-  account    Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  date       DateTime
-  amount     Decimal   @db.Decimal(38, 2) // signed: negative = money out
-  currency   String    @default("EUR")
+  account    Account                           @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  date       DateTime(storage: timestamp)
+  amount     Decimal(precision: 38, scale: 2) // signed: negative = money out
+  currency   String                            @default("EUR")
   label      String
   type       String? // TransactionType
-  fee        Decimal?  @db.Decimal(38, 2) // transaction fee, positive amount
-  tax        Decimal?  @db.Decimal(38, 2) // tax withheld (CSG/CRDS, impots, etc.), positive amount
+  fee        Decimal(precision: 38, scale: 2)? // transaction fee, positive amount
+  tax        Decimal(precision: 38, scale: 2)? // tax withheld (CSG/CRDS, impots, etc.), positive amount
   categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category   Category?                         @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   // The reader's own note, the one free text nothing can recompute, so it is in the
   // backup. Null, never an empty string.
   note       String?
@@ -483,85 +502,85 @@ model Transaction {
   // rather than describing it. See batchDedupKeys, manualDedupKey and
   // TransactionsService.update.
   dedupHash  String
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime(storage: timestamp)      @default(now()) @onCreate(now())
 
-  @@unique([accountId, dedupHash])
-  @@index([accountId])
-  @@index([categoryId])
+  @@index([accountId, dedupHash], map: "Transaction_accountId_dedupHash_key", unique: true)
+  @@index([accountId], map: "Transaction_accountId_idx")
+  @@index([categoryId], map: "Transaction_categoryId_idx")
 }
 
 model Category {
-  id       String     @id @default(ulid())
-  userId   String
-  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name     String
-  parentId String?
-  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children Category[] @relation("CategoryTree")
+  id           String         @id @onCreate(ulid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  name         String
+  parentId     String?
+  parent       Category?      @relation(name: "CategoryTree", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+  children     Category[]     @relation(name: "CategoryTree")
 
-  /// Which category of the default tree this is, whatever the reader has renamed it to.
-  /// Derived, never entered: by the seeding, a backup file, or `adoptSeedKeys` from the
-  /// row's name and children. Null means "nothing identified this".
-  seedKey  String?
+  // Which category of the default tree this is, whatever the reader has renamed it to.
+  // Derived, never entered: by the seeding, a backup file, or `adoptSeedKeys` from the
+  // row's name and children. Null means "nothing identified this".
+  seedKey      String?
 
   transactions Transaction[]
   rules        CategoryRule[]
 
-  @@unique([userId, name, parentId])
-  @@unique([userId, seedKey])
-  @@index([userId])
+  @@index([userId, name, parentId], map: "Category_userId_name_parentId_key", unique: true)
+  @@index([userId, seedKey], map: "Category_userId_seedKey_key", unique: true)
+  @@index([userId], map: "Category_userId_idx")
 }
 
 // User-defined categorization rules, matched BEFORE the generic keyword ruleset, so local
 // merchants stay out of the code. `pattern` is an accent- and case-insensitive substring
 // of the normalized label.
 model CategoryRule {
-  id         String   @id @default(ulid())
+  id         String                       @id @onCreate(ulid())
   userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   pattern    String
   categoryId String
-  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  priority   Int      @default(0)
-  createdAt  DateTime @default(now())
+  category   Category                     @relation(fields: [categoryId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+  priority   Int                          @default(0)
+  createdAt  DateTime(storage: timestamp) @default(now()) @onCreate(now())
 
-  @@index([userId])
+  @@index([userId], map: "CategoryRule_userId_idx")
 }
 
 model PriceHistory {
-  id       String   @id @default(ulid())
+  id       String                           @id @onCreate(ulid())
   assetId  String
-  asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  date     DateTime
-  price    Decimal  @db.Decimal(38, 8)
-  currency String   @default("EUR")
+  asset    Asset                            @relation(fields: [assetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  date     DateTime(storage: timestamp)
+  price    Decimal(precision: 38, scale: 8)
+  currency String                           @default("EUR")
 
-  @@unique([assetId, date, currency])
-  @@index([assetId])
+  @@index([assetId, date, currency], map: "PriceHistory_assetId_date_currency_key", unique: true)
+  @@index([assetId], map: "PriceHistory_assetId_idx")
 }
 
 // Daily point of total net worth, powering the evolution charts (24h/7d/1m/3m/ytd/1y/all).
 model NetWorthSnapshot {
-  id          String   @id @default(ulid())
+  id          String                           @id @onCreate(ulid())
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date        DateTime
-  gross       Decimal  @db.Decimal(38, 2)
-  liabilities Decimal  @db.Decimal(38, 2)
-  net         Decimal  @db.Decimal(38, 2)
-  breakdown   Json? // per asset class and per account
-  createdAt   DateTime @default(now())
+  user        User                             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  date        DateTime(storage: timestamp)
+  gross       Decimal(precision: 38, scale: 2)
+  liabilities Decimal(precision: 38, scale: 2)
+  net         Decimal(precision: 38, scale: 2)
+  breakdown   Json(storage: jsonb)? // per asset class and per account
+  createdAt   DateTime(storage: timestamp)     @default(now()) @onCreate(now())
 
-  @@unique([userId, date])
-  @@index([userId])
+  @@index([userId, date], map: "NetWorthSnapshot_userId_date_key", unique: true)
+  @@index([userId], map: "NetWorthSnapshot_userId_idx")
 }
 
 // Provider API keys, encrypted with SECRET_ENCRYPTION_KEY. Wallet addresses are not
 // here: they sit in Account.connectorMeta, in the clear.
 model Credential {
-  id         String   @id @default(ulid())
+  id         String                       @id @onCreate(ulid())
   userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   provider   String // moralis|enablebanking (CREDENTIAL_PROVIDERS); an older build or a restore can carry others
   label      String?
   ciphertext String
@@ -569,11 +588,11 @@ model Credential {
   authTag    String
   // The key the secret was sealed under; null only before the start that reseals it.
   keyId      String?
-  meta       Json?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  meta       Json(storage: jsonb)?
+  createdAt  DateTime(storage: timestamp) @default(now()) @onCreate(now())
+  updatedAt  DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
 
-  @@index([userId])
+  @@index([userId], map: "Credential_userId_idx")
 }
 
 // No staging table stands behind an import: POST /v1/import writes canonical transactions
@@ -581,7 +600,7 @@ model Credential {
 
 // Admin-tunable settings, e.g. whether registration is open; env defaults when absent.
 model AppSetting {
-  key       String   @id
+  key       String                       @id
   value     String
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
 }

@@ -311,11 +311,12 @@ filled with a sentence fails the gate rather than the About screen.
 
 ## Database migrations
 
-The schema is `apps/api/prisma/schema.prisma`, and two Prisma releases read it. The API runs on
-Prisma 8, whose client is typed and driven by the contract it emits from that file
-(`apps/api/prisma.config.ts`, `src/prisma/db.ts`). The migrations are Prisma 8's too, under
-`apps/api/migrations`. To plan a migration after editing the schema, and to apply it to a
-development database:
+The schema is `apps/api/prisma/schema.prisma`, in Prisma 8's schema language. The API's client is
+typed and driven by the contract Prisma 8 emits from that file (`apps/api/prisma.config.ts`,
+`src/prisma/db.ts`), and the migrations under `apps/api/migrations` are planned from the same
+contract. The tables were first built by Prisma 7, so the schema writes out the types, index
+names and foreign key rules that Prisma 7 chose where Prisma 8's defaults differ; its header says
+which. To plan a migration after editing the schema, and to apply it to a development database:
 
 ```bash
 pnpm --filter @badlen/api prisma:migrate --name my_change

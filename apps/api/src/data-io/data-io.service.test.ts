@@ -1520,7 +1520,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
     for (const line of schema.split('\n')) {
       const opened = /^model (\w+) \{/.exec(line);
       if (opened) model = opened[1]!;
-      const field = /^\s*(\w+)\s+Decimal\??\s/.exec(line);
+      const field = /^\s*(\w+)\s+Decimal\b/.exec(line);
       if (model && field) decimals.set(model, [...(decimals.get(model) ?? []), field[1]!]);
     }
     expect(decimals.size).toBeGreaterThan(5);

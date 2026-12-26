@@ -41,7 +41,8 @@ COPY apps/api apps/api
 #   - the contract has to be emitted before the compile: `prisma contract emit` writes
 #     apps/api/src/prisma/contract.json, which `nest build` copies into dist beside the
 #     client that reads it, and `pnpm deploy` carries it. The `deps` stage's install
-#     could not emit it: the schema was not copied in yet.
+#     could not emit it: the schema was not copied in yet. `pnpm deploy` runs the API's
+#     postinstall again in /app, where it skips the emit for want of the CLI.
 RUN pnpm --filter @badlen/api contract:emit \
   && pnpm --filter @badlen/api build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app

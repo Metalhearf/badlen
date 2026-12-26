@@ -138,9 +138,9 @@ export function signAtPrecision(value: Decimal.Value, decimals: number): -1 | 0 
 }
 
 /**
- * The widest figure a money column holds, `Decimal(38, 2)` in schema.prisma: thirty-six
- * digits before the point, two after. Shared so the DTOs and the canonical import schema
- * refuse the same figures.
+ * The widest figure a money column holds, `Decimal(precision: 38, scale: 2)` in schema.prisma:
+ * thirty-six digits before the point, two after. Shared so the DTOs and the canonical import
+ * schema refuse the same figures.
  */
 export const MONEY_COLUMN = { integerDigits: 36, decimals: 2 } as const;
 

@@ -41,7 +41,7 @@ function schemaColumns(): Map<string, string[]> {
       if (!line || line.startsWith('//') || line.startsWith('@@')) continue;
       const [name, type] = line.split(/\s+/);
       if (!name || !type) continue;
-      if (SCALARS.has(type.replace(/[?[\]]/g, ''))) columns.push(name);
+      if (SCALARS.has(type.replace(/[(?[].*/, ''))) columns.push(name);
     }
     models.set(m[1]!, columns);
   }
