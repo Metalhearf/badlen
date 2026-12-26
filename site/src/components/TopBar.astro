@@ -44,9 +44,13 @@
  *    the one light, and a rule drawn there would cut the first screen in two. Once the
  *    reader is in the text it is over paragraphs and screenshots and needs an edge to be
  *    a bar at all. See the styles below;
- *  - a star count beside the repository (2 of 11). It costs a request to a third party
- *    from the reader's browser, on a page whose first promise is that nothing leaves the
- *    machine, and the repository is private, so the figure would be a permanent zero;
+ *  - a star count beside the repository (2 of 11). It was refused while the repository was
+ *    private and while the figure would have cost the reader's browser a request to a third
+ *    party, on a page whose first promise is that nothing leaves the machine. It is drawn
+ *    now because neither holds: the figure is read once when the site is built
+ *    (`@badlen/brand/githubStars`), so the page carries a number and asks nobody for it,
+ *    and it is shown from ten stars up, below which the word `Star` invites better than a
+ *    small number does;
  *  - a search box (4 of 11). This is one page;
  *  - a call to action at the right end (5 of the 8 product pages). Every one of them is a
  *    sign-up, and there is nothing to sign up to here. The equivalent action is "install",
@@ -69,7 +73,8 @@ import LangToggle from './LangToggle.astro';
 import SkinPicker from './SkinPicker.astro';
 import ThemeToggle from '@badlen/brand/ThemeToggle.astro';
 import '@badlen/brand/markTilt.css';
-import { ellipsis, github } from './icons';
+import { githubStars, STAR_THRESHOLD, compactStars } from '@badlen/brand/githubStars';
+import { ellipsis, github, star } from './icons';
 
 interface Props {
   /** Which half of the site this is. It picks the words and the two addresses. */
@@ -105,6 +110,12 @@ interface Props {
 const { lang, lifted = false, otherHref } = Astro.props;
 const c = copy[lang];
 const b = c.bar;
+const stars = await githubStars();
+const counted = stars !== null && stars >= STAR_THRESHOLD ? stars : null;
+const starName =
+  counted === null
+    ? b.star.plain
+    : b.star.counted(new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US').format(counted));
 ---
 
 <header class="bar" data-bar={lifted ? undefined : true} data-lifted={lifted ? true : undefined}>
@@ -137,24 +148,30 @@ const b = c.bar;
       <a class="bar__link" href={b.demo.href} data-umami-event="demo-click">{b.demo.label}</a>
       <a class="bar__link bar__link--docs" href={b.docs.href}>{b.docs.label}</a>
       {/*
-        The repository is its mark alone, at every width. The word beside it was saying
-        what the glyph already says, and this is the one piece of furniture on the bar that
-        carries a mark the whole web knows; so the word went out of the drawing and stayed
-        in the document, where it is the link's accessible name. The bar had been drawn
-        this way on every phone since the narrow rules below were written -- mark alone,
-        next to Docs, ahead of the hairline -- so what moved here is the width the drawing
-        starts at, not the drawing.
+        The repository: its mark, a hairline, a star and the count, in one outlined pill.
+        The count is read when the site is built, so it can be a few hours old, and it is
+        the raw number in `data-stars` for whatever wants it. Under ten stars the pill says
+        `Star` instead. The link's name is its own label rather than a hidden word, because
+        what a screen reader needs is the invitation and the count, not the word GitHub.
 
-        It stays among the links rather than moving down beside the two switches, which is
-        the question an icon with no word raises: three icons in a row would read as one
-        group. They are not one thing. The two switches change this page for this reader
-        and leave them on it; this one leaves the page altogether, and it is the only
-        element of the bar that does. That is what the hairline below is for, so the
-        hairline keeps both its place and its meaning.
+        It stays among the links rather than moving down beside the two switches: those
+        change this page for this reader and leave them on it; this one leaves the page
+        altogether, and the hairline below is what says so. On a phone the mark and the
+        hairline inside the pill go, and the star and the count stay after Docs.
       */}
-      <a class="bar__link bar__link--mark" href={b.source.href}>
-        <span class="bar__ico" aria-hidden="true" set:html={github} />
-        <span class="bar__word">{b.source.label}</span>
+      <a
+        class="bar__link bar__link--mark"
+        href={b.source.href}
+        aria-label={starName}
+        data-stars={stars ?? undefined}
+        data-umami-event="github-click"
+      >
+        <span class="bar__ico bar__gh" aria-hidden="true" set:html={github} />
+        <span class="bar__sep" aria-hidden="true"></span>
+        <span class="bar__ico bar__star" aria-hidden="true" set:html={star} />
+        <span class="bar__count" aria-hidden="true"
+          >{counted === null ? b.star.word : compactStars(counted, lang)}</span
+        >
       </a>
     </nav>
 
@@ -391,16 +408,30 @@ const b = c.bar;
     height: 1rem;
   }
 
-  /* The repository's word, out of the drawing and still in the document: it is the link's
-     accessible name, and a link whose only content is a hidden glyph has no name at all.
-     These six lines used to sit in the narrow step below, where they had been doing this
-     since the phone rules were written; they are unconditional now. */
-  .bar__link--mark .bar__word {
-    position: absolute;
+  /* The pill: outlined with the page's own line colour, so night, day and the palettes
+     colour it without a rule of its own. */
+  .bar__link--mark {
+    gap: 0.45rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .bar__link--mark:hover {
+    border-color: var(--accent);
+  }
+
+  .bar__sep {
+    flex: none;
     width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    height: 0.9rem;
+    background: var(--edge);
+  }
+
+  .bar__count {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
     white-space: nowrap;
   }
 
@@ -472,17 +503,7 @@ const b = c.bar;
       height: 2.75rem;
     }
 
-    /* The mark alone is 27 pixels wide on a phone; the gaps either side give the rest. */
-    .bar__link--mark {
-      position: relative;
-    }
-
-    .bar__link--mark::after {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inset-inline: -0.3rem;
-    }
+    /* The pill is 2.75rem tall here through `.bar__link`, which is the target. */
   }
 
   /* The repository's second copy and the menu button exist for the phone only. */
@@ -509,6 +530,14 @@ const b = c.bar;
     background: var(--ground-2);
   }
 
+  /* Under 22rem the four words and the 44 pixel menu do not fit side by side even with
+     the gaps closed. The mark stays and keeps its accessible name; the word it repeats goes. */
+  @media (width < 22rem) {
+    .bar__name {
+      display: none;
+    }
+  }
+
   /*
      The phone. The bar was carrying the mark, the name, three links and three discs, and
      the discs' gaps made the two words that matter, Demo and Docs, look as crowded as the
@@ -531,10 +560,36 @@ const b = c.bar;
       margin-inline-end: auto;
     }
 
-    .bar__link--mark,
-    .bar__rule {
+    .bar__rule,
+    .bar__gh,
+    .bar__sep {
       display: none;
     }
+
+    /* The pill, Demo and Docs take what the menu button does not: it is a 44 pixel target
+       and has to keep that width, so the gaps and paddings give instead. */
+    .bar__in {
+      gap: 0.3rem;
+    }
+
+    .bar__nav {
+      gap: 0.1rem;
+    }
+
+    .bar__link {
+      padding-inline: 0.4rem;
+    }
+
+    .bar__link--mark {
+      gap: 0.3rem;
+      padding-inline: 0.5rem;
+    }
+
+    .bar__menu {
+      flex: none;
+    }
+  }
+
 
     .bar__menu,
     .bar__ctl--repo {

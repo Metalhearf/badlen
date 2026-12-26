@@ -94,6 +94,8 @@ export interface Copy {
     demo: Jump;
     docs: Jump;
     source: Jump;
+    /** The accessible names of the repository pill: with the count read at build time, and without it. */
+    star: { counted: (stars: string) => string; plain: string; word: string };
     /**
      * The accessible name of the day/night switch. It carries a glyph and no word, and it
      * names the night drawing rather than the switch: the button carries `aria-pressed`,
@@ -262,6 +264,11 @@ const en: Copy = {
     demo: { label: 'Demo', href: 'https://demo.badlen.fr' },
     docs: { label: 'Docs', href: 'https://docs.badlen.fr/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+    star: {
+      counted: (stars) => `Badlen on GitHub: ${stars} stars`,
+      plain: 'Star Badlen on GitHub',
+      word: 'Star',
+    },
     theme: 'Night drawing of this page',
     skin: 'Palette of the panel below, among the ones the application ships',
     menu: 'More: GitHub, language, night, palette',
@@ -588,6 +595,11 @@ const fr: Copy = {
     demo: { label: 'Démo', href: 'https://demo.badlen.fr' },
     docs: { label: 'Docs', href: 'https://docs.badlen.fr/fr/introduction/' },
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+    star: {
+      counted: (stars) => `Badlen sur GitHub : ${stars} étoiles`,
+      plain: 'Mettre une étoile à Badlen sur GitHub',
+      word: 'Star',
+    },
     theme: 'Dessin de nuit de cette page',
     skin: 'Palette du panneau ci-dessous, parmi celles que propose l’application',
     menu: 'Plus : GitHub, langue, nuit, palette',

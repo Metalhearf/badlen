@@ -17,6 +17,8 @@ glyphs it files a current account, a passbook, a securities account and a buildi
 the panels of the front page draw the icons the application draws them with
 (`apps/web/src/components/icons.tsx`).
 
+`star.svg` is Lucide's own, copied the same way, under the ISC notice alone.
+
 `eye.svg`, `eye-off.svg`, `funnel.svg`, `chevron-down.svg` and `x.svg` are the controls of
 the phone panel, copied the same way from the modules of the same names. All five are
 among the icons derived from Feather (Feather's `funnel` is `filter`), so both the ISC
