@@ -17,7 +17,7 @@ name yet and help getting an installation up go to
 - **Node.js** 22.12.0 or newer (the `engines` field in `package.json`). Not an earlier release of
   the same major: the NestJS packages are native ESM called from CommonJS, and
   `require(esm)` is only unflagged from that one. CI and the production image both run `node:24-alpine`.
-- **pnpm** 12.5.1. The exact version is pinned in the `packageManager` field of `package.json`; if
+- **pnpm** 12.30.1. The exact version is pinned in the `packageManager` field of `package.json`; if
   you use Corepack, run `corepack enable` and pnpm will match it automatically.
 - **Docker** (with Compose) to run PostgreSQL locally.
 
