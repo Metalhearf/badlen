@@ -12,9 +12,9 @@ allowBuilds:
   esbuild: true
   prisma: true
   workerd: true
-# Transitive advisories the direct parents cannot fix: eslint, @nestjs/cli and
-# vite-plugin-pwa are all at their latest release, and @modelcontextprotocol/sdk
-# already accepts the patched hono.
+# Transitive advisories the direct parents cannot fix: eslint, @nestjs/cli,
+# vite-plugin-pwa, astro and prisma are all at their latest release, and
+# @modelcontextprotocol/sdk already accepts the patched hono.
 overrides:
   # brace-expansion GHSA-mh99-v99m-4gvg and the expansion-bound advisories that
   # followed, backported per major. One entry per major: brace-expansion 3 changed
@@ -36,9 +36,24 @@ overrides:
   # `prisma` pins an exact release for its MySQL driver adapter, which Badlen
   # never loads: it runs on PostgreSQL through `pg`.
   'mysql2': '^3.24.5'
+  # tar: 22 advisories on 7.x (symlink escapes, PAX header forgery, memory
+  # exhaustion), fixed only in 8.0.0 to 8.0.2. The Prisma CLI's Compute deploy SDK
+  # brings it through @vercel/nft and @mapbox/node-pre-gyp 2, which asks for ^7.4.0
+  # but loads tar only in its install, package and testpackage commands, whose
+  # 7.x calls 8 drops; nft loads its binary locator alone and nothing here runs
+  # them. Drop once node-pre-gyp 3 (tar ^8) reaches the Prisma CLI's tree.
+  'tar@7': '^8.2.1'
   # postcss-selector-parser GHSA-rj75-hqrm-r3gf (quadratic selector parsing),
   # fixed in 7.1.6, reached by the docs site through Starlight's expressive-code.
   'postcss-selector-parser': '^7.1.6'
+  # css-what GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff,
+  # fixed in 8.1.0, and six domutils advisories, fixed in 4.1.0, which css-select 7
+  # takes. svgo 4.1.0, under astro, asks for css-select 6 and css-what 7; its
+  # adapter needs no change for the new majors (svg/svgo#2357), and astro loads
+  # svgo only for svgOptimizer, which neither site sets. Drop once a svgo release
+  # asks for css-select 7 and css-what 8.1.
+  'css-select@6': '^7.0.0'
+  'css-what@7': '^8.1.0'
   # multer GHSA-q7qp-rjg7-q26m (pending fileFilter after request teardown),
   # fixed in 2.5.0. `@nestjs/platform-express` 12.2.0 pins the exact 2.4.0.
   'multer': '^2.5.0'
