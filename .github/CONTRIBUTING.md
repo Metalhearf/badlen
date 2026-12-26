@@ -392,7 +392,7 @@ The project publishes three sites, each a Cloudflare project of its own built fr
 
 | Address        | Directory   | Package        | Cloudflare project |
 | -------------- | ----------- | -------------- | ------------------ |
-| badlen.fr      | `site/`     | `@badlen/site` | `badlen`           |
+| badlen.fr      | `site/`     | `@badlen/site` | `badlen-site`      |
 | docs.badlen.fr | `docs/`     | `@badlen/docs` | `badlen-docs`      |
 | demo.badlen.fr | `apps/demo` | `@badlen/demo` | `badlen-demo`      |
 
@@ -410,14 +410,14 @@ dashboard under **Settings → Build**:
 
 | Project       | Root directory | Build command         | Deploy command        |
 | ------------- | -------------- | --------------------- | --------------------- |
-| `badlen`      | `site`         | `pnpm run build`      | `npx wrangler deploy` |
+| `badlen-site` | `site`         | `pnpm run build`      | `npx wrangler deploy` |
 | `badlen-docs` | `docs`         | `pnpm run build`      | `npx wrangler deploy` |
 | `badlen-demo` | `apps/demo`    | `pnpm run build:demo` | `npx wrangler deploy` |
 
 and the build watch paths, so a push rebuilds only the sites whose inputs changed. They list what
 each build reads, outside its own directory included:
 
-- `badlen`: include `site/*`, `packages/brand/*`, `docs/showcase/*`, `docs/src/gallery.ts`,
+- `badlen-site`: include `site/*`, `packages/brand/*`, `docs/showcase/*`, `docs/src/gallery.ts`,
   `apps/web/src/index.css`, `apps/web/src/theme/skins.ts`, `package.json`, `pnpm-lock.yaml`,
   `pnpm-workspace.yaml`; exclude nothing. The front page draws its panels in the application's
   palettes, hangs two screenshots of the documentation's set, and its press kit offers four more

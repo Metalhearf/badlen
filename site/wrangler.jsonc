@@ -8,7 +8,7 @@
 
   // Has to match the project name created in the Cloudflare dashboard, the one badlen.fr
   // was attached to before the documentation moved out.
-  "name": "badlen",
+  "name": "badlen-site",
 
   // Cloudflare asks every project to pin the day it starts; no Worker script runs, so nothing
   // hangs on it.
