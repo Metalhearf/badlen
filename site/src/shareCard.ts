@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { copy as COPY, type Lang } from './components/copy';
 import series from './components/demo-series.json' with { type: 'json' };
 import { SKIN_CSS, SKIN_SCOPE } from './components/skins';
-import { fontFaces, proveFaces, type Face } from './shareFonts';
+import { faceName, loadFaces, proveFaces, type Face } from './shareFonts';
 
 /**
  * The picture a network draws beside this site's address, drawn rather than photographed.
@@ -149,7 +149,7 @@ async function type(
 /** A run of type in one of the product's faces, at a size, in a colour. */
 function run(face: Face, size: number, colour: string, words: string): string {
   const escaped = words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `<span face="${fontFaces()[face]}" size="${size}pt" foreground="${colour}">${escaped}</span>`;
+  return `<span face="${faceName(face)}" size="${size}pt" foreground="${colour}">${escaped}</span>`;
 }
 
 interface Drawing {
@@ -389,6 +389,7 @@ const DRAWINGS: Record<Design, (it: Ingredients) => Promise<Drawing>> = {
 
 /** One card, as the PNG bytes a network will fetch. */
 export async function drawShareCard(lang: Lang, design: Design): Promise<Buffer> {
+  await loadFaces();
   await proveFaces();
   const colours = palette();
   const { art, layers } = await DRAWINGS[design]({ colours, copy: COPY[lang], lang });

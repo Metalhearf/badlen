@@ -112,6 +112,15 @@ describe('the letter to the relatives', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
   });
+
+  it('embeds the face as TrueType so accented French letters print', async () => {
+    const fields = { ...FIELDS, note: 'Décès, héritage à répartir : œuvres, Noël, garçon.' };
+    const pdf = await renderLetter(
+      composeLetter({ holder: 'Bill', fields, accounts: [], today: TODAY }, 'fr'),
+    );
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.toString('latin1')).toContain('/FontFile2');
+  });
 });
 
 describe('a letter over thousands of accounts', () => {

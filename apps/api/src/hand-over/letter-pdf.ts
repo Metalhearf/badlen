@@ -1,49 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
 import PDFDocument from 'pdfkit';
+import { decompress } from 'wawoff2';
 import type { Letter } from './hand-over.service';
 
 // The app's own face, embedded: the standard PDF fonts encode no more than Latin-1.
-// Unwrapped once here: left as WOFF, every letter paid a pure-JS inflate of both fonts.
-const face = (path: string) => sfnt(readFileSync(path));
+// fontsource ships WOFF2 only, and fontkit misdraws its accented composites (é, ö),
+// so the face is unpacked to TrueType before pdfkit reads it.
+const face = async (path: string) => Buffer.from(await decompress(readFileSync(path)));
 
-/** A WOFF 1.0 file as the plain font it wraps: its tables inflated, under an sfnt directory. */
-function sfnt(woff: Buffer): Buffer {
-  if (woff.toString('latin1', 0, 4) !== 'wOFF') throw new Error('not a WOFF font');
-  const count = woff.readUInt16BE(12);
-  const tables = Array.from({ length: count }, (_, i) => {
-    const at = 44 + 20 * i;
-    const offset = woff.readUInt32BE(at + 4);
-    const packed = woff.readUInt32BE(at + 8);
-    const raw = woff.subarray(offset, offset + packed);
-    return {
-      tag: woff.subarray(at, at + 4),
-      checksum: woff.readUInt32BE(at + 16),
-      data: packed < woff.readUInt32BE(at + 12) ? inflateSync(raw) : raw,
-    };
-  });
-  const log = Math.floor(Math.log2(count));
-  const head = Buffer.alloc(12 + 16 * count);
-  head.writeUInt32BE(woff.readUInt32BE(4), 0);
-  head.writeUInt16BE(count, 4);
-  head.writeUInt16BE(16 << log, 6);
-  head.writeUInt16BE(log, 8);
-  head.writeUInt16BE(16 * count - (16 << log), 10);
-  const body: Buffer[] = [];
-  let offset = head.length;
-  tables.forEach((t, i) => {
-    t.tag.copy(head, 12 + 16 * i);
-    head.writeUInt32BE(t.checksum, 16 + 16 * i);
-    head.writeUInt32BE(offset, 20 + 16 * i);
-    head.writeUInt32BE(t.data.length, 24 + 16 * i);
-    const padded = Buffer.alloc((t.data.length + 3) & ~3);
-    t.data.copy(padded);
-    body.push(padded);
-    offset += padded.length;
-  });
-  return Buffer.concat([head, ...body]);
-}
 // On the first letter, not at load: the demonstration's API runs where there is no file system.
 let fonts: { regular: Buffer; bold: Buffer } | undefined;
 const MARGIN = 56;
@@ -79,11 +44,11 @@ export async function renderLetter(letter: Letter, password?: string): Promise<B
   );
 
   fonts ??= {
-    regular: face(
-      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff'),
+    regular: await face(
+      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2'),
     ),
-    bold: face(
-      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff'),
+    bold: await face(
+      require.resolve('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2'),
     ),
   };
   doc.registerFont('regular', fonts.regular);

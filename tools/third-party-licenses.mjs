@@ -29,6 +29,8 @@ const ALLOWED = new Set([
   'Apache-2.0',
   'BlueOak-1.0.0',
   'OFL-1.1',
+  // argparse, the command-line parser wawoff2 pulls in: the Python Software Foundation licence.
+  'Python-2.0',
 ]);
 
 // Bundled by the demonstration and the documentation without being a production dependency of
