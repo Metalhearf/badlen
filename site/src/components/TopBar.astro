@@ -59,9 +59,9 @@
  *    is biggest. This is the one refusal worth revisiting if the bar ever has to sell
  *    something;
  *  - a hamburger on the phone. 9 of 9 fold their links into one. This bar did not, while it
- *    carried two links; it carries three now and four small controls, and on a phone the
- *    controls crowded the words. So the four controls fold behind one button below 34rem and
- *    the mark, the name, Demo and Docs stay out, which is what a reader came for.
+ *    carried two links; it carries three now and three small controls, and on a phone the
+ *    controls crowded the words. So the three controls fold behind one button below 34rem and
+ *    the mark, the name, Demo, Docs and the star stay out, which is what a reader came for.
  *
  * Pure CSS in the style block below rather than Tailwind utilities, which is why this file
  * is in no `@source` line of `src/styles/glass.css`: a file that is in none builds with its
@@ -191,11 +191,6 @@ const starName =
     </button>
 
     <div class="bar__ctls" id="bar-ctls">
-      {/* The repository again, for the phone, where the bar's own copy is hidden and this
-          one sits in the menu with the three switches. */}
-      <a class="bar__ctl bar__ctl--repo" href={b.source.href} aria-label={b.source.label}>
-        <span class="bar__ico" aria-hidden="true" set:html={github} />
-      </a>
       <LangToggle lang={lang} href={otherHref} class="bar__ctl" />
       <ThemeToggle class="bar__ctl" label={b.theme} />
       {/*
@@ -506,9 +501,8 @@ const starName =
     /* The pill is 2.75rem tall here through `.bar__link`, which is the target. */
   }
 
-  /* The repository's second copy and the menu button exist for the phone only. */
-  .bar__menu,
-  .bar__ctl--repo {
+  /* The menu button exists for the phone only. */
+  .bar__menu {
     display: none;
   }
 
@@ -542,10 +536,9 @@ const starName =
      The phone. The bar was carrying the mark, the name, three links and three discs, and
      the discs' gaps made the two words that matter, Demo and Docs, look as crowded as the
      furniture. So below 34rem the bar keeps the mark, the name and those two words at their
-     usual spacing, and the repository, the language, the night switch and the palette go
-     into one button that opens them as a row under the bar. The one `.bar__ctls` is both
-     the end of the bar on a wide screen and that row here, so nothing is drawn twice but
-     the repository, whose copy in the nav is the one hidden.
+     usual spacing, and the language, the night switch and the palette go into one button
+     that opens them as a row under the bar. The one `.bar__ctls` is both the end of the bar
+     on a wide screen and that row here, so nothing is drawn twice.
   */
   @media (width < 34rem) {
     .bar__in {
@@ -587,12 +580,6 @@ const starName =
 
     .bar__menu {
       flex: none;
-    }
-  }
-
-
-    .bar__menu,
-    .bar__ctl--repo {
       display: grid;
     }
 
