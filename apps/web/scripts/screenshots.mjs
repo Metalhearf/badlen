@@ -34,13 +34,13 @@
  *                  browser through 24 pages again. Defaults to a temp directory.
  */
 import { chromium } from '@playwright/test';
-import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serve } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -443,35 +443,6 @@ async function shoot(page, { route, prepare, storage, name }, file) {
 }
 
 /* ---------------------------------------------------------- compositions, */
-
-/**
- * Serves a composition page plus the shots it assembles and the app's own woff2
- * files, so a composite is laid out by the same engine, in the same typefaces,
- * as the interface it shows. Everything is local; the port is ephemeral.
- */
-async function serve(dir) {
-  const types = {
-    '.html': 'text/html; charset=utf-8',
-    '.png': 'image/png',
-    '.woff2': 'font/woff2',
-  };
-  const server = createServer((req, res) => {
-    const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
-    const file = join(dir, path === '/' ? 'index.html' : path);
-    readFile(file).then(
-      (body) => {
-        res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-        res.end(body);
-      },
-      () => {
-        res.writeHead(404).end('not found');
-      },
-    );
-  });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  const { port } = server.address();
-  return { origin: `http://127.0.0.1:${port}`, close: () => new Promise((d) => server.close(d)) };
-}
 
 /** The app's own faces, copied next to the composition page so it can use them. */
 async function copyFaces(dir) {
