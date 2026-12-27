@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Lower case: the registry refuses capitals.
+  IMAGE: ghcr.io/metalhearf/badlen
+
 # A newer push to a pull request cancels the older run: the newer one checks everything the
 # older would have. Every other event gets a group of its own: `changes` diffs a push against
 # the previous one, so a push to `main` that cancelled its predecessor would leave that
@@ -291,12 +295,18 @@ jobs:
 
   # Every push to `main` and every pull request whose diff reaches what the image copies,
   # plus the four doors of the end-to-end job; the CSP tests run here and nowhere else.
+  # Once per published architecture, each on a runner of its own: the documentation promises
+  # 64-bit ARM boards, and only a native build and boot shows that promise still holds.
   image:
     name: Production image
     needs: changes
     timeout-minutes: 20
     if: ${{ needs.changes.outputs.image == 'true' }}
-    runs-on: ubuntu-26.04
+    # GitHub appends the architecture to the name; a skipped job keeps the bare name.
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     services:
       db:
         image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
@@ -613,6 +623,63 @@ jobs:
           case " $RESULTS " in
             *" failure "*|*" cancelled "*) echo "::error::a job did not pass"; exit 1 ;;
           esac
+
+  # A release tag, once every check passed: the image built and pushed from a runner of each
+  # architecture, then `publish-image` names both under the version. The first push creates the
+  # package private; CONTRIBUTING.md, Cutting a release, says what to do then.
+  push-image:
+    name: Push image
+    needs: all-checks-passed
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and push it
+        env:
+          ARCH: ${{ matrix.arch }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$IMAGE:${GITHUB_REF_NAME#v}-$ARCH"
+          docker build --file Dockerfile.api --target runtime --tag "$tag" .
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$tag"
+
+  publish-image:
+    name: Publish image
+    needs: push-image
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: One tag for both architectures
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          version="${GITHUB_REF_NAME#v}"
+          tags=(--tag "$IMAGE:$version")
+          # A pre-release leaves `latest` on the last release.
+          [[ "$version" == *-* ]] || tags+=(--tag "$IMAGE:latest")
+          # GHCR fills a multi-arch package page from the index, not from the images' labels.
+          mapfile -t annotations < <(
+            docker buildx imagetools inspect "$IMAGE:$version-amd64" --format '{{json .Image.Config.Labels}}' |
+              jq -r 'to_entries[] | "--annotation=index:\(.key)=\(.value)"')
+          docker buildx imagetools create "${tags[@]}" "${annotations[@]}" \
+            "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
 
   # A red night is the only signal nobody is looking at, so it opens an issue, or adds a
   # comment to the one still open.
