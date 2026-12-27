@@ -6,7 +6,8 @@
  * cannot see the second drawing without changing their operating system otherwise. Which
  * mode the page opened in is already decided -- by `Boot.astro` on the front page
  * and by `docs/ThemeProvider.astro` on the documentation, both reading the one key below;
- * this only moves it and remembers the move.
+ * this only moves it and remembers the move. A press shows the move as the new drawing
+ * growing in a circle from the button; a reader who asked for less motion gets a cut.
  *
  * It paints nothing: the page passes the classes, so the button is placed and coloured by
  * the drawing it sits in rather than by this file -- `TopBar.astro` on the front
@@ -71,13 +72,41 @@ const { class: className, label } = Astro.props;
     for (const button of document.querySelectorAll('[data-theme-toggle]:not([data-bound])')) {
       button.dataset.bound = '';
       button.addEventListener('click', () => {
-        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        wear(next);
-        try {
-          localStorage.setItem(KEY, next);
-        } catch {
-          // Blocked site data. The page still turns; only the memory of it is lost.
+        // Read when the page turns rather than on the press: a second press during the
+        // reveal's capture comes before the first one's turn has run.
+        const turn = () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          wear(next);
+          try {
+            localStorage.setItem(KEY, next);
+          } catch {
+            // Blocked site data. The page still turns; only the memory of it is lost.
+          }
+        };
+        if (
+          !document.startViewTransition ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          turn();
+          return;
         }
+        const r = button.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        document.startViewTransition(turn).ready.then(
+          () =>
+            root.animate(
+              { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+              {
+                duration: 520,
+                easing: 'cubic-bezier(.3,.7,.2,1)',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            ),
+          // A second press skipped this transition; its own reveal is the one drawn.
+          () => {},
+        );
       });
     }
 
@@ -109,7 +138,7 @@ const { class: className, label } = Astro.props;
 </script>
 
 <style>
-  /* The only thing that is not the page's business: which of the two glyphs is drawn. */
+  /* What is not the page's business: which of the two glyphs is drawn, and the turn. */
   [data-theme-toggle] svg {
     display: block;
     width: 1.05rem;
@@ -123,5 +152,12 @@ const { class: className, label } = Astro.props;
 
   :global([data-theme='dark']) [data-theme-toggle] .is-moon {
     display: block;
+  }
+
+  /* Without these the browser's cross-fade would blend both drawings inside the circle. */
+  :global(::view-transition-old(root)),
+  :global(::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
   }
 </style>
