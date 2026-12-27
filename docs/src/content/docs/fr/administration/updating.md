@@ -64,21 +64,19 @@ docker compose up -d
 
 ## L'onglet qui a une visite de retard
 
-Aujourd'hui, rechargez vous-même chaque onglet ouvert après une mise à jour. Un navigateur où
-l'instance était déjà ouverte continue d'afficher l'ancienne version : Badlen installe un
-service worker, si bien qu'un chargement de page vient du cache de ce navigateur, et cette
-ancienne interface dialogue avec une API à jour.
+Après une mise à jour, un navigateur où l'instance était déjà ouverte continue d'afficher
+l'ancienne version : Badlen installe un service worker, si bien qu'un chargement de page vient du
+cache de ce navigateur, et cette ancienne interface dialogue avec une API à jour.
 
-L'application prévoit une alerte pour ce cas, qui ne se déclenche pas encore. L'onglet ouvert
-demande à l'instance quelle version elle sert, environ toutes les demi-heures et chaque fois
-qu'il repasse au premier plan ; si la réponse diffère de la version de la page elle-même,
-une ligne apparaît en bas de l'écran et propose de recharger. Or le numéro ne change qu'à la
-publication d'une version, et aucune n'a encore été publiée : toutes les constructions depuis
-`main` portent le même numéro, et l'onglet n'a rien à comparer. L'alerte fonctionnera à
-partir de la première version publiée, et c'est aussi à partir de là que vous pourrez
-choisir de suivre les étiquettes.
+L'application propose de recharger quand elle peut s'en apercevoir. L'onglet ouvert demande à
+l'instance quelle version elle sert, environ toutes les demi-heures et chaque fois qu'il repasse
+au premier plan ; si la réponse diffère de la version de la page elle-même, une ligne apparaît en
+bas de l'écran et propose de recharger. Le numéro ne change qu'à la publication d'une version :
+la ligne apparaît donc dès qu'une publication sépare l'ancienne construction de la nouvelle, de
+`0.1.0-dev` à `0.2.0-dev` par exemple. Deux constructions de `main` sans publication entre elles
+portent le même numéro : après une telle mise à jour, rechargez vous-même les onglets ouverts.
 
-Quand elle s'affichera, cette ligne ne prendra pas le focus et passera sous les fenêtres de
+Quand elle s'affiche, cette ligne ne prend pas le focus et passe sous les fenêtres de
 dialogue, pour ne jamais recouvrir un formulaire en cours de saisie. **Plus tard** la masque
 définitivement pour cette version, dans cet onglet comme dans les suivants. Le rechargement
 qu'elle propose met d'abord à jour le service worker, si bien que la page qui revient est

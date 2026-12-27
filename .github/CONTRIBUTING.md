@@ -300,39 +300,75 @@ answers nothing in both cases. Both halves of the app read that one file. `apps/
 compiles it into the app shell, which is what Settings > About shows; `apps/api/src/version` serves
 it at `GET /version`, which is what a browser left open across an update compares itself against.
 
-Releases start once the repository is public. The maintainer cuts each one from `main`:
-
-```bash
-# the number, with no -dev suffix: this commit is the release
-printf '0.2.0\n' > VERSION
-git commit -am 'chore: release 0.2.0'
-git tag v0.2.0
-git push origin main v0.2.0
-
-# back to a pre-release number, so nothing built afterwards claims to be the release
-printf '0.3.0-dev\n' > VERSION
-git commit -am 'chore: start 0.3.0'
-```
-
-Between two releases `main` says `0.3.0-dev`, an instance built from it says so too, and nobody
-reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `CI / Quality gate` refuses a tag whose name
-does not match `VERSION`.
-
-Once every check of a tag has passed, CI publishes the image as `ghcr.io/metalhearf/badlen`. Each
-architecture is built on a runner of its own and pushed as `0.2.0-amd64` and `0.2.0-arm64`, then
-one tag, `0.2.0`, names both, and so does `latest` unless the version carries a pre-release suffix.
-The image's labels link the package to this repository and fill its page.
-
-The first release creates the package, and GitHub creates it private. The maintainer makes it public
-once, under Package settings, Change visibility, on the package's page; GitHub does not let a public
-package go back to private. Until then, an anonymous pull is refused.
-
-The release notes are an English changelog generated from the commit types since the previous tag
-(see [Commit conventions](#commit-conventions)).
-
 The format is asserted too, by `apps/api/src/version/version.test.ts`: one line, semantic versioning,
 optionally with a pre-release suffix. That test runs on every commit, so a `VERSION` file emptied or
 filled with a sentence fails the gate rather than the About screen.
+
+The maintainer cuts each release from `main`, through a pull request like any other change, since
+`main` takes only a commit whose checks passed. In this order:
+
+1. Check that the latest `CI` run on `main` passed, the nightly one included, which runs the whole
+   end-to-end suite.
+2. Open a pull request titled `chore: release 0.2.0` that sets the number, with no `-dev` suffix,
+   and merge it once its checks pass. Its commit on `main` is the release.
+
+   ```bash
+   git switch -c release-0.2.0 origin/main
+   printf '0.2.0\n' > VERSION
+   git commit -am 'chore: release 0.2.0'
+   git push -u origin release-0.2.0
+   ```
+
+3. Tag that commit and push the tag:
+
+   ```bash
+   git fetch origin
+   git tag v0.2.0 origin/main   # the release commit, if nothing merged after it
+   git push origin v0.2.0
+   ```
+
+4. Watch the tag's run. A `v*` tag runs the whole of CI, and `CI / Quality gate` refuses a tag
+   whose name does not match `VERSION`. Once every check has passed, `Push image` and
+   `Publish image` publish the image as `ghcr.io/metalhearf/badlen`: each architecture is built
+   on a runner of its own and pushed as `0.2.0-amd64` and `0.2.0-arm64`, then one tag, `0.2.0`,
+   names both, and so does `latest` unless the version carries a pre-release suffix. The image's
+   labels link the package to this repository and fill its page. `Release` comes last and
+   publishes the GitHub release with its notes, marked as a pre-release when the version carries
+   a suffix.
+5. On the first release only, make the package public. The first push creates it, and GitHub
+   creates it private: the maintainer makes it public once, under Package settings, Change
+   visibility, on the package's page. GitHub does not let a public package go back to private.
+   Until then, an anonymous pull is refused.
+6. Open a pull request titled `chore: start 0.3.0` that puts `main` back on a pre-release number,
+   `0.3.0-dev`, so nothing built afterwards claims to be the release. Between two releases `main`
+   says `0.3.0-dev`, an instance built from it says so too, and nobody reads it as 0.2.0.
+
+### The notes a release is published with
+
+`tools/release-notes.mjs` writes them from the commit types (see
+[Commit conventions](#commit-conventions)): the breaking changes first, a `!` after the type or a
+`BREAKING CHANGE:` footer, whose text is quoted; then `feat`, `fix` and `perf`. Every other type
+stays out. A final release lists everything since the previous final one, its pre-releases
+included, and a pre-release everything since the tag before it. The first release lists nothing,
+since most of the commits before it carry no type. Each one ends on the image's pull line and the
+comparison with the previous tag.
+
+`node tools/release-notes.mjs v0.2.0` prints them for any tag that exists locally, and the `Release`
+job prints them in its log. They can be edited on the release page once it is published.
+
+### When a tag's run fails
+
+Before `Push image`, nothing is published. Delete the tag on GitHub and locally
+(`git push origin :refs/tags/v0.2.0`, then `git tag -d v0.2.0`), merge the fix through a pull
+request, and tag the commit it writes on `main`: `VERSION` still says `0.2.0` there.
+
+If `Release` alone failed, the image is already out under the tag. Re-run the failed job from the
+run's page; if the job itself is wrong, publish the release by hand with what it runs:
+
+```bash
+node tools/release-notes.mjs v0.2.0 > notes.md
+gh release create v0.2.0 --verify-tag --title 'Badlen 0.2.0' --notes-file notes.md --latest
+```
 
 ## Database migrations
 

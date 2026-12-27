@@ -57,17 +57,17 @@ docker compose up -d
 
 ## The tab that is one visit behind
 
-Today, reload any open tab yourself after an update. A browser that already had the instance open
-keeps showing the previous build: Badlen registers a service worker, so a page load comes from that
-browser's own cache, talking to an updated API.
+A browser that already had the instance open keeps showing the previous build after an update:
+Badlen registers a service worker, so a page load comes from that browser's own cache, talking to
+an updated API.
 
-The application has an offer for this, which does not fire yet. The open tab asks the instance
-which version it is serving, roughly every half hour and whenever the tab comes back to the
-foreground; when the answer differs from the version the page was built from, one line appears at
-the bottom of the screen offering to reload. The version only moves when a release is cut, and
-nothing has been released yet: every build from `main` carries the same number, so the tab has
-nothing to compare. The offer starts working at the first released version, which is also when
-following the tags becomes an option.
+The application offers to reload when it can tell. The open tab asks the instance which version it
+is serving, roughly every half hour and whenever the tab comes back to the foreground; when the
+answer differs from the version the page was built from, one line appears at the bottom of the
+screen offering to reload. The version only moves when a release is cut, so the line appears
+whenever a release lies between the old build and the new one, from `0.1.0-dev` to `0.2.0-dev` for
+instance. Two builds of `main` with no release between them carry the same number: after such an
+update, reload the open tabs yourself.
 
 Once it shows, the line takes no focus and sits under the dialogs, so it cannot cover a form being
 filled in. **Later** dismisses it for good for that version, in this tab and the next. The reload it
