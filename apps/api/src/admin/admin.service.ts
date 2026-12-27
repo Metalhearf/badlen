@@ -59,7 +59,19 @@ export class AdminService implements OnApplicationBootstrap {
       .orderBy((u) => u.createdAt.asc())
       .select('id', 'username')
       .first();
-    if (!oldest) return;
+    if (!oldest) {
+      // Whoever signs up first on this empty instance becomes its administrator.
+      const open = await this.settings.getBool(
+        REGISTRATION_KEY,
+        this.config.get('REGISTRATION_ENABLED', { infer: true }),
+      );
+      if (open) {
+        this.logger.warn(
+          'No account exists and sign-up is open: the first account created becomes the administrator, so create yours before anyone else reaches this instance',
+        );
+      }
+      return;
+    }
     if (!(await User.where({ id: oldest.id }).updateAndCount({ role: 'admin' }))) return;
     this.logger.log(`Promoted "${oldest.username}" to admin (no admin existed)`);
   }
