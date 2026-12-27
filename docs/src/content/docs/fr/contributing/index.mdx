@@ -64,7 +64,7 @@ pnpm check
 ```
 
 Elle lance `format:check`, `lint`, `typecheck`, `test`, `build` et `knip`, dans le même
-ordre que le job `check` de la CI, s'arrête au premier qui échoue et le nomme sur la
+ordre que le job `CI / Quality gate`, s'arrête au premier qui échoue et le nomme sur la
 dernière ligne : `check failed at: pnpm <step>`.
 
 Les suites qui ont besoin d'un vrai PostgreSQL ne s'exécutent pas pendant cette commande,

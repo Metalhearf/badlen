@@ -118,7 +118,7 @@ their script and their recipe, one line each in a table in that README and the f
 
 ## Quality gate
 
-One command runs the gate, and it is the same one the `check` job runs
+One command runs the gate, and it is the same one the `CI / Quality gate` job runs
 (`.github/workflows/ci.yml`):
 
 ```bash
@@ -158,8 +158,8 @@ them first of all. The whole tree is formatted, so run the writer before you pus
 
 `pnpm check` does not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
-as skipped and says nothing further. CI runs them in the `Suites and roundtrip` job of
-`.github/workflows/live.yml`, on a push to `main` or a pull request that touches the API, the shared
+as skipped and says nothing further. CI runs them in the `CI / Live database` job of
+`.github/workflows/ci.yml`, on a push to `main` or a pull request that touches the API, the shared
 package or the dependency setup, not on every push. That job asserts test by test that none of them
 was skipped rather than reading the report.
 
@@ -170,7 +170,7 @@ PG_PORT=55613 pnpm live
 ```
 
 That is [`tools/live-suites.mjs`](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
-and it is the `Suites and roundtrip` job step for step: a
+and it is the `CI / Live database` job step for step: a
 postgres container of its own, one server and three databases, the file list found on disk, and the
 roundtrip file invoked twice because its two phases cannot share a database. It removes the
 container when it is done. It takes about a minute, against a push and a wait. Each suite's own
@@ -200,7 +200,7 @@ End-to-end tests (Playwright) are not part of the gate, because they need a runn
 data. Their sources are: `apps/web/e2e` is linted by `pnpm -r lint` and typed by `pnpm -r typecheck`
 like any other directory, the latter through `apps/web/tsconfig.e2e.json`, which is a project of its
 own because this runner's ambient types are not vite's or vitest's; the reason is written in the
-file. Whether the suite passes is a weekly question; whether it is still sound is answered on every
+file. Whether the suite passes is a nightly question; whether it is still sound is answered on every
 push.
 
 They drive a local dev server against the seeded demonstration account:
@@ -209,20 +209,29 @@ They drive a local dev server against the seeded demonstration account:
 pnpm --filter @badlen/web test:e2e
 ```
 
-CI does not run them on every push either, nor the production-image job beside them. They run when
-it matters instead:
+CI does not run them on every push. They run when it matters instead:
 
 - on a `v*` tag, so cutting a release exercises the whole thing;
 - from the Actions tab (`workflow_dispatch`), against any branch;
 - on a pull request labelled `e2e`, which is the one to reach for when a change touches the
   interface and you want the proof before it lands;
-- every Monday at 03:17 UTC on `main`, which is the only one of the four nobody has to remember.
-  The other three each need somebody to act, and `main` needs none of them, which is how this suite
-  came to rot unseen on the branch every change lands on.
+- every night at 03:17 UTC, when `main` moved since the last night that passed, which is the only one
+  of the four nobody has to remember. The other three each need somebody to act, and `main` needs
+  none of them, which is how this suite came to rot unseen on the branch every change lands on. A red
+  night opens an issue, or adds to the one still open. Any label on a pull request starts a full run,
+  so a label never leaves a skipped run as the latest result on a commit.
 
-What a week costs, and why `check` and the live-database workflow sit the schedule out, is
-written beside those jobs in `.github/workflows/ci.yml` and `live.yml`, where you would go to
-change either. The figures are not repeated here.
+`CI / Production image` (the container built and walked in a browser for its security policy) runs on
+every push to `main`, on a pull request whose diff reaches what the image copies, and on the same four
+occasions.
+
+The conditional jobs (`CI / Live database`, `CI / Static demo`, `CI / Docs touch targets`) run when a
+plain `git diff` reaches what they check; the rules are in the `CI / Changes` job. `CI / All checks
+passed` reads every result, counts a skipped job as fine and fails on a failed or cancelled one: it is,
+with `CLA / Signature`, what a pull request must pass to merge.
+
+Why `Quality gate` sits the schedule out is written beside it in `.github/workflows/ci.yml`, where you
+would go to change it. The figures are not repeated here.
 
 No test in this suite is switched off, and none should be. One that has become wrong is
 rewritten to walk what replaced the screen it walked; it is never made to pass again by
@@ -299,7 +308,7 @@ git commit -am 'chore: start 0.3.0'
 ```
 
 Between two releases `main` says `0.3.0-dev`, an instance built from it says so too, and nobody
-reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `check` refuses a tag whose name
+reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `CI / Quality gate` refuses a tag whose name
 does not match `VERSION`.
 
 The release notes are an English changelog generated from the commit types since the previous tag

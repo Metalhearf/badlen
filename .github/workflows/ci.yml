@@ -3,43 +3,123 @@ name: CI
 on:
   push:
     branches: [main]
-    # Release tags run everything, the two heavy jobs included.
+    # Release tags run everything.
     tags: ['v*']
   # `labeled` is not a default pull-request event type; without it, adding the `e2e`
-  # label to an open pull request fires no run. Every job refuses a `labeled` event whose
-  # label is not `e2e`, so Dependabot's own labels start nothing.
+  # label to an open pull request fires no run. Any label starts a full run: a run that
+  # skipped everything would report success as the latest run on the commit, and a required
+  # check reads only that one.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  # The heavy jobs on demand, from the Actions tab, against any branch.
+  # Every job on demand, from the Actions tab, against any branch.
   workflow_dispatch:
-  # Weekly (Monday night) on `main`: the one door to the two heavy jobs nobody has to open; they once
-  # rotted three weeks behind a label. Not on the hour, when GitHub queues every cron.
+  # Nightly on `main`, for the two heavy jobs only, and only when `main` moved since the last
+  # night that passed (the `changes` job decides). Not on the hour, when GitHub queues every cron.
   schedule:
-    - cron: '17 3 * * 1'
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
 
-# A newer push to the same branch or pull request cancels the older run: the newer one checks
-# everything the older would have. The schedule, the Actions tab and a label other than `e2e`
-# get a group of their own, so a push never cancels the weekly heavy jobs and Dependabot's
-# labels never cancel a real run.
+# A newer push to a pull request cancels the older run: the newer one checks everything the
+# older would have. Every other event gets a group of its own: `changes` diffs a push against
+# the previous one, so a push to `main` that cancelled its predecessor would leave that
+# predecessor's files checked by nobody, and a pending run is replaced by a newer pending one.
 concurrency:
-  group: >-
-    ci-${{ (github.event_name == 'push' || (github.event_name == 'pull_request'
-      && (github.event.action != 'labeled' || github.event.label.name == 'e2e')))
-      && github.ref || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 # The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
 # 19 October and 19 November 2026; the move was made and proven here first.
 jobs:
+  # What the conditional jobs below may skip. Plain `git diff`, no third-party action.
+  changes:
+    name: Changes
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # The nightly run asks for the last scheduled run's result.
+      actions: read
+    outputs:
+      live: ${{ steps.what.outputs.live }}
+      demo: ${{ steps.what.outputs.demo }}
+      docs: ${{ steps.what.outputs.docs }}
+      image: ${{ steps.what.outputs.image }}
+      e2e: ${{ steps.what.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The diff needs the base commit; no file contents, which it never reads.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Work out what the diff reaches
+        id: what
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HAS_E2E_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'e2e') }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          live=false demo=false docs=false image=false e2e=false
+
+          if [ "$EVENT" = schedule ]; then
+            # Ran again until it passes; skipped while `main` is where the last green night left it.
+            last=$(gh run list --workflow ci.yml --event schedule --status completed --limit 1 \
+              --json headSha,conclusion --jq '.[0] | "\(.headSha) \(.conclusion)"' || true)
+            if [ "$last" != "$GITHUB_SHA success" ]; then
+              image=true e2e=true
+            fi
+          elif [ "$EVENT" = workflow_dispatch ] || [ "$REF_TYPE" = tag ]; then
+            live=true demo=true docs=true image=true e2e=true
+          else
+            if [ "$HAS_E2E_LABEL" = true ]; then image=true e2e=true; fi
+            if [ "$EVENT" = push ]; then image=true; fi
+            # An unreadable base (a forced push, a first push) checks everything.
+            if files=$(git diff --no-renames --name-only "$BASE" HEAD 2>/dev/null) && [ -n "$BASE" ] && [ "${BASE//0/}" != "" ]; then
+              while IFS= read -r f; do
+                [ -z "$f" ] && continue
+                case "$f" in
+                  apps/api/*|packages/shared/*|tools/live-guard.mjs|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/actions/*|.github/workflows/ci.yml)
+                    live=true ;;
+                esac
+                case "$f" in
+                  docs/*|site/*|*.md|*.mdx) ;;
+                  *) demo=true ;;
+                esac
+                case "$f" in
+                  docs/*|site/*|packages/brand/*|packages/shared/*|tools/docs-touch.mjs|tools/lib/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/actions/*|.github/workflows/ci.yml)
+                    docs=true ;;
+                esac
+                # What Dockerfile.api copies, and the Dockerfile itself.
+                case "$f" in
+                  Dockerfile.api|.dockerignore|VERSION|LICENSE|tsconfig.base.json|apps/api/*|apps/web/*|packages/*|tools/prune-runtime-image.mjs|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/actions/*|.github/workflows/ci.yml)
+                    image=true ;;
+                esac
+              done <<< "$files"
+            else
+              live=true demo=true docs=true image=true
+            fi
+          fi
+
+          {
+            echo "live=$live"
+            echo "demo=$demo"
+            echo "docs=$docs"
+            echo "image=$image"
+            echo "e2e=$e2e"
+          } | tee -a "$GITHUB_OUTPUT"
+
   # Not at night: the schedule exists for the two heavy jobs, and this already runs on
   # every push.
   check:
-    name: Format, lint, typecheck, tests, build, knip
+    name: Quality gate
     timeout-minutes: 20
-    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,20 +150,15 @@ jobs:
       - name: Check
         run: pnpm check
 
-  # The two jobs below show whether the app still works when it runs, as separate jobs
-  # so a lint error still fails fast. Four doors open them: a `v*` tag, the Actions tab,
-  # an `e2e` label on a pull request, and the weekly schedule, the one nobody has to
-  # remember. Locally: `pnpm --filter @badlen/web test:e2e` against a dev stack
-  # (CONTRIBUTING.md). The condition is repeated: there is nowhere to declare an anchor.
+  # Whether the app still works when it runs, a separate job so a lint error still fails
+  # fast. Four doors open it: a `v*` tag, the Actions tab, an `e2e` label on a pull request,
+  # and the nightly run when `main` moved, the one nobody has to remember. Locally:
+  # `pnpm --filter @badlen/web test:e2e` against a dev stack (CONTRIBUTING.md).
   e2e:
-    name: End-to-end tests
+    name: End-to-end
+    needs: changes
     timeout-minutes: 30
-    if: >-
-      ${{ (github.event_name == 'workflow_dispatch'
-        || github.event_name == 'schedule'
-        || startsWith(github.ref, 'refs/tags/v')
-        || contains(github.event.pull_request.labels.*.name, 'e2e'))
-        && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-26.04
     services:
       # The same major the self-hosted stack ships (docker-compose.yml).
@@ -173,16 +248,13 @@ jobs:
         if: failure()
         run: cat api.log
 
+  # Every push to `main` and every pull request whose diff reaches what the image copies,
+  # plus the four doors of the end-to-end job; the CSP tests run here and nowhere else.
   image:
-    name: Docker image and CSP
+    name: Production image
+    needs: changes
     timeout-minutes: 20
-    # Same four doors as the end-to-end job; the CSP tests run here and nowhere else.
-    if: >-
-      ${{ (github.event_name == 'workflow_dispatch'
-        || github.event_name == 'schedule'
-        || startsWith(github.ref, 'refs/tags/v')
-        || contains(github.event.pull_request.labels.*.name, 'e2e'))
-        && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
+    if: ${{ needs.changes.outputs.image == 'true' }}
     runs-on: ubuntu-26.04
     services:
       db:
@@ -284,23 +356,240 @@ jobs:
         if: always()
         run: docker rm --force badlen-ci
 
+  # The tests that need a PostgreSQL, which `check` deliberately has none of. They skip
+  # themselves without LIVE_DB_URL, and a skipped test says nothing: one was red for 81
+  # commits unseen. A job of its own because one of them needs two invocations on two
+  # databases, which `-r test` cannot express, and so that a diff touching neither the API
+  # nor the shared package does not pay for it (`changes`).
+  live:
+    name: Live database
+    needs: changes
+    if: ${{ needs.changes.outputs.live == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    services:
+      # The same major the self-hosted stack ships. Spelled out in each job: `services`
+      # is a job key, no composite action can supply it, and GitHub rejects YAML anchors.
+      db:
+        image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+        env:
+          POSTGRES_USER: badlen
+          POSTGRES_PASSWORD: badlen
+          POSTGRES_DB: badlen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badlen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # One server, three databases: `migrate deploy` creates the one it is pointed at.
+      # Not `?schema=`, which the pg driver under Prisma ignores.
+      SUITES_DB_URL: postgresql://badlen:badlen@localhost:5432/live_suites?schema=public
+      SEED_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_seed?schema=public
+      RESTORE_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_restore?schema=public
+      # The one live file that cannot share a database, relative to apps/api; the guard
+      # expects it to have run twice.
+      TWO_PHASE: src/data-io/roundtrip.live.test.ts
+      # LIVE_DUMP_DIR is set on the roundtrip steps: a job-level `env` cannot see
+      # `runner.temp`. DATABASE_URL is passed only to `migrate deploy`; the suites open
+      # LIVE_DB_URL, and vitest.setup.ts's placeholder stays unreachable.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      # `prisma db migrate` migrates a database but does not create it.
+      - name: Create the databases they use
+        run: |
+          for db in live_suites live_roundtrip_seed live_roundtrip_restore; do
+            psql -c "CREATE DATABASE $db"
+          done
+        env:
+          PGHOST: localhost
+          PGUSER: badlen
+          PGPASSWORD: badlen
+          PGDATABASE: badlen
+
+      # Every live file but the two-phase one shares this database: each scopes its rows
+      # to a username of its own. The list is found, not written, so no file runs nowhere.
+      # --no-file-parallelism: two files hold wall-clock budgets on a two-core runner.
+      - name: Prepare the database they share
+        run: pnpm --filter @badlen/api exec prisma db migrate
+        env:
+          DATABASE_URL: ${{ env.SUITES_DB_URL }}
+
+      - name: Every live suite that shares a database
+        run: |
+          set -euo pipefail
+          shared=$(cd apps/api && find src -name '*.live.test.ts' ! -path "$TWO_PHASE" | sort)
+          if [ -z "$shared" ]; then
+            echo "::error::no live suite was found to run under apps/api/src"
+            exit 1
+          fi
+          echo "$shared"
+          # Unquoted: one path per line, no spaces, as separate arguments.
+          # shellcheck disable=SC2086
+          pnpm --filter @badlen/api exec vitest run --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-suites.json" \
+            $shared
+        env:
+          LIVE_DB_URL: ${{ env.SUITES_DB_URL }}
+
+      # The roundtrip seeds and restores the same email, which is unique, so its two
+      # phases need two databases; the export files carry what crosses between them.
+      - name: Prepare the database the roundtrip is seeded into
+        run: pnpm --filter @badlen/api exec prisma db migrate
+        env:
+          DATABASE_URL: ${{ env.SEED_DB_URL }}
+
+      - name: The roundtrip, filling an account and taking both exports
+        run: |
+          pnpm --filter @badlen/api exec vitest run \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-roundtrip-seed.json" \
+            src/data-io/roundtrip.live.test.ts
+        env:
+          LIVE_DB_URL: ${{ env.SEED_DB_URL }}
+          LIVE_PHASE: seed
+          # Both roundtrip steps must name the same directory.
+          LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
+
+      - name: Prepare the empty database the roundtrip restores into
+        run: pnpm --filter @badlen/api exec prisma db migrate
+        env:
+          DATABASE_URL: ${{ env.RESTORE_DB_URL }}
+
+      - name: The roundtrip, restoring both exports and comparing every column
+        run: |
+          pnpm --filter @badlen/api exec vitest run \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-roundtrip-restore.json" \
+            src/data-io/roundtrip.live.test.ts
+        env:
+          LIVE_DB_URL: ${{ env.RESTORE_DB_URL }}
+          LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
+
+      # The step this job exists for: vitest exits 0 on a suite it skipped entirely.
+      # tools/live-guard.mjs (which `pnpm live` ends on too) says what is asserted, and
+      # walks the tree itself, independently of the `find` above. Node rather than jq,
+      # which this image may not have.
+      - name: None of them was quietly skipped
+        run: |
+          node tools/live-guard.mjs \
+            "$RUNNER_TEMP/live-suites.json" \
+            "$RUNNER_TEMP/live-roundtrip-seed.json" \
+            "$RUNNER_TEMP/live-roundtrip-restore.json"
+
+  # The in-browser demonstration published at demo.badlen.fr (apps/demo), built and then
+  # started in a browser: a dependency a browser lacks, or a variable the API now requires,
+  # breaks it at boot, and only a boot shows it. Skipped when the diff is only documentation,
+  # the front page or markdown, which the demo is not built from.
+  demo:
+    name: Static demo
+    needs: changes
+    if: ${{ needs.changes.outputs.demo == 'true' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      - uses: ./.github/actions/chromium
+
+      - name: Build it
+        run: pnpm build:demo
+
+      - name: It starts, takes a write and forgets it on reload
+        run: |
+          pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --host 127.0.0.1 --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          pnpm --filter @badlen/web test:e2e static-demo.spec.ts
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
+          E2E_STATIC_DEMO: '1'
+
+  # The touch floor of the two static sites, the documentation and the front page, which only
+  # a browser can measure (the app's is `touchFloor.test.tsx`). Skipped when the diff touches
+  # neither site nor what they build from.
+  docs-touch:
+    name: Docs touch targets
+    needs: changes
+    if: ${{ needs.changes.outputs.docs == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      - uses: ./.github/actions/chromium
+
+      - name: Build both sites
+        run: pnpm --filter @badlen/docs --filter @badlen/site build
+
+      - name: Every page of each sitemap, under a finger
+        run: |
+          pnpm --filter @badlen/docs preview --port 4321 --host 127.0.0.1 &
+          pnpm --filter @badlen/site preview --port 4322 --host 127.0.0.1 &
+          for port in 4321 4322; do
+            for i in $(seq 1 30); do curl -sf http://127.0.0.1:$port/ >/dev/null && break; sleep 1; done
+          done
+          BASE=http://127.0.0.1:4321 pnpm docs:touch
+          BASE=http://127.0.0.1:4322 pnpm docs:touch
+          # Out of the sitemap on purpose, so named here or no run ever reaches them.
+          BASE=http://127.0.0.1:4322 ROUTES=/bank-return/,/retour-banque/ pnpm docs:touch
+
   # The one check to require: GitHub counts a skipped job as passing, so this reads each
   # result itself and fails on anything but success or skipped.
   all-checks-passed:
     name: All checks passed
-    if: always()
-    needs: [check, e2e, image]
+    if: ${{ always() }}
+    needs: [changes, check, live, demo, docs-touch, e2e, image]
+    timeout-minutes: 5
     runs-on: ubuntu-26.04
     steps:
-      - name: Each job passed or was skipped
+      - name: No job failed or was cancelled
         env:
-          CHECK: ${{ needs.check.result }}
-          E2E: ${{ needs.e2e.result }}
-          IMAGE: ${{ needs.image.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          for result in "$CHECK" "$E2E" "$IMAGE"; do
-            if [ "$result" != success ] && [ "$result" != skipped ]; then
-              echo "::error::a job ended $result"
-              exit 1
-            fi
-          done
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) echo "::error::a job did not pass"; exit 1 ;;
+          esac
+
+  # A red night is the only signal nobody is looking at, so it opens an issue, or adds a
+  # comment to the one still open.
+  nightly-report:
+    name: Nightly issue
+    if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
+    needs: [changes, e2e, image]
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-red
+        with:
+          title: Nightly CI is red on main
+          token: ${{ github.token }}

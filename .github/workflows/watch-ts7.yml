@@ -1,10 +1,10 @@
-name: TypeScript 7 watch
+name: 'Watch: TypeScript 7'
 
 # Do typescript-eslint and @nestjs/cli accept a TypeScript 7 yet? While either pins a 6,
 # the run passes silently. tools/check-ts7-blockers.mjs carries the reasoning.
 #
 # A schedule, not a step in `check`: the answer moves on someone else's release, and a
-# workflow of its own can go red (and be mailed) without blocking anything, unlike a
+# workflow of its own can go red (and open an issue) without blocking anything, unlike a
 # `continue-on-error` step. GitHub disables a schedule after 60 days of inactivity;
 # `workflow_dispatch` and `pnpm ts7:check` remain.
 on:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   blockers:
-    name: Dependencies accept TypeScript 7
+    name: typescript-eslint and @nestjs/cli accept a 7
     # Named rather than `ubuntu-latest`; ci.yml says why.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -34,3 +34,23 @@ jobs:
       # No install: the script reads the registry over `fetch` and imports nothing.
       - name: Read the declared ranges
         run: node tools/check-ts7-blockers.mjs
+
+  # A red run opens an issue, or adds to the one still open, instead of mailing one person.
+  report:
+    name: Open an issue
+    if: ${{ failure() }}
+    needs: blockers
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-red
+        with:
+          title: typescript-eslint and @nestjs/cli now accept TypeScript 7
+          token: ${{ github.token }}

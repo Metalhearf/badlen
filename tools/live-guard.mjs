@@ -1,7 +1,7 @@
 /**
  * Whether the live suites really ran, read from their reports rather than from an exit
  * code: vitest exits 0 on a suite that skipped itself, and without `LIVE_DB_URL` every
- * one of these does. Used by the `Live database` workflow live.yml and by
+ * one of these does. Used by the `Live database` job of ci.yml and by
  * `tools/live-suites.mjs`.
  *
  * No exact count, ever: a total goes red on the next live test added, and a guard that
@@ -14,7 +14,7 @@
  *     every test of that file passed in one phase or the other. Name a legitimately
  *     skipped test here rather than relaxing the rule.
  *
- * `liveSuites` walks the tree itself, independently of the `find` in live.yml, so a
+ * `liveSuites` walks the tree itself, independently of the `find` in ci.yml, so a
  * discovery that silently matched nothing disagrees loudly.
  *
  *   node tools/live-guard.mjs <report.json> <report.json> <report.json>

@@ -99,7 +99,7 @@ removes the container. About a minute. `KEEP=1` leaves the container up.
 Why it exists: those suites open `LIVE_DB_URL` themselves and call `describe.skipIf` when
 it is unset, so `pnpm test` reports them as skipped and says nothing further. A red one
 therefore stays green on this machine until CI says otherwise, and the arrangement that
-runs them exists only in `.github/workflows/live.yml`.
+runs them exists only in the `Live database` job of `.github/workflows/ci.yml`.
 
 It mirrors that job rather than approximating it: one server and three databases, the
 file list found on disk instead of written down, `--no-file-parallelism` because two of
@@ -192,8 +192,8 @@ value. That last one is the only soft refusal: Insee revises the IPC rarely, and
 revision is legitimate, so it asks for `--allow-revisions` rather than forbidding it.
 
 Two different staleness failures, two mechanisms. `--check` needs the network and is
-therefore not a unit test: `.github/workflows/price-index.yml` runs it on the 20th of each
-month, after Insee's mid-month publication, and its failure _is_ the notification. The
+therefore not a unit test: `.github/workflows/watch-price-index.yml` runs it on the 20th of each
+month, after Insee's mid-month publication, and its failure opens an issue. The
 other failure is nobody refreshing at all, and
 `apps/web/src/components/tools/priceIndex.freshness.test.ts` is what catches that, with no
 network, four months after the last month in the file -- the reasoning for that number is
@@ -355,7 +355,7 @@ unreachable registry, or a range its reader does not recognise, is reported as "
 on stderr and exits 0, never as an opening and never as a failure: a check that reddens
 because a registry blinked is a worse thing than the debt it watches.
 
-[`.github/workflows/ts7-watch.yml`](../.github/workflows/ts7-watch.yml) runs it on
+[`.github/workflows/watch-ts7.yml`](../.github/workflows/watch-ts7.yml) runs it on
 Mondays and by hand. Not in the local quality gate, and not in `check`: the answer moves
 when someone else publishes a release, never because of a commit here, and that gate is
 offline and fast on purpose.
@@ -756,8 +756,8 @@ inside a sentence is exempt there, as WCAG 2.5.8 allows; every other target coun
 floor itself is the `@media (pointer: coarse)` block at the end of `docs/src/styles/starlight.css`
 and the `pointer-coarse:` utilities of the front page (`site/`).
 
-It exits 1 on any target under the floor, and `.github/workflows/docs-touch.yml`
-runs it on every push that touches the sites against a fresh build of each site: the site had no guard at all until 2026-10-23, and
+It exits 1 on any target under the floor, and the `Docs touch targets` job of `.github/workflows/ci.yml`
+runs it on every push or pull request that touches the sites against a fresh build of each site: the site had no guard at all until 2026-10-23, and
 4 134 of its 6 874 targets had drifted under the floor by then. The whole sitemap took 4 to 5 minutes
 on the two shared cores this was written on.
 
