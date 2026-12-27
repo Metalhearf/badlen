@@ -44,6 +44,8 @@ const STUB = {
   nodemailer: 'offline.cjs',
   'yahoo-finance2': 'offline.cjs',
   pdfkit: 'offline.cjs',
+  // Its Emscripten glue calls new Function, which the demo's CSP forbids.
+  wawoff2: 'offline.cjs',
   pg: 'pg.cjs',
   express: 'empty.cjs',
   '@nestjs/platform-express': 'empty.cjs',

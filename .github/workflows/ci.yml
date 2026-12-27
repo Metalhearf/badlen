@@ -564,7 +564,7 @@ jobs:
 
       - name: It starts, takes a write and forgets it on reload
         run: |
-          pnpm --filter @badlen/web exec vite preview --outDir ../demo/dist --host 127.0.0.1 --port 4173 --strictPort &
+          pnpm --filter @badlen/web exec vite preview --config ../demo/preview.config.mjs --outDir ../demo/dist --host 127.0.0.1 --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           pnpm --filter @badlen/web test:e2e static-demo.spec.ts
         env:

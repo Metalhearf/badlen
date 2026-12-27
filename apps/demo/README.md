@@ -19,7 +19,8 @@ It builds `@badlen/shared`, the API and the app, bundles the API with esbuild (`
 copies PGlite's files beside it, and fails if the output breaks Cloudflare's limits (20,000
 files, 25 MiB each). The `CI / Static demo` job builds it and starts it in Chromium
 on every push that touches more than the documentation, the sites or markdown
-(`apps/web/e2e/static-demo.spec.ts`).
+(`apps/web/e2e/static-demo.spec.ts`), served with the CSP of `_headers` (`preview.config.mjs`),
+so a script the policy forbids fails the job rather than the live demo.
 
 ## What a new feature needs here
 
