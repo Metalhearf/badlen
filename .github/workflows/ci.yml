@@ -156,8 +156,8 @@ jobs:
 
       - uses: ./.github/actions/workspace-install
 
-      # Format, lint, typecheck, test, build and knip, from the one list: the root `check`
-      # script, which ends on `check failed at: pnpm <step>`.
+      # The steps come from the root `check` script, which ends on
+      # `check failed at: pnpm <step>`.
       - name: Check
         run: pnpm check
 

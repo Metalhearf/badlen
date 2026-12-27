@@ -626,7 +626,7 @@ const SHOTS = [
   {
     name: 'apparence-preferences',
     route: 'reglages/apparence',
-    about: 'the five display preferences, and the palette preview drawn beside their list',
+    about: 'the display preferences, and the palette preview drawn beside their list',
     frame: { find: (page) => page.locator(CARD).first(), is: 912 },
   },
   {
@@ -729,8 +729,10 @@ async function assertPreferences(page, label) {
  * element per family rather than this file guessing which tags carry which one.
  */
 async function assertFonts(page, label) {
+  // Every subset of a face lists U+20 in its range, so a bare `check` stays false until all
+  // of them are loaded; asking about the sample `loadFonts` loaded checks the right subset.
   const missing = await page.evaluate(
-    (faces) => faces.filter((face) => !document.fonts.check(face)),
+    (faces) => faces.filter((face) => !document.fonts.check(face, '€0123456789.,%')),
     FACES,
   );
   if (missing.length) throw new Error(`${label}: these faces never loaded: ${missing.join(', ')}`);

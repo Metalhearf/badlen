@@ -5,7 +5,8 @@ best-effort response, not a commercial SLA.
 
 ## Supported versions
 
-The project has no tagged releases yet. Only the `main` branch is supported; fixes land there.
+The latest release and the `main` branch are supported. Fixes land on `main` and ship in the next
+release; older releases get no backport.
 
 ## Reporting a vulnerability
 
@@ -16,8 +17,8 @@ Use GitHub's private reporting instead: **Security > Advisories > Report a vulne
 unavailable to you, open a public issue that only says you have a security report and asks for a
 contact channel, with no details.
 
-Useful in a report: the affected route or file, the version (commit) you tested, what an attacker
-gains, and the smallest reproduction you have. A patch is welcome but never required.
+Useful in a report: the affected route or file, the version you tested (Settings > About shows
+it), what an attacker gains, and the smallest reproduction you have. A patch is welcome but never required.
 
 ## Scope
 
