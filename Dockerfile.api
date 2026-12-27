@@ -87,8 +87,11 @@ USER node
 EXPOSE 3001
 # The source label links the GHCR package to this repository before its first push, so the
 # package takes the repository's access rules and CI's token can write to it; GHCR shows the
-# other two on the package page.
-LABEL org.opencontainers.image.source="https://github.com/Metalhearf/badlen" \
+# description and licenses labels on the package page.
+LABEL org.opencontainers.image.title="Badlen" \
+      org.opencontainers.image.url="https://badlen.fr" \
+      org.opencontainers.image.documentation="https://docs.badlen.fr" \
+      org.opencontainers.image.source="https://github.com/Metalhearf/badlen" \
       org.opencontainers.image.description="A self-hosted, open-source personal wealth manager: the interface and its API in one container." \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 # Check the configuration, migrate, then serve, and only in that order: `&&` moves on

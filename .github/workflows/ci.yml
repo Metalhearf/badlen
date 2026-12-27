@@ -625,8 +625,7 @@ jobs:
           esac
 
   # A release tag, once every check passed: the image built and pushed from a runner of each
-  # architecture, then `publish-image` names both under the version. The first push creates the
-  # package private; CONTRIBUTING.md, Cutting a release, says what to do then.
+  # architecture, then `publish-image` names both under the version and attests the index.
   push-image:
     name: Push image
     needs: all-checks-passed
@@ -651,7 +650,9 @@ jobs:
         run: |
           set -euo pipefail
           tag="$IMAGE:${GITHUB_REF_NAME#v}-$ARCH"
-          docker build --file Dockerfile.api --target runtime --tag "$tag" .
+          docker build --file Dockerfile.api --target runtime --tag "$tag" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$tag"
 
@@ -663,8 +664,12 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # The signing identity of the attestation, and the right to store it.
+      id-token: write
+      attestations: write
     steps:
       - name: One tag for both architectures
+        id: index
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -680,6 +685,17 @@ jobs:
               jq -r 'to_entries[] | "--annotation=index:\(.key)=\(.value)"')
           docker buildx imagetools create "${tags[@]}" "${annotations[@]}" \
             "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
+          # The attestation names the index, the digest `docker pull` of the version resolves to.
+          digest="$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{.Manifest.Digest}}')"
+          [[ "$digest" == sha256:* ]] || { echo "::error::no index digest: $digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Sign where it was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true
 
   # Last, so a release page never names an image that failed to publish.
   release:
@@ -706,6 +722,21 @@ jobs:
           node tools/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
+      # `.env.example` is uploaded as `example.env`: GitHub renames an asset whose name starts
+      # with a dot.
+      - name: Write the install files
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir "$RUNNER_TEMP/assets"
+          sed "s/BADLEN_VERSION:-latest/BADLEN_VERSION:-$version/" docker-compose.yml \
+            > "$RUNNER_TEMP/assets/docker-compose.yml"
+          grep -q "BADLEN_VERSION:-$version}" "$RUNNER_TEMP/assets/docker-compose.yml"
+          # The copy of this file a reader makes is the `.env` that wins over the compose default.
+          sed "s/^BADLEN_VERSION=.*/BADLEN_VERSION=$version/" .env.example \
+            > "$RUNNER_TEMP/assets/example.env"
+          grep -qx "BADLEN_VERSION=$version" "$RUNNER_TEMP/assets/example.env"
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -715,7 +746,8 @@ jobs:
           # A pre-release leaves `latest` on the last release, as the image does.
           if [[ "$version" == *-* ]]; then flags=(--prerelease --latest=false); else flags=(--latest); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Badlen $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+            --title "Badlen $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
+            "$RUNNER_TEMP/assets/docker-compose.yml" "$RUNNER_TEMP/assets/example.env"
 
   # A red night is the only signal nobody is looking at, so it opens an issue, or adds a
   # comment to the one still open.

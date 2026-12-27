@@ -64,16 +64,38 @@ export function releaseNotes({ tag, previous, messages, repository }) {
     }
   }
 
+  const version = tag.replace(/^v/, '');
+  const asset = (name) => `https://github.com/${repository}/releases/download/${tag}/${name}`;
+  blocks.unshift(
+    'Badlen is a self-hosted, open-source personal wealth manager. ' +
+      'Try the [demo](https://demo.badlen.fr) or read the [documentation](https://docs.badlen.fr).',
+  );
   blocks.push(
-    '## Image',
-    'For `linux/amd64` and `linux/arm64`:',
+    '## Install',
+    'In an empty folder, with Docker and Docker Compose:',
     [
       '```sh',
-      `docker pull ghcr.io/${repository.toLowerCase()}:${tag.replace(/^v/, '')}`,
+      `curl -fLO ${asset('docker-compose.yml')}`,
+      `curl -fL ${asset('example.env')} -o .env`,
+      '# fill the three secrets in .env (POSTGRES_PASSWORD, JWT_ACCESS_SECRET, SECRET_ENCRYPTION_KEY)',
+      'docker compose up -d',
       '```',
     ].join('\n'),
-    'Installing: https://docs.badlen.fr/install/requirements/',
-    'Updating, backup first: https://docs.badlen.fr/administration/updating/',
+    'Both files are attached to this release and pin the image to ' +
+      `${version}. Details: https://docs.badlen.fr/install/requirements/`,
+    '## Update',
+    'Back up the database first: https://docs.badlen.fr/administration/backups/. Then set ' +
+      `\`BADLEN_VERSION=${version}\` in \`.env\` and run:`,
+    ['```sh', 'docker compose pull', 'docker compose up -d', '```'].join('\n'),
+    'More: https://docs.badlen.fr/administration/updating/',
+    '## Image',
+    `\`ghcr.io/${repository.toLowerCase()}:${version}\`, for \`linux/amd64\` and \`linux/arm64\`. ` +
+      'Check that this repository built it:',
+    [
+      '```sh',
+      `gh attestation verify oci://ghcr.io/${repository.toLowerCase()}:${version} --repo ${repository}`,
+      '```',
+    ].join('\n'),
   );
   if (previous !== null) {
     blocks.push(

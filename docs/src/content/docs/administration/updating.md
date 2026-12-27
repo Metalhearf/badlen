@@ -25,6 +25,18 @@ The application applies its own new migrations before it serves, and names each 
 
 Installing happens once, at [First start](/install/first-start/). This is the part that repeats.
 
+## Checking where the image was built
+
+From 0.2.0 on, each release image carries a signed attestation that this repository's release workflow built it.
+With the [GitHub CLI](https://cli.github.com/) signed in, check it before the first `up`:
+
+```bash
+gh attestation verify oci://ghcr.io/metalhearf/badlen:0.2.0 --repo Metalhearf/badlen
+```
+
+The command fails when the image was built anywhere else. The image's labels name the version and
+the commit it was built from.
+
 ## The cost of the first command
 
 Nothing is compiled: the pull downloads the new image, about 100 MB compressed, and a few
