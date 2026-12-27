@@ -21,11 +21,12 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or pull request cancels the older run: the newer one checks
-# everything the older would have. The schedule and the Actions tab get a group of their
-# own, so a push never cancels the nightly run.
+# A newer push to a pull request cancels the older run: the newer one checks everything the
+# older would have. Every other event gets a group of its own: `changes` diffs a push against
+# the previous one, so a push to `main` that cancelled its predecessor would leave that
+# predecessor's files checked by nobody, and a pending run is replaced by a newer pending one.
 concurrency:
-  group: ci-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 # The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
