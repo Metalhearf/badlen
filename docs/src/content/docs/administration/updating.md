@@ -45,19 +45,6 @@ names the case.
 know` means this build is older than the database: go back to the newer version rather than downgrade. A migration cannot be undone, so
 the way back to an older version is a backup taken before the update.
 
-Since 2026-11-12 the instance compares email addresses in lower case, and the update that brings
-this lowercases the stored ones. Two accounts whose addresses differ only by case would then be
-one address, so the update stops instead and the log lists them as
-`Some accounts differ only by the case of their email address: alice <Alice@example.org>, …`.
-Which account keeps the address is yours to decide: give the others another one, then start again
-and the update carries on where it stopped.
-
-```bash
-docker compose exec db psql -U badlen -d badlen -c \
-  "UPDATE \"User\" SET email = 'alice.old@example.org' WHERE username = 'alice-old'"
-docker compose up -d
-```
-
 ## Tabs left open during an update
 
 After an update, a tab that already had the instance open keeps showing the previous build.

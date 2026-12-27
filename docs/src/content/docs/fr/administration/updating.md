@@ -52,20 +52,6 @@ est plus ancienne que la base : revenez à la version plus récente au lieu de 
 migration ne s'annule pas : le seul chemin vers une version antérieure est une sauvegarde
 faite avant la mise à jour.
 
-Depuis le 12 novembre 2026, l'instance compare les adresses e-mail en minuscules, et la mise
-à jour qui l'apporte passe en minuscules celles qui sont enregistrées. Deux comptes dont les
-adresses ne diffèrent que par la casse auraient alors la même ; la mise à jour s'arrête donc
-et le journal les énumère :
-`Some accounts differ only by the case of their email address: alice <Alice@example.org>, …`.
-C'est à vous de choisir quel compte garde l'adresse : donnez-en une autre aux autres, puis
-redémarrez, et la mise à jour reprend là où elle s'était arrêtée.
-
-```bash
-docker compose exec db psql -U badlen -d badlen -c \
-  "UPDATE \"User\" SET email = 'alice.ancienne@example.org' WHERE username = 'alice-ancienne'"
-docker compose up -d
-```
-
 ## Les onglets restés ouverts
 
 Après une mise à jour, un onglet où l'instance était déjà ouverte continue d'afficher l'ancienne
