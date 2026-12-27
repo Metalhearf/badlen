@@ -21,6 +21,8 @@ let stage: DemoStage = 'loading';
 let downloaded: Progress | null = null;
 const listeners = new Set<() => void>();
 export const demoStage = () => stage;
+/** A failure is final: the worker's later messages (`preparing`, `database`) must not bring the ring back. */
+const nextStage = (from: DemoStage, to: DemoStage): DemoStage => (from === 'failed' ? from : to);
 /** Bytes of PGlite fetched so far, null before the worker reports any; one object per change. */
 export const demoDownload = () => downloaded;
 export function onDemoStage(listener: () => void): () => void {
@@ -100,7 +102,7 @@ export function startStaticDemo(): void {
     w.onmessage = ({
       data,
     }: MessageEvent<Reply | { stage: DemoStage } | { progress: Progress }>) => {
-      if ('stage' in data) stage = data.stage;
+      if ('stage' in data) stage = nextStage(stage, data.stage);
       else if ('progress' in data) downloaded = data.progress;
       else {
         pending.get(data.id)?.(data);
