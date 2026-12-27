@@ -87,7 +87,7 @@ USER node
 EXPOSE 3001
 # The source label links the GHCR package to this repository before its first push, so the
 # package takes the repository's access rules and CI's token can write to it; GHCR shows the
-# others on the package page.
+# description and licenses labels on the package page.
 LABEL org.opencontainers.image.title="Badlen" \
       org.opencontainers.image.url="https://badlen.fr" \
       org.opencontainers.image.documentation="https://docs.badlen.fr" \
