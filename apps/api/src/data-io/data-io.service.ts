@@ -34,6 +34,7 @@ import { bankSessionsOf, closeBankSessions } from '../bank-sync/close-sessions';
 import { SEED_KEYS } from '../categories/default-taxonomy';
 import { adoptSeedKeys } from '../categories/seed-keys';
 import {
+  CATEGORIES_MAX,
   PERSONAL_RULES_MAX,
   PRIORITY_MAX,
   RULE_PATTERN_MAX,
@@ -1096,11 +1097,18 @@ export class DataIoService {
     const wanted = file.categories ?? [];
     const ordered = [...wanted.filter((c) => !c.parentName), ...wanted.filter((c) => c.parentName)];
     let orphans = 0;
+    let pastCap = 0;
+    let held = rows.length;
     for (const c of ordered) {
       const parentId = c.parentName ? (rootIdByName.get(c.parentName) ?? null) : null;
       if (c.parentName && !parentId) orphans++;
       const k = key(parentId ? c.parentName : null, c.name);
       if (idByKey.has(k)) continue;
+      if (held >= CATEGORIES_MAX) {
+        pastCap++;
+        continue;
+      }
+      held++;
       // A key only if this build issued it, no row already holds it, and its level matches the
       // resolved parent; otherwise null, and `adoptSeedKeys` sets it from the name.
       const fromFile = typeof c.seedKey === 'string' && SEED_KEYS.has(c.seedKey) ? c.seedKey : null;
@@ -1119,6 +1127,9 @@ export class DataIoService {
       report.restored.categories++;
     }
     if (orphans) note('categories', orphans, msg('restore.orphanParent'));
+    if (pastCap) {
+      note('categories', pastCap, msgWith('restore.categoriesPastCap', String(CATEGORIES_MAX)));
+    }
     await adoptSeedKeys(this.db, userId);
     return (name, parentName) => idByKey.get(key(parentName ?? null, name)) ?? idByName.get(name);
   }

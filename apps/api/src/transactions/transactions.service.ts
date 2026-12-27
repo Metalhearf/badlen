@@ -26,6 +26,14 @@ import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 import { ymd } from '../common/date-utc';
 import { countedTransactions } from './counted-transactions';
 
+/**
+ * Operations one auto-categorization pass reads. Each row is matched against every rule and
+ * keyword on the one event loop the household shares; past this, a pass takes the newest
+ * rows and the rest wait for the next one (a run files them, so the next pass reaches the
+ * older rows).
+ */
+export const AUTO_CATEGORIZE_MAX_ROWS = 20_000;
+
 export interface AutoCategorizeResult {
   scanned: number;
   categorized: number;
@@ -655,6 +663,7 @@ export class TransactionsService {
         .where((t) => t.account.some({ userId }))
         .with((q) => excludeId && q.where((t) => t.id.neq(excludeId)))
         .select('label')
+        .limit(AUTO_CATEGORIZE_MAX_ROWS)
         .all(),
       this.rules(userId).select('id', 'pattern', 'categoryId').all(),
     ]);
@@ -766,6 +775,7 @@ export class TransactionsService {
         .with((q) => !overwrite && q.where({ categoryId: null }))
         .with((q) => ids !== undefined && q.where((t) => t.id.in(ids)))
         .orderBy(LIST_ORDER)
+        .limit(AUTO_CATEGORIZE_MAX_ROWS)
         .all(),
       this.rules(userId).select('pattern', 'categoryId').all(),
     ]);
@@ -795,7 +805,13 @@ export class TransactionsService {
       match: string;
     }[] = [];
     const targetByKey = new Map<string, CategoryTarget>();
+    let sinceYield = 0;
     for (const tx of txs) {
+      // Lets the other readers' requests through between slices of a long pass.
+      if (++sinceYield === 1000) {
+        sinceYield = 0;
+        await new Promise((resolve) => setImmediate(resolve));
+      }
       const normalized = normalizeLabel(tx.label);
       const rule = personalRules.find((r) => normalized.includes(r.needle));
       if (rule) {

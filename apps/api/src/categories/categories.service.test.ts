@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import { CategoriesService, PERSONAL_RULES_MAX } from './categories.service';
+import { CATEGORIES_MAX, CategoriesService, PERSONAL_RULES_MAX } from './categories.service';
 import { emptyDatabase, type TestDatabase } from '../common/test-db';
 
 /** Two readers, `u1` and `u2`. */
@@ -455,5 +455,25 @@ describe('CategoriesService.remove', () => {
     const { db, svc } = await world();
     await expect(svc.remove('u1', 'c-theirs', 'c-home')).rejects.toBeInstanceOf(NotFoundException);
     expect(await categoryRows(db)).toHaveLength(4);
+  });
+});
+
+// Security audit of 26 December 2026, low finding: no cap on categories, and every list
+// walks them all.
+describe('CategoriesService.create', () => {
+  it('refuses the category past the cap and creates the one before it', async () => {
+    const categories = Array.from({ length: CATEGORIES_MAX - 1 }, (_, i) => ({
+      id: `c${i}`,
+      userId: 'u1',
+      parentId: null,
+    }));
+    const { svc, db } = await makeService({ categories });
+    await svc.create('u1', 'the last allowed');
+    await expect(svc.create('u1', 'one too many')).rejects.toBeInstanceOf(BadRequestException);
+    const { held } = await db.db.orm.public.Category.where({ userId: 'u1' }).aggregate((a) => ({
+      held: a.count(),
+    }));
+    expect(held).toBe(CATEGORIES_MAX);
+    await expect(svc.create('u2', 'another reader is not held')).resolves.toBeTruthy();
   });
 });

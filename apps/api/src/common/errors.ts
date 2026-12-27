@@ -1741,6 +1741,16 @@ const PARAMETERIZED = {
     en: (n: string) =>
       `You have reached ${n} rules, the maximum. Delete one before adding another.`,
   },
+  'category.tooMany': {
+    fr: (n: string) =>
+      `Vous avez atteint ${n} catégories, le maximum. Supprimez-en une avant d'en ajouter une autre.`,
+    en: (n: string) =>
+      `You have reached ${n} categories, the maximum. Delete one before adding another.`,
+  },
+  'restore.categoriesPastCap': {
+    fr: (n: string) => `Catégorie au-delà des ${n} permises\u202f: non restaurée.`,
+    en: (n: string) => `A category past the ${n} allowed: not restored.`,
+  },
   'restore.rulesPastCap': {
     fr: (n: string) => `Règle de catégorisation au-delà des ${n} permises\u202f: non restaurée.`,
     en: (n: string) => `A categorization rule past the ${n} allowed: not restored.`,

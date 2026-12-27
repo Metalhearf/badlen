@@ -14,6 +14,7 @@ import { normalizeLabel } from '../transactions/auto-categorize';
 import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
 import { seedDefaultCategories } from './default-taxonomy';
 import { adoptSeedKeys, foldName } from './seed-keys';
+import { lockUserScope } from '../common/user-lock';
 
 /**
  * The key the bucket of uncategorised outflows answers on.
@@ -26,6 +27,9 @@ const UNCATEGORIZED_SEED_KEY = 'uncategorized';
 
 /** Every import runs each operation past every rule, so the list stays a size a reader keeps. */
 export const PERSONAL_RULES_MAX = 500;
+
+/** Every list pass walks them all; the default tree is a few hundred, so this is generous. */
+export const CATEGORIES_MAX = 2000;
 // The ceiling of the Int column a rule's priority is stored in.
 export const PRIORITY_MAX = 2 ** 31 - 1;
 export const RULE_PATTERN_MAX = 200;
@@ -131,7 +135,16 @@ export class CategoriesService {
     }
     const clean = name.trim();
     await this.assertNameFree(userId, clean, parentId ?? null);
-    return this.db.orm.public.Category.create({ userId, name: clean, parentId: parentId ?? null });
+    return this.db.transaction(async (tx) => {
+      await lockUserScope(tx, 'categories', userId);
+      const { held } = await tx.orm.public.Category.where({ userId }).aggregate((a) => ({
+        held: a.count(),
+      }));
+      if (held >= CATEGORIES_MAX) {
+        throw new BadRequestException(msgWith('category.tooMany', String(CATEGORIES_MAX)));
+      }
+      return tx.orm.public.Category.create({ userId, name: clean, parentId: parentId ?? null });
+    });
   }
 
   /**
@@ -285,26 +298,29 @@ export class CategoriesService {
     if (!category) throw new BadRequestException(msg('category.invalid'));
 
     const needle = normalizeLabel(trimmed);
-    const existing = await this.db.orm.public.CategoryRule.where({ userId })
-      .select('pattern')
-      .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')))
-      .all();
-    if (existing.length >= PERSONAL_RULES_MAX) {
-      throw new BadRequestException(msgWith('rule.tooMany', String(PERSONAL_RULES_MAX)));
-    }
-    const clash = existing.find((r) => normalizeLabel(r.pattern) === needle);
-    if (clash) {
-      const where = clash.category!.parent
-        ? `${clash.category!.parent.name} / ${clash.category!.name}`
-        : clash.category!.name;
-      throw new ConflictException(msgWith('rule.duplicate', [clash.pattern, where]));
-    }
-
-    const rule = await this.db.orm.public.CategoryRule.create({
-      userId,
-      pattern: trimmed,
-      categoryId,
-      priority,
+    // Count and insert under one lock, or parallel creates all pass the cap.
+    const rule = await this.db.transaction(async (tx) => {
+      await lockUserScope(tx, 'rules', userId);
+      const existing = await tx.orm.public.CategoryRule.where({ userId })
+        .select('pattern')
+        .include('category', (c) => c.select('name').include('parent', (p) => p.select('name')))
+        .all();
+      if (existing.length >= PERSONAL_RULES_MAX) {
+        throw new BadRequestException(msgWith('rule.tooMany', String(PERSONAL_RULES_MAX)));
+      }
+      const clash = existing.find((r) => normalizeLabel(r.pattern) === needle);
+      if (clash) {
+        const where = clash.category!.parent
+          ? `${clash.category!.parent.name} / ${clash.category!.name}`
+          : clash.category!.name;
+        throw new ConflictException(msgWith('rule.duplicate', [clash.pattern, where]));
+      }
+      return tx.orm.public.CategoryRule.create({
+        userId,
+        pattern: trimmed,
+        categoryId,
+        priority,
+      });
     });
     // Return the same enriched shape as listRules so the client type is honest.
     return {

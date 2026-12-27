@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { transactionSearchText } from '@badlen/shared';
 import { emptyDatabase, type TestDatabase } from '../common/test-db';
-import { TransactionsService } from './transactions.service';
+import { AUTO_CATEGORIZE_MAX_ROWS, TransactionsService } from './transactions.service';
 import { suggestMerchantPattern } from './merchant-pattern';
 
 interface TxRow {
@@ -1000,6 +1000,23 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
       categoryName: "Mouvements internes > Retrait d'espèces",
     });
   });
+
+  // Security audit of 26 December 2026, low finding: the pass read every operation of the
+  // reader, however many, and matched them on the event loop.
+  it('reads no more operations than one pass is allowed, the newest first', async () => {
+    const many: TxRow[] = Array.from({ length: AUTO_CATEGORIZE_MAX_ROWS + 5 }, (_, i) => ({
+      id: `m${i}`,
+      label: 'CB FRANPRIX 1024',
+      categoryId: null,
+      amount: -20,
+      date: new Date(Date.UTC(2020, 0, 1) + i * 60_000).toISOString(),
+    }));
+    const { svc } = await makeService(many, cats, rule);
+    const proposals = await svc.previewAutoCategorize('u1');
+    expect(proposals).toHaveLength(AUTO_CATEGORIZE_MAX_ROWS);
+    expect(proposals.some((p) => p.id === `m${AUTO_CATEGORIZE_MAX_ROWS + 4}`)).toBe(true);
+    expect(proposals.some((p) => p.id === 'm0')).toBe(false);
+  }, 60_000);
 
   it('writes only the kept proposals, creating a missing category only then', async () => {
     const { svc, db, touched, created } = await makeService(rows(), cats, rule);
