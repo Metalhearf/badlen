@@ -9,16 +9,20 @@ import { Aside, Code, Steps } from '@astrojs/starlight/components';
 import compose from '../../../../../docker-compose.yml?raw';
 
 Everything is set in one file, `.env`, which you copy from the `.env.example` the repository ships
-and which the `docker-compose.yml` beside it reads.
+and which the `docker-compose.yml` beside it reads. Those two files are all you download:
+the application itself is the published image.
 
 <Steps>
-  1. Get the sources and copy the environment file.
+  1. Download the compose file and the environment file.
 
      ```bash
-     git clone --depth 1 https://github.com/Metalhearf/badlen.git
-     cd badlen
-     cp .env.example .env
+     mkdir badlen && cd badlen
+     curl -fsSLO https://github.com/Metalhearf/badlen/raw/main/docker-compose.yml
+     curl -fsSL https://github.com/Metalhearf/badlen/raw/main/.env.example -o .env
      ```
+
+     Both are attached to each [release](https://github.com/Metalhearf/badlen/releases) too,
+     pinned to its version.
 
   2. Fill in [the three secrets](#the-three-secrets). The stack will not start without them, and
      [the rest of the file](#the-rest-of-the-file) can stay as it ships.
@@ -27,13 +31,13 @@ and which the `docker-compose.yml` beside it reads.
      $EDITOR .env
      ```
 
-  3. Build the image and start both containers.
+  3. Pull the image and start both containers.
 
      ```bash
-     docker compose up -d --build
+     docker compose up -d
      ```
 
-     The first build takes minutes. The application then applies its pending migrations
+     The first pull takes a minute or so. The application then applies its pending migrations
      itself and starts serving; nothing has to be run against the database by hand.
 
   4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
@@ -239,7 +243,7 @@ again. A plain restart keeps the old values.
 ```bash
 docker compose stop       # containers stopped, nothing removed
 docker compose down       # containers and network removed; the volume is untouched
-docker compose up -d      # back up, without rebuilding the image
+docker compose up -d      # back up, without pulling anything
 docker compose down -v    # the volume too: everything the database holds, gone
 ```
 
