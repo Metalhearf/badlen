@@ -223,7 +223,8 @@ CI does not run them on every push. They run when it matters instead:
 
 `CI / Production image` (the container built and walked in a browser for its security policy) runs on
 every push to `main`, on a pull request whose diff reaches what the image copies, and on the same four
-occasions.
+occasions. It runs twice, on an `amd64` runner and on an `arm64` one, so the image is built and
+started natively on both architectures a release publishes.
 
 The conditional jobs (`CI / Live database`, `CI / Static demo`, `CI / Docs touch targets`) run when a
 plain `git diff` reaches what they check; the rules are in the `CI / Changes` job. `CI / All checks
@@ -310,6 +311,15 @@ git commit -am 'chore: start 0.3.0'
 Between two releases `main` says `0.3.0-dev`, an instance built from it says so too, and nobody
 reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `CI / Quality gate` refuses a tag whose name
 does not match `VERSION`.
+
+Once every check of a tag has passed, CI publishes the image as `ghcr.io/metalhearf/badlen`. Each
+architecture is built on a runner of its own and pushed as `0.2.0-amd64` and `0.2.0-arm64`, then
+one tag, `0.2.0`, names both, and so does `latest` unless the version carries a pre-release suffix.
+The image's labels link the package to this repository and fill its page.
+
+The first release creates the package, and GitHub creates it private. The maintainer makes it public
+once, under Package settings, Change visibility, on the package's page; GitHub does not let a public
+package go back to private. Until then, an anonymous pull is refused.
 
 The release notes are an English changelog generated from the commit types since the previous tag
 (see [Commit conventions](#commit-conventions)).
