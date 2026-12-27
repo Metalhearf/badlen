@@ -141,8 +141,11 @@ export function adoptServerPreferences(fromServer: Preferences | undefined): voi
   announce();
 }
 
+/** Set while a sign-out has not reached the server; it must outlive the very sign-out that set it. */
+export const LOGOUT_PENDING_KEY = 'badlen:logout-pending';
+
 /** What a sign-out leaves on purpose: state of this browser, not of the reader. */
-const SURVIVES_SIGN_OUT = ['badlen:update:dismissed'];
+const SURVIVES_SIGN_OUT = ['badlen:update:dismissed', LOGOUT_PENDING_KEY];
 
 /**
  * Forget everything on sign-out, the cache included, or the seed would hand the previous

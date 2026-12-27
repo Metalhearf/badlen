@@ -83,7 +83,7 @@ const GLYPHS: Record<GoalIcon, React.ComponentType<LucideProps>> = {
 };
 
 function isGoalIcon(name: string): name is GoalIcon {
-  return name in GLYPHS;
+  return Object.hasOwn(GLYPHS, name);
 }
 
 /**
