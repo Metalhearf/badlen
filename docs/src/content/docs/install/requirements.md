@@ -5,27 +5,24 @@ sidebar:
   order: 1
 ---
 
-You need a 64-bit Linux machine with Docker and Docker Compose, close to a gigabyte of free memory
-for the first build, and a few minutes. There is no runtime to install, no database to set up by
+You need a 64-bit Linux machine with Docker and Docker Compose, about 1 GB of free disk for the
+images, and a few minutes. There is no runtime to install, no database to set up by
 hand and no web server to configure.
 
-Badlen is under active development: what you install from these pages is built from the current
-sources and moves as they do.
+Badlen is under active development: the stack runs the image published for each release, and
+the latest release is what you get unless you pin another.
 
 ## The machine
 
-Any 64-bit Linux host that runs Docker. The two images the stack is built on, the
-official Node and PostgreSQL ones, are both published for `amd64` and `arm64`, so an
+Any 64-bit Linux host that runs Docker. The two images the stack runs, Badlen's own and
+the official PostgreSQL one, are both published for `amd64` and `arm64`, so an
 ordinary x86 server and a 64-bit ARM board (a Raspberry Pi on a 64-bit system, an ARM
-NAS) each qualify. A 32-bit ARM system does not: the application's base image has no
-build for it.
+NAS) each qualify. A 32-bit ARM system does not: there is no image for it.
 
-The build needs far more memory than the running stack. Measured on a
-two-core machine: compiling the interface peaked near 800 MB in one process and
-compiling the API near 660 MB, while the application afterwards sits around 225 MB and
-an idle PostgreSQL around 50 MB. Those figures come from one machine and are not a
-certified minimum, but they give the order of magnitude: hundreds of megabytes to run,
-close to a gigabyte to build.
+Nothing is compiled on your machine. Measured on a two-core machine, the application
+sits around 225 MB and an idle PostgreSQL around 50 MB. Those figures come from one
+machine and are not a certified minimum, but they give the order of magnitude: a few
+hundred megabytes to run.
 
 ## Two containers
 
@@ -39,22 +36,23 @@ Nothing else has to be run against the database, on the first start or on any la
 
 ## Disk and time
 
-The first `docker compose up -d --build` builds the image from the sources. On a small
-home machine that takes minutes rather than seconds, most of it spent compiling the
-interface. Every start after that takes about fifteen seconds.
+The first `docker compose up -d` pulls the application image, about 100 MB compressed for
+`amd64`, and the PostgreSQL one. Unpacked, the two take close to 1 GB. Every start after that takes about fifteen seconds.
 
-The built image is close to 800 MB, and every later update builds another one beside it.
+Every update pulls another application image beside the previous one.
 [Updating](/administration/updating/) explains what happens to the old one.
 
-## Getting the sources
+## Getting the image
 
-There is no published image: the stack builds from a clone of the repository. Cloning is
-the first step of [Configuration](/install/configuration/), followed by the commands
-to run after it. That page holds the procedure; there is nothing to run on this one.
+The application is published at `ghcr.io/metalhearf/badlen`, public, tagged with each
+release's version and with `latest`. The stack needs no clone of the repository: two
+files, `docker-compose.yml` and `.env.example`, are all it reads, and
+[Configuration](/install/configuration/) downloads them. That page holds the procedure;
+there is nothing to run on this one.
 
-A source archive downloaded without git history works too: the version the instance
-reports comes from the `VERSION` file committed in the repository, which the image
-carries, rather than from a tag.
+To run your own changes instead, build the image from a clone and point the stack at it:
+`docker build -f Dockerfile.api --target runtime -t ghcr.io/metalhearf/badlen:local .`,
+then `BADLEN_VERSION=local` in `.env`. Building needs close to a gigabyte of free memory.
 
 Next: [Configuration](/install/configuration/), the commands that put the stack up and
 the file they read.

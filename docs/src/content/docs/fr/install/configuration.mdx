@@ -9,16 +9,20 @@ import { Aside, Code, Steps } from '@astrojs/starlight/components';
 import compose from '../../../../../../docker-compose.yml?raw';
 
 Tout se règle dans un seul fichier, `.env`, que vous copiez depuis le `.env.example` fourni par le
-dépôt et que lit le `docker-compose.yml` placé à côté.
+dépôt et que lit le `docker-compose.yml` placé à côté. Ces deux fichiers sont tout ce que vous
+téléchargez : l'application est l'image publiée.
 
 <Steps>
-  1. Récupérez les sources et copiez le fichier d'environnement.
+  1. Téléchargez le fichier compose et le fichier d'environnement.
 
      ```bash
-     git clone --depth 1 https://github.com/Metalhearf/badlen.git
-     cd badlen
-     cp .env.example .env
+     mkdir badlen && cd badlen
+     curl -fsSLO https://github.com/Metalhearf/badlen/raw/main/docker-compose.yml
+     curl -fsSL https://github.com/Metalhearf/badlen/raw/main/.env.example -o .env
      ```
+
+     Les deux sont aussi joints à chaque [release](https://github.com/Metalhearf/badlen/releases),
+     figés sur sa version.
 
   2. Renseignez [les trois secrets](#les-trois-secrets). La pile ne démarre pas tant qu'ils
      manquent ; [le reste du fichier](#le-reste-du-fichier) peut rester tel quel.
@@ -27,13 +31,13 @@ dépôt et que lit le `docker-compose.yml` placé à côté.
      $EDITOR .env
      ```
 
-  3. Construisez l'image et démarrez les deux conteneurs.
+  3. Téléchargez l'image et démarrez les deux conteneurs.
 
      ```bash
-     docker compose up -d --build
+     docker compose up -d
      ```
 
-     La première compilation prend quelques minutes. L'application applique ensuite elle-même ses
+     Le premier téléchargement prend environ une minute. L'application applique ensuite elle-même ses
      migrations en attente puis commence à répondre ; vous n'avez rien à lancer à la main sur la
      base de données.
 
@@ -91,6 +95,7 @@ que l'application perd l'accès à sa propre base.
 
 | Variable                                 | Défaut                           | Rôle                                                                                                                          |
 | ---------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `BADLEN_VERSION`                         | `latest`                         | la release de l'image qui tourne ; un numéro comme `0.1.0` la fige                                                            |
 | `WEB_PORT`                               | `8080`                           | le port par lequel on accède à toute l'application                                                                            |
 | `BIND_ADDRESS`                           | `0.0.0.0`                        | les interfaces de l'hôte sur lesquelles ce port est publié ; `127.0.0.1` le limite à la machine                               |
 | `PUBLIC_URL`                             | `http://localhost:8080`          | l'adresse qui sert à construire les liens de réinitialisation, et l'origine du cookie                                         |
@@ -252,7 +257,7 @@ Le fichier `.env` n'est lu qu'à la création des conteneurs : après une modif
 ```bash
 docker compose stop       # conteneurs arrêtés, rien de supprimé
 docker compose down       # conteneurs et réseau supprimés ; le volume reste intact
-docker compose up -d      # de retour, sans reconstruire l'image
+docker compose up -d      # de retour, sans rien télécharger
 docker compose down -v    # le volume aussi : tout le contenu de la base est perdu
 ```
 

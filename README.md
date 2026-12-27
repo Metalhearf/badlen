@@ -95,19 +95,20 @@ on which day, and everything none of it covers:
 
 ## Run it
 
-Docker and Docker Compose, and three secrets to generate.
+Docker and Docker Compose, and three secrets to generate. The application is the published image
+`ghcr.io/metalhearf/badlen`, so nothing is cloned or built.
 
 ```bash
-git clone --depth 1 https://github.com/Metalhearf/badlen.git
-cd badlen
-cp .env.example .env
+mkdir badlen && cd badlen
+curl -fsSLO https://github.com/Metalhearf/badlen/raw/main/docker-compose.yml
+curl -fsSL https://github.com/Metalhearf/badlen/raw/main/.env.example -o .env
 
 openssl rand -hex 24        # paste after POSTGRES_PASSWORD=
 openssl rand -hex 32        # paste after JWT_ACCESS_SECRET=
 openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
 
 $EDITOR .env                # the three lines ship empty; fill them
-docker compose up -d --build
+docker compose up -d
 ```
 
 Those three lines are empty on purpose, and nothing generates them for you: a secret shipped in an

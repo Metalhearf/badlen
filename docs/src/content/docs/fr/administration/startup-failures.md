@@ -22,10 +22,10 @@ Si le `.env` contient encore un secret vide, la pile ne démarre même pas :
 `required variable SECRET_ENCRYPTION_KEY is missing a value: empty in .env; fill it with openssl rand -base64 32`.
 Il signale toutes les variables vides d'un coup plutôt qu'une à chaque lancement : un `.env`
 copié sans être modifié affiche donc les trois secrets en même temps, et `POSTGRES_PASSWORD`
-deux fois, parce que les deux services la lisent. Remplissez-les et relancez la commande ; rien n'est construit tant
+deux fois, parce que les deux services la lisent. Remplissez-les et relancez la commande ; rien ne démarre tant
 qu'il en manque une.
 
-Un port déjà occupé arrête tout aussi tôt. `docker compose up` construit l'image, démarre
+Un port déjà occupé arrête tout aussi tôt. `docker compose up` télécharge l'image, démarre
 la base, puis affiche `failed to bind host port 0.0.0.0:8080/tcp: address already in use`
 et s'arrête là. Le conteneur de l'application a été créé mais jamais démarré :
 `docker compose logs app` n'affiche donc rien, et `docker compose ps` ne montre que la

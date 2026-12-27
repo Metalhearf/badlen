@@ -21,9 +21,9 @@ to interpolate the file and prints `required variable SECRET_ENCRYPTION_KEY is m
 empty in .env; fill it with openssl rand -base64 32`. It names every empty variable in one pass
 rather than one per run, so a `.env` copied and not edited prints all three secrets at once, and
 `POSTGRES_PASSWORD` twice because both services read it. Fill them and run the command again;
-nothing is built until they are all there.
+nothing starts until they are all there.
 
-A port already taken stops just as early. `docker compose up` builds the image, starts the database,
+A port already taken stops just as early. `docker compose up` pulls the image, starts the database,
 then prints `failed to bind host port 0.0.0.0:8080/tcp: address already in use` and stops there. The
 application container was created but never started, so `docker compose logs app` prints nothing at
 all and `docker compose ps` shows the database alone. Set `WEB_PORT` in `.env` to a free port, move
@@ -41,7 +41,7 @@ docker compose ps      # what survived the failure: the database, without the ap
 
 The application container survives too, attached to no network: it was created and never started,
 because Docker failed to attach it to the network. Compose starts a container it has already
-created rather than building it again, so freeing the port by hand and repeating the same `up`
+created rather than creating it again, so freeing the port by hand and repeating the same `up`
 starts that one: it comes up with no route to the database and loops on
 `getaddrinfo EAI_AGAIN db` while the database is running beside it.
 

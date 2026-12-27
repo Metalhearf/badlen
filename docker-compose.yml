@@ -1,5 +1,6 @@
 # Self-hosted stack: PostgreSQL and one application container serving both the interface
-# and its API on the published WEB_PORT. Copy .env.example to .env first.
+# and its API on the published WEB_PORT. Copy .env.example to .env first. The application is
+# the published image; BADLEN_VERSION pins a release, and `latest` follows the newest one.
 #
 # The project name is pinned so the container and volume names are the same on every
 # machine. docker-compose.dev.yml carries its own, so both stacks can be up at once.
@@ -27,10 +28,7 @@ services:
   # The API plus the compiled SPA it serves from /app/public: one container, one origin.
   # It applies the pending migrations itself before it starts serving.
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-      target: runtime
+    image: ghcr.io/metalhearf/badlen:${BADLEN_VERSION:-latest}
     restart: unless-stopped
     # Measured at 530 MB under concurrent imports, backfills and exports; over the limit the
     # container is killed and restarted.
