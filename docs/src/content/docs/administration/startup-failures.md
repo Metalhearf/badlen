@@ -41,7 +41,7 @@ docker compose ps      # what survived the failure: the database, without the ap
 
 The application container survives too, attached to no network: it was created and never started,
 because Docker failed to attach it to the network. Compose starts a container it has already
-created rather than building it again, so freeing the port by hand and repeating the same `up`
+created rather than creating it again, so freeing the port by hand and repeating the same `up`
 starts that one: it comes up with no route to the database and loops on
 `getaddrinfo EAI_AGAIN db` while the database is running beside it.
 

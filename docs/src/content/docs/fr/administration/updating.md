@@ -81,7 +81,10 @@ au démarrage.
 
 ## L'ancienne image
 
-Chaque mise à jour laisse sur la machine l'image remplacée, sans étiquette, puisque seule
+Chaque mise à jour laisse sur la machine l'image remplacée, sans étiquette quand elle venait sous `latest`, puisque seule
 l'étiquette est passée à la nouvelle, et elle garde toute sa taille une fois décompressée :
 près de 500 Mo chacune. `docker image prune` supprime les images sans étiquette et rien d'autre ; aucune
 image utilisée par un conteneur n'en est dépourvue.
+
+Une installation figée sur une version garde l'ancienne image sous son étiquette de version : `docker image prune`
+la laisse. `docker image rm ghcr.io/metalhearf/badlen:<ancienne version>` la supprime.

@@ -25,30 +25,28 @@ et un second lancement recréerait la pile en service au lieu d'en monter une co
   2. L'application, sur un port que rien d'autre n'utilise. Elle applique elle-même les migrations avant de
      démarrer : il n'y a pas d'étape séparée pour le schéma. Lancée à la main, elle attend
      l'adresse dans `WEB_ORIGIN`, le nom que le fichier compose donne à
-     [`PUBLIC_URL`](/fr/install/configuration/#le-reste-du-fichier).
+     [`PUBLIC_URL`](/fr/install/configuration/#le-reste-du-fichier). Elle
+     lance l'image publiée ; prenez l'étiquette que `BADLEN_VERSION` fige dans votre `.env`, si vous en avez figé une.
 
      ```bash
-     docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
      docker run -d --name badlen-restore-app --network badlen-restore-test -p 127.0.0.1:8099:3001 \
        -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
        -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
        -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
        -e WEB_ORIGIN=http://localhost:8099 \
-       badlen-restore-test
+       ghcr.io/metalhearf/badlen:latest
      ```
 
   3. Ouvrez `http://localhost:8099`, créez un compte avec des identifiants quelconques et
      importez votre fichier.
 
-  4. Supprimez tout. Rien ne doit rester après le test, pas même l'image : c'est une copie
-     de votre instance de près de 800 Mo, et c'est elle qu'on oublie le plus facilement,
-     parce qu'elle n'apparaît pas dans la liste des conteneurs.
+  4. Supprimez tout. Rien ne doit rester après le test. L'image reste : c'est celle que fait
+     tourner votre instance, la supprimer obligerait seulement à la télécharger de nouveau.
 
      ```bash
      docker rm -f badlen-restore-app badlen-restore-db
      docker volume rm badlen-restore-test-pgdata
      docker network rm badlen-restore-test
-     docker rmi badlen-restore-test
      ```
 </Steps>
 

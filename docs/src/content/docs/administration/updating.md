@@ -75,3 +75,6 @@ on the way up.
 Every update leaves the image it replaced on the machine, untagged when it came under `latest`,
 since only the tag moved to the new one, and just as big once unpacked: close to 500 MB apiece. `docker image prune` removes the untagged ones and
 nothing else; no image a container is using is untagged.
+
+An install pinned to a version keeps the old image under its version tag, so `docker image prune`
+leaves it. `docker image rm ghcr.io/metalhearf/badlen:<old version>` removes it.

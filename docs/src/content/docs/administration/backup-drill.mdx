@@ -24,29 +24,27 @@ instead of starting a copy beside it.
 
   2. The application, on a port nothing else uses. It applies the migrations itself before it serves,
      so there is no separate schema step. Run by hand, it expects the address in `WEB_ORIGIN`, the
-     name the compose file gives [`PUBLIC_URL`](/install/configuration/#the-rest-of-the-file).
+     name the compose file gives [`PUBLIC_URL`](/install/configuration/#the-rest-of-the-file). It
+     runs the published image; use the tag your `.env` pins in `BADLEN_VERSION` if you pinned one.
 
      ```bash
-     docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
      docker run -d --name badlen-restore-app --network badlen-restore-test -p 127.0.0.1:8099:3001 \
        -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
        -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
        -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
        -e WEB_ORIGIN=http://localhost:8099 \
-       badlen-restore-test
+       ghcr.io/metalhearf/badlen:latest
      ```
 
   3. Open `http://localhost:8099`, sign up with anything, import your file.
 
-  4. Take it all down. Nothing here should outlive the drill, the image included: it is a copy of
-     your instance close to 800 MB, and it is the piece most easily forgotten, because it is not
-     listed with the containers.
+  4. Take it all down. Nothing here should outlive the drill. The image stays: it is the one your
+     instance runs, so removing it would only force another pull.
 
      ```bash
      docker rm -f badlen-restore-app badlen-restore-db
      docker volume rm badlen-restore-test-pgdata
      docker network rm badlen-restore-test
-     docker rmi badlen-restore-test
      ```
 </Steps>
 

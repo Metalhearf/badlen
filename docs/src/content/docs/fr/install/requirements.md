@@ -57,3 +57,6 @@ Pour faire tourner vos propres modifications, construisez l'image depuis un clon
 pile dessus : `docker build -f Dockerfile.api --target runtime -t ghcr.io/metalhearf/badlen:local .`,
 puis `BADLEN_VERSION=local` dans `.env`. La construction demande près d'un gigaoctet de mémoire
 libre.
+
+Étape suivante : [Configuration](/fr/install/configuration/), les commandes qui lancent
+la pile et le fichier qu'elles lisent.
