@@ -129,7 +129,8 @@ export default defineConfig({
       //  - `ThemeSelect` draws the front page's two-position button;
       //  - `SocialIcons` adds the link to the front page, badlen.fr;
       //  - `Footer` adds the links to the front page, the demonstration and the privacy
-      //    page.
+      //    page;
+      //  - `Hero` puts the brand gradient behind the home page's hero.
       //
       // Search, sidebar, language picker, asides, tabs and code frames are only recoloured.
       components: {
@@ -138,6 +139,7 @@ export default defineConfig({
         ThemeSelect: './src/components/docs/ThemeSelect.astro',
         SocialIcons: './src/components/docs/SocialIcons.astro',
         Footer: './src/components/docs/Footer.astro',
+        Hero: './src/components/docs/Hero.astro',
       },
       description: 'Self-hosted, open-source personal wealth manager',
       // `Edit page`: Starlight appends `entry.filePath` (`getEditUrl`,

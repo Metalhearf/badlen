@@ -56,8 +56,8 @@ RUN node tools/prune-runtime-image.mjs /app
 
 FROM deps AS webbuild
 COPY apps/web apps/web
-# The one file of the brand package the app's stylesheet imports.
-COPY packages/brand/markTilt.css packages/brand/
+# The files of the brand package the app imports: its stylesheet and the gradient.
+COPY packages/brand/markTilt.css packages/brand/gradient.ts packages/brand/
 # Compiled into the app shell by vite.config.ts, so the page in a reader's browser knows
 # which build it is. Copied here rather than into `deps`, where it would cost the install
 # layer every time a release is cut.
