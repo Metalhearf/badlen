@@ -16,6 +16,7 @@ import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOv
 import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
+import { OverviewGradient } from '../components/OverviewGradient';
 import { useUrlPeriod } from '../lib/urlState';
 
 /**
@@ -102,6 +103,7 @@ export function Dashboard() {
   // answers once this one is in, and draw themselves from it until theirs arrive.
   return (
     <GhostFixtureProvider fixture={ghostFixture}>
+      <OverviewGradient />
       <div className="flex flex-col gap-6">
         {/* The page's heading, announced but not drawn: this page leads with the net-worth
           figure rather than a title, so without this the populated dashboard has no

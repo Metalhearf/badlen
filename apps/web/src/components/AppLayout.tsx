@@ -720,7 +720,9 @@ export function AppLayout() {
           </aside>
         </dialog>
 
-        <main id="main" tabIndex={-1} className="bg-grain min-w-0 flex-1">
+        {/* `relative isolate`: the overview's gradient sits behind everything in here at `-z-10`
+            without sliding under the page's ground. */}
+        <main id="main" tabIndex={-1} className="bg-grain relative isolate min-w-0 flex-1">
           <div className="px-6 py-8 max-md:px-4">
             {/* Above the route and outside its error boundary, so the sentence about the
               server survives a route change and a thrown render alike. */}

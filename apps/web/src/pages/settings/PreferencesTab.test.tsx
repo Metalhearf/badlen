@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
 import { installMatchMedia } from '../../test/matchMedia';
@@ -231,5 +231,29 @@ describe('PreferencesCard: colour-blind mode', () => {
     const strip = screen.getByTestId('vision-preview');
     expect(strip.getAttribute('aria-hidden')).toBe('true');
     expect(strip.children).toHaveLength(9);
+  });
+});
+
+describe('PreferencesCard: the gradient row', () => {
+  it("sits right under Palette, defaults to none and lists the four choices in the reader's language", () => {
+    mount();
+    const paletteRow = picker().closest('div.flex-col > *')!;
+    expect(
+      paletteRow.nextElementSibling!.contains(screen.getByRole('button', { name: /Dégradé/ })),
+    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Aucun, Dégradé' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Dégradé/ }));
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Aucun', 'Arc de lumière', 'Ruban et grain', 'Satin']);
+  });
+
+  it('stores the choice as an account preference', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: /Dégradé/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Ruban et grain' }));
+    expect(localStorage.getItem('badlen-gradient')).toBe('ribbon');
   });
 });

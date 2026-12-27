@@ -49,6 +49,11 @@ describe('the preferences store: the synchronous cache', () => {
     expect(store.getPreferences().themeMode).toBe('dark');
   });
 
+  it('has the gradient on the first paint, read from the bare string it is cached as', async () => {
+    const store = await freshStore({ 'badlen-gradient': 'ribbon' });
+    expect(store.getPreferences().gradient).toBe('ribbon');
+  });
+
   it('reads the sidebar key, which held a word and not a boolean', async () => {
     expect((await freshStore({ 'badlen-sidebar': 'collapsed' })).getPreferences()).toMatchObject({
       sidebarCollapsed: true,
@@ -85,6 +90,13 @@ describe('the preferences store: what the server says', () => {
     expect(localStorage.getItem('badlen-skin')).toBe('nord');
     // Bare, not JSON: readDefaultWindow compares the raw value.
     expect(localStorage.getItem('badlen:pref:window')).toBe('3m');
+  });
+
+  it('adopts the gradient the server holds and caches it bare for the next first paint', async () => {
+    const store = await freshStore();
+    store.adoptServerPreferences({ gradient: 'satin' });
+    expect(store.getPreferences().gradient).toBe('satin');
+    expect(localStorage.getItem('badlen-gradient')).toBe('satin');
   });
 
   it('does not erase a local choice the server does not know about', async () => {

@@ -202,6 +202,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The tooltip on one mark of the icon grid. Same word in both languages.
     'goals:icons.TreePine',
     'settings:preferences.skin.label',
+    // Satin, the cloth, is spelled the same in both languages; the three other choices of
+    // the row and its label and help text were translated in the same pass.
+    'settings:preferences.gradient.satin',
     // The rightmost column header of the categorisation rules table. Same word in
     // both languages, as it was when the table lived on its own page.
     'settings:categories.table.action',

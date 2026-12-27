@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { toLocale, BCP47, type Locale, type TimeWindow, TIME_WINDOWS } from '@badlen/shared';
+import {
+  toLocale,
+  BCP47,
+  GRADIENTS,
+  type Gradient,
+  type Locale,
+  type TimeWindow,
+  TIME_WINDOWS,
+} from '@badlen/shared';
 import { clearStored, readStored, unquote, writeStored } from './storage';
 
 /**
@@ -22,6 +30,8 @@ export interface Preferences {
   skin?: string;
   themeMode?: string;
   colorVision?: string;
+  /** A key of `GRADIENTS`; anything else draws none. */
+  gradient?: string;
   lang?: string;
   window?: string;
   dateFormat?: string;
@@ -46,6 +56,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   skin: 'badlen-skin',
   themeMode: 'badlen-theme-mode',
   colorVision: 'badlen-color-vision',
+  gradient: 'badlen-gradient',
   lang: PREF_LANG_KEY,
   window: PREF_WINDOW_KEY,
   dateFormat: PREF_DATE_KEY,
@@ -66,6 +77,7 @@ const BARE_STRING_KEYS = new Set<keyof Preferences>([
   'skin',
   'themeMode',
   'colorVision',
+  'gradient',
   'lang',
   'window',
   'dateFormat',
@@ -245,6 +257,16 @@ export function usePreference<K extends keyof Preferences>(
     setPreference(key, resolved);
   };
   return [effective, set];
+}
+
+/** The light behind the overview's cards, narrowed to the four the app offers. */
+export function useGradient(): [Gradient, (next: Gradient) => void] {
+  const [raw, set] = usePreference('gradient', 'none');
+  return [toGradient(raw), set];
+}
+
+function toGradient(value: string | undefined): Gradient {
+  return (GRADIENTS as readonly string[]).includes(value ?? '') ? (value as Gradient) : 'none';
 }
 
 /** The reader's date format, as state, so changing the setting redraws what is on screen. */
