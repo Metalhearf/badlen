@@ -4,6 +4,9 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
   "exports": {
     "./errorPages": "./errorPages.ts",
     "./builtPages": "./builtPages.ts",
@@ -17,5 +20,8 @@
   },
   "dependencies": {
     "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
