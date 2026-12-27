@@ -1,6 +1,6 @@
 ---
 title: Updating an instance
-description: The two commands an ordinary update takes, how long the rebuild really is, what to do when the database refuses the new build, and why an open tab is one visit behind afterwards.
+description: The two commands an ordinary update takes, how long the rebuild really is, what to do when the database refuses the new build, and why a tab left open still shows the previous build.
 ---
 
 :::danger
@@ -55,24 +55,23 @@ docker compose exec db psql -U badlen -d badlen -c \
 docker compose up -d
 ```
 
-## The tab that is one visit behind
+## Tabs left open during an update
 
-A browser that already had the instance open keeps showing the previous build after an update:
-Badlen registers a service worker, so a page load comes from that browser's own cache, talking to
-an updated API.
+After an update, a tab that already had the instance open keeps showing the previous build.
+Badlen registers a service worker, which serves pages from the browser's cache, so the old
+interface ends up talking to the updated API.
 
-The application offers to reload when it can tell. The open tab asks the instance which version it
-is serving, roughly every half hour and whenever the tab comes back to the foreground; when the
-answer differs from the version the page was built from, one line appears at the bottom of the
-screen offering to reload. The version only moves when a release is cut, so the line appears
-whenever a release lies between the old build and the new one, from `0.1.0-dev` to `0.2.0-dev` for
-instance. Two builds of `main` with no release between them carry the same number: after such an
-update, reload the open tabs yourself.
+Roughly every half hour, and whenever you come back to the tab, the page asks the instance which
+version it is serving. If the answer differs from its own version, a line appears at the bottom of
+the screen offering to reload. The number only changes when a release is published, so the line
+appears when a release was published between the old build and the new one, from `0.1.0-dev` to
+`0.2.0-dev` for instance. Two builds of `main` with no release between them carry the same number:
+after such an update, reload open tabs yourself.
 
-Once it shows, the line takes no focus and sits under the dialogs, so it cannot cover a form being
-filled in. **Later** dismisses it for good for that version, in this tab and the next. The reload it
-offers refreshes the service worker first, so the page that comes back is the new build rather than
-the cached one, and the session and the figures survive it.
+The line takes no focus and stays under dialogs, so it never covers a form being filled in.
+**Later** hides it until the next version, in this tab and in any you open afterwards. **Reload**
+refreshes the service worker first, so the reloaded page is the new build, and you keep your
+session and your figures.
 
 ## The running version
 
