@@ -1,0 +1,78 @@
+name: Site star count
+
+# badlen.fr prints the repository's star count, read when the site is built, and the site
+# is not rebuilt for days at a time. Once a day this compares the text the top bar shows
+# with the text the current count would show, and starts a Cloudflare build through a
+# deploy hook only when they differ. `force` starts one regardless.
+#
+# Comparing the shown text rather than the number keeps the hook quiet while the count
+# moves inside one rounding step (`1.9K` stays `1.9K` from 1900 to 1999) and under the
+# threshold, where the bar says `Star`. The compact format is `compactStars` itself, so
+# the two cannot drift.
+on:
+  schedule:
+    # An odd minute: the top of the hour is when every cron on GitHub queues.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Start a build even when the shown count has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Rebuild when the count changes
+    # Named rather than `ubuntu-latest`; ci.yml says why.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node 24 runs TypeScript directly, which is how `githubStars.ts` is imported
+      # without installing the workspace.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Compare the shown count with the live page
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          stars=$(gh api "repos/$REPO" --jq .stargazers_count)
+          live=$(curl --fail --silent --show-error --location --retry 3 https://badlen.fr/ \
+            | grep -o 'data-stars="[0-9]*"' | head -n 1 | grep -o '[0-9]*' || true)
+
+          shown() {
+            node --input-type=module -e '
+              import { compactStars, STAR_THRESHOLD } from "./packages/brand/githubStars.ts";
+              const n = process.argv[1];
+              console.log(n === "" || Number(n) < STAR_THRESHOLD ? "Star" : compactStars(Number(n), "en"));
+            ' "$1"
+          }
+          now=$(shown "$stars")
+          before=$(shown "$live")
+          echo "GitHub: $stars stars, shown as '$now'. badlen.fr: '${live:-none}', shown as '$before'."
+
+          if [ "$now" != "$before" ] || [ "$FORCE" = "true" ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start the Cloudflare build
+        if: steps.compare.outputs.rebuild == 'true'
+        env:
+          HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          [ -n "$HOOK" ] || { echo "SITE_DEPLOY_HOOK is not set"; exit 1; }
+          curl --fail --silent --show-error --output /dev/null --request POST "$HOOK"
+          echo "Build started."
