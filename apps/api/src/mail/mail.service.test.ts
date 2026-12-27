@@ -242,7 +242,7 @@ describe('the HTML half of the message', () => {
    */
   it('states a ground on every cell, as an attribute and as a declaration', () => {
     const cells = resetHtml()
-      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
       .match(/<td[^>]*>/g)!;
 
     expect(cells.length).toBeGreaterThan(5);
@@ -273,7 +273,7 @@ describe('the HTML half of the message', () => {
    */
   it('carries a restore class on everything that states a ground', () => {
     const tags = resetHtml()
-      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
       .match(/<(?:body|table|td)[^>]*>/g)!;
 
     for (const tag of tags.filter((t) => /bgcolor=|background-color:/.test(t))) {

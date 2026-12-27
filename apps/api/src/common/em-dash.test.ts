@@ -154,7 +154,8 @@ function pairs({ file, text }: { file: string; text: string }): string[] {
       line = line.slice(closed + 3);
       comment = false;
     }
-    line = line.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    // A comment is a node boundary to the renderer: deleting it outright would join `-` and `-`.
+    line = line.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ');
     const opens = line.indexOf('<!--');
     if (opens >= 0) {
       line = line.slice(0, opens);
@@ -209,11 +210,18 @@ describe('the em dash', () => {
       '| --- | --- |',
       '| `x -- y` | <!-- c -- d --> |',
       '',
+      'Two hyphens a-<!-- c -->-b and x-{/* c */}-y apart.',
+      '',
+      'An opener <!<!-- c -->-- rebuilt.',
+      '',
       '```sh',
       'cmd -- arg',
       '```',
     ].join('\n');
-    expect(pairs({ file: 'probe.md', text: page })).toEqual(['docs/probe.md:5  Prose -- here.']);
+    expect(pairs({ file: 'probe.md', text: page })).toEqual([
+      'docs/probe.md:5  Prose -- here.',
+      'docs/probe.md:13  An opener <!<!-- c -->-- rebuilt.',
+    ]);
   });
 
   it('is still in every place that was kept on purpose', () => {
