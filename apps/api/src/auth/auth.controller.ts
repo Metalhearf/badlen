@@ -290,6 +290,7 @@ export class AuthController {
       dto.currentPassword,
       dto.newPassword,
       (req.cookies as Record<string, string>)?.[REFRESH_COOKIE],
+      { code: dto.code, recoveryCode: dto.recoveryCode },
     );
     // Old sessions were revoked; refresh the current one so the user stays logged in.
     this.setCookies(

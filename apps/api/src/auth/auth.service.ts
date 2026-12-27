@@ -146,7 +146,7 @@ export class AuthService implements OnApplicationBootstrap {
   // Per account, whatever the address: only a caller who proved the password gets this far.
   private readonly secondFactorFailures = new Map<
     string,
-    { count: number; lastAt: number; until: number; warned: boolean }
+    { count: number; lastAt: number; until: number; warned: boolean; escalated: boolean }
   >();
 
   constructor(
@@ -619,10 +619,25 @@ export class AuthService implements OnApplicationBootstrap {
     );
   }
 
-  /** The account's failures, forgotten once it has been quiet for a whole window. */
+  /**
+   * Failures short of the free ones are forgotten after a quiet window. Once an account has
+   * been made to wait, each quiet window only takes one failure off, so a guesser who pauses
+   * to outwait the delay meets a longer one, not a fresh set of free guesses.
+   */
   private secondFactorHold(userId: string) {
     const held = this.secondFactorFailures.get(userId);
-    if (held && Date.now() - Math.max(held.lastAt, held.until) > SECOND_FACTOR_WINDOW_MS) {
+    if (!held) return undefined;
+    const quiet = Date.now() - Math.max(held.lastAt, held.until);
+    if (quiet <= SECOND_FACTOR_WINDOW_MS) return held;
+    if (!held.escalated) {
+      this.secondFactorFailures.delete(userId);
+      return undefined;
+    }
+    const windows = Math.floor(quiet / SECOND_FACTOR_WINDOW_MS);
+    held.count -= windows;
+    held.lastAt = Date.now() - (quiet % SECOND_FACTOR_WINDOW_MS);
+    held.until = 0;
+    if (held.count <= 0) {
       this.secondFactorFailures.delete(userId);
       return undefined;
     }
@@ -635,7 +650,13 @@ export class AuthService implements OnApplicationBootstrap {
    */
   private countSecondFactorAttempt(userId: string): void {
     const now = Date.now();
-    const held = this.secondFactorHold(userId) ?? { count: 0, lastAt: 0, until: 0, warned: false };
+    const held = this.secondFactorHold(userId) ?? {
+      count: 0,
+      lastAt: 0,
+      until: 0,
+      warned: false,
+      escalated: false,
+    };
     if (held.until > now) {
       const wait = formatRetryDelay(Math.ceil((held.until - now) / 1000));
       throw new HttpException(
@@ -646,7 +667,10 @@ export class AuthService implements OnApplicationBootstrap {
     held.count += 1;
     held.lastAt = now;
     const over = held.count - SECOND_FACTOR_FREE_FAILURES;
-    if (over >= 0) held.until = now + Math.min(60_000 * 2 ** over, SECOND_FACTOR_MAX_WAIT_MS);
+    if (over >= 0) {
+      held.escalated = true;
+      held.until = now + Math.min(60_000 * 2 ** over, SECOND_FACTOR_MAX_WAIT_MS);
+    }
     this.secondFactorFailures.set(userId, held);
   }
 
@@ -931,10 +955,13 @@ export class AuthService implements OnApplicationBootstrap {
     currentPassword: string,
     newPassword: string,
     currentToken?: string,
+    proof: SecondFactorProof = {},
   ): Promise<boolean> {
     const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
+    // A stolen session that knows the password must not lock the owner out on its own.
+    await this.requireSecondFactor(user, proof);
     // Only after the current password: an unproven caller must not spend the expensive check.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
@@ -974,11 +1001,15 @@ export class AuthService implements OnApplicationBootstrap {
     if (!user) return;
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + LINK_TTL_MS);
-    const stamped = await this.db.orm.public.User.where({ id: user.id }).updateAndCount({
+    // Bound to the address it is mailed to: a confirmed email change in between voids the link.
+    const stamped = await this.db.orm.public.User.where({
+      id: user.id,
+      email: user.email,
+    }).updateAndCount({
       resetTokenHash: hashToken(token),
       resetTokenExpiresAt: expiresAt,
     });
-    // Deleted since it was read: answered like an identifier that names no one.
+    // Deleted or moved to another address since it was read: answered like an unknown identifier.
     if (!stamped) return;
     const url = `${this.config.get('WEB_ORIGIN', { infer: true })}/reinitialiser?token=${token}`;
     this.sendLink('reset', user.username, user.email, url);
@@ -1027,7 +1058,11 @@ export class AuthService implements OnApplicationBootstrap {
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     const held = await underCredentialLock(this.db, user.id, async (tx) => {
-      const reset = await tx.orm.public.User.where({ id: user.id }).updateAndCount({
+      // The token read above, so a link spent twice, or after a remedy cleared it, writes nothing.
+      const reset = await tx.orm.public.User.where({
+        id: user.id,
+        resetTokenHash: user.resetTokenHash,
+      }).updateAndCount({
         passwordHash,
         resetTokenHash: null,
         resetTokenExpiresAt: null,
