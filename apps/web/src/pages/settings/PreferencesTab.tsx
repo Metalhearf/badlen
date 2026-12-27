@@ -1,10 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
+import { GRADIENTS, TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { COLOR_VISIONS, SKINS } from '../../theme/skins';
 import { familyHue, POCKET_OF } from '../../lib/wealthScreen';
-import { formatDate, usePreference, type DateFormat } from '../../lib/preferences';
+import { formatDate, useGradient, usePreference, type DateFormat } from '../../lib/preferences';
 import { formatEur, formatPct } from '../../lib/format';
 import { Card, Chip, Select, Switch } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
@@ -37,6 +37,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
   const [win, setWin] = usePreference('window', '1y');
   const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');
   const [lang, setLang] = usePreference('lang', 'fr');
+  const [gradient, setGradient] = useGradient();
   // A language is a fetch now, so it can fail. The preference is written only once
   // the strings are in: a stored `en` the app cannot display would put the reader
   // back on a language they did not pick at every reload.
@@ -101,6 +102,15 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
               ))}
             </select>
           </div>
+        </Pref>
+        <Pref label={t('preferences.gradient.label')} help={t('preferences.gradient.help')}>
+          <Select
+            value={gradient}
+            onChange={setGradient}
+            ariaLabel={t('preferences.gradient.label')}
+            align="right"
+            options={GRADIENTS.map((g) => ({ value: g, label: t(`preferences.gradient.${g}`) }))}
+          />
         </Pref>
         <Pref label={t('preferences.appearance.label')}>
           <div className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5">

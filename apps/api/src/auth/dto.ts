@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import {
   BENCHMARK_KEYS,
+  GRADIENTS,
   TIME_WINDOWS,
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -224,6 +225,10 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(['theme', 'protan', 'deutan', 'tritan'], saysLimit('preferences.colorVisionUnknown'))
   colorVision?: string;
+
+  @IsOptional()
+  @IsIn(GRADIENTS as readonly string[], saysLimit('preferences.gradientUnknown'))
+  gradient?: string;
 
   @IsOptional() @IsIn(['fr', 'en'], saysLimit('preferences.langUnknown')) lang?: string;
 

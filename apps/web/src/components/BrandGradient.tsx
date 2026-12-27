@@ -1,5 +1,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { mountGradient, type GradientOptions } from '../../../../packages/brand/gradient';
+import {
+  mountGradient,
+  type GradientOptions,
+  type GradientStyle,
+} from '../../../../packages/brand/gradient';
 
 /**
  * The brand gradient as a canvas filling its box. The canvas stays transparent where WebGL2
@@ -9,12 +13,15 @@ import { mountGradient, type GradientOptions } from '../../../../packages/brand/
  */
 export function BrandGradient({
   stops,
+  variant,
   crest,
   radius,
   className,
   style,
   onDrawn,
-}: GradientOptions & {
+}: Omit<GradientOptions, 'style'> & {
+  /** The arc unless said otherwise. */
+  variant?: GradientStyle;
   className?: string;
   style?: CSSProperties;
   /** Told once whether the gradient is drawn, for a layout that makes room for it only then. */
@@ -22,9 +29,9 @@ export function BrandGradient({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const gradient = mountGradient(canvas.current!, { stops, crest, radius });
+    const gradient = mountGradient(canvas.current!, { stops, style: variant, crest, radius });
     onDrawn?.(gradient !== null);
     return () => gradient?.destroy();
-  }, [stops, crest, radius, onDrawn]);
+  }, [stops, variant, crest, radius, onDrawn]);
   return <canvas ref={canvas} aria-hidden className={className} style={style} />;
 }

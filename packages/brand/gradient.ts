@@ -1,5 +1,6 @@
 /**
- * The brand gradient: a light arc rising over the ground, its colours scattered by grain.
+ * The brand gradient: a light arc rising over the ground, its colours scattered by grain; or a
+ * wavy ribbon with the same grain, or satin folds without it.
  * One WebGL2 fragment shader per canvas, in three steps: the shape gives each pixel a place
  * in a list of six colours, the surface (grain) nudges that place, then the place becomes a
  * colour by blending the two neighbouring stops in OKLab.
@@ -13,14 +14,18 @@
 /** Exactly six colours, `#rrggbb`, ground first and last. */
 export type Stops = readonly [string, string, string, string, string, string];
 
+export type GradientStyle = 'arc' | 'ribbon' | 'satin';
+
 interface Shape {
-  /** Where the arc's crest sits, in canvas heights from the top. */
+  /** Where the arc's crest, or the ribbon's middle, sits, in canvas heights from the top. */
   crest: number;
   /** The arc's radius in canvas heights: larger is flatter. */
   radius: number;
 }
 
 export interface GradientOptions extends Partial<Shape> {
+  /** The arc unless said otherwise. */
+  style?: GradientStyle;
   /** The six stops for a theme; read again whenever `data-theme` or `data-skin` changes. */
   stops: (theme: 'dark' | 'light') => Stops;
 }
@@ -30,6 +35,7 @@ export interface Gradient {
   refresh: () => void;
   /** Moves the arc, for a layout whose canvas changes shape. */
   setShape: (shape: Shape) => void;
+  setStyle: (style: GradientStyle) => void;
   destroy: () => void;
 }
 
@@ -55,6 +61,7 @@ uniform float uDpr;
 uniform float uTime;    // seconds
 uniform vec3 uLab[6];
 uniform float uCrest;
+uniform int uStyle;     // 0 arc, 1 ribbon, 2 satin
 uniform float uRadius;
 
 uint mixBits(uvec2 v) {
@@ -66,6 +73,17 @@ uint mixBits(uvec2 v) {
   return v.x ^ v.y;
 }
 float rand(vec2 cell) { return float(mixBits(uvec2(ivec2(cell) + 32768)) & 0xffffffu) / 16777215.0; }
+
+float smoothNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rand(i), rand(i + vec2(1, 0)), u.x), mix(rand(i + vec2(0, 1)), rand(i + 1.0), u.x), u.y);
+}
+float layered(vec2 p) {
+  float sum = 0.0, amp = 0.55;
+  for (int i = 0; i < 4; i++) { sum += amp * smoothNoise(p); p = p * 2.03 + vec2(5.2, 1.3); amp *= 0.45; }
+  return sum / 0.99;
+}
 
 vec3 fromLab(vec3 c) {
   float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
@@ -87,11 +105,40 @@ vec3 ramp(float t) {
   return fromLab(mix(uLab[i], uLab[i + 1], f));
 }
 
+// Across a ribbon: where s falls between the band's edges, as a place in the list. Unequal
+// steps: a long soft rise from the ground, a thin bright middle, a long fall.
+float across(float s) {
+  float e[6] = float[6](-0.55, -0.22, -0.04, 0.06, 0.26, 0.70);
+  for (int i = 0; i < 5; i++) {
+    if (s < e[i + 1]) return float(i) + clamp((s - e[i]) / (e[i + 1] - e[i]), 0.0, 1.0);
+  }
+  return 5.0;
+}
+
+float wave(float x) {
+  float T = uTime;
+  return uCrest + 0.13 * sin(x * 2.7 - T * 0.30 + 0.9) + 0.045 * sin(x * 6.1 + T * 0.52 + 2.0);
+}
+
 // The shape: a place in the colour list, 0 to 5. Outside the arc a short bright rim and a
 // long glow fall back to the ground (0); inside it the colours run on to the last stop.
 float shape(vec2 px) {
   vec2 p = px / uSize.y;
   float T = uTime;
+  if (uStyle == 1) {
+    float h = 0.004;
+    float slope = (wave(p.x + h) - wave(p.x - h)) / (2.0 * h);
+    float width = 0.42 + 0.05 * sin(p.x * 2.1 + T * 0.22);
+    return across((p.y - wave(p.x)) / width / sqrt(1.0 + slope * slope * 0.5));
+  }
+  if (uStyle == 2) {
+    // Folds of one cloth, highlights thin, fading to the ground at the edges.
+    float warp = layered(p * 0.9 + vec2(T * 0.02, 0.0));
+    float f = p.y * 1.7 + 0.45 * sin(p.x * 1.3 + T * 0.2) + 1.1 * warp + 0.25 * sin(p.x * 3.1 - p.y * 2.0 + T * 0.15);
+    float v = 0.5 + 0.5 * sin(f * 3.14159265 * 1.6);
+    float fade = smoothstep(0.0, 0.3, p.y) * smoothstep(0.0, 0.3, 1.0 - p.y);
+    return (0.1 + smoothstep(0.0, 1.0, v) + 2.0 * pow(v, 14.0)) * fade;
+  }
   vec2 c = vec2(uSize.x / uSize.y * 0.62 + 0.04 * sin(T * 0.21), uCrest + uRadius);
   float d = length((p - c) * vec2(0.82, 1.0)) - uRadius - 0.015 * sin(T * 0.33);
   d += 0.006 * sin(atan(p.y - c.y, p.x - c.x) * 7.0 + T * 0.4);
@@ -102,9 +149,13 @@ float shape(vec2 px) {
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
   // Surface: each 1.5px speck picks a nearby place in the list, so colours scatter into each other.
+  float t = shape(px);
+  if (uStyle == 2) {
+    outColor = vec4(ramp(t + (rand(floor(px)) - 0.5) * 0.02), 1.0);
+    return;
+  }
   vec2 g = floor(px / 1.5);
   float n = rand(g) + rand(g + 71.0) - 1.0;
-  float t = shape(px);
   outColor = vec4(ramp(t + n * 0.30 * smoothstep(0.05, 0.9, min(t, 5.0 - t))), 1.0);
 }`;
 
@@ -161,14 +212,17 @@ export function mountGradient(
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const at = (name: string) => gl.getUniformLocation(program, name);
-  const [size, dpr, time, lab, crest, radius] = [
+  const [size, dpr, time, lab, crest, radius, styleAt] = [
     'uSize',
     'uDpr',
     'uTime',
     'uLab',
     'uCrest',
     'uRadius',
+    'uStyle',
   ].map(at);
+  const STYLE_INDEX: Record<GradientStyle, number> = { arc: 0, ribbon: 1, satin: 2 };
+  gl.uniform1i(styleAt!, STYLE_INDEX[options.style ?? 'arc']);
   gl.uniform1f(crest!, options.crest ?? 0.8);
   gl.uniform1f(radius!, options.radius ?? 1.42);
 
@@ -244,6 +298,10 @@ export function mountGradient(
     setShape(next) {
       gl.uniform1f(crest!, next.crest);
       gl.uniform1f(radius!, next.radius);
+      paint();
+    },
+    setStyle(next) {
+      gl.uniform1i(styleAt!, STYLE_INDEX[next]);
       paint();
     },
     destroy() {

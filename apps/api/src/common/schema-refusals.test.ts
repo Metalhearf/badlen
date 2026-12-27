@@ -199,6 +199,13 @@ describe('What a form reads when its body is refused', () => {
     expect(await en(UpdatePreferencesDto, { colorVision: 'sepia' })).toContain(
       'The colour vision is one of: theme, protan, deutan, tritan.',
     );
+    expect(await en(UpdatePreferencesDto, { gradient: 'rainbow' })).toContain(
+      'The gradient is one of: none, arc, ribbon, satin.',
+    );
+    expect(await fr(UpdatePreferencesDto, { gradient: 'rainbow' })).toContain(
+      'Le dégradé se choisit parmi\u202f: none, arc, ribbon, satin.',
+    );
+    expect(await en(UpdatePreferencesDto, { gradient: 'satin' })).toEqual([]);
   });
 
   /**

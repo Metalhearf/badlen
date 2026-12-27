@@ -758,6 +758,13 @@ export const MAX_STACK_BANDS = 10;
 export const STACK_FOLD_KEY = 'autres';
 
 /**
+ * The light drawn behind the overview's cards, in the order Settings lists it. The keys are
+ * stored with the account, so they keep their spelling.
+ */
+export const GRADIENTS = ['none', 'arc', 'ribbon', 'satin'] as const;
+export type Gradient = (typeof GRADIENTS)[number];
+
+/**
  * Time windows offered on the dashboard.
  *
  * The keys are stored: `'24h'` is what a reader's saved default period reads, so it keeps

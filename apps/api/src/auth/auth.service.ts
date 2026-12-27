@@ -58,6 +58,8 @@ export interface UserPreferences {
   themeMode?: string;
   // Which colour-vision deficiency the chart hues are drawn for; `theme` keeps the palette's own.
   colorVision?: string;
+  // A key of `GRADIENTS`: the light behind the overview's cards.
+  gradient?: string;
   lang?: string;
   window?: string;
   dateFormat?: string;
