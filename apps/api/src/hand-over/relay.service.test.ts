@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Logger } from '@nestjs/common';
+import { GoneException, Logger } from '@nestjs/common';
 import { cheapHash } from '../common/cheap-hash';
 import { randomBytes } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
@@ -614,6 +614,21 @@ describe('the trial', () => {
     await expect(w.relay.trial('u1', 'correct horse', {})).resolves.toBeUndefined();
   });
 
+  it('counts a trial from the moment it starts, so ones started during its send fit the same three', async () => {
+    const w = await armed();
+    let refused = 0;
+    w.during(async () => {
+      w.during(null);
+      for (let i = 0; i < 3; i++) {
+        await w.relay.trial('u1', 'correct horse', {}).catch(() => refused++);
+      }
+    });
+    await w.relay.trial('u1', 'correct horse', {});
+    expect(w.sent).toHaveLength(3);
+    expect(refused).toBe(1);
+    expect((await w.events()).filter((k) => k === 'trial_sent')).toHaveLength(3);
+  });
+
   it('says so when the instance cannot send mail', async () => {
     const w = await armed();
     w.refuse(true);
@@ -654,5 +669,57 @@ describe('a failed run in the log', () => {
       warn.mockRestore();
       await w.db.sql('ALTER TABLE "RelayAway" RENAME TO "Relay"');
     }
+  });
+});
+
+/**
+ * Security audit of 26 December 2026, low findings: an invitation or a night's step read
+ * before a set-up or a hold changed the relay must not write over what changed it.
+ */
+describe('a relay changed while a request on its old state is in flight', () => {
+  type Private = { byInvite: (link: string) => Promise<unknown> };
+  const repointsAfterReading = (w: Awaited<ReturnType<typeof world>>) => {
+    const read = (w.relay as unknown as Private).byInvite.bind(w.relay);
+    (w.relay as unknown as Private).byInvite = async (link) => {
+      const row = await read(link);
+      await w.relay.setUp('u1', { ...SETUP, relativeEmail: 'new@example.test' }, {});
+      return row;
+    };
+  };
+
+  it('does not confirm the relay a set-up just pointed at someone else', async () => {
+    const w = await world();
+    await w.relay.setUp('u1', SETUP, {});
+    const stale = w.linkIn(w.sent[0]!);
+    repointsAfterReading(w);
+    await expect(w.relay.confirm(stale)).rejects.toBeInstanceOf(GoneException);
+    expect(await w.theRelay()).toMatchObject({
+      relativeEmail: 'new@example.test',
+      confirmedAt: null,
+    });
+    expect(await w.events()).not.toContain('confirmed');
+  });
+
+  it('does not delete the relay a set-up just pointed at someone else', async () => {
+    const w = await world();
+    await w.relay.setUp('u1', SETUP, {});
+    const stale = w.linkIn(w.sent[0]!);
+    repointsAfterReading(w);
+    await expect(w.relay.decline(stale)).rejects.toBeInstanceOf(GoneException);
+    expect(await w.theRelay()).toMatchObject({ relativeEmail: 'new@example.test' });
+    expect(await w.events()).not.toContain('declined');
+  });
+
+  it('takes no step for a relay held after the run read its list', async () => {
+    const w = await armed();
+    type Stepper = { step: (r: unknown, now: Date) => Promise<void> };
+    const step = (w.relay as unknown as Stepper).step.bind(w.relay);
+    (w.relay as unknown as Stepper).step = async (r, now) => {
+      await holdRelay(w.prisma, 'u1');
+      return step(r, now);
+    };
+    await w.at(90);
+    expect(await w.theRelay()).toMatchObject({ stage: 0 });
+    expect(w.sent).toEqual([]);
   });
 });
