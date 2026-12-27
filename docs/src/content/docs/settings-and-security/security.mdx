@@ -15,7 +15,8 @@ signed in.
 
 The three fields are the current password, the new one, and a confirmation. A new password is
 at least **12 characters** and at most 200; every character is accepted, and no composition
-rule asks for a digit or a symbol.
+rule asks for a digit or a symbol. When two-factor authentication is on, the form also asks for
+your six-digit code, or a recovery code.
 
 Length alone is not enough. The API scores the password and refuses one that is guessable
 even when it is long enough, naming the part that gives it away: a common word, a

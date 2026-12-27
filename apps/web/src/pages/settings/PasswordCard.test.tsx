@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { post, ApiError } = await import('../../test/doubles/api');
+const { get, post, ApiError } = await import('../../test/doubles/api');
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo: false } }));
 const { PasswordCard } = await import('./PasswordCard');
@@ -98,5 +98,31 @@ describe('changing the password', () => {
     expect(document.activeElement).toBe(button);
     await act(async () => button.click());
     expect(post).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Security audit of 26 December 2026, low finding: a stolen session that knew the password
+// could change it, and so lock the owner out, without the second factor.
+describe('changing the password on an account with a second factor', () => {
+  it('asks for the code, sends nothing without it, and sends it with the new password', async () => {
+    get.mockResolvedValue({ enabled: true, recoveryCodesLeft: 8 });
+    mount();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    fill('ancien mot de passe', NEW);
+
+    await act(async () => submitButton().click());
+    expect(post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/code/i, { selector: 'input' }), {
+      target: { value: '123456' },
+    });
+    await act(async () => submitButton().click());
+    expect(post).toHaveBeenCalledWith('/auth/password', {
+      currentPassword: 'ancien mot de passe',
+      newPassword: NEW,
+      code: '123456',
+    });
   });
 });

@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Refusal, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { DemoLock } from '../../components/DemoLock';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 import { PasswordRule } from '../../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH, passwordLength } from '@badlen/shared';
 
@@ -19,14 +20,17 @@ export function PasswordCard() {
   /** The last refusal, and the box it is about: 401 is the current password, 400 the new one. */
   const [err, setErr] = useState<{ on: 'current' | 'new' | null; text: string } | null>(null);
   const [form, refused] = useRefusalFocus();
+  const factor = useSecondFactor();
 
   const mut = useMutation({
-    mutationFn: () => api.post('/auth/password', { currentPassword: current, newPassword: next }),
+    mutationFn: () =>
+      api.post('/auth/password', { currentPassword: current, newPassword: next, ...factor.proof }),
     onSuccess: () => {
       setErr(null);
       setCurrent('');
       setNext('');
       setConfirm('');
+      factor.reset();
       setMsg(t('password.changed'));
     },
     onError: (e) => {
@@ -52,7 +56,7 @@ export function PasswordCard() {
       return refused();
     }
     setErr(null);
-    if (mismatch) return refused();
+    if (mismatch || !factor.ready) return refused();
     mut.mutate();
   }
 
@@ -106,6 +110,7 @@ export function PasswordCard() {
           boxes stack, and a rule sitting between "new" and "confirm" would read as
           belonging to whichever one the eye landed on. */}
           <PasswordRule id="pw-rule" password={next} owner={user ?? undefined} />
+          <SecondFactorFields id="pw" state={factor} why={t('password.secondFactorWhy')} />
           <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
             {msg && (
               <span role="status" className="text-sm text-positive">

@@ -37,7 +37,8 @@ base que [Téléphone perdu](/fr/settings-and-security/security/) donne à qui g
 
 Sous le rôle de chacun des autres comptes, une seule action : **Nommer administrateur** pour
 un utilisateur ordinaire, **Retirer le rôle** pour un administrateur. Chacune demande une
-confirmation qui rappelle le nom d'utilisateur. Un administrateur peut faire tout ce que vous
+confirmation qui rappelle le nom d'utilisateur, avec votre mot de passe et, si vous avez activé
+la double authentification, votre code. Un administrateur peut faire tout ce que vous
 faites dans cet onglet, y compris vous retirer le rôle.
 
 Deux changements sont refusés :
@@ -52,7 +53,8 @@ votre propre compte depuis Réglages → Données.
 ## Supprimer un compte
 
 La corbeille, au bout de la ligne, demande une confirmation qui rappelle le nom
-d'utilisateur, puis supprime le compte avec tout ce qu'il contient. C'est irréversible, et
+d'utilisateur, avec votre mot de passe et, si vous avez activé la double authentification, votre
+code, puis supprime le compte avec tout ce qu'il contient. C'est irréversible, et
 rien n'est exporté au passage : si les données comptent, faites d'abord un export depuis la
 session de ce lecteur.
 
