@@ -232,7 +232,7 @@ export default defineConfig({
   },
   test: {
     ...suite,
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
     // 148 test files each paying for their own jsdom and their own module graph is
     // where this suite's time went, measured over 22 full runs: 146 s building
     // environments and 52 s importing, against 89 s actually spent testing. Sharing

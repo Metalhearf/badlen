@@ -19,9 +19,11 @@ export function cspHashes(): AstroIntegration {
         for (const file of await readdir(dir, { recursive: true })) {
           if (!file.endsWith('.html')) continue;
           const html = await readFile(new URL(file, dir), 'utf8');
-          for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-            if (/\bsrc=/.test(attrs!)) continue;
-            const type = /\btype="?([^"\s>]+)/.exec(attrs!)?.[1];
+          // HTML names take any case, and an end tag may carry spaces or attributes.
+          const scripts = html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script(?:[\s/][^>]*)?>/gi);
+          for (const [, attrs, body] of scripts) {
+            if (/\bsrc=/i.test(attrs!)) continue;
+            const type = /\btype="?([^"\s>]+)/i.exec(attrs!)?.[1]?.toLowerCase();
             if (type && type !== 'module' && type !== 'text/javascript') continue;
             hashes.add(`'sha256-${createHash('sha256').update(body!).digest('base64')}'`);
           }

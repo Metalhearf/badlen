@@ -44,7 +44,7 @@ describe.each(LOCALES)('the %s course and the year figures', (locale) => {
 
   it('types out no figure the table carries', () => {
     const copies = KEYS.flatMap((key) => {
-      const printed = formatFigure(key, locale).replace(/[.]/g, '\\.');
+      const printed = formatFigure(key, locale).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
       const copy = new RegExp(`(?<![\\d.,\\u202f])${printed}(?!\\d)`);
       return places
         .filter(([where, text]) => copy.test(text) && !COINCIDENCES[key]?.includes(where))
