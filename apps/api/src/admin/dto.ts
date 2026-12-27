@@ -10,6 +10,7 @@ import {
 import { says, saysLimit } from '../common/dto-message';
 import { DecimalString, LOT_DECIMAL } from '../common/decimal-input';
 import { StatableDay } from '../common/day-input';
+import { IsPasswordProof, SecondFactorDto } from '../auth/dto';
 
 /** Partial update: the panel sends only the toggle that moved. */
 export class AdminSettingsDto {
@@ -22,7 +23,13 @@ export class AdminSettingsDto {
   bankSyncEnabled?: boolean;
 }
 
-export class UserRoleDto {
+/** The acting administrator's own proof, as self-deletion asks for it. */
+export class AdminProofDto extends SecondFactorDto {
+  @IsPasswordProof()
+  password!: string;
+}
+
+export class UserRoleDto extends AdminProofDto {
   @IsIn(['admin', 'user'], saysLimit('admin.roleUnknown'))
   role!: 'admin' | 'user';
 }

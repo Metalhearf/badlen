@@ -5,10 +5,11 @@ import { AdminGuard } from './admin.guard';
 import { QuotesService } from './quotes.service';
 import { QuotesController } from './quotes.controller';
 import { AccountsModule } from '../accounts/accounts.module';
+import { AuthModule } from '../auth/auth.module';
 import { PositionsModule } from '../positions/positions.module';
 
 @Module({
-  imports: [AccountsModule, PositionsModule],
+  imports: [AccountsModule, AuthModule, PositionsModule],
   controllers: [AdminController, QuotesController],
   providers: [AdminService, AdminGuard, QuotesService],
 })
