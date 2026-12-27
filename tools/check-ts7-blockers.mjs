@@ -25,7 +25,7 @@
 // blocker it knows about accepts a 7. Announcing one of the two would announce a
 // release that is not one.
 //
-// Run it by hand with `pnpm ts7:check`; .github/workflows/ts7-watch.yml runs it weekly,
+// Run it by hand with `pnpm ts7:check`; .github/workflows/watch-ts7.yml runs it weekly,
 // which is the cadence the answer actually changes at. It is deliberately not in the
 // local quality gate: that gate is offline and fast on purpose, and a network call on
 // every pass is exactly the kind of cost that was cut out of it.

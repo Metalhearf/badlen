@@ -1,12 +1,12 @@
-name: Price index
+name: 'Watch: Insee price index'
 
 # Does the consumer price index committed in `apps/web/src/components/tools/priceIndex.ts`
 # still match what Insee publishes? tools/price-index.mjs carries the reasoning.
 #
 # A schedule, not a step in `check`: the answer moves when Insee publishes, and it needs
 # the network (the offline staleness check is `priceIndex.freshness.test.ts`). The 20th,
-# because a month's index is final around the 15th of the next. A red run is the
-# notification: run `pnpm price-index` and commit the file. GitHub disables a schedule
+# because a month's index is final around the 15th of the next. A red run opens an
+# issue: run `pnpm price-index` and commit the file. GitHub disables a schedule
 # after 60 days of inactivity; `workflow_dispatch` and `pnpm price-index:check` remain.
 on:
   schedule:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   freshness:
-    name: Index matches Insee
+    name: Committed index matches Insee
     # Named rather than `ubuntu-latest`; ci.yml says why.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -35,3 +35,23 @@ jobs:
 
       - name: Read the series from Insee and compare
         run: pnpm price-index:check
+
+  # A red run opens an issue, or adds to the one still open, instead of mailing one person.
+  report:
+    name: Open an issue
+    if: ${{ failure() }}
+    needs: freshness
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-red
+        with:
+          title: The committed price index no longer matches Insee
+          token: ${{ github.token }}

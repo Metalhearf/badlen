@@ -1,0 +1,30 @@
+name: Report a red run
+description: Opens an issue for a red run, or adds a comment to the one already open under the same title.
+
+inputs:
+  title:
+    description: The issue title; also how the open issue is found.
+    required: true
+  token:
+    description: A token that may write issues.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Open or update the issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TITLE: ${{ inputs.title }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        body="Red run on \`${GITHUB_SHA::7}\`: $RUN_URL"
+        number=$(gh issue list --state open --search "\"$TITLE\" in:title" \
+          --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+        if [ -n "$number" ]; then
+          gh issue comment "$number" --body "$body"
+        else
+          gh issue create --title "$TITLE" --body "$body"
+        fi
