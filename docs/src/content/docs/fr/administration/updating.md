@@ -1,6 +1,6 @@
 ---
 title: Mettre à jour une instance
-description: Les deux commandes d'une mise à jour ordinaire, la durée réelle de la reconstruction, que faire quand la base refuse la nouvelle version, et pourquoi un onglet déjà ouvert a ensuite une visite de retard.
+description: Les deux commandes d'une mise à jour ordinaire, la durée réelle de la reconstruction, que faire quand la base refuse la nouvelle version, et pourquoi un onglet resté ouvert affiche encore l'ancienne version.
 ---
 
 :::danger
@@ -62,28 +62,25 @@ docker compose exec db psql -U badlen -d badlen -c \
 docker compose up -d
 ```
 
-## L'onglet qui a une visite de retard
+## Les onglets restés ouverts
 
-Aujourd'hui, rechargez vous-même chaque onglet ouvert après une mise à jour. Un navigateur où
-l'instance était déjà ouverte continue d'afficher l'ancienne version : Badlen installe un
-service worker, si bien qu'un chargement de page vient du cache de ce navigateur, et cette
-ancienne interface dialogue avec une API à jour.
+Après une mise à jour, un onglet où l'instance était déjà ouverte continue d'afficher l'ancienne
+version. Badlen installe un service worker, qui sert les pages depuis le cache du navigateur :
+c'est donc l'ancienne interface qui dialogue avec l'API mise à jour.
 
-L'application prévoit une alerte pour ce cas, qui ne se déclenche pas encore. L'onglet ouvert
-demande à l'instance quelle version elle sert, environ toutes les demi-heures et chaque fois
-qu'il repasse au premier plan ; si la réponse diffère de la version de la page elle-même,
-une ligne apparaît en bas de l'écran et propose de recharger. Or le numéro ne change qu'à la
-publication d'une version, et aucune n'a encore été publiée : toutes les constructions depuis
-`main` portent le même numéro, et l'onglet n'a rien à comparer. L'alerte fonctionnera à
-partir de la première version publiée, et c'est aussi à partir de là que vous pourrez
-choisir de suivre les étiquettes.
+Toutes les demi-heures environ, et chaque fois que vous revenez sur l'onglet, la page demande à
+l'instance quelle version elle sert. Si la réponse diffère de sa propre version, une ligne
+apparaît en bas de l'écran et propose de recharger. Le numéro ne change qu'à la publication d'une
+version : la ligne apparaît donc quand une version a été publiée entre l'ancienne construction
+et la nouvelle, de `0.1.0-dev` à `0.2.0-dev` par exemple. Deux constructions de `main` sans
+version publiée entre elles portent le même numéro : dans ce cas, rechargez vous-même les
+onglets ouverts.
 
-Quand elle s'affichera, cette ligne ne prendra pas le focus et passera sous les fenêtres de
-dialogue, pour ne jamais recouvrir un formulaire en cours de saisie. **Plus tard** la masque
-définitivement pour cette version, dans cet onglet comme dans les suivants. Le rechargement
-qu'elle propose met d'abord à jour le service worker, si bien que la page qui revient est
-bien la nouvelle version et non celle du cache, et vous ne perdez ni votre session ni vos
-chiffres.
+Cette ligne ne prend pas le focus et reste sous les fenêtres de dialogue, pour ne jamais recouvrir
+un formulaire en cours de saisie. **Plus tard** la masque jusqu'à la version suivante, dans cet
+onglet comme dans ceux que vous ouvrirez ensuite. **Recharger** met d'abord à jour le service
+worker, pour que la page rechargée soit bien la nouvelle version, et vous gardez votre session et
+vos chiffres.
 
 ## La version en service
 

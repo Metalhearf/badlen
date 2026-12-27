@@ -681,6 +681,42 @@ jobs:
           docker buildx imagetools create "${tags[@]}" "${annotations[@]}" \
             "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
 
+  # Last, so a release page never names an image that failed to publish.
+  release:
+    name: Release
+    needs: publish-image
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The notes list the commits since the previous tag.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Write the notes
+        run: |
+          set -euo pipefail
+          node tools/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # A pre-release leaves `latest` on the last release, as the image does.
+          if [[ "$version" == *-* ]]; then flags=(--prerelease --latest=false); else flags=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Badlen $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+
   # A red night is the only signal nobody is looking at, so it opens an issue, or adds a
   # comment to the one still open.
   nightly-report:

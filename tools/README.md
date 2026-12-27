@@ -87,6 +87,18 @@ produced, the symlink graph for the first and the compilers `dist` names for the
 and each exits non-zero when that derivation comes up empty. A pruning step that cannot
 fail loudly is a pruning step nobody can believe a year later.
 
+## `release-notes.mjs`: the notes a release is published with
+
+```sh
+node tools/release-notes.mjs v0.2.0
+```
+
+The other one CI runs: the `Release` job of `.github/workflows/ci.yml` publishes a tag's
+GitHub release with what it prints, read from the commit types since the previous release.
+It reads any tag that exists locally, so the notes can be read before the tag is pushed.
+[CONTRIBUTING.md](../.github/CONTRIBUTING.md#the-notes-a-release-is-published-with) says
+which commits it lists, and `apps/api/src/version/release-notes.test.ts` holds it to that.
+
 ## `live-suites.mjs` — the live suites, the way CI runs them
 
 ```sh
