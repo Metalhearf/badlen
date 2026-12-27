@@ -77,8 +77,9 @@
       "prisma": { "config": ["prisma.config.ts"] },
     },
     "apps/demo": {
-      // esbuild's entry, and the shims build.mjs hands it by path rather than by import.
-      "entry": ["src/worker.mjs", "src/shims/*"],
+      // esbuild's entry, and the shims build.mjs hands it by path rather than by import;
+      // the preview config is named by path on the CI job's `vite preview` command line.
+      "entry": ["src/worker.mjs", "src/shims/*", "preview.config.mjs"],
       // Reached through esbuild's `nodePaths` from apps/api's own install, so the bundle
       // carries the very copies the API runs on: a second Nest would break its class checks.
       "ignoreDependencies": ["reflect-metadata", "@nestjs/core", "@nestjs/common", "pg"],
