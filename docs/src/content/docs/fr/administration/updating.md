@@ -28,6 +28,19 @@ chacune d'elles dans `docker compose logs app`.
 L'installation ne se fait qu'une fois, comme l'explique [Premier
 démarrage](/fr/install/first-start/). Cette page décrit ce qui se répète.
 
+## Vérifier où l'image a été construite
+
+À partir de la 0.2.0, chaque image de release porte une attestation signée indiquant que le workflow de release de ce
+dépôt l'a construite. Avec la [CLI GitHub](https://cli.github.com/) connectée, vérifiez-la avant
+le premier `up` :
+
+```bash
+gh attestation verify oci://ghcr.io/metalhearf/badlen:0.2.0 --repo Metalhearf/badlen
+```
+
+La commande échoue si l'image a été construite ailleurs. Les labels de l'image donnent la version
+et le commit d'origine.
+
 ## La durée de la première commande
 
 Rien n'est compilé : le `pull` télécharge la nouvelle image, environ 100 Mo compressés, ce qui

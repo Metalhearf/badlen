@@ -332,13 +332,12 @@ The maintainer cuts each release from `main`, through a pull request like any ot
    `Publish image` publish the image as `ghcr.io/metalhearf/badlen`: each architecture is built
    on a runner of its own and pushed as `0.2.0-amd64` and `0.2.0-arm64`, then one tag, `0.2.0`,
    names both, and so does `latest` unless the version carries a pre-release suffix. The image's
-   labels link the package to this repository and fill its page. `Release` comes last and
-   publishes the GitHub release with its notes, marked as a pre-release when the version carries
-   a suffix.
-5. On the first release only, make the package public. The first push creates it, and GitHub
-   creates it private: the maintainer makes it public once, under Package settings, Change
-   visibility, on the package's page. GitHub does not let a public package go back to private.
-   Until then, an anonymous pull is refused.
+   labels link the package to this repository, fill its page and name the version and the commit.
+   `Publish image` then signs a build provenance attestation for that multi-arch index with GitHub
+   artifact attestations and pushes it to the registry; it is the only job allowed to write
+   attestations or request an identity token. `Release` comes last and publishes the GitHub release
+   with its notes and two files, marked as a pre-release when the version carries a suffix.
+5. The package is public and cannot go back to private.
 6. Open a pull request titled `chore: start 0.3.0` that puts `main` back on a pre-release number,
    `0.3.0-dev`, so nothing built afterwards claims to be the release. Between two releases `main`
    says `0.3.0-dev`, an instance built from it says so too, and nobody reads it as 0.2.0.
@@ -350,8 +349,15 @@ The maintainer cuts each release from `main`, through a pull request like any ot
 `BREAKING CHANGE:` footer, whose text is quoted; then `feat`, `fix` and `perf`. Every other type
 stays out. A final release lists everything since the previous final one, its pre-releases
 included, and a pre-release everything since the tag before it. The first release lists nothing,
-since most of the commits before it carry no type. Each one ends on the image's pull line and the
+since most of the commits before it carry no type. Each one opens with a line saying what Badlen is,
+linking the demo and the documentation. After the list come the install commands, the update
+commands with the backup first, and the `gh attestation verify` line that checks the image, then the
 comparison with the previous tag.
+
+The release carries two files: `docker-compose.yml` with the image pinned to the release's version,
+and `.env.example` as `example.env`, since GitHub renames an asset whose name starts with a dot. Its
+`BADLEN_VERSION` is pinned too, because the `.env` a reader copies from it wins over the compose
+default. Both are written by the `Release` job from the files at the tagged commit.
 
 `node tools/release-notes.mjs v0.2.0` prints them for any tag that exists locally, and the `Release`
 job prints them in its log. They can be edited on the release page once it is published.
@@ -362,12 +368,20 @@ Before `Push image`, nothing is published. Delete the tag on GitHub and locally
 (`git push origin :refs/tags/v0.2.0`, then `git tag -d v0.2.0`), merge the fix through a pull
 request, and tag the commit it writes on `main`: `VERSION` still says `0.2.0` there.
 
+If `Publish image` failed, even at the attestation step after `0.2.0` and `latest` moved, the image
+is out but unsigned and no release page exists yet: re-run the failed job from the run's page, and
+`Release` follows.
+
 If `Release` alone failed, the image is already out under the tag. Re-run the failed job from the
-run's page; if the job itself is wrong, publish the release by hand with what it runs:
+run's page; if the job itself is wrong, publish the release by hand with what it runs, files included:
 
 ```bash
 node tools/release-notes.mjs v0.2.0 > notes.md
-gh release create v0.2.0 --verify-tag --title 'Badlen 0.2.0' --notes-file notes.md --latest
+mkdir assets
+sed 's/BADLEN_VERSION:-latest/BADLEN_VERSION:-0.2.0/' docker-compose.yml > assets/docker-compose.yml
+sed 's/^BADLEN_VERSION=.*/BADLEN_VERSION=0.2.0/' .env.example > assets/example.env
+gh release create v0.2.0 --verify-tag --title 'Badlen 0.2.0' --notes-file notes.md --latest \
+  assets/docker-compose.yml assets/example.env
 ```
 
 ## Database migrations

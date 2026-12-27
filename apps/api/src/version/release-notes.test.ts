@@ -28,17 +28,39 @@ beforeAll(async () => {
   notes = (await import(SCRIPT)) as Notes;
 });
 
-const TAIL = `## Image
+const INTRO = `Badlen is a self-hosted, open-source personal wealth manager. Try the [demo](https://demo.badlen.fr) or read the [documentation](https://docs.badlen.fr).`;
 
-For \`linux/amd64\` and \`linux/arm64\`:
+const tail = (version: string) => `## Install
+
+In an empty folder, with Docker and Docker Compose:
 
 \`\`\`sh
-docker pull ghcr.io/metalhearf/badlen:0.2.0
+curl -fLO https://github.com/Metalhearf/badlen/releases/download/v${version}/docker-compose.yml
+curl -fL https://github.com/Metalhearf/badlen/releases/download/v${version}/example.env -o .env
+# fill the three secrets in .env (POSTGRES_PASSWORD, JWT_ACCESS_SECRET, SECRET_ENCRYPTION_KEY)
+docker compose up -d
 \`\`\`
 
-Installing: https://docs.badlen.fr/install/requirements/
+Both files are attached to this release and pin the image to ${version}. Details: https://docs.badlen.fr/install/requirements/
 
-Updating, backup first: https://docs.badlen.fr/administration/updating/`;
+## Update
+
+Back up the database first: https://docs.badlen.fr/administration/backups/. Then set \`BADLEN_VERSION=${version}\` in \`.env\` and run:
+
+\`\`\`sh
+docker compose pull
+docker compose up -d
+\`\`\`
+
+More: https://docs.badlen.fr/administration/updating/
+
+## Image
+
+\`ghcr.io/metalhearf/badlen:${version}\`, for \`linux/amd64\` and \`linux/arm64\`. Check that this repository built it:
+
+\`\`\`sh
+gh attestation verify oci://ghcr.io/metalhearf/badlen:${version} --repo Metalhearf/badlen
+\`\`\``;
 
 describe('the notes of a release', () => {
   it('lists the features, fixes and performance changes since the previous tag, and nothing else', () => {
@@ -60,7 +82,9 @@ describe('the notes of a release', () => {
       ],
     });
 
-    expect(text).toBe(`## Features
+    expect(text).toBe(`${INTRO}
+
+## Features
 
 - **image:** publish to GHCR for amd64 and arm64 on release tags
 - add security headers to the public sites
@@ -74,7 +98,7 @@ describe('the notes of a release', () => {
 
 - **data-io:** pair restored holdings through an index
 
-${TAIL}
+${tail('0.2.0')}
 
 **Full changelog:** https://github.com/Metalhearf/badlen/compare/v0.1.0...v0.2.0
 `);
@@ -93,7 +117,9 @@ ${TAIL}
       ],
     });
 
-    expect(text.slice(0, text.indexOf('## Image'))).toBe(`## Breaking changes
+    expect(text.slice(0, text.indexOf('## Install'))).toBe(`${INTRO}
+
+## Breaking changes
 
 - **migrations:** drop the pre-0.1.0 baseline adoption
 
@@ -107,6 +133,24 @@ ${TAIL}
 `);
   });
 
+  it('says so when no feature, fix or performance change came since the previous tag', () => {
+    const text = notes.releaseNotes({
+      tag: 'v0.2.0',
+      previous: 'v0.1.0',
+      repository: 'Metalhearf/badlen',
+      messages: ['chore: start 0.2.0', 'docs: clone with --depth 1 in the install steps'],
+    });
+
+    expect(text).toBe(`${INTRO}
+
+No feature, fix or performance change since v0.1.0.
+
+${tail('0.2.0')}
+
+**Full changelog:** https://github.com/Metalhearf/badlen/compare/v0.1.0...v0.2.0
+`);
+  });
+
   it('lists nothing for the first release, which has no tag before it', () => {
     const text = notes.releaseNotes({
       tag: 'v0.1.0',
@@ -115,9 +159,11 @@ ${TAIL}
       messages: ['feat(image): publish to GHCR for amd64 and arm64 on release tags'],
     });
 
-    expect(text).toBe(`The first release: there is no earlier one to list changes against.
+    expect(text).toBe(`${INTRO}
 
-${TAIL.replace(':0.2.0', ':0.1.0')}
+The first release: there is no earlier one to list changes against.
+
+${tail('0.1.0')}
 `);
   });
 });
