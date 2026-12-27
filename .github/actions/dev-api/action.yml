@@ -1,0 +1,33 @@
+name: The API on the job's database
+description: Built, migrated and started on PORT, its output in api.log; done once it reports a live database.
+
+runs:
+  using: composite
+  steps:
+    - name: Build the API
+      shell: bash
+      run: pnpm --filter @badlen/api build
+
+    - name: Apply the migrations
+      shell: bash
+      run: pnpm --filter @badlen/api prisma:deploy
+
+    - name: Start the API
+      shell: bash
+      run: node apps/api/dist/main.js > api.log 2>&1 &
+
+    # Polled on db, never slept: the port opens only after bootstrap seeds the demo
+    # account, and a fixed sleep is either a flake or a wasted minute.
+    - name: Wait for the API to report a live database
+      shell: bash
+      run: |
+        for i in $(seq 1 120); do
+          if curl -fs "http://localhost:$PORT/api/health" 2>/dev/null | grep -q '"db":"up"'; then
+            echo "the API reported db: up after ${i}s"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo 'the API never reported db: up'
+        cat api.log
+        exit 1
