@@ -98,7 +98,7 @@ on which day, and everything none of it covers:
 Docker and Docker Compose, and three secrets to generate.
 
 ```bash
-git clone https://github.com/Metalhearf/badlen.git
+git clone --depth 1 https://github.com/Metalhearf/badlen.git
 cd badlen
 cp .env.example .env
 
