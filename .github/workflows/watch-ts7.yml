@@ -52,5 +52,5 @@ jobs:
 
       - uses: ./.github/actions/report-red
         with:
-          title: A dependency now accepts TypeScript 7
+          title: typescript-eslint and @nestjs/cli now accept TypeScript 7
           token: ${{ github.token }}

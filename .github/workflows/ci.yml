@@ -6,8 +6,9 @@ on:
     # Release tags run everything.
     tags: ['v*']
   # `labeled` is not a default pull-request event type; without it, adding the `e2e`
-  # label to an open pull request fires no run. Every job refuses a `labeled` event whose
-  # label is not `e2e`, so Dependabot's own labels start nothing.
+  # label to an open pull request fires no run. Any label starts a full run: a run that
+  # skipped everything would report success as the latest run on the commit, and a required
+  # check reads only that one.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   # Every job on demand, from the Actions tab, against any branch.
@@ -21,34 +22,19 @@ permissions:
   contents: read
 
 # A newer push to the same branch or pull request cancels the older run: the newer one checks
-# everything the older would have. The schedule, the Actions tab and a label other than `e2e`
-# get a group of their own, so a push never cancels the nightly run and Dependabot's
-# labels never cancel a real run.
+# everything the older would have. The schedule and the Actions tab get a group of their
+# own, so a push never cancels the nightly run.
 concurrency:
-  group: >-
-    ci-${{ (github.event_name == 'push' || (github.event_name == 'pull_request'
-      && (github.event.action != 'labeled' || github.event.label.name == 'e2e')))
-      && github.ref || github.run_id }}
+  group: ci-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
   cancel-in-progress: true
 
 # The image is named rather than `ubuntu-latest`, which GitHub moves to 26.04 between
 # 19 October and 19 November 2026; the move was made and proven here first.
-#
-# Which jobs run, by event:
-#   pull request, push to main  Quality gate; Live database, Static demo, Docs touch targets and
-#                               Production image when the diff reaches what they check
-#   push to main                Production image always
-#   `v*` tag, Actions tab       every job
-#   `e2e` label on a pull request   End-to-end and Production image
-#   nightly                     End-to-end and Production image, when `main` moved
-# A skipped job counts as passing for GitHub, so the one check to require is
-# `All checks passed`, which reads each result itself.
 jobs:
   # What the conditional jobs below may skip. Plain `git diff`, no third-party action.
   changes:
     name: Changes
     timeout-minutes: 5
-    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'e2e' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -64,8 +50,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The diff needs the base commit, which a shallow clone may not hold.
+          # The diff needs the base commit; no file contents, which it never reads.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Work out what the diff reaches
         id: what
@@ -92,7 +79,7 @@ jobs:
             if [ "$HAS_E2E_LABEL" = true ]; then image=true e2e=true; fi
             if [ "$EVENT" = push ]; then image=true; fi
             # An unreadable base (a forced push, a first push) checks everything.
-            if files=$(git diff --name-only "$BASE" HEAD 2>/dev/null) && [ -n "$BASE" ] && [ "${BASE//0/}" != "" ]; then
+            if files=$(git diff --no-renames --name-only "$BASE" HEAD 2>/dev/null) && [ -n "$BASE" ] && [ "${BASE//0/}" != "" ]; then
               while IFS= read -r f; do
                 [ -z "$f" ] && continue
                 case "$f" in
@@ -131,7 +118,7 @@ jobs:
   check:
     name: Quality gate
     timeout-minutes: 20
-    if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -568,12 +555,10 @@ jobs:
           BASE=http://127.0.0.1:4322 ROUTES=/bank-return/,/retour-banque/ pnpm docs:touch
 
   # The one check to require: GitHub counts a skipped job as passing, so this reads each
-  # result itself and fails on anything but success or skipped. It refuses the same
-  # `labeled` events as every job: a green here for a Dependabot label would sit beside a
-  # red real run on the same commit.
+  # result itself and fails on anything but success or skipped.
   all-checks-passed:
     name: All checks passed
-    if: ${{ always() && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
+    if: ${{ always() }}
     needs: [changes, check, live, demo, docs-touch, e2e, image]
     timeout-minutes: 5
     runs-on: ubuntu-26.04

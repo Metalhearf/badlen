@@ -218,7 +218,8 @@ CI does not run them on every push. They run when it matters instead:
 - every night at 03:17 UTC, when `main` moved since the last night that passed, which is the only one
   of the four nobody has to remember. The other three each need somebody to act, and `main` needs
   none of them, which is how this suite came to rot unseen on the branch every change lands on. A red
-  night opens an issue, or adds to the one still open.
+  night opens an issue, or adds to the one still open. Any label on a pull request starts a full run,
+  so a label never leaves a skipped run as the latest result on a commit.
 
 `CI / Production image` (the container built and walked in a browser for its security policy) runs on
 every push to `main`, on a pull request whose diff reaches what the image copies, and on the same four
@@ -229,8 +230,8 @@ plain `git diff` reaches what they check; the rules are in the `CI / Changes` jo
 passed` reads every result, counts a skipped job as fine and fails on a failed or cancelled one: it is,
 with `CLA / Signature`, what a pull request must pass to merge.
 
-Why `Quality gate` and the conditional jobs sit the schedule out is written beside those jobs in
-`.github/workflows/ci.yml`, where you would go to change either. The figures are not repeated here.
+Why `Quality gate` sits the schedule out is written beside it in `.github/workflows/ci.yml`, where you
+would go to change it. The figures are not repeated here.
 
 No test in this suite is switched off, and none should be. One that has become wrong is
 rewritten to walk what replaced the screen it walked; it is never made to pass again by
@@ -307,7 +308,7 @@ git commit -am 'chore: start 0.3.0'
 ```
 
 Between two releases `main` says `0.3.0-dev`, an instance built from it says so too, and nobody
-reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `check` refuses a tag whose name
+reads it as 0.2.0. Pushing a `v*` tag runs the whole of CI, and `CI / Quality gate` refuses a tag whose name
 does not match `VERSION`.
 
 The release notes are an English changelog generated from the commit types since the previous tag

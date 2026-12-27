@@ -22,7 +22,7 @@ _Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash you
 [**Ask a question**](https://github.com/Metalhearf/badlen/discussions)
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-005bc2.svg)](LICENSE)
-[![CI](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml)
+[![CI](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Metalhearf/badlen/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Metalhearf/badlen)](https://github.com/Metalhearf/badlen/releases)
 
 <br />

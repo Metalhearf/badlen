@@ -59,7 +59,7 @@ pnpm check
 ```
 
 It runs `format:check`, `lint`, `typecheck`, `test`, `build` and `knip` in the order the
-`check` job runs them, stops at the first one that fails and names it on the last line:
+`CI / Quality gate` job runs them, stops at the first one that fails and names it on the last line:
 `check failed at: pnpm <step>`.
 
 The suites needing a real PostgreSQL skip themselves in that run, and CI checks that none
