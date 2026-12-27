@@ -22,7 +22,7 @@ let downloaded: Progress | null = null;
 const listeners = new Set<() => void>();
 export const demoStage = () => stage;
 /** A failure is final: the worker's later messages (`preparing`, `database`) must not bring the ring back. */
-export const nextStage = (from: DemoStage, to: DemoStage): DemoStage =>
+const nextStage = (from: DemoStage, to: DemoStage): DemoStage =>
   from === 'failed' ? from : to;
 /** Bytes of PGlite fetched so far, null before the worker reports any; one object per change. */
 export const demoDownload = () => downloaded;
