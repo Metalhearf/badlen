@@ -30,7 +30,7 @@ docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432, proje
 cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file);
                                                       # without it the next line stops on an empty URL
 pnpm --filter @badlen/shared build                    # the API and the web app read its dist output
-pnpm --filter @badlen/api prisma:migrate              # create the database schema
+pnpm --filter @badlen/api prisma:deploy               # create the database schema
 
 pnpm dev                                              # API on :3001, web on :5173
 ```
@@ -39,7 +39,7 @@ That stack is its own compose project, `badlen-dev`, separate from the `badlen` 
 stack runs under, so the two are up at the same time without replacing each other's database. Its
 volume is named `badlen_pgdata-dev` explicitly rather than after the project, so a database that
 predates that project name is picked up where it already is: nothing to migrate, and
-`prisma:migrate` above is the schema step on a fresh clone only. A volume written before the
+`prisma:deploy` above is the schema step on a fresh clone only. A volume written before the
 rename makes compose say it `already exists but was created for project "badlen"` on every `up`.
 It is attaching to it, which is the point; the line is noise and the data is the one it names.
 
@@ -596,14 +596,17 @@ provider can be swapped without touching business logic.
 
 ## Copies of what the app shows
 
-Two things in this repository are copies of the app rather than the app itself: the README
-screenshots, and the recorded API answers the loading skeletons are drawn from. Both go stale
-silently, because nothing compiles them and no test reads what they say.
+Three things in this repository are copies of the app rather than the app itself: the README
+screenshots, the captures in `docs/showcase`, and the recorded API answers the loading skeletons
+are drawn from. All go stale silently, because nothing compiles them and no test reads what they
+say.
 
 **Regenerate them whenever a value a reader can see changes**, not only before a release. That is
 the standing rule (decided 6 September 2026, after a gallery shot spent a month quoting a rate the
 field no longer opens on): what the reader sees has to be right at all times, and the change that
-moved the value is the change that owns its copies.
+moved the value is the change that owns its copies. `docs/showcase` is a copy too: the change that
+alters a screen retakes its capture with `pnpm showcase`, and `pnpm showcase:status` lists the
+captures older than their screen.
 
 ```bash
 pnpm --filter @badlen/web screenshots   # the shots the README shows, or name a few

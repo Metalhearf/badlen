@@ -58,8 +58,8 @@ One command, from the repository root:
 pnpm check
 ```
 
-It runs `format:check`, `lint`, `typecheck`, `test`, `build` and `knip` in the order the
-`CI / Quality gate` job runs them, stops at the first one that fails and names it on the last line:
+It runs the same steps as the `CI / Quality gate` job, listed in the `check` script of the root
+`package.json`. It stops at the first one that fails and names it on the last line:
 `check failed at: pnpm <step>`.
 
 The suites needing a real PostgreSQL skip themselves in that run, and CI checks that none

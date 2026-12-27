@@ -12,7 +12,7 @@
 
 <!-- The gate, and anything you checked by hand or in a screenshot. -->
 
-- [ ] `pnpm check` (format, lint, typecheck, test, build, knip -- the same list CI runs)
+- [ ] `pnpm check` (the same steps CI runs, listed in the root `package.json`)
 
 ## Checklist
 
