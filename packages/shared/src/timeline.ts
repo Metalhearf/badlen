@@ -71,7 +71,7 @@ export function timelineCategoryOf(type: string): TimelineCategory {
 
 /** The shape a stated type has; an unknown one is a moment. */
 export function lifeEventShape(type: string): TimelineShape {
-  return LIFE_EVENT_TYPES[type as LifeEventType] ?? 'moment';
+  return Object.hasOwn(LIFE_EVENT_TYPES, type) ? LIFE_EVENT_TYPES[type as LifeEventType] : 'moment';
 }
 
 /** Where an item comes from: the reader said it, or a record of theirs dates it. */
