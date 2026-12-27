@@ -104,7 +104,7 @@ export interface Copy {
     theme: string;
     /** The accessible name of the palette picker beside it. Same: a glyph, no word. */
     skin: string;
-    /** The accessible name of the button that holds the four on a phone. */
+    /** The accessible name of the button that holds the three on a phone. */
     menu: string;
   };
   /**
@@ -271,7 +271,7 @@ const en: Copy = {
     },
     theme: 'Night drawing of this page',
     skin: 'Palette of the panel below, among the ones the application ships',
-    menu: 'More: GitHub, language, night, palette',
+    menu: 'More: language, night, palette',
   },
   notFound: {
     meta: {
@@ -602,7 +602,7 @@ const fr: Copy = {
     },
     theme: 'Dessin de nuit de cette page',
     skin: 'Palette du panneau ci-dessous, parmi celles que propose l’application',
-    menu: 'Plus : GitHub, langue, nuit, palette',
+    menu: 'Plus : langue, nuit, palette',
   },
   notFound: {
     meta: {
