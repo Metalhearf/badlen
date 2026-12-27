@@ -13,6 +13,7 @@ permissions: {}
 
 jobs:
   cla:
+    name: Signature
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     # Dependabot is on the allowlist, so its pull requests would only spend a minute each
@@ -36,6 +37,7 @@ jobs:
           allowlist: Metalhearf,dependabot[bot]
 
   sign:
+    name: Record signature
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     if: >-

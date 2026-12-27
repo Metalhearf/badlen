@@ -1,4 +1,4 @@
-name: Live database suites
+name: Live database
 
 # The tests that need a PostgreSQL, which `check` deliberately has none of. They skip
 # themselves without LIVE_DB_URL, and a skipped test says nothing: one was red for 81
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   live:
-    name: Against a real database
+    name: Suites and roundtrip
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     services:

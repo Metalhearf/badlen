@@ -158,7 +158,7 @@ them first of all. The whole tree is formatted, so run the writer before you pus
 
 `pnpm check` does not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
-as skipped and says nothing further. CI runs them in the `Against a real database` job of
+as skipped and says nothing further. CI runs them in the `Suites and roundtrip` job of
 `.github/workflows/live.yml`, on a push to `main` or a pull request that touches the API, the shared
 package or the dependency setup, not on every push. That job asserts test by test that none of them
 was skipped rather than reading the report.
@@ -170,7 +170,7 @@ PG_PORT=55613 pnpm live
 ```
 
 That is [`tools/live-suites.mjs`](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
-and it is the `Against a real database` job step for step: a
+and it is the `Suites and roundtrip` job step for step: a
 postgres container of its own, one server and three databases, the file list found on disk, and the
 roundtrip file invoked twice because its two phases cannot share a database. It removes the
 container when it is done. It takes about a minute, against a push and a wait. Each suite's own

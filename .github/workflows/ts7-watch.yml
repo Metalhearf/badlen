@@ -1,4 +1,4 @@
-name: TypeScript 7 blockers
+name: TypeScript 7 watch
 
 # Do typescript-eslint and @nestjs/cli accept a TypeScript 7 yet? While either pins a 6,
 # the run passes silently. tools/check-ts7-blockers.mjs carries the reasoning.
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   blockers:
-    name: Does typescript-eslint accept a 7 yet
+    name: Dependencies accept TypeScript 7
     # Named rather than `ubuntu-latest`; ci.yml says why.
     runs-on: ubuntu-26.04
     timeout-minutes: 10

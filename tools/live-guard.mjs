@@ -1,7 +1,7 @@
 /**
  * Whether the live suites really ran, read from their reports rather than from an exit
  * code: vitest exits 0 on a suite that skipped itself, and without `LIVE_DB_URL` every
- * one of these does. Used by the `Against a real database` workflow live.yml and by
+ * one of these does. Used by the `Live database` workflow live.yml and by
  * `tools/live-suites.mjs`.
  *
  * No exact count, ever: a total goes red on the next live test added, and a guard that

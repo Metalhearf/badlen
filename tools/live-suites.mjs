@@ -1,5 +1,5 @@
 /**
- * Runs every `*.live.test.ts` the way the `Against a real database` job runs them, on a
+ * Runs every `*.live.test.ts` the way the `Suites and roundtrip` job runs them, on a
  * PostgreSQL of your own.
  *
  * These suites are the half of the gate `pnpm test` cannot reach: without `LIVE_DB_URL`

@@ -37,6 +37,7 @@ jobs:
   # Not at night: the schedule exists for the two heavy jobs, and this already runs on
   # every push.
   check:
+    name: Format, lint, typecheck, tests, build, knip
     timeout-minutes: 20
     if: ${{ github.event_name != 'schedule' && (github.event.action != 'labeled' || github.event.label.name == 'e2e') }}
     runs-on: ubuntu-26.04
@@ -75,7 +76,7 @@ jobs:
   # remember. Locally: `pnpm --filter @badlen/web test:e2e` against a dev stack
   # (CONTRIBUTING.md). The condition is repeated: there is nowhere to declare an anchor.
   e2e:
-    name: End-to-end
+    name: End-to-end tests
     timeout-minutes: 30
     if: >-
       ${{ (github.event_name == 'workflow_dispatch'
@@ -173,7 +174,7 @@ jobs:
         run: cat api.log
 
   image:
-    name: Production image
+    name: Docker image and CSP
     timeout-minutes: 20
     # Same four doors as the end-to-end job; the CSP tests run here and nowhere else.
     if: >-
@@ -282,3 +283,24 @@ jobs:
       - name: Stop the container
         if: always()
         run: docker rm --force badlen-ci
+
+  # The one check to require: GitHub counts a skipped job as passing, so this reads each
+  # result itself and fails on anything but success or skipped.
+  all-checks-passed:
+    name: All checks passed
+    if: always()
+    needs: [check, e2e, image]
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Each job passed or was skipped
+        env:
+          CHECK: ${{ needs.check.result }}
+          E2E: ${{ needs.e2e.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          for result in "$CHECK" "$E2E" "$IMAGE"; do
+            if [ "$result" != success ] && [ "$result" != skipped ]; then
+              echo "::error::a job ended $result"
+              exit 1
+            fi
+          done
