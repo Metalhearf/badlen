@@ -36,7 +36,7 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
 import { isNonExpense } from '../categories/default-taxonomy';
-import { PERSONAL_RULES_MAX } from '../categories/categories.service';
+import { CATEGORIES_MAX, PERSONAL_RULES_MAX } from '../categories/categories.service';
 import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
 
 const MINE = 'user-mine';
@@ -2429,6 +2429,20 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     const report = await restore(service, file);
     expect((await rows()).categoryRule).toHaveLength(PERSONAL_RULES_MAX);
     expect(report.skipped.find((s) => s.what === 'categoryRules')).toMatchObject({ count: 11 });
+  });
+
+  it('stops restoring categories at the cap, and says how many it left out', async () => {
+    const { service, rows } = await landing();
+    const file = await exportedFile('personal');
+    const before = (await rows()).category.length;
+    const fromFile = file.categories.length;
+    for (let i = 0; i < CATEGORIES_MAX; i++) {
+      file.categories.push({ name: `restaurée ${i}`, parentName: null, seedKey: null });
+    }
+    const report = await restore(service, file);
+    expect((await rows()).category).toHaveLength(CATEGORIES_MAX);
+    const left = report.skipped.find((s) => s.what === 'categories')!;
+    expect(left.count).toBe(before + fromFile);
   });
 
   it('leaves out a rule the rules screen would refuse, and counts it', async () => {

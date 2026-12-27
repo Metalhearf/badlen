@@ -67,7 +67,11 @@ export async function adoptSeedKeys(
   };
 
   const parents = rows.filter((r) => r.parentId === null);
-  const childrenOf = (parentId: string) => rows.filter((r) => r.parentId === parentId);
+  const byParent = new Map<string, SeedKeyRow[]>();
+  for (const r of rows) {
+    if (r.parentId !== null) byParent.set(r.parentId, [...(byParent.get(r.parentId) ?? []), r]);
+  }
+  const childrenOf = (parentId: string) => byParent.get(parentId) ?? [];
 
   /**
    * How much of a node's branch hangs under a parent, by distinct names: `Eau` and `eau`

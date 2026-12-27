@@ -298,11 +298,24 @@ export class RelayService implements OnModuleInit {
     const user = await this.provedBy(userId, password, proof);
     const relay = await this.db.orm.public.Relay.where({ userId }).first();
     if (!relay) throw new NotFoundException(msg('relay.notFound'));
-    const sent = await countToday(this.db, userId, 'trial_sent');
-    if (sent >= TRIALS_PER_DAY)
-      throw new HttpException(msg('relay.trialLocked'), HttpStatus.TOO_MANY_REQUESTS);
-    await this.sendOrFail(await this.dossierMail(relay, user, token(), true));
-    await journal(this.db, userId, 'trial_sent');
+    // Booked under the lock before the costly export and send, so a burst cannot all read the
+    // same count; a send that fails gives the slot back.
+    const slot = await underRelayLock(this.db, userId, async (tx) => {
+      if ((await countToday(tx, userId, 'trial_sent')) >= TRIALS_PER_DAY)
+        throw new HttpException(msg('relay.trialLocked'), HttpStatus.TOO_MANY_REQUESTS);
+      return tx.orm.public.RelayEvent.create({
+        userId,
+        kind: 'trial_sent',
+        detail: null,
+        at: new Date(),
+      });
+    });
+    try {
+      await this.sendOrFail(await this.dossierMail(relay, user, token(), true));
+    } catch (err) {
+      await this.db.orm.public.RelayEvent.where({ id: slot.id }).deleteAll();
+      throw err;
+    }
   }
 
   async stop(userId: string, password: string, proof: SecondFactorProof): Promise<void> {
@@ -331,7 +344,12 @@ export class RelayService implements OnModuleInit {
     const relay = await this.byInvite(link);
     // Once confirmed, the invitation is only good for declining.
     if (relay.confirmedAt) throw new GoneException(msg('relay.inviteSpent'));
-    const confirmed = await this.db.orm.public.Relay.where({ id: relay.id }).updateAndCount({
+    // Bound to the invitation read, which a set-up pointing the relay elsewhere replaces.
+    const confirmed = await this.db.orm.public.Relay.where({
+      id: relay.id,
+      inviteTokenHash: relay.inviteTokenHash,
+      confirmedAt: null,
+    }).updateAndCount({
       confirmedAt: new Date(),
     });
     // Declined or stopped since the link was read.
@@ -342,7 +360,10 @@ export class RelayService implements OnModuleInit {
   async decline(link: string): Promise<void> {
     const relay = await this.byInvite(link);
     // Once the letter has left, the role was held: declining would only close the relative's copy.
-    const count = await this.db.orm.public.Relay.where({ id: relay.id })
+    const count = await this.db.orm.public.Relay.where({
+      id: relay.id,
+      inviteTokenHash: relay.inviteTokenHash,
+    })
       .where((r) => r.stage.lt(SENT))
       .deleteAndCount();
     if (count === 0) throw new GoneException(msg('relay.linkInvalid'));
@@ -426,9 +447,11 @@ export class RelayService implements OnModuleInit {
   private async step(relay: RelayRow, now: Date): Promise<void> {
     const next = relay.stage + 1;
     const link = token();
-    // Claimed before anything is sent, so two processes never send the same step twice.
+    // Claimed before anything is sent, so two processes never send the same step twice. Not
+    // held: a hold that landed after this run read its list still stops the step.
     const count = await this.db.orm.public.Relay.where({
       id: relay.id,
+      heldAt: null,
       stage: relay.stage,
       stageAt: relay.stageAt,
     }).updateAndCount({

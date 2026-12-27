@@ -34,7 +34,8 @@ gets back in with a recovery code or, without one, through the database command 
 ## Naming an administrator
 
 Under the role of every other account there is one action: **Make admin** on an ordinary user,
-**Remove admin** on an administrator. Each asks you to confirm and names the username. An
+**Remove admin** on an administrator. Each asks you to confirm, names the username, and asks for your password, plus your
+second-factor code when you have one on. An
 administrator can do everything you can on this tab, including take the role away from you.
 
 Two changes are refused:
@@ -47,7 +48,8 @@ Settings → Data.
 
 ## Deleting an account
 
-The bin at the end of a row asks you to confirm, names the username, and deletes that account with
+The bin at the end of a row asks you to confirm, names the username, asks for your password (and
+your second-factor code when you have one on), and deletes that account with
 everything it owns. There is no undo, and nothing is exported on the way out: if the data matters,
 take an export from that reader's own session first.
 

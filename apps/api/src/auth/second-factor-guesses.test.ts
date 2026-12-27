@@ -118,4 +118,32 @@ describe('wrong second-factor codes, counted per account', () => {
     for (let i = 0; i < 9; i++) expect(await login(wrongCode())).toBe(401);
     expect(await login(liveCode())).toBe(200);
   });
+
+  // Security audit of 26 December 2026, low finding "backoff forgotten after 15 quiet
+  // minutes": ten guesses every 16 minutes, for ever, was about 900 a day.
+  it('keeps the escalation through a quiet quarter of an hour once an account has been made to wait', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { login } = await makeAuth();
+    for (let i = 0; i < 10; i++) expect(await login(wrongCode())).toBe(401);
+    expect(await login(wrongCode())).toBe(429);
+
+    vi.advanceTimersByTime(17 * 60_000);
+    // One guess is let through, not ten, and it earns the next wait, not the first again.
+    expect(await login(wrongCode())).toBe(401);
+    expect(await login(wrongCode())).toBe(429);
+    vi.advanceTimersByTime(61_000);
+    expect(await login(wrongCode())).toBe(401);
+    vi.advanceTimersByTime(61_000);
+    expect(await login(liveCode())).toBe(429);
+    vi.advanceTimersByTime(61_000);
+    expect(await login(wrongCode())).toBe(401);
+  });
+
+  it('gives the free guesses back after enough quiet windows to clear what was counted', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { login } = await makeAuth();
+    for (let i = 0; i < 10; i++) expect(await login(wrongCode())).toBe(401);
+    vi.advanceTimersByTime(11 * 15 * 60_000);
+    for (let i = 0; i < 10; i++) expect(await login(wrongCode())).toBe(401);
+  });
 });

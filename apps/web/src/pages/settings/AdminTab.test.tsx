@@ -132,7 +132,18 @@ describe('naming an administrator', () => {
     const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('bob');
     const confirm = [...dialog.querySelectorAll('button')].at(-1)!;
+    // Security audit of 26 December 2026, low finding: a session alone must not name one.
     await act(async () => confirm.click());
-    expect(put).toHaveBeenCalledWith('/admin/users/u-bob/role', { role: 'admin' });
+    expect(put).not.toHaveBeenCalled();
+
+    const password = dialog.querySelector<HTMLInputElement>('input[type="password"]')!;
+    await act(async () => {
+      fireEvent.change(password, { target: { value: 'correct horse battery' } });
+    });
+    await act(async () => confirm.click());
+    expect(put).toHaveBeenCalledWith('/admin/users/u-bob/role', {
+      role: 'admin',
+      password: 'correct horse battery',
+    });
   });
 });

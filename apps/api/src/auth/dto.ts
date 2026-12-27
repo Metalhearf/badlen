@@ -176,7 +176,7 @@ export class UpdateProfileDto extends SecondFactorDto {
   avatarColor?: string | null;
 }
 
-export class ChangePasswordDto {
+export class ChangePasswordDto extends SecondFactorDto {
   @IsString(says('auth.currentPasswordNotText'))
   @MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong'))
   currentPassword!: string;

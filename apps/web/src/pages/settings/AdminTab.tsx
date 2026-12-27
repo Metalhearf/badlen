@@ -6,10 +6,11 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
-import { Button, Card, DialogShell, Spinner, Switch } from '../../components/ui';
+import { Button, Card, DialogShell, Spinner, Switch, TextField } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 import { SmtpCard, type SmtpStatus } from './SmtpCard';
 import { QuotesCard } from './QuotesCard';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 interface AdminUser {
   id: string;
@@ -55,8 +56,12 @@ export function AdminTab() {
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const factor = useSecondFactor(asked !== null);
   const ask = (user: AdminUser, act: 'delete' | 'admin' | 'user') => {
     setError(null);
+    setPassword('');
+    factor.reset();
     setAsked({ user, act });
   };
   const titleId = useId();
@@ -83,18 +88,23 @@ export function AdminTab() {
   });
 
   const apply = useMutation({
-    mutationFn: ({ user, act }: NonNullable<typeof asked>) =>
-      act === 'delete'
-        ? api.del(`/admin/users/${user.id}`)
-        : api.put(`/admin/users/${user.id}/role`, { role: act }),
+    mutationFn: ({ user, act }: NonNullable<typeof asked>) => {
+      const proof = { password, ...factor.proof };
+      return act === 'delete'
+        ? api.del(`/admin/users/${user.id}`, proof)
+        : api.put(`/admin/users/${user.id}/role`, { role: act, ...proof });
+    },
     onSuccess: () => {
       setAsked(null);
+      setPassword('');
+      factor.reset();
       setError(null);
       void qc.invalidateQueries({ queryKey: qk.adminUsers() });
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
+  const ready = password.length > 0 && factor.ready;
   const regOn = settings?.registrationEnabled ?? false;
   return (
     <div className="flex flex-col gap-4">
@@ -299,6 +309,24 @@ export function AdminTab() {
             <p className="mt-2 text-sm text-ink-soft">
               {t(ASK[asked.act].body, { username: asked.user.username })}
             </p>
+            <form
+              id={`${titleId}-proof`}
+              className="mt-4 flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (ready && !apply.isPending) apply.mutate(asked);
+              }}
+            >
+              <TextField
+                id={`${titleId}-pw`}
+                type="password"
+                label={t('danger.passwordLabel')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+              <SecondFactorFields id={titleId} state={factor} why={t('admin.proofWhy')} />
+            </form>
             {error && (
               <p role="alert" className="mt-3 text-sm text-negative">
                 {error}
@@ -309,9 +337,9 @@ export function AdminTab() {
                 {t('admin.cancel')}
               </Button>
               <button
-                type="button"
-                onClick={() => !apply.isPending && apply.mutate(asked)}
-                aria-disabled={apply.isPending || undefined}
+                type="submit"
+                form={`${titleId}-proof`}
+                aria-disabled={apply.isPending || !ready || undefined}
                 className={clsx(
                   'inline-flex items-center gap-2 rounded-[var(--radius-sm)] px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 aria-disabled:opacity-70',
                   asked.act === 'delete' ? 'bg-negative' : 'bg-brand',

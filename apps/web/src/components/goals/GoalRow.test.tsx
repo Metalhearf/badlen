@@ -81,3 +81,22 @@ describe('GoalRow: the actions under one button', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
+
+// Security audit of 26 December 2026, low finding: a restored icon named `__proto__` or
+// `constructor` was read as a glyph and threw on every visit to the goals page.
+describe('GoalRow: an icon name that is not one of ours', () => {
+  it.each(['__proto__', 'constructor', 'hasOwnProperty'])('%s draws the fallback mark', (icon) => {
+    render(
+      <ul>
+        <GoalRow
+          goal={{ ...GOAL, icon }}
+          funding={FUNDING}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          deleting={false}
+        />
+      </ul>,
+    );
+    expect(screen.getByText('Changer la voiture')).toBeTruthy();
+  });
+});

@@ -5,10 +5,12 @@ import {
   adoptServerPreferences,
   claimStoreFor,
   clearPreferences,
+  LOGOUT_PENDING_KEY,
   watchOwner,
   type Preferences,
 } from '../lib/preferences';
 import { queryClient } from '../lib/queryClient';
+import { readStored, removeStored, writeStored } from '../lib/storage';
 
 interface User {
   id: string;
@@ -64,9 +66,31 @@ const Ctx = createContext<AuthCtx | null>(null);
 const BOOT_RETRY_DELAYS = [500, 1_500, 4_000, 8_000];
 const nextDelay = (attempt: number) => BOOT_RETRY_DELAYS[attempt] ?? 8_000;
 
+/**
+ * Set when a sign-out reached no server answer: the screen was cleared but the session lives
+ * on, so the next load ends it before asking who is signed in, rather than restoring it.
+ */
+const logoutPending = () => readStored(LOGOUT_PENDING_KEY) !== null;
+const setLogoutPending = (pending: boolean) => {
+  if (pending) writeStored(LOGOUT_PENDING_KEY, '1');
+  else removeStored(LOGOUT_PENDING_KEY);
+};
+
+/** Retries a sign-out that failed; a 401 means no session stands, which is the same end. */
+async function finishPendingLogout(): Promise<void> {
+  if (!logoutPending()) return;
+  try {
+    await api.post('/auth/logout');
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status < 500)) throw err;
+  }
+  setLogoutPending(false);
+}
+
 /** The first /auth/me, asked by main.tsx before the locale is in, for the first mount to read. */
 let earlyCheck: Promise<User> | null = null;
 export function startSessionCheck() {
+  if (logoutPending()) return;
   earlyCheck = api.get<User>('/auth/me');
   // Read by the mount below; this only keeps a failure that lands first from going unhandled.
   earlyCheck.catch(() => {});
@@ -151,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // `loading` stays true meanwhile, which ProtectedRoute renders as a stated wait.
       for (let attempt = 0; !cancelled; attempt++) {
         try {
+          await finishPendingLogout();
           const me = await (attempt === 0 && early ? early : api.get<User>('/auth/me'));
           if (!cancelled) {
             setUser(me);
@@ -227,8 +252,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // error for a trace. The cookies are the server's to revoke, the screen is ours.
     try {
       await api.post('/auth/logout');
-    } catch {
-      /* the session is being abandoned either way */
+      setLogoutPending(false);
+    } catch (err) {
+      // An answer below 500 says the server looked and no session stands; anything else
+      // leaves one alive, which the next load must end.
+      if (!(err instanceof ApiError && err.status < 500)) setLogoutPending(true);
     }
     setUser(null);
     setSessionExpired(false);

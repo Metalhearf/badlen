@@ -204,3 +204,16 @@ describe('taxMaturityDate', () => {
     expect(taxMaturityDate('av', opened('2024-02-29'))).toEqual(opened('2032-02-29'));
   });
 });
+
+// Security audit of 26 December 2026, low finding: a restored account type named after an
+// inherited property (`constructor`) read as a table entry and gave an Invalid Date.
+describe('a type that names an inherited property', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    '%s is an unknown type: flat rates, no threshold',
+    (type) => {
+      expect(defaultTaxRates(type)).toEqual(DEFAULT_TAX_RATES);
+      expect(taxMaturityYears(type)).toBeNull();
+      expect(taxMaturityDate(type, new Date('2020-01-01T00:00:00Z'))).toBeNull();
+    },
+  );
+});

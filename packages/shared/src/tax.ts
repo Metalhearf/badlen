@@ -67,7 +67,9 @@ export const DEFAULT_TAX_RATES: TaxRates = {
 
 /** The rates this type of envelope is taxed at by default. See the table above. */
 export function defaultTaxRates(type: string): TaxRates {
-  return TAX_RATES_BY_TYPE[type as AccountType] ?? DEFAULT_TAX_RATES;
+  return Object.hasOwn(TAX_RATES_BY_TYPE, type)
+    ? TAX_RATES_BY_TYPE[type as AccountType]!
+    : DEFAULT_TAX_RATES;
 }
 
 /**
@@ -82,7 +84,7 @@ const TAX_MATURITY_YEARS: Partial<Record<AccountType, number>> = { pea: 5, av: 8
 
 /** Years to this envelope's threshold, or null where it carries none. */
 export function taxMaturityYears(type: string): number | null {
-  return TAX_MATURITY_YEARS[type as AccountType] ?? null;
+  return Object.hasOwn(TAX_MATURITY_YEARS, type) ? TAX_MATURITY_YEARS[type as AccountType]! : null;
 }
 
 /** The day this envelope opened on `openedAt` reaches its threshold, or null where it has none. */
