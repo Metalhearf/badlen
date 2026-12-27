@@ -47,6 +47,7 @@ jobs:
       docs: ${{ steps.what.outputs.docs }}
       image: ${{ steps.what.outputs.image }}
       e2e: ${{ steps.what.outputs.e2e }}
+      a11y: ${{ steps.what.outputs.a11y }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,7 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          live=false demo=false docs=false image=false e2e=false
+          live=false demo=false docs=false image=false e2e=false a11y=false
 
           if [ "$EVENT" = schedule ]; then
             # Ran again until it passes; skipped while `main` is where the last green night left it.
@@ -75,7 +76,7 @@ jobs:
               image=true e2e=true
             fi
           elif [ "$EVENT" = workflow_dispatch ] || [ "$REF_TYPE" = tag ]; then
-            live=true demo=true docs=true image=true e2e=true
+            live=true demo=true docs=true image=true e2e=true a11y=true
           else
             if [ "$HAS_E2E_LABEL" = true ]; then image=true e2e=true; fi
             if [ "$EVENT" = push ]; then image=true; fi
@@ -100,9 +101,14 @@ jobs:
                   Dockerfile.api|.dockerignore|VERSION|LICENSE|tsconfig.base.json|apps/api/*|apps/web/*|packages/*|tools/prune-runtime-image.mjs|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/actions/*|.github/workflows/ci.yml)
                     image=true ;;
                 esac
+                # What the app renders, the API it reads and the seed it signs in to.
+                case "$f" in
+                  apps/api/*|apps/web/*|packages/shared/*|packages/brand/*|tsconfig.base.json|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/actions/*|.github/workflows/ci.yml)
+                    a11y=true ;;
+                esac
               done <<< "$files"
             else
-              live=true demo=true docs=true image=true
+              live=true demo=true docs=true image=true a11y=true
             fi
           fi
 
@@ -112,6 +118,7 @@ jobs:
             echo "docs=$docs"
             echo "image=$image"
             echo "e2e=$e2e"
+            echo "a11y=$a11y"
           } | tee -a "$GITHUB_OUTPUT"
 
   # Not at night: the schedule exists for the two heavy jobs, and this already runs on
@@ -204,29 +211,7 @@ jobs:
 
       - uses: ./.github/actions/chromium
 
-      - name: Build the API
-        run: pnpm --filter @badlen/api build
-
-      - name: Apply the migrations
-        run: pnpm --filter @badlen/api prisma:deploy
-
-      - name: Start the API
-        run: node apps/api/dist/main.js > api.log 2>&1 &
-
-      - name: Wait for the API to report a live database
-        # Polled on db, never slept: the port opens only after bootstrap seeds the demo
-        # account, and a fixed sleep is either a flake or a wasted minute.
-        run: |
-          for i in $(seq 1 120); do
-            if curl -fs http://localhost:3001/api/health 2>/dev/null | grep -q '"db":"up"'; then
-              echo "the API reported db: up after ${i}s"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo 'the API never reported db: up'
-          cat api.log
-          exit 1
+      - uses: ./.github/actions/dev-api
 
       - name: Seed the account the two credentialed tests need
         # Through the API's own routes, so sign-up and account creation are exercised.
@@ -241,8 +226,64 @@ jobs:
         # that never rendered; one passed four in four, slowest test 8s of 30s.
         #
         # The four content-security-policy tests skip here: only the image job serves the
-        # policy.
-        run: pnpm --filter @badlen/web test:e2e --workers=1
+        # policy. The accessibility audit is left out: its own job ran it on every change
+        # this run could find it broken by.
+        run: pnpm --filter @badlen/web test:e2e --workers=1 --grep-invert 'a11y\.spec\.ts'
+
+      - name: The API's log, when something failed
+        if: failure()
+        run: cat api.log
+
+  # axe on every page (apps/web/e2e/a11y.spec.ts) against the API and the seeded demo account,
+  # on every pull request and push whose diff reaches what the app renders. Left out of
+  # `All checks passed` on purpose: it is not required until it has a record of green runs
+  # without a flake.
+  a11y:
+    name: Accessibility
+    needs: changes
+    timeout-minutes: 20
+    if: ${{ needs.changes.outputs.a11y == 'true' }}
+    runs-on: ubuntu-26.04
+    services:
+      db:
+        image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+        env:
+          POSTGRES_USER: badlen
+          POSTGRES_PASSWORD: badlen
+          POSTGRES_DB: badlen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badlen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway, as in the end-to-end job, which this one is a slice of.
+      DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
+      COOKIE_SECURE: 'false'
+      PORT: '3001'
+      WEB_PORT: '5173'
+      API_TARGET: http://localhost:3001
+      WEB_ORIGIN: http://localhost:5173
+      DEMO_SEED_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/boot-secrets
+
+      - uses: ./.github/actions/node-toolchain
+
+      - uses: ./.github/actions/workspace-install
+
+      - uses: ./.github/actions/chromium
+
+      - uses: ./.github/actions/dev-api
+
+      - name: Every page under axe
+        run: pnpm --filter @badlen/web test:e2e a11y.spec.ts --workers=1
 
       - name: The API's log, when something failed
         if: failure()

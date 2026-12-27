@@ -209,7 +209,7 @@ They drive a local dev server against the seeded demonstration account:
 pnpm --filter @badlen/web test:e2e
 ```
 
-CI does not run them on every push. They run when it matters instead:
+CI does not run the whole suite on every push. It runs when it matters instead:
 
 - on a `v*` tag, so cutting a release exercises the whole thing;
 - from the Actions tab (`workflow_dispatch`), against any branch;
@@ -224,6 +224,12 @@ CI does not run them on every push. They run when it matters instead:
 `CI / Production image` (the container built and walked in a browser for its security policy) runs on
 every push to `main`, on a pull request whose diff reaches what the image copies, and on the same four
 occasions.
+
+`CI / Accessibility` is the one spec that does run on every change: `a11y.spec.ts`, axe on every page,
+against the API and the seeded demonstration account. It runs on a pull request or a push to `main`
+whose diff reaches the web app, the API, the shared or brand package or the dependency setup, on a tag
+and from the Actions tab. The full run leaves it out, since this job has already audited every change
+that could break it. It does not block a merge yet: `CI / All checks passed` does not read it.
 
 The conditional jobs (`CI / Live database`, `CI / Static demo`, `CI / Docs touch targets`) run when a
 plain `git diff` reaches what they check; the rules are in the `CI / Changes` job. `CI / All checks
