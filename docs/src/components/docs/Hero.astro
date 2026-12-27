@@ -1,0 +1,64 @@
+---
+/**
+ * Starlight's home hero, with the brand gradient behind it: from 50rem up a flat arc across
+ * the whole content width, between the buttons and the cards; on a phone, behind the logo.
+ * Upstream's own component is rendered unchanged. Where WebGL2 is missing the canvas stays
+ * transparent and the page is as it was.
+ */
+import Default from '@astrojs/starlight/components/Hero.astro';
+---
+
+<div class="gradient-hero">
+  <canvas aria-hidden="true"></canvas>
+  <Default><slot /></Default>
+</div>
+
+<style>
+  .gradient-hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Stacked: a soft glow around the logo, above the words. */
+  canvas {
+    position: absolute;
+    z-index: -1;
+    top: -1.5rem;
+    left: -2rem;
+    width: calc(100% + 4rem);
+    height: calc(48% + 1.5rem);
+    pointer-events: none;
+    mask-image: radial-gradient(70% 68% at 50% 50%, #000 35%, transparent 100%);
+  }
+
+  @media (min-width: 50rem) {
+    /*
+       Faded at both sides and at the top; the third layer clears the ground behind the
+       title and the tagline, where the text must keep its 4.5:1 against the plain page.
+    */
+    canvas {
+      top: 15%;
+      left: 0;
+      width: 100%;
+      height: 85%;
+      mask-image:
+        linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%),
+        linear-gradient(to bottom, transparent 0, #000 50%, #000 90%, transparent 100%),
+        radial-gradient(48% 52% at 24% 36%, transparent 55%, #000 100%);
+      mask-composite: intersect;
+    }
+  }
+</style>
+
+<script>
+  import { BRAND_STOPS, mountGradient } from '@badlen/brand/gradient';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.gradient-hero canvas');
+  if (canvas) {
+    const wide = matchMedia('(min-width: 50rem)');
+    // Flatter across the content width than the stacked glow around the logo.
+    const shape = () => ({ crest: wide.matches ? 0.8 : 0.5, radius: wide.matches ? 4 : 1.42 });
+    const gradient = mountGradient(canvas, { stops: BRAND_STOPS, ...shape() });
+    if (gradient) wide.addEventListener('change', () => gradient.setShape(shape()));
+  }
+</script>

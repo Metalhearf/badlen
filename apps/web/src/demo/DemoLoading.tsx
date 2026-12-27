@@ -1,8 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandGradient } from '../components/BrandGradient';
 import { Button } from '../components/ui';
 import { IconAlert } from '../components/icons';
 import { formatPercent } from '../lib/format';
+import { paletteStops } from '../lib/paletteStops';
 import {
   formatMegabytes,
   isDownloading,
@@ -65,7 +67,14 @@ export function DemoLoading() {
 
   const percent = Math.round(shown * 100);
   return (
-    <div className="grid min-h-screen place-items-center p-4">
+    <div className="relative isolate grid min-h-screen place-items-center p-4">
+      {/* The ring and its words sit in a clearing of plain ground, where their contrast is the page's own. */}
+      <BrandGradient
+        stops={paletteStops}
+        crest={0.78}
+        className="pointer-events-none fixed inset-0 -z-10 h-full w-full"
+        style={{ maskImage: 'radial-gradient(300px 220px at 50% 47%, transparent 55%, #000 100%)' }}
+      />
       <div className="flex flex-col items-center gap-5 text-center">
         <div
           role="progressbar"

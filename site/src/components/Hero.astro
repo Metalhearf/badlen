@@ -54,7 +54,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
   (`TopBar.astro`) is the banner.
 */}
 <section class="split">
-  <div class="split__halo" aria-hidden="true"></div>
+  <div class="split__halo" aria-hidden="true"><canvas></canvas></div>
 
   <div class="split__grid mx-auto max-w-[82rem] px-6">
     <div class="split__say">
@@ -182,6 +182,25 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     pointer-events: none;
   }
 
+  /*
+     The drawn light takes the glow's place only once WebGL2 has answered (the script below sets
+     `data-gl`), so a browser without it keeps the CSS glow above. The mask keeps the plain
+     ground under the title, the lead, the buttons and the note: stacked it fades in from the
+     top, side by side from the left.
+  */
+  .split__halo canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .split__halo[data-gl] {
+    inset: 50% -10% 0 -10%;
+    background: none;
+    opacity: 1;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 25%, #000 85%, transparent 100%);
+  }
+
   .split__grid {
     position: relative;
     display: grid;
@@ -241,6 +260,16 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
       opacity: 0.85;
     }
 
+    .split__halo[data-gl] {
+      inset: 0 -6% 0 30%;
+      background: none;
+      opacity: 1;
+      mask-image:
+        linear-gradient(to right, transparent 0, #000 30%),
+        linear-gradient(to bottom, transparent 0, #000 25%, #000 78%, transparent 100%);
+      mask-composite: intersect;
+    }
+
     .split__grid {
       grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
       align-items: center;
@@ -288,3 +317,20 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     }
   }
 </style>
+
+<script>
+  import { BRAND_STOPS, mountGradient } from '@badlen/brand/gradient';
+
+  const halo = document.querySelector<HTMLElement>('.split__halo');
+  const canvas = halo?.querySelector('canvas');
+  if (halo && canvas) {
+    const wide = matchMedia('(width >= 64rem)');
+    // The crest sits low behind the deck when side by side, mid-height when stacked.
+    const crest = () => (wide.matches ? 0.8 : 0.5);
+    const gradient = mountGradient(canvas, { stops: BRAND_STOPS, crest: crest() });
+    if (gradient) {
+      halo.dataset.gl = '';
+      wide.addEventListener('change', () => gradient.setShape({ crest: crest(), radius: 1.42 }));
+    }
+  }
+</script>
