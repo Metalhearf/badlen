@@ -5,6 +5,9 @@ import { ymd } from '../common/date-utc';
 /** A request that never comes back would hold a page, a job or a click open for as long as the socket lives. */
 export const SOURCE_TIMEOUT_MS = 12_000;
 
+/** The largest answer read from a source; the biggest honest one (a price history) is under a megabyte. */
+export const SOURCE_MAX_BODY_BYTES = 8 * 1024 * 1024;
+
 type OutageReason =
   | 'timeout' // it did not answer inside SOURCE_TIMEOUT_MS
   | 'network' // the connection failed (DNS, refused, reset)
@@ -141,7 +144,7 @@ async function attemptJson<T>(
     }
     let body: unknown;
     try {
-      body = await res.json();
+      body = await readJsonCapped(res);
     } catch (err) {
       // A rate-limit or captcha page comes as HTML with a 200.
       const reason = controller.signal.aborted ? 'timeout' : 'malformed';
@@ -157,6 +160,28 @@ async function attemptJson<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Reads at most `SOURCE_MAX_BODY_BYTES` before parsing: `res.json()` buffers whatever a
+ * source streams inside the timeout, in the one process every reader shares.
+ */
+async function readJsonCapped(res: Response): Promise<unknown> {
+  if (!res.body) return res.json();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > SOURCE_MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new RangeError(`answer larger than ${SOURCE_MAX_BODY_BYTES} bytes`);
+    }
+    chunks.push(value);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
 /** For a source that answers a name it does not know with a 404: that is an answer, not an outage. */
