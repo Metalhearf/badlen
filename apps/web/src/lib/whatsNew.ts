@@ -71,7 +71,7 @@ export function useWhatsNewDialog(): boolean {
 export const closeWhatsNew = () => setDialogOpen(false);
 
 /** Marks the newest entry as read, for the account, and opens the dialog. */
-export function openWhatsNew(latest: Release | undefined): void {
+function openWhatsNew(latest: Release | undefined): void {
   if (latest) setPreference('whatsNewSeen', latest.version);
   setDialogOpen(true);
 }

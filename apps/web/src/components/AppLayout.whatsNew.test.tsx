@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -49,9 +49,9 @@ async function mount(narrow = false) {
     );
   });
   // The bundle is fetched after the first paint.
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  });
+  const { default: live } = await import('../i18n');
+  await vi.waitFor(() => expect(live.hasResourceBundle('fr', 'whatsNew')).toBe(true));
+  await act(async () => {});
 }
 
 beforeAll(async () => {
