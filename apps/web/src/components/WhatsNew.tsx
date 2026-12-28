@@ -55,7 +55,7 @@ export function WhatsNewEntry({
   return (
     <section
       aria-label={t('whatsNew.title')}
-      className="group/whats relative mt-4 shrink-0 rounded-card border border-line bg-surface-2 p-3"
+      className="relative mt-4 shrink-0 rounded-card border border-line bg-surface-2 p-3"
     >
       <div className="flex items-center gap-2 pr-6">
         <IconSparkles aria-hidden className="shrink-0 text-brand" width={16} height={16} />
@@ -74,13 +74,11 @@ export function WhatsNewEntry({
       >
         {t('whatsNew.open')}
       </button>
-      {/* Shown on hover, on keyboard focus and where there is no hover: a close button that
-          took the tap while invisible would be a trap. */}
       <button
         type="button"
         onClick={dismiss}
         aria-label={t('whatsNew.dismiss')}
-        className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-[var(--radius-sm)] text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/whats:opacity-100 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100"
+        className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-[var(--radius-sm)] text-ink-soft transition-colors hover:bg-surface hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9"
       >
         <IconClose width={14} height={14} />
       </button>

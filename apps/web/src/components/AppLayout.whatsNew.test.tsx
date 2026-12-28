@@ -7,6 +7,7 @@ import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 import { reloadModuleGraph } from '../test/modules';
+import { APP_VERSION } from '../lib/version';
 import fr from '../i18n/locales/fr/whatsNew.json';
 
 /**
@@ -28,6 +29,7 @@ async function mount(narrow = false) {
   installMatchMedia(narrow);
   await reloadModuleGraph();
   const { AppLayout } = await import('./AppLayout');
+  const { AboutCard } = await import('../pages/settings/AboutTab');
   const { ThemeProvider } = await import('../theme/ThemeProvider');
   const { PrivacyProvider } = await import('../lib/privacy');
   const { queryClient } = await import('../lib/queryClient');
@@ -39,7 +41,7 @@ async function mount(narrow = false) {
             <PrivacyProvider>
               <Routes>
                 <Route element={<AppLayout />}>
-                  <Route path="/" element={<p>page</p>} />
+                  <Route path="/" element={<AboutCard />} />
                 </Route>
               </Routes>
             </PrivacyProvider>
@@ -103,6 +105,23 @@ describe('the What’s new card', () => {
 
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { whatsNewSeen: VERSION });
     expect(screen.queryByRole('region', { name: 'Nouveautés' })).toBeNull();
+  });
+
+  it('can be brought back from About, beside the version, after it was closed', async () => {
+    await mount();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: "Masquer jusqu'à la prochaine version" }));
+    });
+    expect(screen.queryByRole('region', { name: 'Nouveautés' })).toBeNull();
+
+    const button = screen.getByRole('button', { name: 'Voir les nouveautés' });
+    expect(button.parentElement?.textContent).toContain(APP_VERSION);
+    await act(async () => {
+      fireEvent.click(button);
+    });
+
+    const dialog = screen.getByRole('dialog', { name: 'Nouveautés de Badlen' });
+    expect(dialog.textContent).toContain(entry.highlights['1']);
   });
 
   it('stays hidden for an account that is already on the current version', async () => {
