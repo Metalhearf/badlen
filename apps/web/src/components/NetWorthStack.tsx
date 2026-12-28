@@ -6,7 +6,12 @@ import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
-import { ChartMarkers, MarkerTrack, type Markers } from './timeline/ChartMarkers';
+import {
+  ChartMarkers,
+  MarkerTrack,
+  type MarkerFigure,
+  type Markers,
+} from './timeline/ChartMarkers';
 import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS, timeTicks } from '../lib/chart';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
@@ -142,7 +147,7 @@ export function NetWorthStack({
   reading,
 }: {
   markers?: Markers;
-  reading?: (time: number) => string | null;
+  reading?: (time: number) => MarkerFigure[] | null;
   points: StackPoint[];
   bands: StackBand[];
   gradientId: string;

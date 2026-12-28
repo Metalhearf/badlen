@@ -342,6 +342,7 @@ function PortfolioCard({
 }) {
   const { t } = useTranslation('analytics');
   const { t: tTimeline } = useTranslation('timeline');
+  const { t: tWealth } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   // The net line is drawn twice, from the same numbers: the stretches whose two ends
   // were both complete, and the stretches that touch a point taken during an outage.
@@ -362,12 +363,11 @@ function PortfolioCard({
       net: p.total,
     }));
     return (
-      jump &&
-      tTimeline('markers.jump', {
-        gross: signedEurText(jump.gross!),
-        debt: signedEurText(jump.debt!),
-        net: signedEurText(jump.net!),
-      })
+      jump && [
+        { label: tWealth('netWorth.gross'), value: signedEurText(jump.gross!) },
+        { label: t('evolution.portfolio.debts'), value: signedEurText(jump.debt!) },
+        { label: t('evolution.portfolio.total'), value: signedEurText(jump.net!) },
+      ]
     );
   };
   return (

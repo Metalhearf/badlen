@@ -217,9 +217,7 @@
     "label": "Life markers on the curve",
     "shared": "The same choice holds for every chart and for the timeline.",
     "end": "End · {{label}}",
-    "jump": "That month: gross {{gross}}, debt {{debt}}, net {{net}}.",
-    "net": "At that point: net {{net}}.",
-    "projected": "Projected wealth on that date: ≈ {{value}} (central scenario, {{rate}}%/year).",
+    "projectedLabel": "Central scenario ({{rate}}%/year)",
     "addHere": "Add a marker in {{date}}"
   },
   "suggestions": {

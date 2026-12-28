@@ -22,6 +22,11 @@ import { useAnchoredPopover } from '../../lib/useAnchoredPopover';
 
 const PILL = 24;
 
+export interface MarkerFigure {
+  label: string;
+  value: string;
+}
+
 /** A finger's pointer: marks closer than their 38px hit areas then share one. */
 export const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const YEAR = 365.25 * 86_400_000;
@@ -141,8 +146,8 @@ export function ChartMarkers({
 }: {
   m: Markers;
   axis?: 'time' | 'year';
-  /** What the curve did at that moment, said in a sentence; amounts are masked here. */
-  reading?: (time: number) => string | null;
+  /** What the curve did at that moment, as label and figure pairs; amounts are masked here. */
+  reading?: (time: number) => MarkerFigure[] | null;
 }) {
   const { t } = useTranslation('timeline');
   const pf = usePrivacyFormat();
@@ -220,7 +225,7 @@ export function ChartMarkers({
           first.end ? first.item.end! : first.item.date,
           first.end ? (first.item.endPrecision ?? 'day') : first.item.precision,
         );
-        const sentence = reading?.(first.time) ?? null;
+        const figures = reading?.(first.time) ?? null;
         const Icon = timelineIcon(first.item.type);
         const ahead = first.time > Date.now();
         return (
@@ -234,14 +239,22 @@ export function ChartMarkers({
             onBlur={() => m.setActive(null)}
           >
             <HoverCard
-              cardClassName="w-72"
-              title={
-                g.marks.length > 1 ? t('band.cluster', { date: when, count: g.marks.length }) : when
-              }
+              cardClassName="w-max py-2"
               body={
-                <span className="flex flex-col gap-2">
+                <span className="flex max-w-64 flex-col">
                   <ItemSummary items={g.marks.map((x) => x.item)} />
-                  {sentence && <span className="text-ink">{pf.text(sentence)}</span>}
+                  {figures && figures.length > 0 && (
+                    <span className="mt-2 flex flex-col gap-0.5 border-t border-line pt-1.5">
+                      {figures.map((f) => (
+                        <span key={f.label} className="flex items-baseline justify-between gap-4">
+                          <span className="text-ink-soft">{f.label}</span>
+                          <span className="tnum whitespace-nowrap text-ink">
+                            {pf.text(f.value)}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </span>
               }
             >

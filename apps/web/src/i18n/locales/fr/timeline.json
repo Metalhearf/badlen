@@ -217,9 +217,7 @@
     "label": "Repères de vie sur la courbe",
     "shared": "Ce choix s'applique à tous les graphiques et à la frise.",
     "end": "Fin · {{label}}",
-    "jump": "Ce mois-là : brut {{gross}}, dettes {{debt}}, net {{net}}.",
-    "net": "À cette date : net {{net}}.",
-    "projected": "Patrimoine projeté à cette date : ≈ {{value}} (scénario central, {{rate}} %/an).",
+    "projectedLabel": "Scénario central ({{rate}} %/an)",
     "addHere": "Ajouter un repère en {{date}}"
   },
   "suggestions": {
