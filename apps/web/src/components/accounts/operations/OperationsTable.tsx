@@ -7,6 +7,7 @@ import { Money } from '../../../lib/privacy';
 import type { TxRow } from '../../../lib/movements';
 import type { CategoryNode } from '../../../lib/categoryTree';
 import { useRestoredScroll } from '../../../lib/useRestoredScroll';
+import { useWindowedRows } from '../../../lib/useWindowedRows';
 import { ColumnHead, type ColumnSort } from '../../recordList';
 import {
   NoteEditor,
@@ -39,14 +40,31 @@ export const OperationsTable = memo(function OperationsTable({
 }) {
   const { t } = useTranslation('pages');
   const scroll = useRestoredScroll();
+  const win = useWindowedRows(
+    rows.map((r) => r.id),
+    actions.noting,
+    scroll,
+  );
   return (
-    <div className="max-h-[32rem] overflow-auto" {...scroll}>
-      <table className="w-full min-w-[44rem] text-sm">
+    <div
+      className="max-h-[32rem] overflow-auto"
+      ref={win.ref}
+      onScroll={win.onScroll}
+      onFocus={win.onFocus}
+    >
+      {/* A windowed table says its size, or a screen reader counts only the rows drawn. */}
+      <table
+        className="w-full min-w-[44rem] text-sm"
+        aria-rowcount={win.windowed ? rows.length + 1 : undefined}
+      >
         <caption className="sr-only">{t('transactions.operations')}</caption>
         {/* Sticky, so the sort stays in reach down the list; the rule under it is a
             shadow because a collapsed border scrolls away with the first row. */}
         <thead className="sticky top-0 z-[1] bg-surface shadow-[inset_0_-1px_0_var(--line)]">
-          <tr className="text-xs uppercase tracking-wider text-ink-faint">
+          <tr
+            className="text-xs uppercase tracking-wider text-ink-faint"
+            aria-rowindex={win.windowed ? 1 : undefined}
+          >
             <ColumnHead
               label={t('transactions.form.date')}
               col="date"
@@ -73,9 +91,22 @@ export const OperationsTable = memo(function OperationsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((tx) => (
-            <OperationRow key={tx.id} tx={tx} categories={categories} actions={actions} />
-          ))}
+          {win.slots.map((slot) =>
+            typeof slot === 'number' ? (
+              <OperationRow
+                key={rows[slot]!.id}
+                tx={rows[slot]!}
+                rowIndex={win.windowed ? slot + 2 : undefined}
+                categories={categories}
+                actions={actions}
+                measure={win.measure}
+              />
+            ) : (
+              <tr key={`gap-${slot.from}`} aria-hidden style={{ height: slot.gap }}>
+                <td colSpan={5} className="p-0" />
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
     </div>
@@ -85,15 +116,23 @@ export const OperationsTable = memo(function OperationsTable({
 /** One row, drawn again only when its operation, the categories or the actions change. */
 const OperationRow = memo(function OperationRow({
   tx,
+  rowIndex,
   categories,
   actions,
+  measure,
 }: {
   tx: TxRow;
+  rowIndex?: number;
   categories: CategoryNode[];
   actions: OperationActions;
+  measure?: (id: string, el: HTMLElement | null) => void;
 }) {
   return (
-    <tr className="border-b border-line last:border-0 hover:bg-surface-2">
+    <tr
+      ref={measure && ((el) => measure(tx.id, el))}
+      aria-rowindex={rowIndex}
+      className="border-b border-line last:border-0 hover:bg-surface-2"
+    >
       {/* One line whatever the date format spells, and `pl-3` on the label
         beside it, or two hundred rows read `2026-09-26Cinéma`. */}
       <td className="py-3 pl-5 tnum whitespace-nowrap text-ink-faint">{formatDate(tx.date)}</td>

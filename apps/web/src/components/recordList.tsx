@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, type SelectOption } from './ui';
 import { IconArrowUp, IconArrowDown, IconCaretUp } from './icons';
@@ -41,7 +41,7 @@ export function RecordCard({
   indented,
   className,
   ...rest
-}: Omit<HTMLAttributes<HTMLLIElement>, 'title'> & {
+}: Omit<ComponentProps<'li'>, 'title'> & {
   title: ReactNode;
   amount: ReactNode;
   /** The secondary facts, under the pair above. */
