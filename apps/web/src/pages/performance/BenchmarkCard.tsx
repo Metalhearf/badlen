@@ -5,9 +5,9 @@ import { BENCHMARK_KEYS, BENCHMARKS, type BenchmarkKey } from '@badlen/shared';
 import { Card, SectionTitle, Select } from '../../components/ui';
 import { ChartFrame } from '../../components/ChartFrame';
 import { LegendItem, Row, TooltipShell, oneDecimal } from '../../components/analytics/chartKit';
-import { AXIS, GRID } from '../../lib/chart';
+import { AXIS, GRID, timeTicks } from '../../lib/chart';
 import { formatNumber, signClass } from '../../lib/format';
-import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
+import { dateFormatter, dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
 import { perfPctSigned, type PerformanceBenchmark } from '../../lib/portfolioPerformance';
 import { MONTH_AXIS } from './monthAxis';
 import { BY_DATE, seriesData } from '../../lib/chartData';
@@ -22,7 +22,7 @@ import { BY_DATE, seriesData } from '../../lib/chartData';
  */
 function monthName(monthKey: string): string {
   if (readDateFormat() === 'iso') return monthKey;
-  return new Intl.DateTimeFormat(dateLocale(), {
+  return dateFormatter(dateLocale(), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -112,7 +112,7 @@ export function BenchmarkCard({
       >
         <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
-          <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
+          <XAxis {...MONTH_AXIS} ticks={timeTicks(benchmark.series)} tickFormatter={formatTick} />
           <YAxis width={44} {...AXIS} tickFormatter={(v: number) => String(Math.round(v))} />
           <Tooltip
             isAnimationActive={false}

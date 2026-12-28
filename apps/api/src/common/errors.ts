@@ -1241,6 +1241,12 @@ const PARAMETERIZED = {
     en: (sent: string, accepted: string) =>
       `Unknown decomposition: ${sent}. This dashboard decomposes ${accepted}.`,
   },
+  'dashboard.unknownSeries': {
+    fr: (sent: string, accepted: string) =>
+      `Découpe de la courbe inconnue\u202f: ${sent}. La seule découpe est ${accepted}.`,
+    en: (sent: string, accepted: string) =>
+      `Unknown cut of the curve: ${sent}. The only cut is ${accepted}.`,
+  },
   // Names the value: the caller is web code that misspelled a key.
   'achievement.unknownSignal': {
     fr: (key: string) => `Succès inconnu\u202f: ${key}`,

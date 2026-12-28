@@ -66,6 +66,44 @@ self.addEventListener('activate', (event) => {
  * (apps/api/src/static/spa.ts). At quality 11, 12 % under gzip on the first screen; that
  * quality costs a second of CPU for the entry alone, so it is paid here and not per request.
  */
+const SOURCE = /[\\/]apps[\\/]web[\\/]src[\\/]/;
+const RECHARTS = /node_modules[\\/]recharts[\\/]/;
+
+/**
+ * The modules of the app that several chunks share and that reach no chart, for one chunk
+ * named `common`. Left to the bundler, each shared module is a chunk of its own: a first
+ * visit fetched 52 scripts, over HTTP/1.1 six at a time, about nine round trips before the
+ * first screen.
+ *
+ * Without charts because a shared module that imports `recharts` would pull the 115 kB
+ * chart library into the sign-in screen (see the order note on the groups below). The
+ * graph is read as the files are parsed, and the groups ask only once it is complete.
+ */
+function commonChunk() {
+  const imports = new Map<string, readonly string[]>();
+  const reaches = new Map<string, boolean>();
+  const reachesCharts = (id: string): boolean => {
+    const known = reaches.get(id);
+    if (known !== undefined) return known;
+    // Set before the walk, so an import cycle ends instead of recursing.
+    reaches.set(id, false);
+    const found = RECHARTS.test(id) || (imports.get(id) ?? []).some(reachesCharts);
+    reaches.set(id, found);
+    return found;
+  };
+  return {
+    plugin: {
+      name: 'badlen:common-chunk',
+      moduleParsed(info) {
+        imports.set(info.id, info.importedIds);
+      },
+    } satisfies Plugin,
+    test: (id: string) => SOURCE.test(id) && !reachesCharts(id),
+  };
+}
+
+const common = commonChunk();
+
 /** The licences of the packages and fonts this build carries, from the one committed file. */
 function thirdPartyLicenses(): Plugin {
   return {
@@ -131,6 +169,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     retireStaleServiceWorker(),
+    common.plugin,
     thirdPartyLicenses(),
     // The static demonstration (`pnpm build:demo`) answers /api inside the tab and its host
     // compresses for itself: neither an offline worker nor the Brotli copies have a use there.
@@ -206,6 +245,7 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/]react(-dom|-router)?[\\/]/ },
             { name: 'query', test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },
             { name: 'recharts', test: /node_modules[\\/]recharts[\\/]/ },
+            { name: 'common', test: common.test, minShareCount: 3 },
           ],
         },
       },

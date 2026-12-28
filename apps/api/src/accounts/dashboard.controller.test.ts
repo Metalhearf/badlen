@@ -22,16 +22,26 @@ function makeController() {
   const dashboard = { build: vi.fn().mockResolvedValue({}) };
   const controller = new DashboardController(dashboard as never);
   const user = { id: 'u1' } as never;
-  const call = async (window?: string, category?: string, composition?: string) => {
-    await controller.get(user, window, undefined, undefined, category, composition);
+  const call = async (
+    window?: string,
+    category?: string,
+    composition?: string,
+    series?: string,
+  ) => {
+    await controller.get(user, window, undefined, undefined, category, composition, series);
     return dashboard.build.mock.calls.at(-1)!;
   };
   /** The shortcut the route resolved, off the period it handed the service. */
   const windowOf = (args: unknown[]) => (args[1] as { window: string | null }).window;
   /** What the route refuses, as the sentence it refuses with. */
-  const refusal = async (window?: string, category?: string, composition?: string) => {
+  const refusal = async (
+    window?: string,
+    category?: string,
+    composition?: string,
+    series?: string,
+  ) => {
     const thrown = await controller
-      .get(user, window, undefined, undefined, category, composition)
+      .get(user, window, undefined, undefined, category, composition, series)
       .then(() => null)
       .catch((e: unknown) => e);
     expect(thrown).toBeInstanceOf(BadRequestException);
@@ -155,5 +165,13 @@ describe('DashboardController: filtering the parameters', () => {
     expect((await call('1y', 'livret'))[3]).toBe(false);
     expect((await call('1y', 'livret', ''))[3]).toBe(false);
     expect(await makeController().refusal('1y', 'livret', 'categories')).toContain('categories');
+  });
+
+  // The Evolution page read a 1 MB daily history for three figures (audit of every screen).
+  it('hands the first point alone to a caller that asks for it, and refuses another cut', async () => {
+    const { call } = makeController();
+    expect((await call('all', 'all', undefined, 'first'))[4]).toBe(true);
+    expect((await call('all'))[4]).toBe(false);
+    expect(await makeController().refusal('all', 'all', undefined, 'last')).toContain('last');
   });
 });

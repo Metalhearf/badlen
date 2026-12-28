@@ -1,6 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
+import {
+  AXIS,
+  eurAxis,
+  eurTooltip,
+  IN_FRONT,
+  LINE_CURSOR,
+  TIME_AXIS,
+  timeTicks,
+} from '../../lib/chart';
 import { formatDate } from '../../lib/preferences';
 import { useMonthTick } from '../analytics/chartKit';
 import { usePrivacyFormat } from '../../lib/privacy';
@@ -63,7 +71,13 @@ export function LineValueOverTime({
                 <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis {...TIME_AXIS} {...AXIS} minTickGap={32} tickFormatter={formatTick} />
+            <XAxis
+              {...TIME_AXIS}
+              {...AXIS}
+              ticks={timeTicks(detail.history)}
+              minTickGap={32}
+              tickFormatter={formatTick}
+            />
             <YAxis {...eurAxis(pf)} />
             <Tooltip
               isAnimationActive={false}

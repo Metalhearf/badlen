@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatEur, formatNumber } from '../../lib/format';
-import { dateLocale } from '../../lib/preferences';
+import { dateFormatter, dateLocale } from '../../lib/preferences';
 
 /** One rung of the ladder, as the server hands it over. */
 export interface Milestone {
@@ -42,7 +42,7 @@ export function beyondHorizon(ym: string, now = new Date()): boolean {
 export function formatMonth(ym: string): string {
   const [y, m] = ym.split('-').map(Number);
   if (!y || !m) return ym;
-  return new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric' }).format(
+  return dateFormatter(dateLocale(), { month: 'short', year: 'numeric' }).format(
     new Date(y, m - 1, 1),
   );
 }

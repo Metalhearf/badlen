@@ -7,7 +7,7 @@ import { SeriesAssumptionNote } from '../../components/SeriesAssumptionNote';
 import { monthTint, oneDecimal, swatchCell, tintCell } from '../../components/analytics/chartKit';
 import { formatEur, pctSign } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
-import { dateLocale } from '../../lib/preferences';
+import { dateFormatter, dateLocale } from '../../lib/preferences';
 import type { SeriesAssumption } from '../../lib/provenance';
 import type { PerformanceMonthly } from '../../lib/portfolioPerformance';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
@@ -38,7 +38,7 @@ function tintEuro(v: number | null, maxAbs: number): CSSProperties {
 function monthLabels(value: unknown): string[] {
   const list: unknown[] = Array.isArray(value) ? value : [];
   if (list.length === 12) return list.map((m) => String(m));
-  const fmt = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
+  const fmt = dateFormatter(dateLocale(), { month: 'short', timeZone: 'UTC' });
   return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))));
 }
 

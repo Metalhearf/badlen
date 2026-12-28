@@ -7,12 +7,12 @@ import { IconChartArea, IconLineChart, type AppIcon } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS, timeTicks } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { BY_DATE, seriesData, wholeEur } from '../lib/chartData';
 import { SignedEur, SignedPct, signedEurText } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
-import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
+import { dateFormatter, dateLocale, readDateFormat, formatDate } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
 import type { Period } from '../lib/period';
 import {
@@ -336,7 +336,7 @@ export function NetWorthChartCard({
   const tickFormat = useMemo(
     () =>
       dateFmt === 'locale'
-        ? new Intl.DateTimeFormat(
+        ? dateFormatter(
             dateLocale(),
             spansYears
               ? { month: 'short', year: '2-digit', timeZone: 'UTC' }
@@ -507,7 +507,13 @@ export function NetWorthChartCard({
                   <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+              <XAxis
+                {...TIME_AXIS}
+                {...AXIS}
+                ticks={timeTicks(rows)}
+                minTickGap={40}
+                tickFormatter={formatTick}
+              />
               <YAxis
                 {...eurAxis(pf, 48, span)}
                 // The data's own range, never zero. recharts anchors a numeric axis at

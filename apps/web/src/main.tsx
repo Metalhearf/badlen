@@ -1,7 +1,10 @@
-// IBM Plex Sans for text (figures: index.css, from IBM's own files), JetBrains Mono for codes.
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
+// IBM Plex Sans for text (its Latin letters and figures: index.css, from IBM's own files), JetBrains Mono for codes.
+import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+import '@fontsource/ibm-plex-sans/extra-400.css';
+import '@fontsource/ibm-plex-sans/extra-500.css';
+import '@fontsource/ibm-plex-sans/extra-600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../lib/api';
-import { dateLocale, formatDate } from '../lib/preferences';
+import { dateFormatter, dateLocale, formatDate } from '../lib/preferences';
 
 /**
  * One line in the shell saying the figures on screen are older than they look.
@@ -51,7 +51,7 @@ function staleSince(client: QueryClient): number {
 /** The hour and minute the figures date from, with the day when it is not today. */
 function ageLabel(at: number): string {
   const when = new Date(at);
-  const time = new Intl.DateTimeFormat(dateLocale(), {
+  const time = dateFormatter(dateLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   }).format(when);

@@ -56,7 +56,7 @@ import {
   oneDecimal,
   useMonthTick,
 } from '../components/analytics/chartKit';
-import { AXIS, eurAxis, GRID, TIME_AXIS } from '../lib/chart';
+import { AXIS, eurAxis, GRID, TIME_AXIS, timeTicks } from '../lib/chart';
 import {
   ChartMarkers,
   MarkersFilter,
@@ -126,9 +126,9 @@ export function Evolution() {
      different percentages, in two pills drawn alike, with nothing on either to say which
      was which.
 
-     The same query key as /patrimoine's own (`['dashboard', 'all', 'all', false]`), so a
-     reader walking between the two screens pays for one answer and both read it. */
-  const wealth = useDashboardData(overWindow('all'));
+     Only the first point of the curve: this page reads the figures and the day the history
+     starts, and a daily history of sixteen years is a megabyte of JSON for three numbers. */
+  const wealth = useDashboardData(overWindow('all'), 'all', true, false, true);
   // Only its yearly rows are read, to say how much of the change is savings. The key is
   // Performance's own, so a reader who walks between the pages pays for one answer, and
   // the split is left out rather than awaited when it is late.
@@ -412,7 +412,13 @@ function PortfolioCard({
             </linearGradient>
           </defs>
           <CartesianGrid {...GRID} />
-          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis
+            {...TIME_AXIS}
+            {...AXIS}
+            ticks={timeTicks(rows)}
+            minTickGap={40}
+            tickFormatter={formatTick}
+          />
           <YAxis {...eurAxis(pf)} />
           <Tooltip isAnimationActive={false} content={<PortfolioTooltip />} />
           <Area
@@ -580,7 +586,13 @@ function DriftCard({
       >
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
-          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis
+            {...TIME_AXIS}
+            {...AXIS}
+            ticks={timeTicks(rows)}
+            minTickGap={40}
+            tickFormatter={formatTick}
+          />
           <YAxis
             width={40}
             domain={[0, 100]}
