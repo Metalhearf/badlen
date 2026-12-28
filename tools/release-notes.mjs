@@ -5,6 +5,9 @@
  *
  *   node tools/release-notes.mjs v0.2.0
  *
+ * The English What's new entry of a final release (apps/web/src/i18n/locales/en/whatsNew.json)
+ * is printed above them as `## Highlights`.
+ *
  * The `Release` job of .github/workflows/ci.yml runs it on a `v*` tag. Every other commit
  * type stays out, which is why CONTRIBUTING.md asks for the type a changelog reader needs.
  */
@@ -44,7 +47,7 @@ const entry = ({ scope, summary }) => `- ${scope ? `**${scope}:** ` : ''}${summa
  * `previous` is the tag the list starts after, or null for the first release: most of the
  * commits before it carry no type, so a list of them would leave out most of the work.
  */
-export function releaseNotes({ tag, previous, messages, repository }) {
+export function releaseNotes({ tag, previous, messages, repository, highlights = null }) {
   const blocks = [];
   if (previous === null) {
     blocks.push('The first release: there is no earlier one to list changes against.');
@@ -66,6 +69,13 @@ export function releaseNotes({ tag, previous, messages, repository }) {
 
   const version = tag.replace(/^v/, '');
   const asset = (name) => `https://github.com/${repository}/releases/download/${tag}/${name}`;
+  if (highlights) {
+    blocks.unshift(
+      '## Highlights',
+      highlights.summary,
+      highlights.highlights.map((h) => `- ${h}`).join('\n'),
+    );
+  }
   blocks.unshift(
     'Badlen is a self-hosted, open-source personal wealth manager. ' +
       'Try the [demo](https://demo.badlen.fr) or read the [documentation](https://docs.badlen.fr).',
@@ -103,6 +113,13 @@ export function releaseNotes({ tag, previous, messages, repository }) {
     );
   }
   return blocks.join('\n\n') + '\n';
+}
+
+/** The English What's new entry of a version, or null when it has none (a pre-release). */
+export function highlightsOf(version, root) {
+  const file = `${root}/apps/web/src/i18n/locales/en/whatsNew.json`;
+  const found = JSON.parse(readFileSync(file, 'utf8')).releases?.[version];
+  return found ? { summary: found.summary, highlights: Object.values(found.highlights) } : null;
 }
 
 const git = (args, cwd) =>
@@ -157,6 +174,7 @@ if (realpathSync(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
       previous,
       messages: previous === null ? [] : messagesBetween(previous, tag, ROOT),
       repository: repositoryOf(ROOT),
+      highlights: highlightsOf(tag.replace(/^v/, ''), ROOT),
     }),
   );
 }

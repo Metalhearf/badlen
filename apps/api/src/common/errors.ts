@@ -82,6 +82,9 @@ const FR = {
     'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
   'preferences.overviewSplitWideNotWhole':
     'Les séparations de la synthèse sur trois cartes se transmettent en pourcentages entiers.',
+  'preferences.whatsNewSeenNotText': 'La dernière version des nouveautés lue se transmet en texte.',
+  'preferences.whatsNewSeenFormat':
+    "La dernière version des nouveautés lue s'écrit comme un numéro de version, par exemple 0.2.0.",
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
@@ -667,6 +670,9 @@ const EN: Record<keyof typeof FR, string> = {
     "The curve's share of the overview travels as a whole percentage.",
   'preferences.overviewSplitWideNotWhole':
     "The three-card overview's rules travel as whole percentages.",
+  'preferences.whatsNewSeenNotText': "The last What's new version read travels as text.",
+  'preferences.whatsNewSeenFormat':
+    "The last What's new version read is written as a version number, for example 0.2.0.",
 
   'admin.only': 'Administrators only',
   'admin.registrationEnabledNotBoolean': 'Opening registration travels as a boolean.',
@@ -1447,6 +1453,10 @@ const PARAMETERIZED = {
   'preferences.hiddenTileTooLong': {
     fr: (n: string) => `Le nom d'une tuile masquée fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The name of a hidden tile is ${enChars(n)} at the longest.`,
+  },
+  'preferences.whatsNewSeenTooLong': {
+    fr: (n: string) => `La version des nouveautés lue fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The What's new version read is ${enChars(n)} at the longest.`,
   },
   'preferences.overviewSplitTooSmall': {
     fr: (n: string) => `La part de la courbe dans la synthèse fait ${n}\u202f% au minimum.`,

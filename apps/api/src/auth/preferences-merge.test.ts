@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
 import { emptyDatabase } from '../common/test-db';
@@ -93,5 +94,20 @@ describe('the preferences saved one at a time', () => {
       sidebarCollapsed: false,
       hiddenTiles: [],
     });
+  });
+});
+
+describe("a new account's What's new", () => {
+  it('starts on the version it was created on, so it has nothing to catch up on', async () => {
+    const auth = await serviceOver({});
+
+    const created = await auth.register({
+      email: 'new@example.test',
+      username: 'newcomer',
+      password: 'correct-horse-battery-staple-4821',
+    });
+
+    const installed = readFileSync(new URL('../../../../VERSION', import.meta.url), 'utf8').trim();
+    expect(created.preferences).toEqual({ whatsNewSeen: installed });
   });
 });

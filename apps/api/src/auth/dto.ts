@@ -304,4 +304,10 @@ export class UpdatePreferencesDto {
   @Min(10, saysLimit('preferences.overviewSplitWideTooSmall', { each: true }))
   @Max(90, saysLimit('preferences.overviewSplitWideTooLarge', { each: true }))
   overviewSplitWide?: number[];
+  /** The newest What's new entry the reader has opened or turned away: a version number. */
+  @IsOptional()
+  @IsString(says('preferences.whatsNewSeenNotText'))
+  @MaxLength(32, saysLimit('preferences.whatsNewSeenTooLong'))
+  @Matches(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, says('preferences.whatsNewSeenFormat'))
+  whatsNewSeen?: string;
 }

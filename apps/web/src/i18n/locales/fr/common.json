@@ -220,5 +220,14 @@
   "chart.top": "En tête : {{top}}.",
   "chart.category": "Catégorie",
   "chart.trendBare": "De {{from}} à {{to}}",
-  "chart.caption": "{{name}}, en chiffres"
+  "chart.caption": "{{name}}, en chiffres",
+  "whatsNew.title": "Nouveautés",
+  "whatsNew.version": "Version {{version}}",
+  "whatsNew.open": "Voir le détail",
+  "whatsNew.dismiss": "Masquer jusqu'à la prochaine version",
+  "whatsNew.railLabel": "Nouveautés, version {{version}}",
+  "whatsNew.dialogTitle": "Nouveautés de Badlen",
+  "whatsNew.releasedOn": "Publiée le {{date}}",
+  "whatsNew.close": "Fermer",
+  "whatsNew.allReleases": "Toutes les versions sur GitHub"
 }

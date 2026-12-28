@@ -310,7 +310,10 @@ The maintainer cuts each release from `main`, through a pull request like any ot
 1. Check that the latest `CI` run on `main` passed, the nightly one included, which runs the whole
    end-to-end suite.
 2. Open a pull request titled `chore: release 0.2.0` that sets the number, with no `-dev` suffix,
-   and merge it once its checks pass. Its commit on `main` is the release.
+   and merge it once its checks pass. Its commit on `main` is the release. The same pull request
+   writes the release's What's new entry, in `apps/web/src/i18n/locales/fr/whatsNew.json` first
+   and then `en/whatsNew.json` (see below); a test refuses a `VERSION` with no suffix and no
+   entry in both languages.
 
    ```bash
    git switch -c release-0.2.0 origin/main
@@ -342,10 +345,22 @@ The maintainer cuts each release from `main`, through a pull request like any ot
    `0.3.0-dev`, so nothing built afterwards claims to be the release. Between two releases `main`
    says `0.3.0-dev`, an instance built from it says so too, and nobody reads it as 0.2.0.
 
+### The What's new entry
+
+Each final release has one entry in `locales/fr/whatsNew.json` and in `locales/en/whatsNew.json`
+under `apps/web/src/i18n`, newest first: its date, a summary of 90 characters at most (the card
+in the menu shows it on three lines), and three to six highlights. The French is written first,
+says `vous`, names screens as the app does ([docs/TRANSLATION.md](https://github.com/Metalhearf/badlen/blob/main/docs/TRANSLATION.md))
+and says what changes for the person using the app: no commit wording, no dependencies. Write it from
+the `feat` and `fix` commits since the previous release, keeping what someone using Badlen would notice.
+A pre-release carries no entry. The text is loaded after the first screen, so it costs the boot
+bundle nothing, and the reader's account keeps the version it last opened (`whatsNewSeen`).
+
 ### The notes a release is published with
 
 `tools/release-notes.mjs` writes them from the commit types (see
-[Commit conventions](#commit-conventions)): the breaking changes first, a `!` after the type or a
+[Commit conventions](#commit-conventions)): the English What's new entry first, as `## Highlights`,
+then the breaking changes, a `!` after the type or a
 `BREAKING CHANGE:` footer, whose text is quoted; then `feat`, `fix` and `perf`. Every other type
 stays out. A final release lists everything since the previous final one, its pre-releases
 included, and a pre-release everything since the tag before it. The first release lists nothing,

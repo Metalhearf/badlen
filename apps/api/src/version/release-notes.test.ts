@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,7 +18,9 @@ type Notes = {
     previous: string | null;
     messages: string[];
     repository: string;
+    highlights?: { summary: string; highlights: string[] } | null;
   }): string;
+  highlightsOf(version: string, root: string): { summary: string; highlights: string[] } | null;
   previousTag(tag: string, cwd: string): string | null;
   messagesBetween(from: string, to: string, cwd: string): string[];
 };
@@ -131,6 +133,45 @@ ${tail('0.2.0')}
 - **site:** show the GitHub star count in the top bar
 
 `);
+  });
+
+  it('prints the Highlights of the version above the generated lists', () => {
+    const text = notes.releaseNotes({
+      tag: 'v0.2.0',
+      previous: 'v0.1.0',
+      repository: 'Metalhearf/badlen',
+      messages: ['feat(site): show the GitHub star count in the top bar'],
+      highlights: {
+        summary: 'Updating is simpler.',
+        highlights: ['You update from the published image.', 'The demo starts again.'],
+      },
+    });
+
+    expect(text.slice(0, text.indexOf('## Install'))).toBe(`${INTRO}
+
+## Highlights
+
+Updating is simpler.
+
+- You update from the published image.
+- The demo starts again.
+
+## Features
+
+- **site:** show the GitHub star count in the top bar
+
+`);
+  });
+
+  it('reads the English entry of a version from the locale file, and none for a pre-release', () => {
+    const root = new URL('../../../../', import.meta.url).pathname;
+    const english = JSON.parse(
+      readFileSync(`${root}apps/web/src/i18n/locales/en/whatsNew.json`, 'utf8'),
+    ) as { releases: Record<string, { summary: string }> };
+    const [version, entry] = Object.entries(english.releases)[0]!;
+
+    expect(notes.highlightsOf(version, root)?.summary).toBe(entry.summary);
+    expect(notes.highlightsOf(`${version}-rc.1`, root)).toBeNull();
   });
 
   it('says so when no feature, fix or performance change came since the previous tag', () => {

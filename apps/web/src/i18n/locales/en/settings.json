@@ -604,5 +604,7 @@
   "credential.replace": "Replace",
   "credential.saving": "Saving…",
   "admin.bankSyncTitle": "Bank connection",
-  "admin.bankSyncDescription": "While this is on, every reader can link their current accounts to their bank, with the key of their own application."
+  "admin.bankSyncDescription": "While this is on, every reader can link their current accounts to their bank, with the key of their own application.",
+  "about.whatsNew": "What's new",
+  "about.whatsNewOpen": "See what's new"
 }

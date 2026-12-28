@@ -5,7 +5,7 @@
  * over the JSON files from `localeBundles.ts`.
  */
 const modules = import.meta.glob<{ default: Record<string, unknown> }>(
-  ['./*.json', '!./course.json', '!./learn.json'],
+  ['./*.json', '!./course.json', '!./learn.json', '!./whatsNew.json'],
   { eager: true },
 );
 

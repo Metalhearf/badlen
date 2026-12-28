@@ -168,6 +168,8 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'common:nav.docs',
     'common:menu.admin',
     'common:menu.drawer',
+    // "Version 0.2.0": the word and the number are the same in both languages.
+    'common:whatsNew.version',
     // The month's letter in the pattern a date box spells out. `MM` in French and `MM`
     // in English, where the day's and the year's letters beside it are not.
     'common:date.month',
