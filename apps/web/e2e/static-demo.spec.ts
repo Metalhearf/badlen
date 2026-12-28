@@ -83,6 +83,26 @@ test('opens on the sample figures, keeps a write over a reload, and forgets it o
   expect(outside).toEqual([]);
 });
 
+// A delete was answered before IndexedDB held it, so a reload straight after it lost it.
+test('keeps a delete when the page reloads as soon as it is answered', async ({ page }) => {
+  test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');
+  test.setTimeout(120_000);
+  await page.goto('/operations');
+  // The first write the demonstration answers, while the copy it opened on is still being saved.
+  const before = await page.evaluate(async () => {
+    const { rows, total } = await (await fetch('/api/transactions?limit=1')).json();
+    const res = await fetch(`/api/transactions/${rows[0].id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`the delete answered ${res.status}`);
+    return total as number;
+  });
+  await page.reload();
+
+  const count = page.getByText(/^\d+\ssur\s\d+$/).filter({ visible: true });
+  await expect(count).toBeVisible({ timeout: 60_000 });
+  const after = (await count.textContent())!.split('sur')[1]!.replace(/\D/g, '');
+  expect(Number(after)).toBe(before - 1);
+});
+
 // A press on the chip once closed the panel its hover had opened: the browser took it for a press outside.
 test('keeps the notice open when the hovered chip is pressed', async ({ page }) => {
   test.skip(!served && !process.env.E2E_STATIC_DEMO, 'not the static demonstration build');

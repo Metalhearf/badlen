@@ -143,9 +143,19 @@ ready.then(
   },
 );
 
+// Under relaxed durability PGlite answers before IndexedDB holds a change, and its own
+// syncToFs() returns at once, so a reload right after a write could lose it. Writes wait for
+// the filesystem's save before their answer. The sign-in is left out: every page load makes it.
+const keptOverReload = (method, url) =>
+  !/^(GET|HEAD)$/i.test(method) && new URL(url).pathname !== '/api/auth/demo';
+
 self.onmessage = async ({ data: { id, url, method, headers, body } }) => {
   try {
     const reply = await (await ready)({ url, method, headers, body });
+    if (keptOverReload(method, url)) {
+      const db = await globalThis.__pgliteReady;
+      await db.fs.syncToFs().catch((e) => console.warn('the demonstration could not save', e));
+    }
     self.postMessage({ id, ...reply }, [reply.body]);
   } catch (e) {
     const body = new TextEncoder().encode(JSON.stringify({ message: String(e) })).buffer;
