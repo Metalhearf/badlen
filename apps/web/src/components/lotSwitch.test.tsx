@@ -77,19 +77,16 @@ function form(fromLots: boolean, feesFromLots = fromLots, heldFees: string | nul
  * question is where that number comes from and what became of the one that was typed.
  */
 describe('before the first lot, the screen announces the switch', () => {
-  it('warns that the quantity and the amount will stop being typed', () => {
-    // The sentence itself, and its four clauses. Where it is rendered is held elsewhere
-    // (`accounts/OrderRecording.test.tsx`); this half exists so the sentence loses none of
-    // its four clauses on being reworded.
+  it('says the typed quantity becomes an opening lot the order adds to', () => {
+    // BADL-103 lot 3: the first order used to replace the typed figures (10 units became
+    // 5 after buying 5). The sentence must say they are kept and added to.
     const said = i18n.t('wealth:positions.lotEdit.firstLotSwitch', { quantity: '10' });
     expect(said).toContain('10');
-    expect(said).toMatch(/montant investi/);
-    // And what happens to what they typed, in the same breath: it is kept, and it comes
-    // back. Without that sentence the warning reads as a threat to their data.
-    // And what became of what they typed is one mark away, in the same breath.
+    expect(said).toMatch(/lot d'ouverture/);
+    expect(said).toMatch(/ne les remplace pas/);
     const why = i18n.t('wealth:positions.lotEdit.firstLotSwitchWhy');
-    expect(why).toMatch(/conservées/);
-    expect(why).toMatch(/si vous supprimez tous les lots/);
+    expect(why).toMatch(/montant investi/);
+    expect(why).toMatch(/lot d'ouverture/);
   });
 
   it('and the quantity stays a field to type in', async () => {

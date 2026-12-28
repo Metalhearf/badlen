@@ -87,7 +87,7 @@ export class ListTransactionsQueryDto {
 
   /**
    * A category, and everything filed under it. Naming a parent brings back its
-   * sub-categories too; see `TransactionsService.categoryFamily` for why that is the only
+   * sub-categories too; see `categoryFamilyIds` for why that is the only
    * sane reading of a two-level taxonomy, and `transactions.filters.categoryHint` for
    * where the screen says so out loud.
    */

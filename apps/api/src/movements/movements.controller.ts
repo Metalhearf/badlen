@@ -18,6 +18,14 @@ export class MovementsController {
     return this.movements.list(user.id, {
       accountIds: perimeterIds(query.accounts),
       limit: query.limit ?? MOVEMENTS_PAGE_SIZE,
+      filters: {
+        q: query.q,
+        categoryId: query.categoryId,
+        uncategorized: query.uncategorized,
+        from: query.from,
+        to: query.to,
+        direction: query.direction,
+      },
     });
   }
 }

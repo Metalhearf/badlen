@@ -1,19 +1,39 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import {
   BALANCE_CHANGE_KINDS,
+  foldForSearch,
   pctChange,
   round2,
   subtractAmounts,
   sumAmounts,
   type BalanceChangeKind,
+  type TransactionDirection,
 } from '@badlen/shared';
 import { toDecimal } from '../prisma/columns';
 import { DB, type Db } from '../prisma/db';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { LOT_NEWEST, lotSign } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
+import { msg } from '../common/errors';
+import {
+  categoryFamilyIds,
+  period,
+  searchTerm,
+  sign,
+  type TransactionFilter,
+} from '../transactions/transactions.service';
+
+/** What a reader can narrow the movements by: `GET /transactions`' filters, where they apply. */
+export interface MovementFilters {
+  q?: string;
+  categoryId?: string;
+  uncategorized?: boolean;
+  from?: string;
+  to?: string;
+  direction?: TransactionDirection;
+}
 
 /**
  * What happened inside a perimeter, month by month: the union of cash flows
@@ -24,22 +44,70 @@ import { ymd } from '../common/date-utc';
 export class MovementsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** The newest `limit` movements, newest month first; `total` tells a partial last month. */
+  /**
+   * The newest `limit` movements that match, newest month first; `total` counts every match
+   * so a cut last month is said to be one.
+   *
+   * Only cash flows carry a category and a note: a category filter leaves out orders and
+   * steps, and a text search leaves out steps, which have no label of their own. Money
+   * out is a purchase and money in a sale, as the cash they move.
+   */
   async list(
     userId: string,
-    { accountIds, limit }: { accountIds: string[]; limit: number },
+    {
+      accountIds,
+      limit,
+      filters = {},
+    }: { accountIds: string[]; limit: number; filters?: MovementFilters },
   ): Promise<MovementsAnswer> {
     // Answered here: the database would be asked `IN ()`.
     if (accountIds.length === 0) return { months: [], total: 0 };
+    if (filters.uncategorized && filters.categoryId) {
+      throw new BadRequestException(msg('transaction.categoryFilterConflict'));
+    }
+    if (filters.from && filters.to && filters.from > filters.to) {
+      throw new BadRequestException(msg('period.reversed'));
+    }
+    const { direction, from, to } = filters;
+    const term = foldForSearch(filters.q ?? '').trim();
+    const byCategory = Boolean(filters.categoryId) || filters.uncategorized === true;
+    const narrowsOrders = term !== '' || Boolean(from) || Boolean(to) || Boolean(direction);
 
     // Scoped to the caller too, so an id borrowed from another reader matches nothing.
     const { Transaction, Trade, ManualBalance, Holding } = this.db.orm.public;
-    const cashIn = Transaction.where((t) => t.accountId.in(accountIds)).where((t) =>
-      t.account.some({ userId }),
+    const clauses: TransactionFilter[] = [];
+    const text = searchTerm(filters.q);
+    if (text) clauses.push(text);
+    if (filters.uncategorized) clauses.push((t) => t.categoryId.isNull());
+    else if (filters.categoryId) {
+      const family = await categoryFamilyIds(this.db, userId, filters.categoryId);
+      clauses.push((t) => t.categoryId.in(family));
+    }
+    clauses.push(...period(from, to));
+    const way = sign(direction);
+    if (way) clauses.push(way);
+    const cashIn = clauses.reduce(
+      (q, clause) => q.where(clause),
+      Transaction.where((t) => t.accountId.in(accountIds)).where((t) => t.account.some({ userId })),
     );
-    const lotsIn = Trade.where((t) => t.accountId.in(accountIds)).where({ userId });
+    const lotsIn = Trade.where((t) => t.accountId.in(accountIds))
+      .where({ userId })
+      .orderBy(LOT_NEWEST)
+      .select(
+        'id',
+        'date',
+        'side',
+        'quantity',
+        'unitPrice',
+        'amount',
+        'fee',
+        'assetId',
+        'securityName',
+      )
+      .include('asset', (a) => a.select('name'))
+      .include('account', (a) => a.select('id', 'name'));
 
-    const [cash, lots, balances, cashTotal, lotTotal] = await Promise.all([
+    const [cash, lotsRead, balances, cashTotal, lotTotal, cashDays] = await Promise.all([
       cashIn
         // `id` breaks ties on the day and on a `createMany`'s `createdAt`, for a stable top N.
         .orderBy([(t) => t.date.desc(), (t) => t.createdAt.desc(), (t) => t.id.desc()])
@@ -59,37 +127,49 @@ export class MovementsService {
         .include('category', (c) => c.select('name'))
         .include('account', (a) => a.select('id', 'name'))
         .all(),
-      lotsIn
-        .orderBy(LOT_NEWEST)
-        .limit(limit)
-        .select(
-          'id',
-          'date',
-          'side',
-          'quantity',
-          'unitPrice',
-          'amount',
-          'fee',
-          'assetId',
-          'securityName',
-        )
-        .include('asset', (a) => a.select('name'))
-        .include('account', (a) => a.select('id', 'name'))
-        .all(),
+      byCategory
+        ? []
+        : // A filter on text, day or direction is applied below, where a label is folded as
+          // the search folds it, so the lot read is whole; unfiltered it keeps the `limit`.
+          (narrowsOrders ? lotsIn : lotsIn.limit(limit)).all(),
       // Whole: a step needs the balance before it, so a cut read would undercount `total`.
-      ManualBalance.where((m) => m.accountId.in(accountIds))
-        .where((m) => m.account.some({ userId }))
-        // Oldest first, per account: a step is read forward from the balance before it.
-        .orderBy([(m) => m.accountId.asc(), (m) => m.date.asc()])
-        .select('id', 'date', 'balance', 'changeKind')
-        .include('account', (a) => a.select('id', 'name'))
-        .all(),
+      byCategory || term !== ''
+        ? []
+        : ManualBalance.where((m) => m.accountId.in(accountIds))
+            .where((m) => m.account.some({ userId }))
+            // Oldest first, per account: a step is read forward from the balance before it.
+            .orderBy([(m) => m.accountId.asc(), (m) => m.date.asc()])
+            .select('id', 'date', 'balance', 'changeKind')
+            .include('account', (a) => a.select('id', 'name'))
+            .all(),
       cashIn.aggregate((a) => ({ n: a.count() })),
-      lotsIn.aggregate((a) => ({ n: a.count() })),
+      byCategory || narrowsOrders
+        ? { n: 0 }
+        : Trade.where((t) => t.accountId.in(accountIds))
+            .where({ userId })
+            .aggregate((a) => ({ n: a.count() })),
+      // What explains a step: every cash flow of the accounts that have steps.
+      byCategory || term !== ''
+        ? []
+        : Transaction.where((t) => t.accountId.in(accountIds))
+            .where((t) => t.account.some({ userId }))
+            .select('accountId', 'date', 'amount')
+            .all(),
     ]);
 
+    const lots = narrowsOrders
+      ? lotsRead.filter((l) => {
+          const day = ymd(l.date);
+          if (from && day < from) return false;
+          if (to && day > to) return false;
+          if (direction && (lotSign(l.side) === -1) !== (direction === 'in')) return false;
+          return term === '' || foldForSearch(l.asset?.name ?? l.securityName ?? '').includes(term);
+        })
+      : lotsRead;
+    const lotsShown = lots.slice(0, limit);
+
     // The holding a lot is edited on, which the lot never names; one statement for all.
-    const lines = lots.length
+    const lines = lotsShown.length
       ? await Holding.where((h) => h.accountId.in(accountIds))
           .where((h) => h.account.some({ userId }))
           .select('id', 'accountId', 'assetId')
@@ -97,20 +177,32 @@ export class MovementsService {
       : [];
     const lineOf = new Map(lines.map((h) => [`${h.accountId} ${h.assetId}`, h.id]));
 
-    const latest = await this.latestPrices(lots);
+    const latest = await this.latestPrices(lotsShown);
     // A refined include is typed nullable whatever the relation; `accountId` is required.
-    const steps = balanceSteps(balances.map((b) => ({ ...b, account: b.account! })));
+    const steps = balanceSteps(
+      balances.map((b) => ({ ...b, account: b.account! })),
+      cashDays.map((c) => ({
+        accountId: c.accountId,
+        day: ymd(c.date),
+        amount: c.amount.toString(),
+      })),
+    ).filter((step) => {
+      if (from && step.date < from) return false;
+      if (to && step.date > to) return false;
+      return !direction || step.amount.startsWith('-') === (direction === 'out');
+    });
 
     const rows = [
       ...cash.map((t) => this.cashRow({ ...t, account: t.account! })),
-      ...lots.map((l) => this.lotRow({ ...l, account: l.account! }, lineOf, latest)),
+      ...lotsShown.map((l) => this.lotRow({ ...l, account: l.account! }, lineOf, latest)),
       ...steps.slice(0, limit),
     ]
       // Each source brought its newest `limit`, so the merge's head is the union's.
       .sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1))
       .slice(0, limit);
 
-    return { months: groupByMonth(rows), total: cashTotal.n + lotTotal.n + steps.length };
+    const lotCount = narrowsOrders ? lots.length : lotTotal.n;
+    return { months: groupByMonth(rows), total: cashTotal.n + lotCount + steps.length };
   }
 
   /**
@@ -271,6 +363,12 @@ interface BalanceMovementRow extends MovementCommon {
   to: string;
   /** What the reader said this step was, or null while nobody has said. */
   changeKind: BalanceChangeKind | null;
+  /**
+   * What the cash flows of the account between the two days add up to, on an account that
+   * holds any: `amount` is then only what they do not explain. Null on an account with no
+   * operation, where the whole step is the one thing known about it.
+   */
+  explained: string | null;
 }
 
 /** The months, and how many movements the perimeter holds in all. */
@@ -322,23 +420,40 @@ interface PersistedBalance {
 
 /**
  * Typed balances as steps, newest first, walked within each account and never across. An
- * account's first balance opens no step, and a zero step is dropped.
+ * account's first balance opens no step.
+ *
+ * On an account that holds operations, those are listed under the step already: a balance
+ * typed after a month of groceries moved by the groceries. Only the remainder is a step of
+ * its own (interest, a fee nobody entered), and a step they explain entirely is dropped
+ * like a zero one. The two days are a half-open window: the opening day's operations are in
+ * the balance before.
  */
-function balanceSteps(rows: PersistedBalance[]): BalanceMovementRow[] {
+function balanceSteps(
+  rows: PersistedBalance[],
+  cash: { accountId: string; day: string; amount: string }[],
+): BalanceMovementRow[] {
+  const cashOf = new Map<string, { day: string; amount: string }[]>();
+  for (const c of cash) cashOf.set(c.accountId, [...(cashOf.get(c.accountId) ?? []), c]);
   const steps: BalanceMovementRow[] = [];
   for (const [i, row] of rows.entries()) {
     const previous = rows[i - 1];
     if (!previous || previous.account.id !== row.account.id) continue;
     const from = previous.balance.toString();
     const to = row.balance.toString();
-    const amount = subtractAmounts(to, from);
+    const held = cashOf.get(row.account.id);
+    const fromDay = ymd(previous.date);
+    const day = ymd(row.date);
+    const explained = held
+      ? sumAmounts(held.filter((c) => c.day > fromDay && c.day <= day).map((c) => c.amount))
+      : null;
+    const amount = subtractAmounts(subtractAmounts(to, from), explained ?? '0');
     if (new Decimal(amount).isZero()) continue;
     steps.push({
       kind: 'balance',
       // The closing balance's id, which is the row a qualification is written on.
       id: row.id,
-      date: ymd(row.date),
-      fromDate: ymd(previous.date),
+      date: day,
+      fromDate: fromDay,
       from,
       to,
       amount,
@@ -346,6 +461,7 @@ function balanceSteps(rows: PersistedBalance[]): BalanceMovementRow[] {
       accountName: row.account.name,
       // A value this build does not know is nobody's statement.
       changeKind: isChangeKind(row.changeKind) ? row.changeKind : null,
+      explained,
     });
   }
   return steps.sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1));

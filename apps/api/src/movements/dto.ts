@@ -1,11 +1,19 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { MOVEMENTS_MAX_PAGE_SIZE } from '@badlen/shared';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  MOVEMENTS_MAX_PAGE_SIZE,
+  TRANSACTION_DIRECTIONS,
+  TRANSACTION_SEARCH_MAX_LENGTH,
+  type TransactionDirection,
+} from '@badlen/shared';
+import { RealDay } from '../common/day-input';
 import { says, saysLimit } from '../common/dto-message';
 
 /**
  * What `GET /movements` accepts: a perimeter of accounts, comma-joined (a category is
- * several accounts), and a page size; the answer says how many movements it was cut from.
+ * several accounts), a page size, and the same search and filters as `GET /transactions`;
+ * the answer says how many movements matched. Orders and balance steps carry no category,
+ * so a category filter or a text search leaves out what it cannot say anything about.
  */
 export class ListMovementsQueryDto {
   /** The account ids, comma-joined. Absent means an empty perimeter, never "all accounts". */
@@ -21,6 +29,33 @@ export class ListMovementsQueryDto {
   @Min(1, saysLimit('movement.limitTooSmall'))
   @Max(MOVEMENTS_MAX_PAGE_SIZE, saysLimit('movement.limitTooLarge'))
   limit?: number;
+
+  @IsOptional()
+  @IsString(says('transaction.searchNotText'))
+  @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH, saysLimit('transaction.searchTooLong'))
+  q?: string;
+
+  @IsOptional()
+  @IsString(says('transaction.categoryIdNotText'))
+  categoryId?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean(says('transaction.uncategorizedNotBoolean'))
+  uncategorized?: boolean;
+
+  @IsOptional()
+  @RealDay('period.fromFormat')
+  from?: string;
+
+  @IsOptional()
+  @RealDay('period.toFormat')
+  to?: string;
+
+  /** Money in or out: a purchase is money placed (out) and a sale money back (in). */
+  @IsOptional()
+  @IsIn(TRANSACTION_DIRECTIONS, saysLimit('transaction.directionUnknown'))
+  direction?: TransactionDirection;
 }
 
 /**

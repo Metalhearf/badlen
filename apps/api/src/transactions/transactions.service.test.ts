@@ -1070,3 +1070,79 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
     expect(await touched(before)).toEqual(['t3']);
   });
 });
+
+/**
+ * BADL-103 lot 3: a rule written after some operations were filed leaves them where they
+ * are. The refile pass offers to move the ones the rule matches, from the same preview.
+ */
+describe('TransactionsService refiling what a new rule matches', () => {
+  const cats: CatRow[] = [
+    { id: 'c-alim', name: 'Alimentation', parentId: null },
+    { id: 'c-resto', name: 'Restaurants et bars', parentId: null },
+    { id: 'c-loisirs', name: 'Loisirs', parentId: null },
+  ];
+  const rows = (): TxRow[] => [
+    // Filed by hand as groceries, and the rule says restaurant.
+    { id: 'filed', label: 'CB RELAY FACT 090525', categoryId: 'c-alim', amount: -2 },
+    { id: 'blank', label: 'CB RELAY GARE LYON', categoryId: null, amount: -4 },
+    { id: 'already', label: 'RELAY PRESSE', categoryId: 'c-resto', amount: -3 },
+    { id: 'other', label: 'CB FRANPRIX 1024', categoryId: 'c-alim', amount: -20 },
+  ];
+  const rules = [{ id: 'r1', pattern: 'RELAY', categoryId: 'c-resto' }];
+
+  it('offers only the matched operations filed under another category, and writes nothing', async () => {
+    const { svc, db } = await makeService(rows(), cats, rules);
+    const proposals = await svc.previewAutoCategorize('u1', undefined, 'r1');
+
+    expect(writes(db)).toEqual([]);
+    expect(proposals.map((p) => p.id)).toEqual(['filed']);
+    expect(proposals[0]).toMatchObject({
+      categoryId: 'c-resto',
+      categoryName: 'Restaurants et bars',
+      fromCategoryName: 'Alimentation',
+      matchedBy: 'rule',
+    });
+  });
+
+  it('refuses a rule that is not the reader’s', async () => {
+    const { svc } = await makeService(rows(), cats, rules);
+    await expect(svc.previewAutoCategorize('u1', undefined, 'nope')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('moves the kept operations, and the uncategorized ones stay out of a refile', async () => {
+    const { svc, filing } = await makeService(rows(), cats, rules);
+    const [filed] = await svc.previewAutoCategorize('u1', undefined, 'r1');
+
+    const res = await svc.applyAutoCategorize(
+      'u1',
+      [
+        { id: filed!.id, stamp: filed!.stamp, categoryId: 'c-resto' },
+        // Never part of the preview: its stamp is the uncategorized one.
+        { id: 'blank', stamp: 'whatever', categoryId: 'c-resto' },
+      ],
+      undefined,
+      true,
+    );
+
+    expect(res).toEqual({ categorized: 1, stale: 1 });
+    expect(await filing()).toMatchObject({ filed: 'c-resto', blank: null, other: 'c-alim' });
+  });
+
+  it('leaves an operation the reader refiled since the preview', async () => {
+    const { svc, db, filing } = await makeService(rows(), cats, rules);
+    const [filed] = await svc.previewAutoCategorize('u1', undefined, 'r1');
+    await db.sql(`UPDATE "Transaction" SET "categoryId" = 'c-loisirs' WHERE id = 'filed'`);
+
+    const res = await svc.applyAutoCategorize(
+      'u1',
+      [{ id: filed!.id, stamp: filed!.stamp, categoryId: 'c-resto' }],
+      undefined,
+      true,
+    );
+
+    expect(res).toEqual({ categorized: 0, stale: 1 });
+    expect((await filing()).filed).toBe('c-loisirs');
+  });
+});

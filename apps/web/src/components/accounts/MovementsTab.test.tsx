@@ -139,6 +139,8 @@ function step(over: Record<string, unknown> = {}) {
     accountId: 'acc-3',
     accountName: 'Livret A',
     changeKind: null,
+    // A livret holds no operation: nothing explains the step, and it is asked about.
+    explained: null,
     ...over,
   };
 }
@@ -205,11 +207,11 @@ const DESKTOP = 1280 - 248 - 48;
 
 let restore: (() => void) | null = null;
 
-function renderTab(accounts: AccountRow[]) {
+function renderTab(accounts: AccountRow[], entry = '/courant/mouvements') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/courant/mouvements']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/:category/:tab" element={<MovementsTab accounts={accounts} />} />
         </Routes>
@@ -1133,5 +1135,93 @@ describe('deleting a cash flow from this tab', () => {
       'Cette opération est verrouillée.',
     );
     expect(rows()).toHaveLength(1);
+  });
+});
+
+/**
+ * BADL-103 lot 3: the tab asks the server, with the ledger's filters, and keeps them in
+ * the address. Before, a client filter narrowed the months already loaded and a search
+ * for a row beyond the first page said "no such payment".
+ */
+describe('the search and the filters are the server’s and live in the address', () => {
+  const movementCalls = () =>
+    get.mock.calls.map((c) => String(c[0])).filter((p) => p.startsWith('/movements'));
+
+  it('sends what the address holds, and says how it is cut', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')], '/courant/mouvements?recherche=cine&sens=sorties&du=2026-08-01');
+    await settle();
+
+    const [asked] = movementCalls();
+    const query = new URLSearchParams(asked!.split('?')[1]);
+    expect(query.get('accounts')).toBe('acc-1');
+    expect(query.get('q')).toBe('cine');
+    expect(query.get('direction')).toBe('out');
+    expect(query.get('from')).toBe('2026-08-01');
+  });
+
+  it('asks again, from the server, when a chip is pressed', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+    expect(movementCalls()).toHaveLength(1);
+
+    await click(screen.getByRole('button', { name: /sorties/i }));
+
+    const last = new URLSearchParams(movementCalls().at(-1)!.split('?')[1]);
+    expect(last.get('direction')).toBe('out');
+  });
+
+  it('says the movements are still there when the search finds none, and offers the way out', async () => {
+    movementsAre({ total: 0, months: [] });
+    renderTab([account('acc-1')], '/courant/mouvements?recherche=zzz');
+    await settle();
+
+    expect(screen.getByText('Aucun mouvement ne correspond')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Aucune opération pour');
+    expect(screen.getByRole('button', { name: /effacer les filtres/i })).toBeTruthy();
+  });
+
+  it('does not ask the server for a period that ends before it starts', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')], '/courant/mouvements?du=2026-08-10&au=2026-08-01');
+    await settle();
+
+    expect(movementCalls()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /période/i })).toBeTruthy();
+  });
+});
+
+describe('a step the account operations explain', () => {
+  it('shows what the operations took, and asks nothing about the remainder', async () => {
+    movementsAre({
+      total: 2,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: '-28.00',
+          invested: null,
+          onDeletedLines: null,
+          earned: null,
+          movements: [
+            step({
+              amount: '25.00',
+              from: '1000.00',
+              to: '1130.00',
+              explained: '105.00',
+              accountId: 'acc-1',
+            }),
+            cash(),
+          ],
+        },
+      ],
+    });
+    renderTab([account('acc-1')]);
+    await settle();
+
+    expect(pressable()).toHaveLength(0);
+    expect(document.body.textContent).toContain('105,00');
+    expect(document.body.textContent).toContain('seul le reste est une variation');
+    expect(headers()).not.toContain("De quoi s'agit-il ?");
   });
 });

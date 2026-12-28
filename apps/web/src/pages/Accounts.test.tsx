@@ -1062,8 +1062,8 @@ describe('an account of the wealth screen', () => {
     // balance typed by hand, and what the tab can carry is its own facts. A distribution
     // would divide that balance by itself and the analysis would read sectors of absent
     // securities, so neither will ever have an answer and neither is drawn. What is left
-    // is the performance, which does have one, the change in value without a percentage,
-    // and what the account is.
+    // is the curve of the balance, named for what it draws and not "Performance", and
+    // what the account is.
     // No Fiscalité tab: with no line there is no latent gain to estimate, and a tab over
     // nothing promises an answer and gives back an excuse.
     expect(detailTabs().map((tab) => tab.textContent)).toEqual([
@@ -1074,7 +1074,8 @@ describe('an account of the wealth screen', () => {
     expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Évolution du solde' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Performance' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Solde de ce compte' })).toBeTruthy();
     // The record is not here: it is on Réglages, where every account has one rather than
     // only the accounts holding no line.
@@ -1094,8 +1095,12 @@ describe('an account of the wealth screen', () => {
 
     const panel = detailPanel();
     expect(panel.textContent).toContain('Solde de ce compte');
-    // The dated balance the account carries, correctable where it is listed.
-    expect(panel.textContent).toContain('5 000,00');
+    // The dated balances come folded, with how many there are, and open on a press.
+    const fold = screen.getByRole('button', { name: /Historique des soldes/ });
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.textContent).not.toContain('5 000,00');
+    await click(fold);
+    expect(detailPanel().textContent).toContain('5 000,00');
     expect(screen.getByRole('button', { name: 'Saisir un solde' })).toBeTruthy();
   });
 

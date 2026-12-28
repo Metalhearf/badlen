@@ -54,10 +54,15 @@ export interface PositionRow {
   editable: EditableHolding;
 }
 
-/** One dated order of a line: the two fields the mark on the line's curve needs. */
+/** One dated order of a line, as GET /positions/:id lists it: amounts are in euros. */
 interface PositionLot {
+  id: string;
   date: string;
   type: string; // buy|sell
+  quantity: number;
+  unitPrice: number;
+  /** Gross cost or proceeds, fee apart. */
+  amount: number;
 }
 
 /** GET /positions/:id: what the line's panel and its chart read beyond the list. */

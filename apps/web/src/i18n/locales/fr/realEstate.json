@@ -9,6 +9,7 @@
   "prop": {
     "equity": "Valeur nette",
     "ltv": "{{ltv}} % encore financé par le crédit",
+    "loanPage": "Ouvrir le prêt {{name}}",
     "noLoan": "Aucun crédit lié",
     "toggleOf": "Détails de {{name}}"
   },

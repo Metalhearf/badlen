@@ -68,10 +68,13 @@ day, the quantity, the unit price and the fee, **0** if there was none. A sale i
 when, on its day, it would sell more than the buys dated before it had brought in: record the
 buys first.
 
-:::caution[The first order takes over the line]
-From the first order on, the line's quantity and amount invested are computed from its
-orders, and the figures you typed stop counting. They are kept, and apply again
-if you delete every order. Record every order of a line, or none of them.
+:::caution[The first order adds to the line]
+When you record the first order on a line with typed figures, those figures become an
+opening order, dated the day the line started, and the new order adds to it: type 10 units,
+buy 5, and the line holds 15. Without a typed cost, the opening order takes the new order's
+unit price. The opening order is listed with the others and is corrected or deleted from the
+same tab. From then on the line's quantity and amount invested are computed from its
+orders. If you delete every order, the figures you typed apply again.
 
 A security's orders count for the whole account. A security held on two lines of one account
 therefore takes none until the two lines are merged into one, and a security that has orders

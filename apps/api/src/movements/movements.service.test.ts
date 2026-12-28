@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { foldForSearch } from '@badlen/shared';
 import { emptyDatabase, type TestDatabase } from '../common/test-db';
 import { MovementsService, type MovementRow } from './movements.service';
 import { MAX_PERIMETER_ACCOUNTS, perimeterIds } from './dto';
@@ -84,7 +85,7 @@ function cash(id: string, accountId: string, date: Date, amount: string, label: 
     tax: null,
     note: null,
     categoryId: null,
-    searchText: label.toLowerCase(),
+    searchText: foldForSearch(label),
     dedupHash: id,
   };
 }
@@ -151,6 +152,8 @@ describe('the step between two stated balances is a dated movement', () => {
         accountId: 'livret',
         accountName: 'Livret A',
         changeKind: null,
+        // No operation on this account: the whole step is all that is known of it.
+        explained: null,
       },
     ]);
     // One step and not two: the oldest balance opens nothing.
@@ -656,5 +659,129 @@ describe('the perimeter read off a URL', () => {
   it('caps what a hand-written URL may ask for', () => {
     const many = Array.from({ length: MAX_PERIMETER_ACCOUNTS + 50 }, (_, i) => `a${i}`).join(',');
     expect(perimeterIds(many)).toHaveLength(MAX_PERIMETER_ACCOUNTS);
+  });
+});
+
+/**
+ * BADL-103 lot 3: a checking account's balance step repeats the operations listed under
+ * it, so only the part they do not explain is a step of its own.
+ */
+describe('a step is only what the account operations do not explain', () => {
+  it('subtracts the operations between the two balance days', async () => {
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
+      balance('b1', 'checking', JAN, '1000.00'),
+      balance('b2', 'checking', FEB_20, '1130.00'),
+    ]);
+    await seed('Transaction', [
+      // On the opening day: already in the first balance.
+      cash('t0', 'checking', JAN, '-60.00', 'Loyer'),
+      cash('t1', 'checking', FEB_5, '200.00', 'Salaire'),
+      cash('t2', 'checking', FEB_20, '-95.00', 'Courses'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['checking'], limit: 60 });
+    const steps = answer.months.flatMap((m) => m.movements.filter((r) => r.kind === 'balance'));
+
+    expect(steps).toHaveLength(1);
+    // 130 moved, 105 of it by the two listed operations.
+    expect(asKind(steps[0]!, 'balance')).toMatchObject({ amount: '25.00', explained: '105.00' });
+  });
+
+  it('drops a step the operations explain entirely, and counts what is left', async () => {
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
+      balance('b1', 'checking', JAN, '1000.00'),
+      balance('b2', 'checking', FEB_20, '1100.00'),
+    ]);
+    await seed('Transaction', [cash('t1', 'checking', FEB_5, '100.00', 'Salaire')]);
+
+    const answer = await service.list('u1', { accountIds: ['checking'], limit: 60 });
+
+    expect(answer.months.flatMap((m) => m.movements).map((r) => r.kind)).toEqual(['transaction']);
+    expect(answer.total).toBe(1);
+  });
+
+  it('keeps the whole step of an account that holds no operation', async () => {
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_20, '8000.00'),
+    ]);
+    await seed('Transaction', [cash('t1', 'checking', FEB_5, '100.00', 'Salaire')]);
+
+    const answer = await service.list('u1', { accountIds: ['livret', 'checking'], limit: 60 });
+    const [step] = answer.months.flatMap((m) => m.movements.filter((r) => r.kind === 'balance'));
+
+    expect(asKind(step!, 'balance')).toMatchObject({ amount: '500.00', explained: null });
+  });
+});
+
+/** BADL-103 lot 3: the tab asks the server, with the filters of the operations ledger. */
+describe('movements are searched and filtered by the server', () => {
+  async function filed() {
+    const world = await reader();
+    await world.seed('Category', [
+      { id: 'food', userId: 'u1', name: 'Alimentation', parentId: null },
+    ]);
+    await world.seed('Transaction', [
+      { ...cash('t1', 'checking', FEB_5, '-42.00', 'Carrefour Market'), categoryId: 'food' },
+      cash('t2', 'checking', FEB_20, '1500.00', 'Salaire'),
+      cash('t3', 'checking', JAN, '-12.00', 'Café'),
+    ]);
+    await world.seed('Trade', [
+      lot('l1', 'checking', FEB_20, 'buy', '1', '100', '100.00', 'etf'),
+      lot('l2', 'checking', MAR, 'sell', '1', '110', '110.00', 'etf'),
+    ]);
+    await world.seed('ManualBalance', [
+      balance('b1', 'livret', JAN, '100.00'),
+      balance('b2', 'livret', FEB_20, '150.00'),
+    ]);
+    return world;
+  }
+  const perimeter = ['checking', 'livret'];
+  const idsOf = async (
+    service: MovementsService,
+    filters: Parameters<MovementsService['list']>[1]['filters'],
+  ) => {
+    const answer = await service.list('u1', { accountIds: perimeter, limit: 60, filters });
+    return {
+      ids: answer.months.flatMap((m) => m.movements.map((r) => r.id)).sort(),
+      total: answer.total,
+      months: answer.months,
+    };
+  };
+
+  it('a text search matches cash flows and orders, folded, and leaves steps out', async () => {
+    const { service } = await filed();
+    expect((await idsOf(service, { q: 'CAFE' })).ids).toEqual(['t3']);
+    expect((await idsOf(service, { q: 'msci' })).ids).toEqual(['l1', 'l2']);
+  });
+
+  it('a category filter keeps cash flows only', async () => {
+    const { service } = await filed();
+    expect(await idsOf(service, { categoryId: 'food' })).toMatchObject({ ids: ['t1'], total: 1 });
+    expect((await idsOf(service, { uncategorized: true })).ids).toEqual(['t2', 't3']);
+  });
+
+  it('a period cuts all three kinds and the month nets follow it', async () => {
+    const { service } = await filed();
+    const { ids, total, months } = await idsOf(service, { from: '2026-02-01', to: '2026-02-28' });
+    expect(ids).toEqual(['b2', 'l1', 't1', 't2']);
+    expect(total).toBe(4);
+    expect(months).toHaveLength(1);
+    expect(months[0]).toMatchObject({ month: '2026-02', cashNet: '1458.00', invested: '100.00' });
+  });
+
+  it('a direction reads purchases as money out, sales as money in, steps by sign', async () => {
+    const { service } = await filed();
+    expect((await idsOf(service, { direction: 'out' })).ids).toEqual(['l1', 't1', 't3']);
+    expect((await idsOf(service, { direction: 'in' })).ids).toEqual(['b2', 'l2', 't2']);
+  });
+
+  it('refuses a reversed period and two category readings at once', async () => {
+    const { service } = await filed();
+    await expect(idsOf(service, { from: '2026-03-01', to: '2026-02-01' })).rejects.toThrow();
+    await expect(idsOf(service, { categoryId: 'food', uncategorized: true })).rejects.toThrow();
   });
 });

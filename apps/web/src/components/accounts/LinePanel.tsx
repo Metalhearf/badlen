@@ -4,22 +4,23 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
-import type { PositionDetail } from '../../lib/positions';
+import type { PositionDetail, PositionRow } from '../../lib/positions';
 import { DialogShell } from '../ui';
 import { LoadError } from '../LoadError';
 import { AssetMark } from '../AssetMark';
 import { IconClose } from '../icons';
 import { LineComposition } from './LineComposition';
+import { LineFigures, LineOrders } from './LineFigures';
 import { LineValueOverTime } from './LineValueOverTime';
 
 /**
- * One held line, opened from the tab that lists it: what it has been worth, and what it is
- * made of.
+ * One held line, opened from the tab that lists it: what it holds and has gained, what it
+ * has been worth, the orders behind it, and what it is made of.
  *
- * **Two things, and nothing to type.** This is a reading of a line and only that, in the
- * order a reader asks the two questions: what has this done, then what is it. Both are
- * answers no other screen of the product gives, a line has no per-line curve anywhere
- * else, and the Analyse tab weights the same sectors across a whole account.
+ * **Nothing to type.** This is a reading of a line and only that. The curve and the
+ * composition are answers no other screen of the product gives: a line has no per-line
+ * curve anywhere else, and the Analyse tab weights the same sectors across a whole
+ * account.
  *
  * The gestures live where they belong instead: a dated order is a movement of the account
  * and is recorded and corrected on the Mouvements tab (`AddLotDialog`, `lotEditing`), and
@@ -64,22 +65,9 @@ export function useOpenedLine() {
   return [params.get('ligne'), open, close] as const;
 }
 
-export function LinePanel({
-  name,
-  kind,
-  ticker,
-  contract,
-  holdingId,
-  onClose,
-}: {
-  /** The security, as the reader knows it: what the panel is about. */
-  name: string;
-  kind: string;
-  ticker: string | null;
-  contract?: string | null;
-  holdingId: string;
-  onClose: () => void;
-}) {
+export function LinePanel({ line, onClose }: { line: PositionRow; onClose: () => void }) {
+  const { name, kind, ticker, contract } = line;
+  const holdingId = line.id;
   const { t } = useTranslation('wealth');
   const titleId = useId();
 
@@ -116,6 +104,8 @@ export function LinePanel({
         {/* The curve is the one of the two readings that needs this answer, so a refusal
             takes its place rather than the whole panel's: the composition asks a route of
             its own and has no reason to disappear with it. */}
+        <LineFigures line={line} />
+
         {isError && !data ? (
           <div className="mb-6">
             <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
@@ -123,6 +113,7 @@ export function LinePanel({
         ) : (
           <LineValueOverTime name={name} detail={data ?? null} loading={isLoading} />
         )}
+        <LineOrders detail={data ?? null} />
         <LineComposition holdingId={holdingId} />
       </div>
     </DialogShell>

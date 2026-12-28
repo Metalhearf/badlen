@@ -83,6 +83,15 @@ export function MovementName({ row }: { row: Movement }) {
           {' · '}
           {t('accounts.movements.balance.since', { date: formatDate(row.fromDate) })}
         </span>
+        {/* Said on the row because the figure beside it is not the subtraction above it:
+            the account's own operations, listed in the same month, took the rest. */}
+        {row.explained !== null && Number(row.explained) !== 0 && (
+          <span className="mt-0.5 block text-xs break-words text-ink-faint">
+            <Money>
+              {t('accounts.movements.balance.explained', { amount: formatEur(row.explained) })}
+            </Money>
+          </span>
+        )}
       </>
     );
   }

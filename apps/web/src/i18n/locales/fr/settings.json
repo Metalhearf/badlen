@@ -456,6 +456,8 @@
   "categories.toast.subAdded": "Sous-catégorie ajoutée",
   "categories.toast.renamed": "Catégorie renommée",
   "categories.rule.save": "Enregistrer",
+  "categories.toast.refiled_one": "{{count}} opération reclassée",
+  "categories.toast.refiled_other": "{{count}} opérations reclassées",
   "categories.toast.ruleAdded": "Règle ajoutée",
   "categories.toast.ruleChanged": "Règle modifiée",
   "data.fileTooLarge": "Ce fichier dépasse {{limit}} Mo, la taille maximale acceptée à l'import. Utilisez un export plus récent.",

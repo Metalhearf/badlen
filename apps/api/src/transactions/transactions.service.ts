@@ -55,6 +55,8 @@ export interface CategoryProposal extends TransactionRow {
   /** What recognised it: one of the reader's rules (its pattern) or the built-in keywords (the words matched). */
   matchedBy: 'rule' | 'keyword';
   match: string;
+  /** What a refile takes the operation out of; null for an uncategorized one. */
+  fromCategoryName: string | null;
   /** The operation as the preview read it; applying leaves a row that no longer matches it. */
   stamp: string;
 }
@@ -66,15 +68,23 @@ export interface ProposalChoice {
   categoryId?: string;
 }
 
-/** What the proposal was computed from; the category is not in it because only an uncategorized row is applied. */
-function stampOf(t: {
-  label: string;
-  amount: { toString(): string };
-  date: Date;
-  accountId: string;
-}) {
+/**
+ * What the proposal was computed from. The category is in it only for a refile, where the
+ * row is already filed and a change of category since the preview must make it stale; an
+ * uncategorized row has none, so its stamp is the one it always had.
+ */
+function stampOf(
+  t: {
+    label: string;
+    amount: { toString(): string };
+    date: Date;
+    accountId: string;
+  },
+  filedUnder?: string | null,
+) {
+  const parts = [t.label, t.amount.toString(), t.date.toISOString(), t.accountId];
   return createHash('sha256')
-    .update(JSON.stringify([t.label, t.amount.toString(), t.date.toISOString(), t.accountId]))
+    .update(JSON.stringify(filedUnder === undefined ? parts : [...parts, filedUnder]))
     .digest('base64url');
 }
 
@@ -143,7 +153,7 @@ export interface TransactionPageQuery {
   accountId?: string;
   /** Free text over the bank's label and the reader's own note. */
   q?: string;
-  /** A category and everything filed under it; see `categoryFamily`. */
+  /** A category and everything filed under it; see `categoryFamilyIds`. */
   categoryId?: string;
   /** The operations nothing files. Never together with `categoryId`. */
   uncategorized?: boolean;
@@ -170,7 +180,7 @@ type OrderKey = [field: keyof CursorRow, order: SortOrder];
 type TransactionFields = ModelAccessor<Contract, 'Transaction', 'public'>;
 
 /** A condition on an operation, applied with `.where(...)`. */
-type TransactionFilter = (t: TransactionFields) => Condition<Contract>;
+export type TransactionFilter = (t: TransactionFields) => Condition<Contract>;
 
 /**
  * Newest first, and total: `date` ties within a day and `createdAt` across a `createMany`,
@@ -273,7 +283,7 @@ function allOf(first: TransactionFilter, ...rest: TransactionFilter[]): Transact
  * trimmed after the fold, which turns a separator into a space. The fold lowercases both
  * sides, so `like` is enough; `containing` keeps a typed `%` or `_` literal.
  */
-function searchTerm(q: string | undefined): TransactionFilter | null {
+export function searchTerm(q: string | undefined): TransactionFilter | null {
   const term = foldForSearch(q ?? '').trim();
   if (term === '') return null;
   return (t) => t.searchText.like(containing(term));
@@ -283,7 +293,7 @@ function searchTerm(q: string | undefined): TransactionFilter | null {
  * The period, as a half-open range: `lt` the morning after rather than `lte` the day,
  * so an operation stamped at noon on the last day is kept.
  */
-function period(from?: string, to?: string): TransactionFilter[] {
+export function period(from?: string, to?: string): TransactionFilter[] {
   const window: TransactionFilter[] = [];
   if (from) {
     const start = new Date(`${from}T00:00:00.000Z`);
@@ -300,10 +310,31 @@ function period(from?: string, to?: string): TransactionFilter[] {
  * Money in or money out, read off the sign of the amount: most imported rows carry no
  * `type`. An amount of exactly zero is under neither.
  */
-function sign(direction?: TransactionDirection): TransactionFilter | null {
+export function sign(direction?: TransactionDirection): TransactionFilter | null {
   if (!direction) return null;
   const zero = toBig(0);
   return direction === 'in' ? (t) => t.amount.gt(zero) : (t) => t.amount.lt(zero);
+}
+
+/**
+ * A category and its sub-categories, as ids: an operation is filed under the leaf, so
+ * the parent alone would hide what the filter was opened to show
+ * (`transactions.filters.categoryHint`). One level; the schema allows no third. A foreign
+ * id is refused rather than matching nothing.
+ */
+export async function categoryFamilyIds(
+  db: Db,
+  userId: string,
+  categoryId: string,
+): Promise<string[]> {
+  const category = await db.orm.public.Category.where({ id: categoryId, userId })
+    .select('id')
+    .first();
+  if (!category) throw new BadRequestException(msg('category.invalid'));
+  const children = await db.orm.public.Category.where({ userId, parentId: category.id })
+    .select('id')
+    .all();
+  return [category.id, ...children.map((c) => c.id)];
 }
 
 /** A note as the column holds it: the text without its edges, or null when there is none. */
@@ -448,7 +479,7 @@ export class TransactionsService {
     if (term) clauses.push(term);
     if (query.uncategorized) clauses.push((t) => t.categoryId.isNull());
     else if (query.categoryId) {
-      const family = await this.categoryFamily(userId, query.categoryId);
+      const family = await categoryFamilyIds(this.db, userId, query.categoryId);
       clauses.push((t) => t.categoryId.in(family));
     }
     clauses.push(...period(query.from, query.to));
@@ -479,23 +510,6 @@ export class TransactionsService {
       outflowsOnly: true,
     });
     return rows.filter((r) => keys.has(r.top?.id ?? 'none')).map((r) => r.id);
-  }
-
-  /**
-   * A category and its sub-categories, as ids: an operation is filed under the leaf, so
-   * the parent alone would hide what the filter was opened to show
-   * (`transactions.filters.categoryHint`). One level; the schema allows no third. A foreign
-   * id is refused rather than matching nothing.
-   */
-  private async categoryFamily(userId: string, categoryId: string): Promise<string[]> {
-    const category = await this.db.orm.public.Category.where({ id: categoryId, userId })
-      .select('id')
-      .first();
-    if (!category) throw new BadRequestException(msg('category.invalid'));
-    const children = await this.db.orm.public.Category.where({ userId, parentId: category.id })
-      .select('id')
-      .all();
-    return [category.id, ...children.map((c) => c.id)];
   }
 
   /**
@@ -710,45 +724,81 @@ export class TransactionsService {
     return { scanned, ...(await this.fileUnder(proposals)) };
   }
 
-  /** What `autoCategorize` would file, read without writing anything, for the reader to review. */
-  async previewAutoCategorize(userId: string, locale?: Locale): Promise<CategoryProposal[]> {
-    const { proposals } = await this.proposeCategories(userId, { locale }, false);
-    return proposals.map(({ tx, categoryId, categoryName, matchedBy, match }) => ({
-      ...toRow(tx),
-      categoryId,
-      categoryName,
-      matchedBy,
-      match,
-      stamp: stampOf(tx),
-    }));
+  /**
+   * What `autoCategorize` would file, read without writing anything, for the reader to review.
+   *
+   * With `refileRule`, the other pass a new rule needs: the operations that rule matches
+   * which are already filed under another category, which `autoCategorize` never touches.
+   * Where a rule with a higher priority claims one of them, it is not the new rule's to move.
+   */
+  async previewAutoCategorize(
+    userId: string,
+    locale?: Locale,
+    refileRule?: string,
+  ): Promise<CategoryProposal[]> {
+    const rule = refileRule
+      ? await this.db.orm.public.CategoryRule.where({ id: refileRule, userId })
+          .select('pattern', 'categoryId')
+          .first()
+      : null;
+    if (refileRule && !rule) throw new NotFoundException(msg('rule.notFound'));
+    const { proposals } = await this.proposeCategories(
+      userId,
+      rule ? { locale, overwrite: true, pattern: rule.pattern } : { locale },
+      false,
+    );
+    return proposals
+      .filter(
+        (p) =>
+          !rule ||
+          (p.matchedBy === 'rule' &&
+            p.categoryId === rule.categoryId &&
+            p.tx.categoryId !== null &&
+            p.tx.categoryId !== rule.categoryId),
+      )
+      .map(({ tx, categoryId, categoryName, matchedBy, match }) => ({
+        ...toRow(tx),
+        categoryId,
+        categoryName,
+        matchedBy,
+        match,
+        fromCategoryName: rule ? (tx.category?.name ?? null) : null,
+        stamp: rule ? stampOf(tx, tx.categoryId) : stampOf(tx),
+      }));
   }
 
   /**
    * Files the reviewed proposals: under the category the reader picked, or the one the
    * pass proposes when they kept it. An operation categorized, edited or deleted since the
    * preview is left alone and counted in `stale`, as is a category that is not theirs.
+   *
+   * A `refile` applies to operations already filed: the stamp then carries their category,
+   * every choice names the category to move to, and none is filed by a rule's say-so alone.
    */
   async applyAutoCategorize(
     userId: string,
     choices: ProposalChoice[],
     locale?: Locale,
+    refile = false,
   ): Promise<{ categorized: number; stale: number }> {
     const picked = choices.flatMap((c) => (c.categoryId ? [c.categoryId] : []));
     const ids = choices.map((c) => c.id);
     const [txs, categories] = await Promise.all([
-      this.db.orm.public.Transaction.where({ categoryId: null })
-        .where((t) => and(t.id.in(ids), t.account.some({ userId, archivedAt: null })))
-        .select('id', 'label', 'amount', 'date', 'accountId')
+      this.db.orm.public.Transaction.where((t) =>
+        and(t.id.in(ids), t.account.some({ userId, archivedAt: null })),
+      )
+        .with((q) => !refile && q.where({ categoryId: null }))
+        .select('id', 'label', 'amount', 'date', 'accountId', 'categoryId')
         .all(),
       this.db.orm.public.Category.where({ userId })
         .where((c) => c.id.in(picked))
         .select('id')
         .all(),
     ]);
-    const stamps = new Map(txs.map((t) => [t.id, stampOf(t)]));
+    const stamps = new Map(txs.map((t) => [t.id, refile ? stampOf(t, t.categoryId) : stampOf(t)]));
     const ours = new Set(categories.map((c) => c.id));
     const fresh = choices.filter((c) => stamps.get(c.id) === c.stamp);
-    const kept = fresh.filter((c) => !c.categoryId).map((c) => c.id);
+    const kept = refile ? [] : fresh.filter((c) => !c.categoryId).map((c) => c.id);
     const proposed = kept.length
       ? (await this.proposeCategories(userId, { ids: kept, locale }, true)).proposals
       : [];
@@ -758,7 +808,7 @@ export class TransactionsService {
         : [],
     );
     // Uncategorized only again, so a row filed between the read above and this write keeps its category.
-    const { categorized } = await this.fileUnder([...proposed, ...corrected], true);
+    const { categorized } = await this.fileUnder([...proposed, ...corrected], !refile);
     return { categorized, stale: choices.length - categorized };
   }
 

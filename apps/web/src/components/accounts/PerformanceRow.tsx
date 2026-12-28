@@ -140,6 +140,14 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
           ? 'unqualified'
           : 'stated';
 
+  /* A balance somebody typed has no performance to report: the card says what it draws.
+     A category keeps the name, since it can mix both kinds. */
+  const title = t(
+    level === 'account' && nature === 'stated'
+      ? 'accounts.perf.titleStated'
+      : 'accounts.perf.title',
+  );
+
   // Drawn from the screen's sample answer while this perimeter's own is on the wire: a
   // ring alone in a box that fills with a figure and a chart is the page changing shape.
   const asGhost = useGhostBlock(!failure && (isLoading || !data));
@@ -155,7 +163,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
     // of it and the ring beside it is the taller depends on the category and the window.
     <Card className="animate-rise flex flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
+        <h2 className="font-display text-lg tracking-tight">{title}</h2>
         {/* One wrapping row for both controls rather than a row each, which would cost a
             second 36px row before the reader reaches the figure. Left of the chips,
             because this is the only control that changes what the drawing *is*. */}
@@ -195,6 +203,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
           period={period}
           bands={stacked ? bands : null}
           markers={markers}
+          title={title}
         />
       )}
     </Card>
@@ -211,8 +220,10 @@ function PerformanceBody({
   period,
   bands,
   markers,
+  title,
 }: {
   markers: Markers;
+  title: string;
   data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
   level: 'category' | 'account';
   nature: NoReturnNature;
@@ -398,7 +409,7 @@ function PerformanceBody({
             category at 1280) and draws the curve in both. */}
           <ChartFrame
             className="mt-4 h-56 grow"
-            name={t('accounts.perf.title')}
+            name={title}
             data={seriesData(data.series, BY_DATE, [
               {
                 name: t('accounts.perf.tooltipLabel'),

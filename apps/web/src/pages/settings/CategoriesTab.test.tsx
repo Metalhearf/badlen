@@ -161,6 +161,92 @@ describe('adding a rule', () => {
     expect(value(form, 'priority')).toBe('');
   });
 
+  /**
+   * BADL-103 lot 3: a rule only filed what was filed nowhere, and said nothing about the
+   * operations already sitting in another category. The new rule now offers to move them,
+   * through the same review the ledger's pass has.
+   */
+  describe('and what it would refile', () => {
+    const MATCH = {
+      id: 'tx-1',
+      label: 'PRLV EDF CLIENT 0042',
+      amount: '-64.20',
+      date: '2026-11-03T00:00:00.000Z',
+      accountName: 'Compte courant',
+      categoryId: 'water',
+      categoryName: 'Eau',
+      fromCategoryName: 'Loisirs',
+      matchedBy: 'rule',
+      match: 'EDF',
+      stamp: 'stamp-1',
+    };
+
+    function previewIs(rows: unknown[]) {
+      get.mockImplementation((path: string) => {
+        if (path === '/categories/rules') return Promise.resolve([]);
+        if (path === '/categories') return Promise.resolve(CATEGORIES);
+        if (path.startsWith('/transactions/auto-categorize/preview')) return Promise.resolve(rows);
+        return Promise.resolve([]);
+      });
+    }
+
+    it('asks which rule it is for, and lists where each match is filed today', async () => {
+      previewIs([MATCH]);
+      post.mockResolvedValue({ id: 'r9', pattern: 'EDF', categoryId: 'water', priority: 3 });
+      await addRule();
+
+      expect(get).toHaveBeenCalledWith('/transactions/auto-categorize/preview?refileRule=r9');
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('PRLV EDF CLIENT 0042')).toBeTruthy();
+      expect(dialog.textContent).toContain('actuellement dans « Loisirs »');
+      expect(within(dialog).getByRole('button', { name: 'Reclasser 1 opération' })).toBeTruthy();
+    });
+
+    it('files nothing until the reader confirms, then asks the server to refile', async () => {
+      previewIs([MATCH]);
+      post.mockResolvedValue({ id: 'r9', pattern: 'EDF', categoryId: 'water', priority: 3 });
+      await addRule();
+      const dialog = await screen.findByRole('dialog');
+      expect(post).not.toHaveBeenCalledWith(
+        '/transactions/auto-categorize/apply',
+        expect.anything(),
+      );
+
+      await act(async () => {
+        within(dialog).getByRole('button', { name: 'Reclasser 1 opération' }).click();
+      });
+      await settle();
+
+      expect(post).toHaveBeenCalledWith('/transactions/auto-categorize/apply', {
+        refile: true,
+        choices: [{ id: 'tx-1', stamp: 'stamp-1', categoryId: 'water' }],
+      });
+    });
+
+    it('keeps the rule-added notice beside the result of the run it triggers', async () => {
+      previewIs([MATCH]);
+      post.mockImplementation(async (path: string) =>
+        path === '/categories/rules'
+          ? { id: 'r9', pattern: 'EDF', categoryId: 'water', priority: 3 }
+          : { scanned: 3, categorized: 1, byCategory: {} },
+      );
+      await addRule();
+
+      const notice = (await screen.findByRole('status')).textContent;
+      expect(notice).toContain('Règle ajoutée');
+      expect(notice).toContain('1 opérations recatégorisées');
+    });
+
+    it('opens nothing when no filed operation matches', async () => {
+      previewIs([]);
+      post.mockResolvedValue({ id: 'r9', pattern: 'EDF', categoryId: 'water', priority: 3 });
+      await addRule();
+
+      expect(get).toHaveBeenCalledWith('/transactions/auto-categorize/preview?refileRule=r9');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
   // It used to be filed under the first category of the list, which nobody had picked.
   it('refuses a rule whose category was never picked, under the picker', async () => {
     await renderTab();
