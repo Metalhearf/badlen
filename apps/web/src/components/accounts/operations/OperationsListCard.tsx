@@ -6,6 +6,7 @@ import { RecordList, SortMenu, type ColumnSort } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
 import type { CategoryNode } from '../../../lib/categoryTree';
+import { useWindowedRows } from '../../../lib/useWindowedRows';
 import { AutoCategorizeButton } from './AutoCategorizeButton';
 import { OperationsTable, TABLE_MIN_WIDTH } from './OperationsTable';
 import { TransactionCard } from './TransactionCard';
@@ -112,15 +113,7 @@ export function OperationsListCard({
         />
       )}
       {narrow ? (
-        // The page scrolls, not a box inside it: a 32rem window on a phone is a second
-        // scroller nested in the first, and the thumb swipes the wrong one.
-        <div>
-          <RecordList label={t('transactions.operations')}>
-            {rows.map((tx) => (
-              <TransactionCard key={tx.id} tx={tx} categories={categories} actions={actions} />
-            ))}
-          </RecordList>
-        </div>
+        <OperationRecords rows={rows} categories={categories} actions={actions} />
       ) : (
         <OperationsTable
           rows={rows}
@@ -144,5 +137,46 @@ export function OperationsListCard({
         />
       )}
     </Card>
+  );
+}
+
+/** The records of a card too narrow for the table, drawn only near the screen. */
+function OperationRecords({
+  rows,
+  categories,
+  actions,
+}: {
+  rows: TxRow[];
+  categories: CategoryNode[];
+  actions: OperationActions;
+}) {
+  const { t } = useTranslation('pages');
+  const win = useWindowedRows(
+    rows.map((r) => r.id),
+    actions.noting,
+    'page',
+  );
+  return (
+    // The page scrolls, not a box inside it: a 32rem window on a phone is a second
+    // scroller nested in the first, and the thumb swipes the wrong one.
+    <div ref={win.ref} onFocus={win.onFocus}>
+      <RecordList label={t('transactions.operations')}>
+        {win.slots.map((slot) =>
+          typeof slot === 'number' ? (
+            <TransactionCard
+              key={rows[slot]!.id}
+              tx={rows[slot]!}
+              categories={categories}
+              actions={actions}
+              posInSet={win.windowed ? slot + 1 : undefined}
+              setSize={win.windowed ? rows.length : undefined}
+              measure={win.measure}
+            />
+          ) : (
+            <li key={`gap-${slot.from}`} aria-hidden style={{ height: slot.gap }} />
+          ),
+        )}
+      </RecordList>
+    </div>
   );
 }

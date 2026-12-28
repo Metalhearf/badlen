@@ -28,14 +28,24 @@ export const TransactionCard = memo(function TransactionCard({
   tx,
   categories,
   actions,
+  posInSet,
+  setSize,
+  measure,
 }: {
   tx: TxRow;
   categories: CategoryNode[];
   actions: OperationActions;
+  /** Its place in a windowed list, which a screen reader cannot count from the rows drawn. */
+  posInSet?: number;
+  setSize?: number;
+  measure?: (id: string, el: HTMLElement | null) => void;
 }) {
   const { t } = useTranslation('pages');
   return (
     <RecordCard
+      ref={measure && ((el: HTMLLIElement | null) => measure(tx.id, el))}
+      aria-posinset={posInSet}
+      aria-setsize={setSize}
       title={<span className="text-sm font-medium">{tx.label}</span>}
       amount={
         <RecordFact
