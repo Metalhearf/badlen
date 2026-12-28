@@ -390,7 +390,7 @@
         "question": "What was it?",
         "say": "The change of {{date}} on {{account}} was: {{kind}}",
         "explained": "Excludes {{amount}} already listed",
-        "explainedNote": "The account's operations already explain part of each step: only the rest is a balance variation."
+        "explainedNote": "A balance step shows only what the listed operations do not explain."
       },
       "buy": "Buy",
       "sell": "Sell",

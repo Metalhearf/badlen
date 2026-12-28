@@ -390,7 +390,7 @@
         "question": "De quoi s'agit-il ?",
         "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
         "explained": "Hors {{amount}} déjà listés",
-        "explainedNote": "Les opérations de ce compte expliquent déjà une partie de chaque variation : seul le reste est une variation de solde."
+        "explainedNote": "Une variation de solde n'affiche que ce que les opérations listées n'expliquent pas."
       },
       "buy": "Achat",
       "sell": "Vente",

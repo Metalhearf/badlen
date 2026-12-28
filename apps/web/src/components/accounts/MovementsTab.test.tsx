@@ -1221,7 +1221,7 @@ describe('a step the account operations explain', () => {
     expect(pressable()).toHaveLength(0);
     expect(document.body.textContent).toContain('Hors 105,00');
     // Said once above the list, not on each step.
-    expect(document.body.textContent?.split('seul le reste')).toHaveLength(2);
+    expect(document.body.textContent?.split('ce que les opérations listées')).toHaveLength(2);
     expect(headers()).not.toContain("De quoi s'agit-il ?");
   });
 });
