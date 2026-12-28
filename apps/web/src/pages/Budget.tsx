@@ -1078,7 +1078,6 @@ function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget, hr
   return (
     <Link
       to={hrefOf(payload.categoryId ?? null)}
-      aria-label={payload.name}
       className="outline-offset-2 hover:[&_tspan]:underline"
     >
       {body}
