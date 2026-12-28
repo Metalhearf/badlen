@@ -5,9 +5,11 @@
       "summary": "What's new now shows up in the app, and updating is simpler.",
       "highlights": {
         "1": "What's new in each version is gathered here, in the menu and in Settings, About.",
-        "2": "You install and update Badlen from the published image, with a compose file and an environment file attached to each version that pin the number to install.",
-        "3": "You can check that the published image was built by the Badlen repository, using the signature attached to each version.",
-        "4": "The online demo boots again and, if it fails to start, tells you so instead of staying blank."
+        "2": "A To-do card at the top of the dashboard's key figures lists what needs your attention.",
+        "3": "Account pages and the ledger of operations are more consistent from one screen to the next.",
+        "4": "Charts and the operations list respond faster, and windows are more comfortable on a phone.",
+        "5": "You install and update Badlen from the published image, with a compose file and an environment file for each version, and you can verify its signature.",
+        "6": "The online demo boots again and, if it fails to start, tells you so instead of staying blank."
       }
     }
   }
