@@ -10,10 +10,10 @@ import type { AchievementsData } from '../lib/achievements';
  * `apps/api/src/achievements/signal-callers.test.ts` reads this file and fails when
  * the two stop agreeing, key by key, tier by tier and target by target.
  */
-const TIERS: readonly (readonly { key: string; target?: number }[])[] = [
+const TIERS: readonly (readonly { key: string; target?: number; cosmetic?: true }[])[] = [
   [
     { key: 'account_created' },
-    { key: 'theme_picked' },
+    { key: 'theme_picked', cosmetic: true },
     { key: 'profile_filled' },
     { key: 'first_account' },
     { key: 'account_valued' },
@@ -23,7 +23,7 @@ const TIERS: readonly (readonly { key: string; target?: number }[])[] = [
   [
     { key: 'three_accounts', target: 3 },
     { key: 'categorized_10', target: 10 },
-    { key: 'privacy_tried' },
+    { key: 'privacy_tried', cosmetic: true },
     { key: 'concept_read' },
     { key: 'tool_used' },
     { key: 'tracked_3m', target: 90 },
@@ -61,13 +61,14 @@ export function achievementsFixture(
   const earned = new Set(doneKeys);
   const tiers = TIERS.map((criteria, i) => {
     const tier = i + 1;
-    const achievements = criteria.map(({ key, target }) => {
+    const achievements = criteria.map(({ key, target, cosmetic }) => {
       const done = earned.has(key);
       return {
         key,
         tier,
         done,
         unlockedAt: done ? '2026-07-30T00:00:00.000Z' : null,
+        ...(cosmetic ? { cosmetic } : {}),
         ...(target === undefined ? {} : { target, current: done ? target : (counts[key] ?? 0) }),
       };
     });
@@ -83,7 +84,10 @@ export function achievementsFixture(
   });
 
   let reachedTier = 0;
-  for (const t of tiers) if (t.complete && reachedTier === t.tier - 1) reachedTier = t.tier;
+  for (const t of tiers) {
+    const passed = t.achievements.every((a) => a.done || a.cosmetic);
+    if (passed && reachedTier === t.tier - 1) reachedTier = t.tier;
+  }
 
   const done = tiers.reduce((n, t) => n + t.done, 0);
   const total = tiers.reduce((n, t) => n + t.total, 0);

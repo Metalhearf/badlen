@@ -13,9 +13,7 @@ import { usePreference } from '../lib/preferences';
 import type { PerformanceData } from '../lib/portfolioPerformance';
 import { useUiLocale } from '../lib/useUiLocale';
 import { useMonthTick } from '../components/analytics/chartKit';
-import { AnnualTableCard } from './performance/AnnualTableCard';
 import { BenchmarkCard } from './performance/BenchmarkCard';
-import { ContributionsVsGainsCard } from './performance/ContributionsVsGainsCard';
 import { DrawdownCard } from './performance/DrawdownCard';
 import { PerformanceInvestmentsCard } from './performance/InvestmentsCard';
 import { MonthlyHeatmapCard } from './performance/MonthlyHeatmapCard';
@@ -137,13 +135,7 @@ export function Performance() {
             )}
             <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           </div>
-          <ContributionsVsGainsCard annual={perf.annual} />
-          <MonthlyHeatmapCard
-            monthly={perf.monthly}
-            monthlyNet={perf.monthlyNet}
-            assumption={perf.seriesAssumption}
-          />
-          <AnnualTableCard annual={perf.annual} note={perf.note} />
+          <MonthlyHeatmapCard scope="invested" rows={perf.monthly} assumption={null} />
         </>
       )}
     </div>

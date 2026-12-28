@@ -1,11 +1,13 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { STATIC_DEMO } from '../demo/staticDemo';
 import { DemoLoading } from '../demo/DemoLoading';
+import { returnStateOf } from '../lib/returnTo';
 
 export function ProtectedRoute() {
-  const { user, loading, unreachable } = useAuth();
+  const { user, loading, unreachable, leftOnPurpose } = useAuth();
+  const location = useLocation();
   const { t } = useTranslation();
 
   if (loading) {
@@ -19,5 +21,9 @@ export function ProtectedRoute() {
       </div>
     );
   }
-  return user ? <Outlet /> : <Navigate to="/connexion" replace />;
+  if (user) return <Outlet />;
+  // A page left by signing out is not one the next sign-in should reopen.
+  return (
+    <Navigate to="/connexion" replace state={leftOnPurpose ? undefined : returnStateOf(location)} />
+  );
 }

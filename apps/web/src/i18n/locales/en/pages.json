@@ -166,6 +166,8 @@
   "budget.distribution.window_one": "Totals over the last month, and their share of spending.",
   "budget.distribution.window_other": "Totals over the last {{count}} months, and their share of spending.",
   "budget.distribution.custom": "Totals over the selected period, and their share of spending.",
+  "budget.distribution.subCategories": "Sub-categories of {{name}}",
+  "budget.distribution.onCategory": "Filed on {{name}} itself",
   "budget.noExpenses": "No spending over the period.",
   "budget.recurring.title": "Detected recurring expenses",
   "budget.recurring.empty": "No recurring expense detected.",

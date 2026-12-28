@@ -43,6 +43,8 @@ interface AuthCtx {
   unreachable: boolean;
   /** The session ended under the reader rather than at their request. */
   sessionExpired: boolean;
+  /** The reader chose to sign out, so the next sign-in has no page to go back to. */
+  leftOnPurpose: boolean;
   login: (
     identifier: string,
     password: string,
@@ -106,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session stopped being accepted mid-use and could not be renewed. Distinct from
   // signing out, which is the reader's own doing and needs no explanation on arrival.
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [leftOnPurpose, setLeftOnPurpose] = useState(false);
 
   // Any request that met a 401 it could not renew lands here. Dropping the user is what
   // sends the reader back to the sign-in screen: without it, a dead session leaves every
@@ -149,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       wasSignedIn.current = true;
       // Whoever is here now signed in, so the expiry notice has said its piece.
       setSessionExpired(false);
+      setLeftOnPurpose(false);
       adoptServerPreferences(user.preferences);
     } else if (wasSignedIn.current) {
       wasSignedIn.current = false;
@@ -258,6 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // leaves one alive, which the next load must end.
       if (!(err instanceof ApiError && err.status < 500)) setLogoutPending(true);
     }
+    setLeftOnPurpose(true);
     setUser(null);
     setSessionExpired(false);
     queryClient.clear();
@@ -273,6 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         unreachable,
         sessionExpired,
+        leftOnPurpose,
         login,
         register,
         logout,

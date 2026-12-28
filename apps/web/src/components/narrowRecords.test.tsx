@@ -13,7 +13,8 @@ const { AssetsTable } = await import('./accounts/AssetsTable');
 const { LISTS_ACCOUNTS } = await import('../lib/wealthScreen');
 const { HeldLinesOverview } = await import('./accounts/HeldLinesOverview');
 const { OperationsOverview } = await import('./accounts/OperationsOverview');
-const { Performance } = await import('../pages/Performance');
+const { MonthlyHeatmapCard } = await import('../pages/performance/MonthlyHeatmapCard');
+const { AnnualTableCard } = await import('../pages/performance/AnnualTableCard');
 const { Projections } = await import('../pages/Projections');
 const { MonteCarlo } = await import('./tools/MonteCarlo');
 const i18n = (await import('../i18n')).default;
@@ -442,28 +443,20 @@ const PERFORMANCE = {
  * for 954px, so at 390px it hides 638 of them.
  */
 describe('the monthly calendar on a screen too narrow for the grid', () => {
-  beforeEach(() => {
-    get.mockImplementation((path: string) =>
-      path.startsWith('/analytics/performance')
-        ? Promise.resolve(PERFORMANCE)
-        : Promise.resolve(null),
-    );
-  });
-
   it('gives a list of years, and not the grid', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="net" rows={PERFORMANCE.monthlyNet} assumption={null} />);
     await settle();
 
-    expect(screen.getByRole('list', { name: 'Performances mensuelles' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Variation mensuelle du patrimoine' })).toBeTruthy();
   });
 
   it('keeps the grid as soon as it fits', async () => {
     restore = layOut(DESKTOP);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="net" rows={PERFORMANCE.monthlyNet} assumption={null} />);
     await settle();
 
-    expect(screen.queryByRole('list', { name: 'Performances mensuelles' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Variation mensuelle du patrimoine' })).toBeNull();
     expect(document.querySelector('table')).toBeTruthy();
   });
 
@@ -474,21 +467,25 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
    */
   it('writes every month whole, in a single node', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="net" rows={PERFORMANCE.monthlyNet} assumption={null} />);
     await settle();
 
     // Eleven months of the year carry it; the twelfth has no value and stays empty.
-    const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
+    const year = screen
+      .getByRole('list', { name: 'Variation mensuelle du patrimoine' })
+      .querySelector('li')!;
     expect(textNodes(year).filter((s) => s === '1,2 k€')).toHaveLength(11);
   });
 
   /** Twelve months, named on screen: a column of figures whose axis is only audible. */
   it('names the twelve months and carries the year total', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="net" rows={PERFORMANCE.monthlyNet} assumption={null} />);
     await settle();
 
-    const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
+    const year = screen
+      .getByRole('list', { name: 'Variation mensuelle du patrimoine' })
+      .querySelector('li')!;
     const text = plain(year.textContent);
     for (const month of ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'DÉC']) {
       expect(text).toContain(month);
@@ -496,15 +493,12 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
     expect(text).toContain("Total de l'année 13,6 k€");
   });
 
-  /** The two chips swap the scope, the unit and the method, and the list obeys them. */
-  it('keeps the perimeter selector', async () => {
+  /** The percentage scope is its own calendar, on the same list. */
+  it('lists the invested portfolio in percent on its own scope', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="invested" rows={PERFORMANCE.monthly} assumption={null} />);
     await settle();
 
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Portefeuille investi (%)' }));
-    });
     const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
     expect(plain(year.textContent)).toContain('1,5 %');
   });
@@ -525,17 +519,9 @@ const FIVE_YEARS = {
 };
 
 describe('the years on a phone', () => {
-  beforeEach(() => {
-    get.mockImplementation((path: string) =>
-      path.startsWith('/analytics/performance')
-        ? Promise.resolve(FIVE_YEARS)
-        : Promise.resolve(null),
-    );
-  });
-
   it('opens the newest year of the calendar, and the others on a tap', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<MonthlyHeatmapCard scope="net" rows={FIVE_YEARS.monthlyNet} assumption={null} />);
     await settle();
 
     const year = (y: number) => screen.getByRole('button', { name: new RegExp(`^${y}`) });
@@ -549,7 +535,7 @@ describe('the years on a phone', () => {
 
   it('lists the last three summaries and offers the older ones', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<AnnualTableCard annual={FIVE_YEARS.annual} note="" />);
     await settle();
 
     const summaries = () =>
@@ -563,17 +549,9 @@ describe('the years on a phone', () => {
 });
 
 describe('the annual summary on a screen too narrow for the table', () => {
-  beforeEach(() => {
-    get.mockImplementation((path: string) =>
-      path.startsWith('/analytics/performance')
-        ? Promise.resolve(PERFORMANCE)
-        : Promise.resolve(null),
-    );
-  });
-
   it('gives a list of records, and names its columns on screen', async () => {
     restore = layOut(PHONE);
-    mount(<Performance />);
+    mount(<AnnualTableCard annual={PERFORMANCE.annual} note="" />);
     await settle();
 
     const year = screen.getByRole('list', { name: 'Bilan annuel' }).querySelector('li')!;
@@ -593,7 +571,7 @@ describe('the annual summary on a screen too narrow for the table', () => {
 
   it('keeps the table as soon as it fits', async () => {
     restore = layOut(DESKTOP);
-    mount(<Performance />);
+    mount(<AnnualTableCard annual={PERFORMANCE.annual} note="" />);
     await settle();
 
     expect(screen.queryByRole('list', { name: 'Bilan annuel' })).toBeNull();

@@ -118,6 +118,23 @@ describe('Progression', () => {
     expect(steps(container)[1]!.querySelector('svg')!.querySelectorAll('circle')).toHaveLength(2);
   });
 
+  /* Audit finding: a newcomer was sent to pick a theme before adding an account, and a
+     reader with accounts stayed on the first tier for want of one. */
+  it('sends a newcomer to add an account before choosing a theme', () => {
+    payload = achievementsFixture(['account_created']);
+    mount();
+    expect(screen.getByText(/Prochaine étape/).textContent).not.toContain('thème');
+    expect(screen.getByRole('link', { name: /Y aller|Aller/ }).getAttribute('href')).not.toBe(
+      '/reglages/apparence',
+    );
+  });
+
+  it('puts a reader on the second step once only the theme is missing from the first', () => {
+    payload = achievementsFixture(TIER_1_KEYS.filter((k) => k !== 'theme_picked'));
+    mount();
+    expect(screen.getByText('Vous êtes ici').closest('li')!.textContent).toContain('Prise en main');
+  });
+
   // The order is the point of the drawing, so it has to survive as structure for a
   // reader who never sees the rail: one ordered list, the four steps in it, in order.
   it('lists the four tiers in order, as a list', () => {

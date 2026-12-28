@@ -52,6 +52,11 @@ export interface AchievementDef {
    * (`AchievementsService.build`).
    */
   nothingToDo?: (f: Facts) => boolean;
+  /**
+   * Counts toward the percentage but never holds a tier back: a theme or a hidden amount is
+   * taste, and a reader with accounts and a profile is past the first tier without it.
+   */
+  cosmetic?: boolean;
 }
 
 /** Read off `categorizedShare`, so the badges and the /insights card round alike. */
@@ -66,7 +71,7 @@ const countTo = (target: number, pick: (f: Facts) => number) => (f: Facts) => ({
 export const ACHIEVEMENTS: AchievementDef[] = [
   // Tier 1, taking hold: the first is earned by being here.
   { key: 'account_created', tier: 1, done: () => true },
-  { key: 'theme_picked', tier: 1 },
+  { key: 'theme_picked', tier: 1, cosmetic: true },
   { key: 'profile_filled', tier: 1, done: (f) => f.hasInvestorProfile },
   { key: 'first_account', tier: 1, done: (f) => f.accounts >= 1 },
   { key: 'account_valued', tier: 1, done: (f) => f.valuedAccounts >= 1 },
@@ -75,7 +80,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 
   { key: 'three_accounts', tier: 2, progress: countTo(3, (f) => f.accounts) },
   { key: 'categorized_10', tier: 2, progress: countTo(10, (f) => f.categorizedTransactions) },
-  { key: 'privacy_tried', tier: 2 },
+  { key: 'privacy_tried', tier: 2, cosmetic: true },
   { key: 'concept_read', tier: 2 },
   { key: 'tool_used', tier: 2 },
   { key: 'tracked_3m', tier: 2, progress: countTo(90, (f) => f.daysTracked) },

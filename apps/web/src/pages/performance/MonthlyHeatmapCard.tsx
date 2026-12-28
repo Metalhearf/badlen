@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { Card, Chip, SectionTitle } from '../../components/ui';
+import { Card, SectionTitle } from '../../components/ui';
 import { IconChevronRight } from '../../components/icons';
 import { SeriesAssumptionNote } from '../../components/SeriesAssumptionNote';
 import { monthTint, oneDecimal, swatchCell, tintCell } from '../../components/analytics/chartKit';
@@ -11,7 +11,6 @@ import { dateLocale } from '../../lib/preferences';
 import type { SeriesAssumption } from '../../lib/provenance';
 import type { PerformanceMonthly } from '../../lib/portfolioPerformance';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
-import { useUrlChoice } from '../../lib/urlState';
 
 /**
  * The width under which the calendar of this page stops being a table, measured on the box
@@ -42,22 +41,28 @@ function monthLabels(value: unknown): string[] {
   return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))));
 }
 
+/**
+ * The calendar of months, for one scope at a time: the invested portfolio's chained return
+ * in percent (Performance), or the whole net worth's move in euros, savings included
+ * (Evolution). Two scopes, two units and two methods are two readings, so each page draws
+ * its own and none offers a switch between them.
+ */
 export function MonthlyHeatmapCard({
-  monthly,
-  monthlyNet,
+  scope,
+  rows,
   assumption,
 }: {
-  monthly: PerformanceMonthly[];
-  monthlyNet: PerformanceMonthly[];
-  // Only the euro mode below is concerned: the percentage mode shows the chained
-  // returns, which are withheld altogether unless every invested line carries lots.
+  scope: 'net' | 'invested';
+  rows: PerformanceMonthly[];
+  // Only the euro scope is concerned: the percentage one shows the chained returns, which
+  // are withheld altogether unless every invested line carries lots.
   assumption: SeriesAssumption | null;
 }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
-  const [mode, setMode] = useUrlChoice('mesure', { net: 'net', invested: 'investi' }, 'net');
+  const mode = scope;
+  const title = t(mode === 'net' ? 'evolution.monthly.titleNet' : 'evolution.monthly.title');
   const months = monthLabels(t('evolution.monthly.months', { returnObjects: true }));
-  const rows = mode === 'net' ? monthlyNet : monthly;
   // Net mode shows euros (tint scaled to the biggest monthly move); invested
   // mode shows percentages (tint capped in monthTint).
   const maxAbs =
@@ -101,33 +106,17 @@ export function MonthlyHeatmapCard({
   return (
     <Card className="animate-rise overflow-hidden">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <SectionTitle title={t('evolution.monthly.title')} info={t('evolution.monthly.info')} />
-        {/* The two chips were "Patrimoine" and "Investi": two nouns side by side in one
-            selector, which reads as the same data in two units. They are not. They swap
-            the scope (the whole net worth against the invested portfolio alone), the
-            unit, and the method, which is why the same reader who wrote this page asked
-            why one grid goes back to 2010 and the other does not. Each chip now names
-            its scope and carries its unit, and the group says what is being chosen, so
-            the answer is on the control rather than only in the note underneath. */}
-        <div
-          className="flex gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5"
-          role="group"
-          aria-label={t('evolution.monthly.modeLabel')}
-        >
-          <Chip active={mode === 'net'} onClick={() => setMode('net')}>
-            {t('evolution.monthly.modeNet')}
-          </Chip>
-          <Chip active={mode === 'invested'} onClick={() => setMode('invested')}>
-            {t('evolution.monthly.modeInvested')}
-          </Chip>
-        </div>
+        <SectionTitle
+          title={title}
+          info={t(mode === 'net' ? 'evolution.monthly.infoNet' : 'evolution.monthly.info')}
+        />
       </div>
       <div ref={gridRef}>
         {narrow ? (
           /* Twelve columns of euros do not fit a phone. Each year folds to a band of its
              twelve tints and its total, newest first, and a tap opens its months in three
              columns: seventeen open years were 7 000px of page. */
-          <ul aria-label={t('evolution.monthly.title')} className="flex flex-col">
+          <ul aria-label={title} className="flex flex-col">
             {[...rows].reverse().map((row) => {
               const isOpen = open.has(row.year);
               return (

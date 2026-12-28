@@ -13,10 +13,9 @@ import { SPEND_HUES, spendColor } from '../lib/categoryTree';
 import { Money } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { periodBounds, periodKey, periodLabel, type Period } from '../lib/period';
+import { operationsHref } from '../lib/operationsHref';
 import { ChartFrame } from './ChartFrame';
 import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
-import { filtersToParams, NO_FILTERS } from '../lib/transactionFilters';
-import { ACCOUNTS_OPERATIONS_PATH } from '../lib/wealthAddress';
 import { partsData } from '../lib/chartData';
 
 interface SummaryRow {
@@ -52,23 +51,6 @@ interface ExpenseShare extends DonutShare {
   color: string;
   /** The operations list narrowed to exactly what this slice sums. */
   href: string;
-}
-
-/**
- * The ledger of operations over this period, narrowed to the slices given. Operations are
- * dated by the day, so the first whole day from the ring's starting instant holds the same ones.
- */
-function operationsHref(period: Period, slices: string[]): string {
-  const { from, to } = periodBounds(period);
-  const DAY = 86_400_000;
-  const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
-  const filters = {
-    ...NO_FILTERS,
-    spending: slices.join(','),
-    from: day(from && new Date(Math.ceil(from.getTime() / DAY) * DAY)),
-    to: day(to),
-  };
-  return `${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(filters, new URLSearchParams())}`;
 }
 
 const expensesQuery = (period: Period) =>

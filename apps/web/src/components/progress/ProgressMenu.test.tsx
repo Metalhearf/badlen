@@ -38,7 +38,7 @@ describe('ProgressMenu', () => {
   // The ring alone sits in the bar, so its name says what the arc and the mark draw.
   it('names the ring by the tier in progress and its share', () => {
     const { container } = mount();
-    expect(ring().getAttribute('aria-label')).toBe('Progression, Découverte, 29 %');
+    expect(ring().getAttribute('aria-label')).toBe('Progression, Découverte, 7 %');
     expect(container.querySelector('.lucide-sprout')).toBeTruthy();
     expect(container.textContent).toBe('before');
   });
@@ -47,7 +47,7 @@ describe('ProgressMenu', () => {
     mount();
     await open();
     const text = document.body.textContent!;
-    expect(text).toContain('Progression · 29 %');
+    expect(text).toContain('Progression · 7 %');
     expect(text).toContain('Découverte');
     expect(text).toContain('2 succès sur 27 au total');
     expect(text).toContain('Il vous reste');
@@ -115,8 +115,26 @@ describe('ProgressMenu', () => {
   it('follows the tier in progress', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     const { container } = mount();
-    expect(ring().getAttribute('aria-label')).toBe('Progression, Prise en main, 0 %');
+    expect(ring().getAttribute('aria-label')).toBe('Progression, Prise en main, 26 %');
     expect(container.querySelector('.lucide-leaf')).toBeTruthy();
+  });
+
+  /* Audit finding: the menu said 29 % where the page said 7 %, one figure of the tier and
+     the other of the whole path. The menu now reads the page's own. */
+  it("shows the page's overall percentage and not the tier's own share", async () => {
+    payload = achievementsFixture(['account_created', 'first_account']);
+    mount();
+    await open();
+    expect(payload.pct).toBe(7);
+    expect(document.body.textContent).toContain('Progression · 7 %');
+  });
+
+  /* Audit finding: an equipped reader stayed on the first tier for want of a theme. The
+     theme is cosmetic: it counts in the share but does not hold the tier back. */
+  it('moves on from a tier whose only missing step is a cosmetic one', () => {
+    payload = achievementsFixture(TIER_1_KEYS.filter((k) => k !== 'theme_picked'));
+    mount();
+    expect(ring().getAttribute('aria-label')).toContain('Prise en main');
   });
 
   // Everything earned: the ring stays on the last tier, full, and nothing is left to list.
@@ -134,7 +152,7 @@ describe('ProgressMenu', () => {
   it('speaks the reader language', async () => {
     await act(() => i18n.changeLanguage('en'));
     mount();
-    expect(ring().getAttribute('aria-label')).toBe('Progress, Discovery, 29%');
+    expect(ring().getAttribute('aria-label')).toBe('Progress, Discovery, 7%');
     await open();
     expect(document.body.textContent).toContain('2 of 27 achievements in all');
     expect(document.body.textContent).toContain('Still to do');

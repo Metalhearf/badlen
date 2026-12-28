@@ -14,6 +14,8 @@ export interface AchievementState {
   tier: number;
   done: boolean;
   unlockedAt: string | null;
+  /** Counts in the percentage but never holds a tier back. */
+  cosmetic?: boolean;
   /** Countable criteria only: fills a small bar next to the label. */
   current?: number;
   target?: number;
@@ -103,7 +105,8 @@ function withDemoSignals(data: AchievementsData, keys: Set<string>): Achievement
   let reachedTier = 0;
   for (const t of tiers) {
     t.open = t.tier === 1 || reachedTier >= t.tier - 1;
-    if (t.complete && reachedTier === t.tier - 1) reachedTier = t.tier;
+    const passed = t.achievements.every((a) => a.done || a.cosmetic);
+    if (passed && reachedTier === t.tier - 1) reachedTier = t.tier;
   }
   const done = tiers.reduce((n, t) => n + t.done, 0);
   return {

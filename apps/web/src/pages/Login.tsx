@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
+import { readLangPref, setPreference } from '../lib/preferences';
+import { returnTarget } from '../lib/returnTo';
 import { ApiError } from '../lib/api';
 import { Button, Refusal } from '../components/ui';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
@@ -31,6 +33,7 @@ export function Login() {
   const { t } = useTranslation('auth');
   const { user, sessionExpired, login, register } = useAuth();
   const navigate = useNavigate();
+  const goBackTo = returnTarget(useLocation().state);
   const config = useAuthConfig();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +56,9 @@ export function Login() {
           String(form.get('username')),
           String(form.get('password')),
         );
-        navigate('/', { replace: true });
+        // The language the screens were shown in is the account's first choice.
+        setPreference('lang', readLangPref());
+        navigate(goBackTo, { replace: true });
         return;
       }
 
@@ -77,7 +82,7 @@ export function Login() {
         );
         return;
       }
-      navigate('/', { replace: true });
+      navigate(goBackTo, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('common:actionError'));
       refused();
@@ -90,7 +95,7 @@ export function Login() {
   // ProtectedRoute rewrites the URL to /connexion the moment the boot-time /auth/me fails.
   // Rendering the form regardless leaves the sign-in screen outliving that failure, with
   // /auth/me answering 200 behind it and no exit but signing in again.
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={goBackTo} replace />;
 
   return (
     // `main` rather than a div: the sign-in screen sits outside AppLayout, so it

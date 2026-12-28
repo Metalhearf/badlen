@@ -264,7 +264,14 @@ export function budgetFlow(
 
   let income = new Decimal(0);
   let expenses = new Decimal(0);
-  const byCategory = new Map<string, { top: CountedTransaction['top']; total: Decimal }>();
+  const byCategory = new Map<
+    string,
+    {
+      top: CountedTransaction['top'];
+      total: Decimal;
+      kids: Map<string, { name: string; total: Decimal }>;
+    }
+  >();
   const bySource = new Map<string, Decimal>();
   // Refunds waiting to be netted against the family they pay back, once all of it is known.
   const refunds = new Map<string, { total: Decimal; lastMonth: Decimal; name: string }>();
@@ -307,8 +314,18 @@ export function budgetFlow(
       if (inLastMonth(tx.date)) lastMonthExpenses = lastMonthExpenses.plus(out);
 
       // Expense grouping at top-level category name.
-      const row = byCategory.get(name);
-      byCategory.set(name, { top: tx.top, total: (row?.total ?? new Decimal(0)).plus(out) });
+      const row = byCategory.get(name) ?? {
+        top: tx.top,
+        total: new Decimal(0),
+        kids: new Map<string, { name: string; total: Decimal }>(),
+      };
+      row.total = row.total.plus(out);
+      if (tx.leaf) {
+        const kid = row.kids.get(tx.leaf.id) ?? { name: tx.leaf.name, total: new Decimal(0) };
+        kid.total = kid.total.plus(out);
+        row.kids.set(tx.leaf.id, kid);
+      }
+      byCategory.set(name, row);
     }
   }
 
@@ -352,6 +369,14 @@ export function budgetFlow(
       categoryId: v.top?.id ?? null,
       seedKey: v.top?.seedKey ?? null,
       amount: v.total.toFixed(2),
+      children: [...v.kids.entries()]
+        .map(([id, kid]) => ({ category: kid.name, categoryId: id, total: kid.total }))
+        .sort((a, b) => b.total.comparedTo(a.total))
+        .map(({ category, categoryId, total }) => ({
+          category,
+          categoryId,
+          amount: total.toFixed(2),
+        })),
     }))
     .sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount)));
 

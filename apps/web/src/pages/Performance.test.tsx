@@ -299,36 +299,6 @@ describe('Performance', () => {
     ).toContain('sous-évalués');
   });
 
-  it('says under the euro calendar that the past was rebuilt', async () => {
-    // The euro heatmap is the one figure of this page drawn over the whole stored
-    // history, rebuilt part included: the return figures above are already withheld
-    // when the lots are missing, this one is not. It is also the default mode.
-    get.mockResolvedValue({
-      ...UNCOVERED,
-      monthlyNet: [{ year: 2019, values: Array<number | null>(12).fill(120), annual: 1440 }],
-      seriesAssumption: { assumedPoints: 12, firstDate: '2019-01-31', lastDate: '2019-12-31' },
-    });
-    renderPage();
-    await screen.findByText('Performance des investissements');
-    const notes = screen
-      .getAllByRole('status')
-      .map((n) => n.textContent ?? '')
-      .join(' ');
-    expect(notes).toContain('12 points reconstitués');
-    expect(notes).toContain('quantités détenues aujourd');
-
-    // And nothing under the percentage mode, whose values are the chained returns:
-    // those are withheld altogether when the lots do not cover the invested lines,
-    // so a caveat there would qualify a figure that is not shown.
-    fireEvent.click(screen.getByRole('button', { name: 'Portefeuille investi (%)' }));
-    expect(
-      screen
-        .getAllByRole('status')
-        .map((n) => n.textContent ?? '')
-        .join(' '),
-    ).not.toContain('points reconstitués');
-  });
-
   it('says the same thing in English', async () => {
     await i18n.changeLanguage('en');
     get.mockResolvedValue(UNCOVERED);
@@ -356,12 +326,11 @@ describe('Performance', () => {
   });
 
   /**
-   * The two chips of the monthly calendar swap the scope, the unit and the method at
-   * once. Read as one selector over one dataset, the reader asks why one grid starts in
-   * 2010 and the other does not, which is what the person who wrote the page did. The
-   * scope belongs on the chip, not only in the note read afterwards.
+   * Audit finding: this page named the invested portfolio and was mostly about the whole net
+   * worth. The calendar keeps one scope, the portfolio's chained return, with no switch to
+   * the net worth's euros, which Evolution draws.
    */
-  it('names the perimeter and the unit of the calendar on every chip', async () => {
+  it('draws the calendar of the invested portfolio alone, with no switch to the net worth', async () => {
     get.mockResolvedValue({
       ...COVERED,
       monthlyNet: [{ year: 2019, values: Array<number | null>(12).fill(120), annual: 1440 }],
@@ -369,17 +338,8 @@ describe('Performance', () => {
     renderPage();
     await screen.findByText('Performances mensuelles');
 
-    const scope = screen.getByRole('group', { name: 'Périmètre du calendrier' });
-    expect(within(scope).getByRole('button', { name: 'Patrimoine total (€)' })).toBeTruthy();
-    expect(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' })).toBeTruthy();
-    // Neither chip is a bare noun, so neither can read as a unit switch over the same
-    // data.
-    expect(within(scope).queryByRole('button', { name: 'Patrimoine' })).toBeNull();
-    expect(within(scope).queryByRole('button', { name: 'Investi' })).toBeNull();
-
-    // The note the chips point at stays, and the invested one says where its grid
-    // starts, which is the question the labels alone cannot answer.
-    fireEvent.click(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' }));
+    expect(screen.queryByRole('group', { name: 'Périmètre du calendrier' })).toBeNull();
+    expect(screen.queryByText('Variation mensuelle du patrimoine')).toBeNull();
     expect(screen.getByText(/Rendement mensuel en %, hors apports/)).toBeTruthy();
     // Where the grid starts is behind the mark on the heading, read once.
     expect(screen.getByLabelText(/La grille commence au premier mois investi/)).toBeTruthy();
@@ -433,79 +393,10 @@ describe('Performance', () => {
   });
 
   /**
-   * The annual table stated a year as two signed columns and never as one figure, so
-   * whether they were to be added up was answered in two places the reader did not look:
-   * a formula sharing a footnote with the asterisk of the partial year, and a tooltip on
-   * the heading. Fifteen rows of mental arithmetic for the one figure the table is read
-   * for.
-   */
-  describe('the annual summary', () => {
-    function annualTable(): HTMLElement {
-      return screen.getByText('Variation du patrimoine').closest('table')!;
-    }
-
-    function lastRow(): string[] {
-      return [...annualTable().querySelectorAll('tbody tr:last-child td')].map((td) =>
-        (td.textContent ?? '').replace(/\s/g, ' '),
-      );
-    }
-
-    it('ends every row with the whole move of the year', async () => {
-      get.mockResolvedValue(SPLIT_YEAR);
-      renderPage();
-      await screen.findByText('Performance des investissements');
-
-      // 2 000 of market gain and 5 000 paid in over an opening 40 000: the last cell is
-      // the sum the reader was making by hand, and the share of that opening it is.
-      const total = lastRow().at(-1)!;
-      expect(total).toContain('7 000,00 €');
-      expect(total).toContain('+17,5 %');
-    });
-
-    /* Audit finding: 2017 read +4,7 % here against 14,6 % in the heatmap, because the gain
-       was divided by the whole net worth, house included. */
-    it('prints the market gain in euros without a percentage of the net worth', async () => {
-      get.mockResolvedValue(SPLIT_YEAR);
-      renderPage();
-      await screen.findByText('Performance des investissements');
-      const gain = lastRow().at(-3)!;
-      expect(gain).toContain('€');
-      expect(gain).not.toContain('%');
-    });
-
-    it('still states it when the split between the two drivers is unknown', async () => {
-      // No dated lot: the two drivers are dashes, and what the net worth did that year is
-      // known all the same, being the closing value less the opening one.
-      get.mockResolvedValue(UNCOVERED);
-      renderPage();
-      await screen.findByText('Performance des investissements');
-
-      const cells = lastRow();
-      // The market gain is euros only, so one dash; the savings column keeps its share.
-      expect(cells.at(-3)).toBe('—');
-      expect(cells.at(-2)).toBe('——');
-      expect(cells.at(-1)).toContain('7 000,00 €');
-    });
-
-    it('prints the reading rule under the table, the mark apart from it', async () => {
-      get.mockResolvedValue(SPLIT_YEAR);
-      renderPage();
-      await screen.findByText('Performance des investissements');
-
-      // Drawn, not behind a mark: this is how the table is read.
-      const rule = screen.getByText(/Fin = Début \+ Gain de marché \+ Épargne \/ apports/);
-      expect(rule.tagName).toBe('P');
-      // And it carries nothing about the year under way, which the asterisk alone marks.
-      expect(rule.textContent).not.toContain('*');
-      expect(screen.getByText(/année en cours/).textContent).toContain('*');
-    });
-  });
-
-  /**
    * The order is a decision, not an accident. The index comparison answers the question a
    * reader of a performance page came with, so it comes first after the summary rather
    * than third, and the drawdown rides beside it because a return is only worth what the
-   * fall it survived cost. The two dense blocks that carry the history stay last.
+   * fall it survived cost. The calendar that carries the history stays last.
    */
   it('orders the blocks the way it was decided', async () => {
     get.mockResolvedValue({ ...SPLIT_YEAR, benchmark: BENCHMARK });
@@ -516,10 +407,11 @@ describe('Performance', () => {
       'Performance des investissements',
       "Performance face à l'indice",
       'Baisse depuis le sommet',
-      'Apports et gains par année',
       'Performances mensuelles',
-      'Bilan annuel',
     ]);
+    // The yearly blocks describe the whole net worth and live on Evolution.
+    expect(screen.queryByText('Apports et gains par année')).toBeNull();
+    expect(screen.queryByText('Bilan annuel')).toBeNull();
   });
 
   /**
