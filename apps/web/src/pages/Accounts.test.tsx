@@ -1033,7 +1033,7 @@ describe('an account of the wealth screen', () => {
     // The line named, so the reader corrects a security and not a form, and the stored
     // values in the boxes rather than the rounded ones the row above shows.
     expect(dialog.textContent).toContain('Mappemonde Actions');
-    expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42.5');
+    expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42,5');
     expect(screen.getByLabelText<HTMLInputElement>('Montant investi').value).toBe('6000');
     // Deleting the line is offered from here, and asks before it happens.
     expect(screen.getByRole('button', { name: 'Supprimer la ligne' })).toBeTruthy();

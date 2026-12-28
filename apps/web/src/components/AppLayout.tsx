@@ -678,7 +678,7 @@ export function AppLayout() {
             setDrawerOpen(false);
           }}
           onClick={(e) => e.target === e.currentTarget && setDrawerOpen(false)}
-          className="fixed inset-0 m-0 size-full max-h-none max-w-none bg-ink/40 p-0 transition-colors duration-200 backdrop:bg-transparent starting:bg-transparent md:hidden"
+          className="fixed inset-0 m-0 size-full max-h-none max-w-none bg-[var(--scrim)] p-0 transition-colors duration-200 backdrop:bg-transparent starting:bg-transparent md:hidden"
         >
           <aside
             onPointerDown={(e) => {

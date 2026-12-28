@@ -65,10 +65,32 @@ export class DataIoController {
   @ThrottleCredentials()
   @Post('import')
   async import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
+    const pending = await this.unseenAchievements(user.id);
     const report = await this.dataIo.import(user.id, body);
+    await this.markImportedAchievementsSeen(user.id, pending);
     const point = await this.snapshots.runForUser(user.id);
     if (!point.recorded) report.skipped.push({ what: 'snapshots', count: 0, reason: point.reason });
     return report;
+  }
+
+  /**
+   * A restore satisfies a dozen criteria at once, and a stack of celebrations for rows the
+   * reader brought with them covers the page for nothing they just did. Only what was
+   * already waiting before the file went in stays unseen.
+   */
+  private async markImportedAchievementsSeen(userId: string, before: string[]) {
+    const after = await this.unseenAchievements(userId);
+    const imported = after.filter((key) => !before.includes(key));
+    if (imported.length) await this.achievements.markSeen(userId, imported);
+  }
+
+  /** Gamification never breaks a restore: a failed read just means nothing is marked. */
+  private async unseenAchievements(userId: string): Promise<string[]> {
+    try {
+      return (await this.achievements.build(userId)).unseen;
+    } catch {
+      return [];
+    }
   }
 
   /**

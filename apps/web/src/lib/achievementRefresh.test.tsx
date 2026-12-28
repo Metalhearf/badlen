@@ -345,7 +345,7 @@ describe('one gesture earning two criteria of one tier raises a single card', ()
     );
   });
 
-  it('raises one card per tier when two tiers advance', async () => {
+  it('raises a single card when two tiers advance', async () => {
     const mods = await freshModules();
     render(
       <QueryClientProvider client={mods.queryClient}>
@@ -357,13 +357,13 @@ describe('one gesture earning two criteria of one tier raises a single card', ()
     await settle();
 
     // A third account earns tier 2's `three_accounts` beside tier 1's `first_account`
-    // on an account restored from a backup. The tier is what a card is about, so this
-    // is two of them.
+    // on an account restored from a backup: one read, one card, four of them covered 44 %
+    // of a phone.
     earn('first_account', 'three_accounts');
     await act(async () => {
       await mods.api.post('/accounts', {});
     });
     await settle();
-    expect(cards()).toHaveLength(2);
+    expect(cards()).toHaveLength(1);
   });
 });

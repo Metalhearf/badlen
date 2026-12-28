@@ -799,6 +799,7 @@ function RulesCard({
               value={categoryId}
               onChange={setCategoryId}
               options={catOptions}
+              searchable
               ariaLabel={t('categories.ruleCategory.aria')}
               placeholder={t('common:field.choose')}
               error={refusal?.on === 'category' ? refusal.text : undefined}
@@ -884,6 +885,7 @@ function RuleEditForm({
           value={categoryId}
           onChange={setCategoryId}
           options={catOptions}
+          searchable
           ariaLabel={t('categories.ruleCategoryOf', { pattern: rule.pattern })}
           error={refusal?.on === 'category' ? refusal.text : undefined}
         />

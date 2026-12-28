@@ -73,10 +73,27 @@ describe('the colour-vision overrides', () => {
     for (const kind of DEFICIENCIES) {
       visionPalettes(kind).forEach(({ name, tokens }, i) => {
         for (const [token, value] of Object.entries(PALETTES[i]!.tokens))
-          if (!token.startsWith('--c-')) expect(tokens[token], `${name} ${token}`).toBe(value);
+          if (!token.startsWith('--c-') && !(token === '--positive' && kind !== 'tritan'))
+            expect(tokens[token], `${name} ${token}`).toBe(value);
       });
     }
   });
+
+  // The gain moves off green for the two readings that cannot tell it from the loss.
+  it.each(['protan', 'deutan'] as const)(
+    'keep a gain apart from a loss for %s, on all 24 palettes',
+    (kind) => {
+      for (const { name, tokens } of visionPalettes(kind)) {
+        expect(
+          cvdDistance(tokens['--positive']!, tokens['--negative']!, kind),
+          `${name}: --positive × --negative`,
+        ).toBeGreaterThanOrEqual(TARGET);
+        expect(contrast(tokens['--positive']!, tokens['--surface']!), name).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    },
+  );
 
   it.each(DEFICIENCIES)('keep every two families apart for %s on all 24 palettes', (kind) => {
     for (const { name, tokens } of visionPalettes(kind)) {

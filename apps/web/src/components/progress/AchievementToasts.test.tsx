@@ -110,12 +110,28 @@ describe('AchievementToasts', () => {
     expect(screen.getByText('Choisir un thème')).toBeTruthy();
   });
 
-  it('keeps one card per tier when a read spans two', async () => {
+  // Four cards covered 44 % of a phone: a read spanning tiers is still one card.
+  it('keeps one card when a read spans two tiers, and counts without naming a tier', async () => {
     payload = withUnseen(['first_account', 'account_valued', 'three_accounts', 'tool_used']);
     await act(async () => void mount());
-    expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(2);
-    expect(screen.getByText('2 succès du palier « Découverte »')).toBeTruthy();
-    expect(screen.getByText('2 succès du palier « Prise en main »')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(1);
+    expect(screen.getByText('4 succès')).toBeTruthy();
+  });
+
+  it('folds a later read into the card already up', async () => {
+    payload = withUnseen(['theme_picked']);
+    const { rerender } = mount();
+    await act(async () => {});
+    payload = withUnseen(['three_accounts']);
+    await act(async () => {
+      rerender(
+        <MemoryRouter>
+          <AchievementToasts />
+        </MemoryRouter>,
+      );
+    });
+    expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(1);
+    expect(screen.getByText('2 succès')).toBeTruthy();
   });
 
   it('renders nothing when there is nothing unseen', async () => {
@@ -179,12 +195,12 @@ describe('AchievementToasts, the time a card is given', () => {
     await act(async () => void mount());
     expect(bar()).toBe('100%');
 
-    await act(async () => void vi.advanceTimersByTime(15000));
+    await act(async () => void vi.advanceTimersByTime(4000));
     expect(cards()).toBe(1);
     expect(Number.parseFloat(bar())).toBeGreaterThan(45);
     expect(Number.parseFloat(bar())).toBeLessThan(55);
 
-    await act(async () => void vi.advanceTimersByTime(15000));
+    await act(async () => void vi.advanceTimersByTime(4100));
     expect(cards()).toBe(0);
   });
 
@@ -193,7 +209,7 @@ describe('AchievementToasts, the time a card is given', () => {
     await act(async () => void mount());
     const card = screen.getByRole('button', { name: 'Fermer' }).closest('div')!;
 
-    await act(async () => void vi.advanceTimersByTime(10000));
+    await act(async () => void vi.advanceTimersByTime(4000));
     const held = bar();
     await act(async () => void fireEvent.mouseEnter(card));
     await act(async () => void vi.advanceTimersByTime(120000));
@@ -201,7 +217,7 @@ describe('AchievementToasts, the time a card is given', () => {
     expect(bar()).toBe(held);
 
     await act(async () => void fireEvent.mouseLeave(card));
-    await act(async () => void vi.advanceTimersByTime(21000));
+    await act(async () => void vi.advanceTimersByTime(9000));
     expect(cards()).toBe(0);
   });
 
@@ -215,7 +231,7 @@ describe('AchievementToasts, the time a card is given', () => {
     expect(cards()).toBe(1);
 
     await act(async () => void fireEvent.blur(link));
-    await act(async () => void vi.advanceTimersByTime(31000));
+    await act(async () => void vi.advanceTimersByTime(9000));
     expect(cards()).toBe(0);
   });
 
@@ -244,7 +260,7 @@ describe('AchievementToasts, the time a card is given', () => {
     });
     expect(cards()).toBe(1);
 
-    await act(async () => void vi.advanceTimersByTime(31000));
+    await act(async () => void vi.advanceTimersByTime(9000));
     expect(cards()).toBe(0);
   });
 
@@ -255,12 +271,12 @@ describe('AchievementToasts, the time a card is given', () => {
     payload = withUnseen(['theme_picked']);
     await act(async () => void mount());
 
-    await act(async () => void vi.advanceTimersByTime(11000));
+    await act(async () => void vi.advanceTimersByTime(3000));
     // jsdom 31 serializes a percentage to six significant digits: 4 / 6 * 100 reads 66.6667%.
     expect(bar()).toBe('66.6667%');
-    await act(async () => void vi.advanceTimersByTime(3000));
+    await act(async () => void vi.advanceTimersByTime(500));
     expect(bar()).toBe('66.6667%');
-    await act(async () => void vi.advanceTimersByTime(3000));
+    await act(async () => void vi.advanceTimersByTime(1000));
     expect(bar()).toBe(`${(3 / 6) * 100}%`);
   });
 

@@ -154,7 +154,7 @@ export function PropertySheet({
           value={sheet.description}
           onChange={(e) => onChange({ description: e.target.value })}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField
             label={t('sheet.propertyType')}
             value={sheet.propertyType}
@@ -187,7 +187,7 @@ export function PropertySheet({
         <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.purchase')}
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="pe-purchase"
             inputMode="decimal"
@@ -231,7 +231,7 @@ export function PropertySheet({
         <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('sheet.sections.surface')}
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="pe-area"
             inputMode="numeric"

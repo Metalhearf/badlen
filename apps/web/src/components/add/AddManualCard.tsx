@@ -122,7 +122,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('addManual.title')}</h2>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="m-name"
             name="name"
@@ -148,7 +148,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             </label>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="m-inst"
             name="institution"

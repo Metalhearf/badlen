@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { Card, Chip, DateField, Select, Switch } from './ui';
-import { IconClose, IconSearch } from './icons';
+import { IconClose, IconFunnel, IconSearch } from './icons';
 import { groupCategories, type CategoryNode } from '../lib/categoryTree';
 import {
   hasFilters,
@@ -60,6 +61,9 @@ export function TransactionSearchBar({
   const { t } = useTranslation('pages');
   const set = (patch: Partial<TransactionFilters>) => onChange({ ...filters, ...patch });
   const uncategorizedId = useId();
+  const panelId = useId();
+  // Phones only: from `md` the controls are always on view.
+  const [folded, setFolded] = useState(true);
 
   /**
    * The text as it is being typed, which is not yet the search: each keystroke would
@@ -255,97 +259,113 @@ export function TransactionSearchBar({
           )}
         </div>
 
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          {withAccount && (
-            <Field label={t('transactions.filters.account')}>
-              <Select
-                ariaLabel={t('transactions.filters.account')}
-                value={filters.accountId}
-                onChange={(v) => set({ accountId: v })}
-                options={accountOptions}
-                buttonClassName={CONTROL}
-              />
-            </Field>
-          )}
-          <Field label={t('transactions.filters.category')}>
-            <div className="flex flex-wrap items-center gap-3">
-              <Select
-                ariaLabel={t('transactions.filters.category')}
-                value={filters.categoryId}
-                // Picking a category puts "sans catégorie" down: the two are the same
-                // question and the route refuses to be asked both at once.
-                onChange={(v) => set({ categoryId: v, uncategorized: false })}
-                options={categoryOptions}
-                buttonClassName={CONTROL}
-              />
-              {/* The only filter that asks for an absence, and the other half of the
+        <button
+          type="button"
+          aria-expanded={!folded}
+          aria-controls={panelId}
+          onClick={() => setFolded((v) => !v)}
+          className="field-border control-fill inline-flex items-center justify-center gap-2 self-start rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink pointer-coarse:min-h-9 md:hidden"
+        >
+          <IconFunnel width={14} height={14} aria-hidden />
+          {active.length
+            ? t('transactions.filters.toggleCount', { count: active.length })
+            : t('transactions.filters.toggle')}
+        </button>
+
+        <div id={panelId} className={clsx('flex-col gap-4 md:flex', folded ? 'hidden' : 'flex')}>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            {withAccount && (
+              <Field label={t('transactions.filters.account')}>
+                <Select
+                  ariaLabel={t('transactions.filters.account')}
+                  value={filters.accountId}
+                  onChange={(v) => set({ accountId: v })}
+                  options={accountOptions}
+                  buttonClassName={CONTROL}
+                />
+              </Field>
+            )}
+            <Field label={t('transactions.filters.category')}>
+              <div className="flex flex-wrap items-center gap-3">
+                <Select
+                  ariaLabel={t('transactions.filters.category')}
+                  value={filters.categoryId}
+                  // Picking a category puts "sans catégorie" down: the two are the same
+                  // question and the route refuses to be asked both at once.
+                  onChange={(v) => set({ categoryId: v, uncategorized: false })}
+                  options={categoryOptions}
+                  searchable
+                  buttonClassName={CONTROL}
+                />
+                {/* The only filter that asks for an absence, and the other half of the
                 picker beside it rather than a third answer to "sens": the operations
                 nothing files are exactly the ones a reader opens this page to file. */}
-              <span className="flex items-center gap-2">
-                <span id={uncategorizedId} className="text-sm text-ink-soft">
-                  {t('transactions.filters.uncategorized')}
+                <span className="flex items-center gap-2">
+                  <span id={uncategorizedId} className="text-sm text-ink-soft">
+                    {t('transactions.filters.uncategorized')}
+                  </span>
+                  <Switch
+                    checked={filters.uncategorized}
+                    onChange={(on) => set({ uncategorized: on, categoryId: '' })}
+                    labelledBy={uncategorizedId}
+                  />
                 </span>
-                <Switch
-                  checked={filters.uncategorized}
-                  onChange={(on) => set({ uncategorized: on, categoryId: '' })}
-                  labelledBy={uncategorizedId}
-                />
-              </span>
+              </div>
+            </Field>
+            <div className="w-36">
+              <DateField
+                dense
+                label={t('transactions.filters.from')}
+                value={filters.from}
+                onChange={(iso) => set({ from: iso })}
+              />
             </div>
-          </Field>
-          <div className="w-36">
-            <DateField
-              dense
-              label={t('transactions.filters.from')}
-              value={filters.from}
-              onChange={(iso) => set({ from: iso })}
-            />
-          </div>
-          <div className="w-36">
-            <DateField
-              dense
-              label={t('transactions.filters.to')}
-              value={filters.to}
-              onChange={(iso) => set({ to: iso })}
-            />
-          </div>
-          <Field label={t('transactions.filters.direction')}>
-            {/* Words rather than arrows: an arrow pointing down read as "sort" or "less"
+            <div className="w-36">
+              <DateField
+                dense
+                label={t('transactions.filters.to')}
+                value={filters.to}
+                onChange={(iso) => set({ to: iso })}
+              />
+            </div>
+            <Field label={t('transactions.filters.direction')}>
+              {/* Words rather than arrows: an arrow pointing down read as "sort" or "less"
               as often as "money in". `Tout` is a choice of its own, so the way back is on
               screen rather than a second press on the pressed one. The frame goes under a
               coarse pointer, where the chips take the 36px floor. */}
-            <div
-              role="group"
-              aria-label={t('transactions.filters.direction')}
-              // The 34px of the boxes beside it, or its label sits lower than theirs.
-              className="inline-flex min-h-[2.125rem] gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:bg-none pointer-coarse:p-0"
-            >
-              {(['', 'in', 'out'] as const).map((way) => (
-                <Chip
-                  key={way}
-                  type="button"
-                  active={filters.direction === way}
-                  aria-pressed={filters.direction === way}
-                  onClick={() => set({ direction: way })}
-                >
-                  {t(`transactions.filters.${way || 'bothWays'}`)}
-                </Chip>
-              ))}
-            </div>
-          </Field>
+              <div
+                role="group"
+                aria-label={t('transactions.filters.direction')}
+                // The 34px of the boxes beside it, or its label sits lower than theirs.
+                className="inline-flex min-h-[2.125rem] gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:bg-none pointer-coarse:p-0"
+              >
+                {(['', 'in', 'out'] as const).map((way) => (
+                  <Chip
+                    key={way}
+                    type="button"
+                    active={filters.direction === way}
+                    aria-pressed={filters.direction === way}
+                    onClick={() => set({ direction: way })}
+                  >
+                    {t(`transactions.filters.${way || 'bothWays'}`)}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+          </div>
+
+          {periodReversed(filters) && (
+            // Beside the two boxes that caused it, and not only on the list below: the reader
+            // who typed the second date before correcting the first is looking here.
+            <p role="alert" className="text-xs text-negative">
+              {t('transactions.filters.periodReversed')}
+            </p>
+          )}
+
+          {filters.categoryId && parentIds.has(filters.categoryId) && (
+            <p className="text-xs text-ink-faint">{t('transactions.filters.categoryHint')}</p>
+          )}
         </div>
-
-        {periodReversed(filters) && (
-          // Beside the two boxes that caused it, and not only on the list below: the reader
-          // who typed the second date before correcting the first is looking here.
-          <p role="alert" className="text-xs text-negative">
-            {t('transactions.filters.periodReversed')}
-          </p>
-        )}
-
-        {filters.categoryId && parentIds.has(filters.categoryId) && (
-          <p className="text-xs text-ink-faint">{t('transactions.filters.categoryHint')}</p>
-        )}
 
         {hasFilters(filters) && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">

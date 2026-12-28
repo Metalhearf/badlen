@@ -8,7 +8,7 @@ import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, DialogShell, Refusal, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
-import { decimalInput } from '../lib/decimal';
+import { decimalInput, seedDecimal } from '../lib/decimal';
 
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
@@ -47,9 +47,9 @@ export function lotDraft(lot: {
   return {
     date: lot.date,
     side: lot.side,
-    quantity: lot.quantity,
-    unitPrice: lot.unitPrice,
-    fee: lot.fee ?? '',
+    quantity: seedDecimal(lot.quantity, activeLocale()),
+    unitPrice: seedDecimal(lot.unitPrice, activeLocale()),
+    fee: seedDecimal(lot.fee, activeLocale()),
   };
 }
 

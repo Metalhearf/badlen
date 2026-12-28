@@ -10,7 +10,7 @@ import { Button, DateField, Refusal, Saved, TextField } from './ui';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
 import { InfoDot } from './HoverCard';
 import type { EditableHolding } from '../lib/positions';
-import { decimalInput } from '../lib/decimal';
+import { decimalInput, seedDecimal } from '../lib/decimal';
 import { activeLocale } from '../lib/format';
 
 /** A figure the lots answer, shown in place of its field with where it comes from. */
@@ -73,13 +73,14 @@ export function HoldingRepairForm({
 }: HoldingRepairProps) {
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
-  const [quantity, setQuantity] = useState(editable.quantity);
-  const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
+  const seed = (v: string | null) => seedDecimal(v, activeLocale());
+  const [quantity, setQuantity] = useState(seed(editable.quantity));
+  const [costBasis, setCostBasis] = useState(seed(editable.costBasis));
   // Once typed by hand, the amount is never rescaled: a right amount beside a wrong quantity is real.
   const [amountOverwritten, setAmountOverwritten] = useState(false);
   const [amountScaled, setAmountScaled] = useState(false);
-  const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
-  const [ter, setTer] = useState(editable.ter ?? '');
+  const [feesTotal, setFeesTotal] = useState(seed(editable.feesTotal));
+  const [ter, setTer] = useState(seed(editable.ter));
   const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
   // The raw text: `DateField` answers '' for both a blank and an unfinished date.
   const [entryText, setEntryText] = useState(renderDateInput(editable.entryDate));
@@ -138,12 +139,12 @@ export function HoldingRepairForm({
     const q = norm(typed);
     if (!QUANTITY.test(q)) return;
     if (q === norm(editable.quantity)) {
-      setCostBasis(editable.costBasis);
+      setCostBasis(seed(editable.costBasis));
       return setAmountScaled(false);
     }
     const next = proportionalAmount(editable.costBasis, norm(editable.quantity), q);
     if (next === null) return;
-    setCostBasis(next);
+    setCostBasis(seed(next));
     setAmountScaled(true);
   };
 

@@ -213,6 +213,7 @@
   },
   "markers": {
     "button": "Repères",
+    "shown": "{{on}} types de repères sur {{total}} affichés",
     "label": "Repères de vie sur la courbe",
     "shared": "Ce choix s'applique à tous les graphiques et à la frise.",
     "end": "Fin · {{label}}",

@@ -97,7 +97,7 @@ export function FilterChip({
         <div
           {...popover.panel}
           id={id}
-          className="anchored max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+          className="anchored max-h-[min(26rem,calc(100dvh-1rem))] min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
         >
           {choices.map((choice) => (
             <label

@@ -342,7 +342,7 @@ function CategoryPanel({
       onClick={(e) => e.target === e.currentTarget && onClose(false)}
       className={clsx(
         'fixed inset-0 m-0 size-full max-h-none max-w-none p-0 backdrop:bg-transparent',
-        sheet ? 'bg-ink/40' : 'bg-transparent',
+        sheet ? 'bg-[var(--scrim)]' : 'bg-transparent',
       )}
     >
       <div

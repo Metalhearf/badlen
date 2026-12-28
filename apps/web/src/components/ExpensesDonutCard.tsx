@@ -127,12 +127,23 @@ export function ExpensesDonutCard({
 
   // Everything past as many slices as there are spending hues folds into one "other" row.
   const folded = useMemo(() => {
-    if (rows.length <= SPEND_HUES.length)
-      return rows.map((r) => ({ ...r, color: spendColor(r), slices: [sliceKey(r)] }));
+    // Fourteen families share eight hues, so two of the rows drawn together can land on
+    // one. The smaller takes the first hue this drawing has not used, and every other row
+    // keeps the colour it wears on the other screens.
+    const apart = (list: typeof rows) => {
+      const used = new Set<string>();
+      return list.map((r) => {
+        let color = spendColor(r);
+        if (used.has(color)) color = SPEND_HUES.find((h) => !used.has(h)) ?? color;
+        used.add(color);
+        return { ...r, color, slices: [sliceKey(r)] };
+      });
+    };
+    if (rows.length <= SPEND_HUES.length) return apart(rows);
     const head = rows.slice(0, SPEND_HUES.length - 1);
     const rest = rows.slice(SPEND_HUES.length - 1);
     return [
-      ...head.map((r) => ({ ...r, color: spendColor(r), slices: [sliceKey(r)] })),
+      ...apart(head),
       {
         categoryId: '__autres__',
         seedKey: null,

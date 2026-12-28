@@ -148,10 +148,10 @@ describe('AllocationCard', () => {
   });
 
   /**
-   * Past six entries the legend may take two columns, name and share, the amount left to
-   * the ring's bubble. As classes, because jsdom answers no container query.
+   * Past six entries the legend lays out columns at a 340px floor each, so a name is never
+   * squeezed to a letter at 1024px. As classes, because jsdom answers no container query.
    */
-  it('lays a long legend in two columns where the card is wide enough', async () => {
+  it('lays a long legend in columns no narrower than 340px', async () => {
     const many = Array.from({ length: 7 }, (_, i) =>
       account(`a${i}`, `Compte ${i}`, 'checking', 'cash', `${1000 * (i + 1)}.00`),
     );
@@ -159,14 +159,16 @@ describe('AllocationCard', () => {
     const { container } = render(<AllocationCard accounts={many.slice(0, 6)} netWorth={total} />);
     await groupBy('Par actif');
     const legend = () => container.querySelector('ul')!;
-    expect(legend().className).not.toContain('grid-cols-2');
+    expect(legend().className).not.toContain('minmax');
 
     cleanup();
     const again = render(<AllocationCard accounts={many} netWorth={total} />);
     await groupBy('Par actif');
-    expect(again.container.querySelector('ul')!.className).toContain('@min-[26rem]:grid-cols-2');
+    expect(again.container.querySelector('ul')!.className).toContain(
+      'minmax(min(100%,21.25rem),1fr)',
+    );
     const amount = [...again.container.querySelector('li')!.querySelectorAll('span')].at(-1)!;
-    expect(amount.className).toContain('@min-[26rem]:hidden');
+    expect(amount.className).toContain('@max-[15rem]/row:hidden');
   });
 
   /**

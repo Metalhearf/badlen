@@ -10,7 +10,10 @@ export function ModeSwitch({
 }) {
   const { t } = useTranslation('auth');
   return (
-    <button onClick={onSwitch} className="mt-6 text-sm text-ink-soft hover:text-ink">
+    <button
+      onClick={onSwitch}
+      className="mt-6 inline-flex items-center text-sm text-ink-soft hover:text-ink pointer-coarse:min-h-9"
+    >
       {mode === 'login' ? (
         <>
           {t('switch.toRegisterPrompt')}{' '}
