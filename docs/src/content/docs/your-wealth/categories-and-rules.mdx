@@ -63,12 +63,14 @@ how many it left out.
   **Recategorize** does not rewrite anything. It runs exactly the same pass as *Categorize
   automatically* on the operations page: it reads the operations that have **no category**
   and files what it recognises. An operation that already carries a category is never
-  touched, even by a rule you have just written.
+  touched by it.
 </Aside>
 
-So a rule added today applies to what is still unfiled, and to everything that arrives
-afterwards, not retroactively to what you have already sorted. To refile something
-already categorized, change it on its own row in the ledger.
+So adding a rule files what is still unfiled and everything that arrives afterwards. What
+you have already sorted is not touched silently: once the rule is saved, Badlen lists the
+operations it matches that sit in another category, with where each one is today, and files
+them only after you confirm. Untick the ones to leave where they are. To refile a single
+operation, change it on its own row in the ledger.
 
 ## Delete a category
 

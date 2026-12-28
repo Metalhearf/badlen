@@ -212,7 +212,7 @@ describe('Trade.source, what the application writes into it', () => {
     }
   });
 
-  it('is read by nobody: every query but the export narrows past it', () => {
+  it('is read by few: every query but the export and the opening-lot lists narrows past it', () => {
     // Each read of the lot table in the API, its calls taken by balancing parentheses, so
     // a `select` and the include beside it are kept whole.
     const WRITES = /^(create|update|upsert|delete)/;
@@ -227,21 +227,27 @@ describe('Trade.source, what the application writes into it', () => {
     // A count brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take, and
     // the movement list counts them to say how much of a perimeter's past it left out.
-    // Neither could read this one if it wanted to.
+    // Neither could read this one if it wanted to. Nor can the lot creation, which counts a
+    // line's lots to know whether its typed figures still stand alone.
     const counted = reads.filter((r) => r.calls.some((c) => c.name === 'aggregate'));
     expect(counted.map((r) => r.file)).toEqual([
       'data-io/wipe.service.ts',
       'movements/movements.service.ts',
+      'positions/lots.service.ts',
     ]);
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads.filter((r) => !counted.includes(r) && !selects(r).length).map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
-    // One query names this column, and it is the export: a backup carries what wrote a
-    // lot back out, which is the exception this guard's title reserves. Everything else
-    // narrows past the column rather than branching on a value the database never holds.
+    // Three queries name this column: the export, which carries what wrote a lot back out,
+    // and the two lists that tell the opening lot from an order the reader placed. Every
+    // other read narrows past it rather than branching on a value the database never holds.
     const naming = reads.filter((r) => selects(r).some((c) => /'source'/.test(c.args)));
-    expect(naming.map((r) => r.file)).toEqual(['data-io/data-io.service.ts']);
+    expect(naming.map((r) => r.file).sort()).toEqual([
+      'data-io/data-io.service.ts',
+      'movements/movements.service.ts',
+      'positions/positions.service.ts',
+    ]);
   });
 });
 

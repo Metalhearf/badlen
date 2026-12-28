@@ -9,6 +9,7 @@
   "prop": {
     "equity": "Net equity",
     "ltv": "{{ltv}}% still financed by the loan",
+    "loanPage": "Open the loan {{name}}",
     "noLoan": "No linked loan",
     "toggleOf": "Details of {{name}}"
   },

@@ -29,9 +29,16 @@ const USER = 'user-1';
 /** The day the line was created, which is where its rebuilt history began. */
 const CREATED = new Date('2026-01-10T00:00:00.000Z');
 
+/**
+ * A line with no typed figures, so the cases about the mechanics of lots read lots alone;
+ * the cases about what happens to typed figures pass them (`TYPED_TEN`).
+ */
+const TYPED_NOTHING = { quantity: '0', costBasis: null };
+const TYPED_TEN = { quantity: '10', costBasis: '4000.00' };
+
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-async function world() {
+async function world(typed: { quantity: string; costBasis: string | null } = TYPED_NOTHING) {
   const t = await emptyDatabase();
   await t.seed('User', [{ id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x' }]);
   await t.seed('Account', [
@@ -54,8 +61,7 @@ async function world() {
       id: 'hold-pea',
       accountId: 'acc-pea',
       assetId: 'asset-cw8',
-      quantity: '10',
-      costBasis: '4000.00',
+      ...typed,
       feesTotal: null,
       worthlessAt: null,
       entryDate: null,
@@ -407,7 +413,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it('the cost basis and the unit cost come from the lots, and the gain with them', async () => {
-    const db = await world();
+    const db = await world(TYPED_TEN);
     const api = controller(db).api;
     // Typed by hand: ten units for 4000, so a unit cost of 400 against a price of 500.
     let row = (await api.list(me)).positions[0]!;
@@ -417,20 +423,19 @@ describe('What the entered lots unlock', () => {
 
     await threeLots(db);
     row = (await api.list(me)).positions[0]!;
-    // Twelve units bought for 4680, so 390 each; the sale of two takes 780 of cost out and
-    // leaves ten units at 390. Nothing of the 4000 typed by hand is read any more.
+    // The ten typed units are the opening lot, so 22 units were bought for 4000 + 4680 =
+    // 8680 (394.55 each); the sale of two takes 789.09 of cost out and leaves twenty.
     expect(row.quantityFromLots).toBe(true);
-    expect(row.quantity).toBe('10');
-    expect(row.costBasis).toBe('3900.00');
-    expect(row.costBasisUnit).toBe('390.00');
-    // And the gain is the value of those ten units against what those ten units cost.
-    expect(row.gainAbs).toBe('1100.00');
+    expect(row.quantity).toBe('20');
+    expect(row.costBasis).toBe('7890.91');
+    expect(row.costBasisUnit).toBe('394.55');
+    expect(row.gainAbs).toBe('2109.09');
     // The amount typed is untouched underneath, ready to come back.
     expect(row.editable.costBasis).toBe('4000');
   });
 
   it('hands the line back to its stated amount when the last lot goes', async () => {
-    const db = await world();
+    const db = await world(TYPED_TEN);
     const api = controller(db).api;
     await threeLots(db);
     const lots = (await api.detail(me, 'hold-pea')).lots;
@@ -447,7 +452,7 @@ describe('What the entered lots unlock', () => {
   });
 
   it("the line's curve starts at its first buy, not at the first known quote", async () => {
-    const db = await world();
+    const db = await world(TYPED_TEN);
     const api = controller(db).api;
     // Without lots the curve is drawn over every stored price, at today's quantity: three
     // month ends, from a March the reader may not have owned anything in.
@@ -457,12 +462,11 @@ describe('What the entered lots unlock', () => {
 
     await threeLots(db);
     const after = await api.detail(me, 'hold-pea');
-    // The first lot is 2 February, so the March point stays, and it is now valued at the
-    // six units the lots say were held then, not at the ten that were typed.
-    expect(after.history[0]).toEqual({ date: '2026-03-31', value: 4800 }); // 12 x 400
-    // April: twelve bought, two sold on the 2nd, so ten at 450.
-    expect(after.history[1]).toEqual({ date: '2026-04-30', value: 4500 });
-    expect(after.history[2]).toEqual({ date: '2026-05-31', value: 5000 });
+    // The typed ten are an opening lot from the day the line was created, then 6 + 6
+    // bought and 2 sold: 22 held at the end of March, 20 in April.
+    expect(after.history[0]).toEqual({ date: '2026-03-31', value: 8800 }); // 22 x 400
+    expect(after.history[1]).toEqual({ date: '2026-04-30', value: 9000 }); // 20 x 450
+    expect(after.history[2]).toEqual({ date: '2026-05-31', value: 10000 });
   });
 
   it('draws nothing before the first lot', async () => {
@@ -518,7 +522,7 @@ describe('the state machine audit of 2026-11-10, second pass: orders answer one 
     sumAmounts((await controller(db).api.list(me)).positions.map((p) => p.quantity));
 
   it('refuses an order while two lines of the security share the account, and keeps 10 + 5', async () => {
-    const db = await world();
+    const db = await world(TYPED_TEN);
     await db.seed('Holding', [
       {
         id: 'hold-pea-2',
@@ -544,5 +548,84 @@ describe('the state machine audit of 2026-11-10, second pass: orders answer one 
       accounts(db).addHolding(USER, 'acc-pea', { isin: 'ZZWORLDETF13', quantity: '5' } as never),
     ).rejects.toMatchObject({ status: 409 });
     expect(await db.db.orm.public.Holding.all()).toHaveLength(1);
+  });
+});
+
+/**
+ * The typed position becomes an opening lot, so the first dated order adds to it rather
+ * than replacing it.
+ */
+describe('the first order on a line holding typed figures adds to them', () => {
+  it('turns ten typed units into an opening lot, so buying five holds fifteen', async () => {
+    const db = await world(TYPED_TEN);
+    const { api } = controller(db);
+    await api.addLot(me, 'hold-pea', {
+      date: '2026-03-02',
+      side: 'buy',
+      quantity: '5',
+      unitPrice: '420',
+    });
+
+    const walked = await lots(db);
+    expect(walked).toHaveLength(2);
+    // The line was created on 10 January: that is where the typed ten begin.
+    expect(walked[0]).toMatchObject({
+      date: CREATED,
+      side: 'buy',
+      quantity: '10',
+      unitPrice: '400',
+      amount: '4000',
+      source: 'opening',
+    });
+    expect(walked[1]).toMatchObject({ quantity: '5', source: 'manual' });
+    const row = (await api.list(me)).positions[0]!;
+    expect(row.quantity).toBe('15');
+    expect(row.costBasis).toBe('6100.00');
+  });
+
+  it('a sale of four on typed ten leaves six, and a sale of eleven is refused', async () => {
+    const db = await world(TYPED_TEN);
+    const { api } = controller(db);
+    await expect(
+      api.addLot(me, 'hold-pea', {
+        date: '2026-03-02',
+        side: 'sell',
+        quantity: '11',
+        unitPrice: '1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(await lots(db)).toHaveLength(0);
+
+    await api.addLot(me, 'hold-pea', {
+      date: '2026-03-02',
+      side: 'sell',
+      quantity: '4',
+      unitPrice: '450',
+    });
+    expect((await api.list(me)).positions[0]!.quantity).toBe('6');
+  });
+
+  it('begins the opening lot on the order day when that is earlier than the line', async () => {
+    const db = await world(TYPED_TEN);
+    await controller(db).api.addLot(me, 'hold-pea', {
+      date: '2025-12-01',
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '300',
+    });
+    const walked = await lots(db);
+    expect(walked.map((l) => l.source)).toEqual(['opening', 'manual']);
+    expect(walked[0]!.date.toISOString()).toBe('2025-12-01T00:00:00.000Z');
+  });
+
+  it('prices the opening lot at the order when no cost was typed, and adds none to a line with lots', async () => {
+    const db = await world({ quantity: '10', costBasis: null });
+    const { api } = controller(db);
+    const order = { date: '2026-03-02', side: 'buy', quantity: '5', unitPrice: '420' } as const;
+    await api.addLot(me, 'hold-pea', order);
+    expect((await lots(db))[0]).toMatchObject({ unitPrice: '420', amount: '4200' });
+
+    await api.addLot(me, 'hold-pea', { ...order, date: '2026-03-09' });
+    expect(await lots(db)).toHaveLength(3);
   });
 });

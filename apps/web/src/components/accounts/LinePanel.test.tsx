@@ -99,10 +99,38 @@ const DETAIL = {
     { date: '2026-01-01', value: 18000 },
     { date: '2026-08-01', value: 20000 },
   ],
-  lots: [{ date: '2026-03-12', type: 'buy' }],
+  lots: [
+    {
+      id: 'l0',
+      date: '2026-01-02',
+      type: 'buy',
+      quantity: 20,
+      unitPrice: 100,
+      amount: 2000,
+      opening: true,
+    },
+    {
+      id: 'l1',
+      date: '2026-03-12',
+      type: 'buy',
+      quantity: 60,
+      unitPrice: 150,
+      amount: 9000,
+      opening: false,
+    },
+    {
+      id: 'l2',
+      date: '2026-05-20',
+      type: 'sell',
+      quantity: 10,
+      unitPrice: 180,
+      amount: 1800,
+      opening: false,
+    },
+  ],
 };
 
-function serve() {
+function serve(detail: typeof DETAIL = DETAIL) {
   get.mockImplementation((path: string) => {
     if (path === '/positions') {
       return Promise.resolve({
@@ -111,7 +139,7 @@ function serve() {
         pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
       });
     }
-    if (path === '/positions/h1') return Promise.resolve(DETAIL);
+    if (path === '/positions/h1') return Promise.resolve(detail);
     if (path === '/positions/h1/composition') return Promise.resolve(null);
     return Promise.resolve([]);
   });
@@ -173,6 +201,74 @@ describe('the name of the line opens a reading of the line', () => {
     // The composition asks its own route, which has nothing for this security: it then draws
     // nothing at all, which is the answer and not an unexplained blank.
     expect(get.mock.calls.flat()).toContain('/positions/h1/composition');
+  });
+
+  /**
+   * The panel gives the quantity, the cost and the gain next to the curve, not only the curve.
+   */
+  it('opens on what the line holds, what it cost and what it gained', async () => {
+    serve();
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said).toContain('Quantité100');
+    expect(said).toContain("Prix de revient15 000,00 €150,00 € l'unité");
+    expect(said).toContain('Valeur20 000,00 €');
+    expect(said).toContain('Plus-value+5 000,00 €');
+    expect(said).toContain('33,33 %');
+  });
+
+  it('lists the orders behind the line, with the side, quantity, price and amount', async () => {
+    serve();
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said).toContain('Ordres');
+    expect(said).toContain('9 000,00 €Achat de 60 · à 150,00 €');
+    expect(said).toContain('1 800,00 €Vente de 10 · à 180,00 €');
+  });
+
+  it('shows the five latest orders of a long line and the rest on request', async () => {
+    const lots = Array.from({ length: 8 }, (_, i) => ({
+      id: `m${i}`,
+      date: `2026-0${i + 1}-10`,
+      type: 'buy' as const,
+      quantity: i + 1,
+      unitPrice: 100,
+      amount: (i + 1) * 100,
+      opening: false,
+    }));
+    serve({ ...DETAIL, lots });
+    const panel = await openPanel();
+    const said = () => panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said()).toContain('Achat de 8 ·');
+    expect(said()).toContain('Achat de 4 ·');
+    expect(said()).not.toContain('Achat de 3 ·');
+    expect(said()).toContain('3 restants');
+
+    fireEvent.click(screen.getByRole('button', { name: /ordres précédents/ }));
+    expect(said()).toContain('Achat de 1 ·');
+    expect(said()).not.toContain('restants');
+  });
+
+  it('says so when the line has no order and keeps the typed figures', async () => {
+    serve({ ...DETAIL, lots: [] });
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(said).toContain('Aucun ordre enregistré');
+    expect(said).not.toContain('Ordres');
+    expect(said).toContain('Quantité');
+  });
+
+  it('names the lot made from the typed figures, apart from the orders placed', async () => {
+    serve();
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said).toContain("2 000,00 €Lot d'ouverture de 20 · à 100,00 €");
+    expect(said).not.toContain('Achat de 20');
   });
 
   it("draws the line's mark in front of its name, as the list does", async () => {

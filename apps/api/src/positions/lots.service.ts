@@ -5,9 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { BigNumber } from '@prisma/orm-postgres/runtime';
 import { Decimal } from 'decimal.js';
 import { toBig, toDecimal } from '../prisma/columns';
-import { DB, type Db } from '../prisma/db';
+import { DB, type Db, type Queryable } from '../prisma/db';
 import { msg } from '../common/errors';
 import { refuseArchived } from '../common/writable-account';
 import { startOfUtcDay } from '../common/date-utc';
@@ -57,29 +58,92 @@ export class LotsService {
       assetId: holding.assetId,
     }).aggregate((a) => ({ lines: a.count() }));
     if (lines > 1) throw new ConflictException(msg('lot.twoLines'));
-    await this.refuseOversell(holding, null, {
-      date: lotDay(dto.date),
-      createdAt: new Date(),
-      side: dto.side,
-      quantity,
+    const day = lotDay(dto.date);
+    const lot = await this.db.transaction(async (tx) => {
+      // Two orders on a line still typed would each find no lot and each write an opening one.
+      const key = `badlen:line:${holding.accountId}:${holding.assetId}`;
+      await tx.execute(
+        tx.raw.sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`.affectedCount().build(),
+      );
+      const opening = await this.openingLot(tx, holding, day, dto.unitPrice);
+      const now = new Date();
+      await this.refuseOversell(tx, holding, null, [
+        ...(opening ? [{ ...opening, createdAt: now, side: 'buy' }] : []),
+        { date: day, createdAt: new Date(now.getTime() + 1), side: dto.side, quantity },
+      ]);
+      // Written first, so it is also the first of the two when a day ties.
+      if (opening) {
+        await tx.orm.public.Trade.create({
+          userId,
+          accountId: holding.accountId,
+          assetId: holding.assetId,
+          isin: holding.asset.isin,
+          securityName: holding.asset.name,
+          date: opening.date,
+          side: 'buy',
+          quantity: toBig(opening.quantity),
+          unitPrice: toBig(opening.unitPrice),
+          amount: toBig(opening.amount),
+          currency: holding.account.currency,
+          source: 'opening',
+        });
+      }
+      return tx.orm.public.Trade.select('id').create({
+        userId,
+        accountId: holding.accountId,
+        assetId: holding.assetId,
+        isin: holding.asset.isin,
+        securityName: holding.asset.name,
+        date: day,
+        side: dto.side,
+        quantity: toBig(dto.quantity),
+        unitPrice: toBig(dto.unitPrice),
+        amount: toBig(grossAmount(dto.quantity, dto.unitPrice)),
+        fee: toBig(dto.fee ?? null),
+        currency: holding.account.currency,
+        source: 'manual',
+      });
     });
+    return { result: lot, from: this.rewriteFrom(holding, day) };
+  }
 
-    const lot = await this.db.orm.public.Trade.select('id').create({
-      userId,
+  /**
+   * The typed position as a lot, when the first dated order is about to replace it.
+   *
+   * A line with lots is answered by them alone, so an order added to a line typed as 10
+   * units would leave 5, not 15. The typed quantity and cost become a purchase on the day
+   * the line began (or on the order's day, if that is earlier), and the order adds to it.
+   * Without a typed cost the unit price of the order stands in, which is the one figure
+   * the reader just gave rather than a zero that would read as a free gift.
+   */
+  private async openingLot(
+    q: Queryable,
+    holding: {
+      accountId: string;
+      assetId: string;
+      quantity: BigNumber;
+      costBasis: BigNumber | null;
+      entryDate: Date | null;
+      createdAt: Date;
+    },
+    orderDay: Date,
+    orderUnitPrice: string,
+  ) {
+    const typed = toDecimal(holding.quantity);
+    if (!typed.gt(0)) return null;
+    const { lots } = await q.orm.public.Trade.where({
       accountId: holding.accountId,
       assetId: holding.assetId,
-      isin: holding.asset.isin,
-      securityName: holding.asset.name,
-      date: lotDay(dto.date),
-      side: dto.side,
-      quantity: toBig(dto.quantity),
-      unitPrice: toBig(dto.unitPrice),
-      amount: toBig(grossAmount(dto.quantity, dto.unitPrice)),
-      fee: toBig(dto.fee ?? null),
-      currency: holding.account.currency,
-      source: 'manual',
-    });
-    return { result: lot, from: this.rewriteFrom(holding, lotDay(dto.date)) };
+    }).aggregate((a) => ({ lots: a.count() }));
+    if (lots > 0) return null;
+    const began = startOfUtcDay(holding.entryDate ?? holding.createdAt);
+    const cost = holding.costBasis === null ? null : toDecimal(holding.costBasis);
+    return {
+      date: began < orderDay ? began : orderDay,
+      quantity: typed.toFixed(8),
+      unitPrice: (cost ? cost.div(typed) : new Decimal(orderUnitPrice)).toFixed(8),
+      amount: (cost ?? typed.mul(new Decimal(orderUnitPrice))).toFixed(2),
+    };
   }
 
   async update(
@@ -110,7 +174,9 @@ export class LotsService {
     const qty = new Decimal(quantity);
     if (qty.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
     const day = dto.date === undefined ? lot.date : lotDay(dto.date);
-    await this.refuseOversell(holding, lot.id, { ...lot, date: day, side, quantity: qty });
+    await this.refuseOversell(this.db, holding, lot.id, [
+      { ...lot, date: day, side, quantity: qty },
+    ]);
 
     const updated = await this.db.orm.public.Trade.where({ id: lot.id })
       .select('id')
@@ -137,7 +203,7 @@ export class LotsService {
     const lot = await this.ownedLot(holding, lotId);
     // Deleting a buy can leave the line's sells selling more than it ever bought, which
     // is the same impossible quantity a sell typed too large would produce.
-    await this.refuseOversell(holding, lot.id, null);
+    await this.refuseOversell(this.db, holding, lot.id, null);
     const deleted = await this.db.orm.public.Trade.where({ id: lot.id }).deleteFirst();
     if (!deleted) throw new NotFoundException(msg('lot.notFound'));
     return { result: { ok: true }, from: this.rewriteFrom(holding, lot.date) };
@@ -163,11 +229,12 @@ export class LotsService {
    * `without` is the lot taken out, `add` the one put in its place or beside the others.
    */
   private async refuseOversell(
+    q: Queryable,
     holding: { accountId: string; assetId: string },
     without: string | null,
-    add: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value } | null,
+    add: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value }[] | null,
   ): Promise<void> {
-    const lots = await this.db.orm.public.Trade.where({
+    const lots = await q.orm.public.Trade.where({
       accountId: holding.accountId,
       assetId: holding.assetId,
     })
@@ -177,11 +244,11 @@ export class LotsService {
     const walk: { date: Date; createdAt: Date; side: string; quantity: Decimal.Value }[] = lots
       .filter((l) => l.id !== without)
       .map((l) => ({ ...l, quantity: toDecimal(l.quantity) }));
-    if (add) {
+    for (const one of add ?? []) {
       const at = walk.findIndex(
-        (l) => l.date > add.date || (+l.date === +add.date && l.createdAt > add.createdAt),
+        (l) => l.date > one.date || (+l.date === +one.date && l.createdAt > one.createdAt),
       );
-      walk.splice(at < 0 ? walk.length : at, 0, add);
+      walk.splice(at < 0 ? walk.length : at, 0, one);
     }
     let held = new Decimal(0);
     for (const lot of walk) {
@@ -199,7 +266,7 @@ export class LotsService {
   private async ownedHolding(userId: string, holdingId: string) {
     const holding = await this.db.orm.public.Holding.where({ id: holdingId })
       .where((h) => h.account.some({ userId }))
-      .select('id', 'accountId', 'assetId', 'entryDate', 'createdAt')
+      .select('id', 'accountId', 'assetId', 'quantity', 'costBasis', 'entryDate', 'createdAt')
       .include('account', (a) => a.select('currency', 'archivedAt'))
       .include('asset', (a) => a.select('isin', 'name'))
       .first();

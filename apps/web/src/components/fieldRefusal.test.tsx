@@ -46,4 +46,18 @@ describe("a field's own refusal", () => {
     fireEvent.blur(field());
     expect(screen.getByRole('alert').textContent).toBe('Adresse inconnue');
   });
+
+  // A rule added in Settings, Categories empties its keyword box, then the refile dialog
+  // takes focus; the emptied box must not be called refused.
+  it('starts over once its form is emptied after a send', () => {
+    render(
+      <form data-testid="form">
+        <TextField label="Courriel" required />
+      </form>,
+    );
+    fireEvent.input(field(), { target: { value: 'EDF' } });
+    (screen.getByTestId('form') as HTMLFormElement).reset();
+    fireEvent.blur(field());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

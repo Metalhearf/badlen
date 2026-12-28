@@ -1,5 +1,6 @@
 import { MOVEMENTS_PAGE_SIZE, type BalanceChangeKind } from '@badlen/shared';
 import { formatMonthYear } from './goalDates';
+import type { TransactionFilters } from './transactionFilters';
 
 /** One operation as GET /transactions returns it, and as the dialog and the ledger read it. */
 export interface TxRow {
@@ -44,6 +45,8 @@ export interface LotMovement {
   fee: string | null;
   /** The held line this order belongs to, which is where it is corrected. */
   holdingId: string | null;
+  /** The lot made from the figures typed on the line, not an order the reader placed. */
+  opening: boolean;
   /** Percent since this purchase; null on a sale, a foreign quote, or an unpriced line. */
   perfSince: number | null;
 }
@@ -68,6 +71,11 @@ export interface BalanceMovement {
   accountName: string;
   /** What the reader said this step was, or null while nobody has said. */
   changeKind: BalanceChangeKind | null;
+  /**
+   * What the account's own operations between the two days add up to, when it holds any:
+   * `amount` is then only what they do not explain. Null on an account with no operation.
+   */
+  explained: string | null;
 }
 
 export type Movement = CashMovement | LotMovement | BalanceMovement;
@@ -95,12 +103,29 @@ export interface MovementsAnswer {
 
 /**
  * The address of one perimeter's movements, ids joined so the query key is one string.
- * `limit` is always sent; the page raises it for more history.
+ * `limit` is always sent; the page raises it for more history. The search and filters go
+ * to the server, which counts and sums the months from what matches.
  */
-export function movementsQuery(accountIds: readonly string[], limit: number): string {
+export function movementsQuery(
+  accountIds: readonly string[],
+  limit: number,
+  filters: MovementFilters = {},
+): string {
   const params = new URLSearchParams({ accounts: accountIds.join(','), limit: String(limit) });
+  const q = filters.q?.trim();
+  if (q) params.set('q', q);
+  if (filters.uncategorized) params.set('uncategorized', 'true');
+  else if (filters.categoryId) params.set('categoryId', filters.categoryId);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.direction) params.set('direction', filters.direction);
   return `/movements?${params.toString()}`;
 }
+
+/** The part of the ledger's filters a perimeter's movements answer. */
+export type MovementFilters = Partial<
+  Pick<TransactionFilters, 'q' | 'categoryId' | 'uncategorized' | 'from' | 'to' | 'direction'>
+>;
 
 /** How much history the tab opens on, and the step it grows by when the reader asks. */
 export const MOVEMENTS_STEP = MOVEMENTS_PAGE_SIZE;

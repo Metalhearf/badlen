@@ -19,6 +19,7 @@ import { FiscalEstimate, hasFiscalEstimate } from './FiscalEstimate';
 import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
+import { LoanDetails } from './LoanDetails';
 import { PerformanceRow } from './PerformanceRow';
 import { AnalysisRow } from './AnalysisRow';
 import {
@@ -152,9 +153,13 @@ function AccountPanel({
           // category it sits in are the same question a scale apart, and a reader who has
           // read the figure at one level must not have to learn it again at the other.
           performance={
-            <PerformanceRow
-              scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
-            />
+            account.type === 'loan' ? (
+              <LoanDetails account={account} />
+            ) : (
+              <PerformanceRow
+                scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
+              />
+            )
           }
           /* Two readings of one question, behind a selector: the ring over the lines, and
              the sectors those same lines are in. See `AccountViews`. */

@@ -20,6 +20,8 @@ interface Proposal extends TxRow {
   matchedBy: 'rule' | 'keyword';
   match: string;
   stamp: string;
+  /** Set when the pass refiles under a new rule: where the operation is filed today. */
+  fromCategoryName?: string | null;
 }
 
 /** What the reader decided for one line; `categoryId` is the proposal's until they change it. */
@@ -96,19 +98,27 @@ export function AutoCategorizeButton({
   );
 }
 
-function ReviewDialog({
+/**
+ * The review of a pass. With `refile` it is the review of what a new rule would move: the
+ * operations are already filed, each line says where from, and the apply asks the server
+ * for the same refiling the preview was computed for.
+ */
+export function ReviewDialog({
   proposals,
   categories,
+  refile = false,
   onClose,
   onApplied,
 }: {
   proposals: Proposal[];
   categories: CategoryNode[];
+  refile?: boolean;
   onClose: () => void;
   onApplied: (res: { categorized: number; stale: number }) => void;
 }) {
   const { t } = useTranslation('pages');
   const titleId = useId();
+  const copy = refile ? 'transactions.refileReview' : 'transactions.autoReview';
   const lot = useLot(proposals);
   const [choices, setChoices] = useState<ReadonlyMap<string, Choice>>(
     () => new Map(proposals.map((p) => [p.id, { kept: true, categoryId: p.categoryId }])),
@@ -120,6 +130,7 @@ function ReviewDialog({
   const apply = useMutation<{ categorized: number; stale: number }, Error>({
     mutationFn: () =>
       api.post('/transactions/auto-categorize/apply', {
+        ...(refile && { refile: true }),
         choices: kept.map((p) => {
           const categoryId = choices.get(p.id)!.categoryId;
           return categoryId
@@ -136,10 +147,10 @@ function ReviewDialog({
         <div className="flex items-start justify-between gap-3 border-b border-line py-4 pr-2 pl-5">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight">
-              {t('transactions.autoReview.title')}
+              {t(`${copy}.title`)}
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
-              {t('transactions.autoReview.intro', { count: proposals.length })}
+              {t(`${copy}.intro`, { count: proposals.length })}
             </p>
           </div>
           <button
@@ -182,9 +193,11 @@ function ReviewDialog({
                         {' · '}
                         {p.accountName}
                         {' · '}
-                        {p.matchedBy === 'rule'
-                          ? t('transactions.autoReview.byRule', { match: p.match })
-                          : t('transactions.autoReview.byKeyword', { match: p.match })}
+                        {refile && p.fromCategoryName
+                          ? t('transactions.refileReview.from', { name: p.fromCategoryName })
+                          : p.matchedBy === 'rule'
+                            ? t('transactions.autoReview.byRule', { match: p.match })
+                            : t('transactions.autoReview.byKeyword', { match: p.match })}
                       </span>
                     </span>
                   </label>
@@ -227,7 +240,7 @@ function ReviewDialog({
             busy={apply.isPending}
             disabled={kept.length === 0}
           >
-            {t('transactions.autoReview.apply', { count: kept.length })}
+            {t(`${copy}.apply`, { count: kept.length })}
           </Button>
         </div>
       </div>

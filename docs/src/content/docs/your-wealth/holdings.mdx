@@ -28,9 +28,9 @@ the initials of a share, a pie for an ETF, layers for a fund, the ticker for a c
 On a phone a line becomes a card: its name and what identifies it, then its value under its type
 and its share, and its gain under the word that names it.
 
-Clicking a line opens a panel with nothing to type, showing two things no other screen gives: what
-the line has been worth over time, with its orders marked on the curve, and what it is made of in
-sectors and top holdings.
+Clicking a line opens a panel with nothing to type. It gives the quantity held, what the line cost,
+its value and its gain, then what the line has been worth over time with its orders marked on the
+curve, the five latest orders (the earlier ones come twenty at a time), and what it is made of in sectors and top holdings.
 
 ## The cash pocket
 
@@ -83,9 +83,10 @@ not price.
 invested, fees paid, ongoing charges, and the day the line entered your wealth. An empty field
 means unknown, not zero.
 
-<Aside type="note" title="Dated orders win over typed figures">
-  Once a line carries dated orders, its quantity and cost are deduced from them and the form
-  says so. Fees need more: they are deduced from the orders only once every one of them
+<Aside type="note" title="Dated orders add to typed figures">
+  The first dated order on a line turns the quantity and cost you typed into an opening lot,
+  dated the day the line started, and adds to it. From then on the line's quantity and cost
+  are deduced from its lots and the form says so. Fees need more: they are deduced from the orders only once every one of them
   states its own, and while some state a fee and some do not the total paid is unknown and
   the line says so rather than show a wrong figure. Correct the order itself from the
   account's **Movements** tab; what you typed by hand applies again the day every

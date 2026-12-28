@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { hasCashPocket } from '@badlen/shared';
+import { hasCashPocket, isLiabilityAccount } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { invalidateAccount } from '../../lib/invalidate';
@@ -217,16 +217,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         footer={<AddLine account={account} />}
       />
 
-      {onSheet && (
-        <LinePanel
-          name={onSheet.name}
-          kind={onSheet.kind}
-          ticker={onSheet.ticker}
-          contract={onSheet.contract}
-          holdingId={onSheet.id}
-          onClose={closeLine}
-        />
-      )}
+      {onSheet && <LinePanel line={onSheet} onClose={closeLine} />}
 
       {/* The pencil of the cash row: the form and the dated history it repairs outlived
           the card that first held them. */}
@@ -372,7 +363,12 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
       {/* The dated balances, each one repairable, from the component the edit dialog
           already uses. It draws nothing when the account carries none, which is why the
           sentence below is what an empty account says instead. */}
-      <BalanceHistory accountId={account.id} onChanged={onChanged} />
+      <BalanceHistory
+        accountId={account.id}
+        onChanged={onChanged}
+        liability={isLiabilityAccount(account.type)}
+        foldable
+      />
       {account.balanceAsOf === null && (
         <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">
           {t('accounts.noBalance')}

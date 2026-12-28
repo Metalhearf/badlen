@@ -9,6 +9,7 @@ import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
 import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
 import { ListTransactionsQueryDto, RuleSuggestionQueryDto } from '../transactions/dto';
 import { RemoveCategoryQueryDto } from '../categories/categories.controller';
+import { PreviewAutoCategorizeQueryDto } from '../transactions/transactions.controller';
 import { ListMovementsQueryDto } from '../movements/dto';
 import { SuggestionPageQueryDto } from '../timeline/dto';
 
@@ -180,16 +181,16 @@ describe('what the request locale is really resolved from', () => {
     ]);
   });
 
-  it('refuses the parameter on the seven bound queries that do not declare it', async () => {
-    // Nine routes bind their query to a DTO, and they are the only places the pipe has
+  it('refuses the parameter on the eight bound queries that do not declare it', async () => {
+    // Ten routes bind their query to a DTO, and they are the only places the pipe has
     // a class to validate against. Everywhere else `?lang=` is nobody's business to
     // refuse and the middleware simply reads it.
     //
-    // Two of them are on `/transactions`: the list, which bound its query when it gained
-    // a limit and a cursor, and the merchant-rule suggestion. `/movements` is the third of
-    // that shape, the month-by-month movements of a perimeter of accounts. None of the
-    // three is a route the browser ever puts `?lang=` on: they answer rows and counts, not
-    // sentences. Nor is the next page of timeline suggestions, which answers rows too.
+    // Three of them are on `/transactions`: the list, which bound its query when it gained
+    // a limit and a cursor, the merchant-rule suggestion and the preview of a rule's refile.
+    // `/movements` is another of that shape, the month-by-month movements of a perimeter of
+    // accounts. None of them is a route the browser ever puts `?lang=` on: they answer rows
+    // and counts, not sentences. Nor is the next page of timeline suggestions, which answers rows too.
     const bound: string[] = [];
     for (const { text } of sources(API_SRC).filter((f) => f.file.endsWith('.controller.ts'))) {
       const source = stripped(text);
@@ -205,6 +206,7 @@ describe('what the request locale is really resolved from', () => {
       'movements:ListMovementsQueryDto',
       'timeline:SuggestionPageQueryDto',
       'transactions:ListTransactionsQueryDto',
+      'transactions:PreviewAutoCategorizeQueryDto',
       'transactions:RuleSuggestionQueryDto',
     ]);
 
@@ -223,7 +225,7 @@ describe('what the request locale is really resolved from', () => {
       return refused;
     };
 
-    // The two that declare it take it, the seven that do not name it back.
+    // The two that declare it take it, the eight that do not name it back.
     expect(await refuse(AnalyticsQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(PerformanceQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(BudgetQueryDto, { lang: 'en' })).toEqual(['lang']);
@@ -231,6 +233,7 @@ describe('what the request locale is really resolved from', () => {
     expect(await refuse(ListTransactionsQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(ListMovementsQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(RemoveCategoryQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(PreviewAutoCategorizeQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(SuggestionPageQueryDto, { skip: '3', floor: '1500', lang: 'en' })).toEqual([
       'lang',
     ]);

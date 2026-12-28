@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
@@ -19,6 +20,14 @@ import {
   type LotMovement,
   type MovementsAnswer,
 } from '../../lib/movements';
+import {
+  filtersFromParams,
+  filtersToParams,
+  hasFilters,
+  NO_FILTERS,
+  periodReversed,
+  type TransactionFilters,
+} from '../../lib/transactionFilters';
 import { Button, Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { TransactionDialog } from '../TransactionDialog';
@@ -28,7 +37,6 @@ import { MovementsFrame } from './movements/MovementsFrame';
 import { MovementRecords } from './movements/MovementRecords';
 import { MovementsTable } from './movements/MovementsTable';
 import { presentColumns } from './movements/movementColumns';
-import { useMovementFilter } from './movements/useMovementFilter';
 import type { RowActions } from './movements/movementRow';
 import { useOperationDeletion } from './useOperationDeletion';
 
@@ -46,21 +54,48 @@ interface CategoryChoice {
 
 /**
  * A perimeter's cash flows, orders and balance steps, month by month, and where they are
- * corrected. Columns follow what the perimeter holds. Not the /operations ledger, which
- * reads cash flows only, across every account.
+ * corrected. Columns follow what the perimeter holds.
+ *
+ * It asks what the /operations ledger asks, in the same words: the search and the filters
+ * are the ledger's, kept in the address, and the server cuts the answer from every
+ * movement the perimeter holds, so a month's net is the net of what matches. What this
+ * adds to the ledger are the orders and the balance steps; what it lacks is the category
+ * dropdown on each row, the note and the automatic pass, which stay on the ledger.
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
+  const { t: tPages } = useTranslation('pages');
   const qc = useQueryClient();
 
   // Sorted, so a perimeter is one cache key whatever the order.
   const ids = useMemo(() => accounts.map((a) => a.id).sort(), [accounts]);
   const [limit, setLimit] = useState(MOVEMENTS_STEP);
 
+  // In the address and nowhere else, as on the ledger: a filtered tab can be bookmarked,
+  // left and come back to, and `replace` keeps Back from walking through every keystroke.
+  const [params, setParams] = useSearchParams();
+  const filters = useMemo(() => filtersFromParams(params), [params]);
+  const setFilters = useCallback(
+    (next: TransactionFilters) => {
+      setParams(filtersToParams(next, params), { replace: true });
+      setLimit(MOVEMENTS_STEP);
+    },
+    [params, setParams],
+  );
+  const searching = hasFilters(filters);
+  const reversed = periodReversed(filters);
+  // One account of the perimeter, when the reader narrowed to it; an id outside it matches nothing.
+  const asked = useMemo(
+    () => (filters.accountId ? ids.filter((id) => id === filters.accountId) : ids),
+    [ids, filters.accountId],
+  );
+
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: qk.movements(ids, limit),
-    queryFn: () => api.get<MovementsAnswer>(movementsQuery(ids, limit)),
-    enabled: ids.length > 0,
+    queryKey: qk.movements(asked, limit, filters),
+    queryFn: () => api.get<MovementsAnswer>(movementsQuery(asked, limit, filters)),
+    enabled: asked.length > 0 && !reversed,
+    // The previous answer stays while the next is fetched, so typing does not blank the list.
+    placeholderData: keepPreviousData,
   });
 
   // Always fetched: the filter bar needs them on every perimeter.
@@ -78,8 +113,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     [accountChoices, ids],
   );
 
-  const allMonths = useMemo(() => data?.months ?? [], [data]);
-  const { filters, setFilters, months, shown } = useMovementFilter(allMonths, categories ?? []);
+  const months = useMemo(() => (reversed ? [] : (data?.months ?? [])), [data, reversed]);
+  const shown = months.reduce((n, m) => n + m.movements.length, 0);
 
   // The account column only for several accounts; the category is filterable, so a column.
   const columns = useMemo(
@@ -93,10 +128,18 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         perf: months.some((m) =>
           m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
         ),
-        balance: months.some((m) => m.movements.some((it) => it.kind === 'balance')),
+        balance: months.some((m) =>
+          m.movements.some((it) => it.kind === 'balance' && it.explained === null),
+        ),
         actions: months.some((m) => m.movements.some((it) => it.kind !== 'balance')),
       }),
     [accounts.length, months],
+  );
+
+  const anyExplained = months.some((m) =>
+    m.movements.some(
+      (it) => it.kind === 'balance' && it.explained !== null && Number(it.explained) !== 0,
+    ),
   );
 
   // The card, not the window: the sidebar appears at `md`.
@@ -169,10 +212,33 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     );
   }
 
+  if (reversed) {
+    return frame(
+      <Card>
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <p className="text-ink">{tPages('transactions.filters.periodReversed')}</p>
+          <Button variant="outline" onClick={() => setFilters({ ...filters, from: '', to: '' })}>
+            {tPages('transactions.filters.periodClear')}
+          </Button>
+        </div>
+      </Card>,
+    );
+  }
+
   if (months.length === 0) {
     return frame(
       <Card>
-        <p className="measure-line text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
+        {searching ? (
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <p className="text-ink">{t('accounts.movements.noMatch.title')}</p>
+            <p className="max-w-md text-sm text-ink-soft">{t('accounts.movements.noMatch.body')}</p>
+            <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
+              {tPages('transactions.noMatch.clear')}
+            </Button>
+          </div>
+        ) : (
+          <p className="measure-line text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
+        )}
       </Card>,
     );
   }
@@ -191,17 +257,24 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   return frame(
     <>
-      {(columns.lot || columns.balance) && (
+      {(columns.lot || columns.balance || anyExplained) && (
         <p className="measure-note flex items-baseline gap-1 text-xs text-ink-faint">
-          {columns.balance ? t('accounts.movements.balance.hint') : null}
-          <InfoDot
-            text={[
-              columns.balance ? t('accounts.movements.balance.note') : null,
-              columns.lot ? t('accounts.movements.perfNote') : null,
-            ]
-              .filter(Boolean)
-              .join('\n\n')}
-          />
+          {columns.balance
+            ? t('accounts.movements.balance.hint')
+            : columns.lot
+              ? null
+              : t('accounts.movements.balance.explainedNote')}
+          {(columns.balance || columns.lot) && (
+            <InfoDot
+              text={[
+                columns.balance ? t('accounts.movements.balance.note') : null,
+                anyExplained ? t('accounts.movements.balance.explainedNote') : null,
+                columns.lot ? t('accounts.movements.perfNote') : null,
+              ]
+                .filter(Boolean)
+                .join('\n\n')}
+            />
+          )}
         </p>
       )}
 

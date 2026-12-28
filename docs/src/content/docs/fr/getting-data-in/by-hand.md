@@ -72,11 +72,14 @@ le sens (achat ou vente), la date, la quantité, le prix unitaire et les frais (
 n'y en a pas eu). Une vente est refusée quand elle vendrait, à sa date, plus que les achats
 datés avant elle n'ont apporté : saisissez d'abord les achats.
 
-:::caution[Le premier ordre prend le dessus sur la ligne]
-Dès le premier ordre, la quantité et le montant investi de la ligne sont calculés à partir de
-ses ordres, et les chiffres que vous aviez saisis ne comptent plus. Ils sont conservés, et
-reprennent effet si vous supprimez tous les ordres. Enregistrez tous les ordres d'une ligne,
-ou aucun.
+:::caution[Le premier ordre s'ajoute à la ligne]
+Quand vous enregistrez le premier ordre d'une ligne aux chiffres saisis, ces chiffres
+deviennent un lot d'ouverture, daté du jour où la ligne a commencé, et le nouvel ordre s'y
+ajoute : 10 titres saisis, 5 achetés, la ligne en compte 15. Sans prix de revient saisi,
+le lot d'ouverture prend le prix unitaire du nouvel ordre. Le lot d'ouverture figure dans
+la liste avec les autres et se corrige ou se supprime depuis le même onglet. Dès lors, la
+quantité et le montant investi de la ligne sont calculés à partir de ses ordres. Si vous
+supprimez tous les ordres, les chiffres saisis reprennent effet.
 
 Les ordres d'un titre valent pour tout le compte. Un titre porté par deux lignes d'un même
 compte n'en accepte donc aucun tant que les deux lignes ne sont pas regroupées en une seule, et

@@ -135,21 +135,76 @@ function screens({ db }: TestDatabase) {
   };
 }
 
-/** Two buys: six units on 2 February, six more on 2 March. Twelve, against ten stated. */
-async function twelveInLots(api: PositionsController) {
-  const first = await api.addLot(me, 'hold-pea', {
-    date: '2026-02-02',
+/**
+ * Two buys, six units on 2 February and six more on 2 March: twelve, against ten stated.
+ *
+ * Seeded rather than recorded through `addLot`, which now turns the stated figures into an
+ * opening lot when the first order arrives (`lot-entry.test.ts`). A line holding stated
+ * figures next to lots it did not produce is what every database that predates that has,
+ * and this file is about how such a line is read.
+ */
+async function twelveInLots(db: TestDatabase) {
+  const lot = (id: string, date: string, unitPrice: string) => ({
+    id,
+    userId: USER,
+    accountId: 'acc-pea',
+    assetId: 'asset-cw8',
+    isin: 'ZZWORLDETF13',
+    securityName: 'MSCI World',
+    date: day(date),
     side: 'buy',
     quantity: '6',
-    unitPrice: '380',
+    unitPrice,
+    amount: (6 * Number(unitPrice)).toFixed(2),
+    currency: 'EUR',
+    source: 'manual',
+    createdAt: day(date),
   });
-  const second = await api.addLot(me, 'hold-pea', {
-    date: '2026-03-02',
-    side: 'buy',
-    quantity: '6',
-    unitPrice: '400',
-  });
-  return [first.id, second.id];
+  await db.seed('Trade', [lot('lot-1', '2026-02-02', '380'), lot('lot-2', '2026-03-02', '400')]);
+  return ['lot-1', 'lot-2'];
+}
+
+/** The account and asset of the lines these tests hold, by holding id. */
+const LINES: Record<string, { accountId: string }> = {
+  'hold-pea': { accountId: 'acc-pea' },
+  'hold-cto': { accountId: 'acc-cto' },
+};
+
+/**
+ * An order on a line, written the way a database that predates the opening lot holds it:
+ * the first one is seeded next to the stated figures, the following ones go through the
+ * route, which is what they have always done.
+ */
+async function orderOn(
+  db: TestDatabase,
+  api: PositionsController,
+  holdingId: string,
+  dto: { date: string; side: string; quantity: string; unitPrice: string; fee?: string },
+): Promise<{ id: string }> {
+  const { accountId } = LINES[holdingId]!;
+  const held = await db.db.orm.public.Trade.where({ accountId, assetId: 'asset-cw8' }).first();
+  if (held) return api.addLot(me, holdingId, dto as never);
+  const id = `first-${holdingId}-${dto.date}`;
+  await db.seed('Trade', [
+    {
+      id,
+      userId: USER,
+      accountId,
+      assetId: 'asset-cw8',
+      isin: 'ZZWORLDETF13',
+      securityName: 'MSCI World',
+      date: day(dto.date),
+      side: dto.side,
+      quantity: dto.quantity,
+      unitPrice: dto.unitPrice,
+      amount: (Number(dto.quantity) * Number(dto.unitPrice)).toFixed(2),
+      fee: dto.fee ?? null,
+      currency: 'EUR',
+      source: 'manual',
+      createdAt: day(dto.date),
+    },
+  ]);
+  return { id };
 }
 
 describe('With no lot at all, the stated quantity stays the truth', () => {
@@ -178,7 +233,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
   it('the line moves to the sum of the lots, and says so', async () => {
     const db = await world();
     const { positions } = screens(db);
-    await twelveInLots(positions);
+    await twelveInLots(db);
     const row = (await positions.list(me)).positions[0]!;
     expect(row.quantity).toBe('12');
     expect(row.quantityFromLots).toBe(true);
@@ -187,8 +242,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
 
   it('the account valuation follows, so the two screens cannot contradict each other', async () => {
     const db = await world();
-    const { positions, valuation } = screens(db);
-    await twelveInLots(positions);
+    const { valuation } = screens(db);
+    await twelveInLots(db);
     expect((await valuation.computeForUser(USER)).accounts[0]!.valueEur).toBe('6000.00');
   });
 
@@ -198,7 +253,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // announced before the first lot is saved rather than after.
     const db = await world();
     const { positions } = screens(db);
-    await positions.addLot(me, 'hold-pea', {
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-02-02',
       side: 'buy',
       quantity: '2',
@@ -212,7 +267,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
   it("the stated quantity is kept intact under the lots' answer", async () => {
     const db = await world();
     const { positions } = screens(db);
-    await twelveInLots(positions);
+    await twelveInLots(db);
     // The column is untouched, and the row says so: the form shows what was typed beside
     // the figure the lots answer, so the reader can see it is still there.
     expect((await stated(db)).quantity.toString()).toBe('10');
@@ -221,8 +276,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
 
   it('correcting it by hand is refused, and the answer says where to correct it', async () => {
     const db = await world();
-    const { positions, accounts } = screens(db);
-    await twelveInLots(positions);
+    const { accounts } = screens(db);
+    await twelveInLots(db);
     await expect(
       accounts.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -234,8 +289,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // comes from the lots, the cost of the held units included, so the amount typed by hand
     // stops being read and stops being accepted.
     const db = await world();
-    const { positions, accounts } = screens(db);
-    await twelveInLots(positions);
+    const { accounts } = screens(db);
+    await twelveInLots(db);
     await expect(
       accounts.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4500.00' }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -247,8 +302,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // lots say: the fund's own charges, the entry date, and the declaration that the line is
     // worth nothing. A reader correcting a TER is not answered a 400.
     const db = await world();
-    const { positions, accounts } = screens(db);
-    await twelveInLots(positions);
+    const { accounts } = screens(db);
+    await twelveInLots(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', {
       ter: '0.20',
       entryDate: '2025-01-15',
@@ -266,8 +321,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '7.50' });
-    await twelveInLots(positions);
-    await positions.addLot(me, 'hold-pea', {
+    await twelveInLots(db);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-04-02',
       side: 'buy',
       quantity: '1',
@@ -293,7 +348,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // here left the reader looking at a locked field over a number nobody could change.
     const db = await world();
     const { positions, accounts } = screens(db);
-    await twelveInLots(positions);
+    await twelveInLots(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' });
     expect((await stated(db)).feesTotal?.toString()).toBe('9.9');
     const row = (await positions.list(me)).positions[0]!;
@@ -306,8 +361,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
   it('a line the lots say is sold out is worth zero, never less', async () => {
     const db = await world();
     const { positions } = screens(db);
-    await twelveInLots(positions);
-    await positions.addLot(me, 'hold-pea', {
+    await twelveInLots(db);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-04-02',
       side: 'sell',
       quantity: '12',
@@ -323,7 +378,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
   it('comes back to exactly what was typed', async () => {
     const db = await world();
     const { positions } = screens(db);
-    const [first, second] = await twelveInLots(positions);
+    const [first, second] = await twelveInLots(db);
     await positions.removeLot(me, 'hold-pea', first!);
     // One lot left: still the lots' answer, six units.
     let row = (await positions.list(me)).positions[0]!;
@@ -340,7 +395,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
   it('the valuation comes back with it', async () => {
     const db = await world();
     const { positions, valuation } = screens(db);
-    const ids = await twelveInLots(positions);
+    const ids = await twelveInLots(db);
     for (const id of ids) await positions.removeLot(me, 'hold-pea', id!);
     expect((await valuation.computeForUser(USER)).accounts[0]!.valueEur).toBe('5000.00');
   });
@@ -348,7 +403,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
   it('and it is corrected by hand again', async () => {
     const db = await world();
     const { positions, accounts } = screens(db);
-    const ids = await twelveInLots(positions);
+    const ids = await twelveInLots(db);
     for (const id of ids) await positions.removeLot(me, 'hold-pea', id!);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
     expect((await stated(db)).quantity.toString()).toBe('11');
@@ -362,7 +417,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
     await db.seed('PriceHistory', [
       { id: 'px-0', assetId: 'asset-cw8', date: day('2026-01-31'), price: '350', currency: 'EUR' },
     ]);
-    const ids = await twelveInLots(positions);
+    const ids = await twelveInLots(db);
     expect((await positions.detail(me, 'hold-pea')).history.map((p) => p.date)).toEqual([
       '2026-05-31',
     ]);
@@ -396,8 +451,8 @@ describe("A line's lots count for that line alone", () => {
       },
     ]);
     const { positions } = screens(db);
-    await twelveInLots(positions); // twelve on the PEA line
-    await positions.addLot(me, 'hold-cto', {
+    await twelveInLots(db); // twelve on the PEA line
+    await orderOn(db, positions, 'hold-cto', {
       date: '2026-03-02',
       side: 'buy',
       quantity: '4',
@@ -426,7 +481,7 @@ describe("A line's lots count for that line alone", () => {
       },
     ]);
     const { positions } = screens(db);
-    await twelveInLots(positions);
+    await twelveInLots(db);
     const byId = new Map((await positions.list(me)).positions.map((r) => [r.id, r]));
     expect(byId.get('hold-cto')!.quantity).toBe('3');
     expect(byId.get('hold-cto')!.quantityFromLots).toBe(false);
@@ -475,7 +530,7 @@ describe('Positions and Performance say the same figure', () => {
 
   it('on buys alone', async () => {
     const db = await world();
-    await twelveInLots(screens(db).positions);
+    await twelveInLots(db);
     // Twelve units at 500: the value the valuation would have written that day.
     const { positions, perf, coverage } = await bothPages(db, '6000.00');
     expect(coverage.linesWithoutLots).toBe(0);
@@ -492,8 +547,8 @@ describe('Positions and Performance say the same figure', () => {
   it('and after a sale, where the difference between the two is exactly the realized gain', async () => {
     const db = await world();
     const { positions: api } = screens(db);
-    await twelveInLots(api);
-    await api.addLot(me, 'hold-pea', {
+    await twelveInLots(db);
+    await orderOn(db, api, 'hold-pea', {
       date: '2026-04-02',
       side: 'sell',
       quantity: '4',
@@ -553,7 +608,7 @@ describe('Positions and Performance say the same figure', () => {
 
     // Two dated buys, twelve units at 500: the lots answer, amount included, and the typed
     // 4000 stops being read though it is still in its column.
-    const ids = await twelveInLots(api);
+    const ids = await twelveInLots(db);
     seen = await bothPages(db, '6000.00');
     expect(seen.coverage.linesWithoutLots).toBe(0);
     expect(seen.perf.contributionsNet).toBe(4680);
@@ -605,15 +660,15 @@ describe('Positions and Performance say the same figure', () => {
  */
 describe('The fees follow the lots like the rest of the line', () => {
   /** Two buys again, this one paying 4 then 6 in brokerage. */
-  async function tenInFees(api: PositionsController) {
-    const first = await api.addLot(me, 'hold-pea', {
+  async function tenInFees(db: TestDatabase, api: PositionsController) {
+    const first = await orderOn(db, api, 'hold-pea', {
       date: '2026-02-02',
       side: 'buy',
       quantity: '6',
       unitPrice: '380',
       fee: '4.00',
     });
-    const second = await api.addLot(me, 'hold-pea', {
+    const second = await orderOn(db, api, 'hold-pea', {
       date: '2026-03-02',
       side: 'buy',
       quantity: '6',
@@ -643,7 +698,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    await tenInFees(positions);
+    await tenInFees(db, positions);
 
     const seen = await bothFees(db);
     expect(seen.line).toBe('10.00'); // 4 + 6, the fees of the two orders
@@ -663,9 +718,9 @@ describe('The fees follow the lots like the rest of the line', () => {
     // as "the line has lots, so the lots answer", this line went silent and the page it
     // feeds printed a total without a euro of it.
     const db = await world();
-    const { positions, accounts } = screens(db);
+    const { accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    await twelveInLots(positions);
+    await twelveInLots(db);
 
     const seen = await bothFees(db);
     expect(seen.line).toBe('30.00');
@@ -686,8 +741,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    await twelveInLots(positions);
-    await positions.addLot(me, 'hold-pea', {
+    await twelveInLots(db);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-04-02',
       side: 'buy',
       quantity: '1',
@@ -713,8 +768,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    const [first, second] = await twelveInLots(positions);
-    await positions.addLot(me, 'hold-pea', {
+    const [first, second] = await twelveInLots(db);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-04-02',
       side: 'buy',
       quantity: '1',
@@ -735,7 +790,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    await positions.addLot(me, 'hold-pea', {
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-02-02',
       side: 'buy',
       quantity: '6',
@@ -752,8 +807,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     // Neither source has anything: no lot states a fee and nothing was typed. Null and
     // not zero, because "nobody ever said" is not "it was free".
     const db = await world();
-    const { positions } = screens(db);
-    await twelveInLots(positions);
+
+    await twelveInLots(db);
 
     const seen = await bothFees(db);
     expect(seen.line).toBeNull();
@@ -764,7 +819,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = await world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
-    const ids = await tenInFees(positions);
+    const ids = await tenInFees(db, positions);
 
     // One lot left: still the lots' answer, the 4 of the order that remains.
     await positions.removeLot(me, 'hold-pea', ids[0]!);
@@ -783,8 +838,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     // nothing here: this line has never carried one, and it has paid ten euros.
     const db = await world();
     const { positions, fees } = screens(db);
-    await tenInFees(positions);
-    await positions.addLot(me, 'hold-pea', {
+    await tenInFees(db, positions);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2025-11-03',
       side: 'buy',
       quantity: '2',
@@ -807,8 +862,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     // paid every fee it paid. The cost basis of such a line drops to zero; its fees do not.
     const db = await world();
     const { positions } = screens(db);
-    await tenInFees(positions);
-    await positions.addLot(me, 'hold-pea', {
+    await tenInFees(db, positions);
+    await orderOn(db, positions, 'hold-pea', {
       date: '2026-04-02',
       side: 'sell',
       quantity: '12',

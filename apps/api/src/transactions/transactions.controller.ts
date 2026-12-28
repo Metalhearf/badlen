@@ -51,7 +51,19 @@ class ProposalChoiceDto {
   categoryId?: string;
 }
 
+export class PreviewAutoCategorizeQueryDto {
+  /** A rule just written: the operations it matches that are filed elsewhere, to refile. */
+  @IsOptional()
+  @IsString(says('rule.idNotText'))
+  refileRule?: string;
+}
+
 class ApplyAutoCategorizeDto {
+  /** The choices are operations already filed, moved to another category. */
+  @IsOptional()
+  @IsBoolean(says('transaction.refileNotBoolean'))
+  refile?: boolean;
+
   @IsArray(says('transaction.choicesNotArray'))
   // Each operation once, or `stale` would count the repeat as a row that changed.
   @ArrayUniqueBy((c: ProposalChoiceDto | null) => c?.id, says('transaction.choicesRepeated'))
@@ -97,13 +109,21 @@ export class TransactionsController {
 
   /** What `auto-categorize` would file, written nowhere, for the reader to review first. */
   @Get('auto-categorize/preview')
-  previewAutoCategorize(@CurrentUser() user: AuthUser) {
-    return this.transactions.previewAutoCategorize(user.id, currentLocale());
+  previewAutoCategorize(
+    @CurrentUser() user: AuthUser,
+    @Query() query: PreviewAutoCategorizeQueryDto,
+  ) {
+    return this.transactions.previewAutoCategorize(user.id, currentLocale(), query.refileRule);
   }
 
   @Post('auto-categorize/apply')
   applyAutoCategorize(@CurrentUser() user: AuthUser, @Body() dto: ApplyAutoCategorizeDto) {
-    return this.transactions.applyAutoCategorize(user.id, dto.choices, currentLocale());
+    return this.transactions.applyAutoCategorize(
+      user.id,
+      dto.choices,
+      currentLocale(),
+      dto.refile ?? false,
+    );
   }
 
   // A fixed path, so it has to stay above any GET this controller ever gives an

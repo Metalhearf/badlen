@@ -161,16 +161,7 @@ export function HeldLinesOverview() {
         onRepairRow={(row) => setRepairing(row.id)}
       />
 
-      {onSheet && (
-        <LinePanel
-          name={onSheet.name}
-          kind={onSheet.kind}
-          ticker={onSheet.ticker}
-          contract={onSheet.contract}
-          holdingId={onSheet.id}
-          onClose={closeLine}
-        />
-      )}
+      {onSheet && <LinePanel line={onSheet} onClose={closeLine} />}
 
       {onRepair && (
         <LineRepairDialog

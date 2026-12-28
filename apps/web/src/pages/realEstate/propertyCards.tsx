@@ -121,6 +121,12 @@ export function PropertyCard({
           <DetailsSummary details={p.details} />
           {p.loan ? (
             <div className="mt-5 border-t border-line pt-5">
+              <Link
+                to={accountPath('passif', p.loan.accountId)}
+                className="mb-4 inline-block text-sm text-ink-soft underline underline-offset-4 hover:text-ink pointer-coarse:min-h-9 pointer-coarse:leading-9"
+              >
+                {t('prop.loanPage', { name: p.loan.name })}
+              </Link>
               <LoanBlock loan={p.loan} />
             </div>
           ) : (

@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  type ComponentProps,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
@@ -21,6 +30,7 @@ import { failureOf, LoadError, type LoadFailure } from '../../components/LoadErr
 import { DemoLock } from '../../components/DemoLock';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
+import { ReviewDialog } from '../../components/accounts/operations/AutoCategorizeButton';
 import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
 
 interface Category {
@@ -37,6 +47,8 @@ interface Rule {
   categoryName: string;
   parentName: string | null;
 }
+
+type RefileProposal = ComponentProps<typeof ReviewDialog>['proposals'][number];
 
 interface AutoCategorizeResult {
   scanned: number;
@@ -88,13 +100,20 @@ export function CategoriesTab() {
     [setToast],
   );
 
-  const autoCategorize = useMutation<AutoCategorizeResult, Error>({
+  /* The variable is the notice the run follows: a new rule says it was added, and the
+     result of the run it triggers would otherwise replace that sentence. */
+  const autoCategorize = useMutation<AutoCategorizeResult, Error, string | undefined>({
     mutationFn: () => api.post<AutoCategorizeResult>('/transactions/auto-categorize', {}),
-    onSuccess: (res) => {
+    onSuccess: (res, notice) => {
       notify(
-        res.categorized > 0
-          ? t('categories.toast.recategorized', { n: res.categorized })
-          : t('categories.toast.recategorizeNone'),
+        [
+          notice,
+          res.categorized > 0
+            ? t('categories.toast.recategorized', { count: res.categorized })
+            : t('categories.toast.recategorizeNone'),
+        ]
+          .filter(Boolean)
+          .join(' · '),
       );
       // The same run as the one the operations page offers, so the same answers expire.
       // Expiring only the two obvious ones leaves the budget, the curve and the insight
@@ -133,8 +152,9 @@ export function CategoriesTab() {
         loading={rulesLoading}
         failure={failureOf(rulesQuery)}
         catOptions={catOptions}
+        categories={categories ?? []}
         onToast={notify}
-        onRecategorize={() => autoCategorize.mutate()}
+        onRecategorize={(notice) => autoCategorize.mutate(notice)}
         recategorizing={autoCategorize.isPending}
       />
 
@@ -515,6 +535,7 @@ function RulesCard({
   loading,
   failure,
   catOptions,
+  categories,
   onToast,
   onRecategorize,
   recategorizing,
@@ -523,8 +544,9 @@ function RulesCard({
   loading: boolean;
   failure: LoadFailure | null;
   catOptions: SelectOption<string>[];
+  categories: Category[];
   onToast: (msg: string, failed?: boolean) => void;
-  onRecategorize: () => void;
+  onRecategorize: (notice?: string) => void;
   recategorizing: boolean;
 }) {
   const { t } = useTranslation('settings');
@@ -543,14 +565,28 @@ function RulesCard({
 
   const invalidateRules = () => qc.invalidateQueries({ queryKey: qk.categories('rules') });
 
+  /* What the new rule would move out of the categories its matches are filed in today.
+     The run above only files what is filed nowhere, so without this question a rule that
+     says "Carrefour is groceries" leaves every earlier Carrefour where it was. A failure
+     says nothing: the rule is saved and the offer is a courtesy. */
+  const [refile, setRefile] = useState<RefileProposal[] | null>(null);
+  const offerRefile = useMutation({
+    mutationFn: (ruleId: string) =>
+      api.get<RefileProposal[]>(
+        `/transactions/auto-categorize/preview?refileRule=${encodeURIComponent(ruleId)}`,
+      ),
+    onSuccess: (rows) => setRefile(rows.length > 0 ? rows : null),
+  });
+
   const addRule = useMutation({
     mutationFn: (body: { pattern: string; categoryId: string; priority?: number }) =>
       api.post<Rule>('/categories/rules', body),
-    onSuccess: () => {
+    onSuccess: (rule) => {
       void invalidateRules();
       onToast(t('categories.toast.ruleAdded'));
       // Re-run categorization so the user sees the rule take effect immediately.
-      onRecategorize();
+      onRecategorize(t('categories.toast.ruleAdded'));
+      offerRefile.mutate(rule.id);
     },
     onError: (e) => refuse('pattern', e instanceof ApiError ? e.message : t('common:actionError')),
   });
@@ -601,7 +637,7 @@ function RulesCard({
   const recategorizeButton = (
     <Button
       variant="outline"
-      onClick={onRecategorize}
+      onClick={() => onRecategorize()}
       disabled={recategorizing}
       className="shrink-0"
     >
@@ -645,6 +681,29 @@ function RulesCard({
   return (
     // Raised while a rule's category list is open, or the next card paints over it.
     <Card className="relative animate-rise focus-within:z-10">
+      {/* On the body: the card's entrance transform would otherwise hold `fixed` to it. */}
+      {refile &&
+        createPortal(
+          <ReviewDialog
+            refile
+            proposals={refile}
+            categories={categories}
+            onClose={() => setRefile(null)}
+            onApplied={({ categorized, stale }) => {
+              setRefile(null);
+              onToast(
+                [
+                  t('categories.toast.refiled', { count: categorized }),
+                  stale > 0 && t('pages:transactions.autoResult.stale', { count: stale }),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              );
+              invalidateOperation(qc);
+            }}
+          />,
+          document.body,
+        )}
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3">
         <div>
           <h2 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h2>

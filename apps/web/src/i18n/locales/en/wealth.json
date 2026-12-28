@@ -130,8 +130,13 @@
       "settings": "Settings",
       "properties": "Properties"
     },
+    "loan": {
+      "title": "The loan",
+      "funds": "Funds {{property}}"
+    },
     "perf": {
       "title": "Performance",
+      "titleStated": "Balance over time",
       "windowLabel": "Period measured",
       "tooltipLabel": "Value",
       "gainOverPeriod": "gained over the period",
@@ -390,7 +395,9 @@
         "note": "The application cannot know whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer. Click the taken word again to go back: the month then counts interest apart.",
         "hint": "A balance change is not an operation: say in one click whether it is interest.",
         "question": "What was it?",
-        "say": "The change of {{date}} on {{account}} was: {{kind}}"
+        "say": "The change of {{date}} on {{account}} was: {{kind}}",
+        "explained": "Excludes {{amount}} already listed",
+        "explainedNote": "A balance step shows only what the listed operations do not explain."
       },
       "buy": "Buy",
       "sell": "Sell",
@@ -402,6 +409,7 @@
       "deleteLotOf": "Delete the order of {{date}} on {{name}}",
       "correctLot": "Correct",
       "correctLotOf": "Correct the order of {{date}} on {{name}}",
+      "opening": "Opening lot",
       "orphanLot": "Line deleted, order kept",
       "unnamedLot": "Unknown security",
       "partial": "{{shown}} movements out of {{total}}: the oldest month may be incomplete.",
@@ -433,7 +441,11 @@
         "noLine": "No line here, and an order is dated onto a line. Create it first.",
         "addLineTo": "Add a line to {{account}}"
       },
-      "importStatement": "Import a statement"
+      "importStatement": "Import a statement",
+      "noMatch": {
+        "title": "No movement matches",
+        "body": "Your movements are still there: it is the search that finds none."
+      }
     },
     "lineCount_one": "{{count}} line",
     "lineCount_other": "{{count}} lines",
@@ -644,6 +656,21 @@
       "fund": "Fund",
       "stock": "Stock"
     },
+    "panel": {
+      "quantity": "Quantity",
+      "cost": "Cost",
+      "perUnit": "{{amount}} a unit",
+      "value": "Value",
+      "gain": "Gain",
+      "loadMore_one": "Show the previous order ({{count}} left)",
+      "loadMore_other": "Show the previous orders ({{count}} left)",
+      "orders": "Orders",
+      "noOrders": "No order recorded: the line rests on the figures you typed.",
+      "buy": "Bought {{quantity}}",
+      "opening": "Opening lot of {{quantity}}",
+      "sell": "Sold {{quantity}}",
+      "at": "at {{price}}"
+    },
     "valueOverTime": "Value over time: {{name}}",
     "notEnoughHistory": "Not enough price history yet.",
     "tooltipValue": "Value",
@@ -715,8 +742,8 @@
       "badQuantity": "A quantity is expected, strictly positive, 8 decimals at most",
       "badUnitPrice": "A unit price is expected, 8 decimals at most",
       "badFee": "An amount is expected, with two decimals at most",
-      "firstLotSwitch": "From your first lot on, the quantity ({{quantity}}) and the amount invested come from your lots.",
-      "firstLotSwitchWhy": "The lots then decide. The values you typed are kept and become the truth again if you delete every lot."
+      "firstLotSwitch": "Your first order keeps the {{quantity}} you typed as an opening lot: it adds to them and does not replace them.",
+      "firstLotSwitchWhy": "The values you typed (quantity and amount invested) become an opening lot dated from the start of the line. Delete that lot if you want the order alone to decide."
     }
   },
   "allocation": {

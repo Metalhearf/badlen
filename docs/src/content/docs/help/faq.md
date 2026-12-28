@@ -80,9 +80,9 @@ currency nothing converts. Unpriced lines are left out of totals and counted sep
 administrator can fix a wrong match or type a price by hand.
 [A missing or wrong price](/your-wealth/holdings/#a-missing-or-wrong-price) covers both.
 
-**I wrote a rule and nothing moved.** Recategorize reads only what is filed nowhere; an operation
-already filed is never rewritten. [Categories and rules](/your-wealth/categories-and-rules/)
-covers the way around it.
+**I wrote a rule and nothing moved.** Recategorize reads only what is filed nowhere. Operations
+already filed are offered for refiling when you save the rule: confirm the list that opens.
+[Categories and rules](/your-wealth/categories-and-rules/) has the detail.
 
 **Performance and the dashboard disagree.** The dashboard reads your whole net worth; Performance
 reads the invested lines alone. [Performance](/planning/performance/) explains the gap.

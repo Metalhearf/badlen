@@ -392,16 +392,16 @@ describe('the switch of the first lot is announced here too', () => {
     const dialog = await openDialog();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(said).toContain('Dès votre premier lot');
+    expect(said).toContain("comme lot d'ouverture");
     // The quantity announced is the line's, not the one being typed into the order.
-    expect(said).toContain('(100)');
+    expect(said).toContain('garde les 100 saisies');
   });
 
   it('stops warning once the lots already decide the quantity', async () => {
     serve({ lines: () => [line({ quantity: '12', quantityFromLots: true })] });
     const dialog = await openDialog();
 
-    expect(dialog.textContent).not.toContain('Dès votre premier lot');
+    expect(dialog.textContent).not.toContain("comme lot d'ouverture");
   });
 });
 

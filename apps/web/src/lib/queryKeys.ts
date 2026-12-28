@@ -69,7 +69,7 @@ export const qk = {
   handOverDraft: () => ['hand-over-draft'] as const,
   handOver: () => ['hand-over'] as const,
   insights: (...rest: [] | [lang: Locale]) => ['insights', ...rest] as const,
-  movements: (...rest: [] | [accountIds: readonly string[], limit: number]) =>
+  movements: (...rest: [] | [accountIds: readonly string[], limit: number, filters?: unknown]) =>
     ['movements', ...rest] as const,
   position: (...rest: [] | [holdingId: string]) => ['position', ...rest] as const,
   positionComposition: (...rest: [] | [holdingId: string]) =>

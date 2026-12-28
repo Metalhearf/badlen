@@ -130,8 +130,13 @@
       "settings": "Réglages",
       "properties": "Biens"
     },
+    "loan": {
+      "title": "Le prêt",
+      "funds": "Finance {{property}}"
+    },
     "perf": {
       "title": "Performance",
+      "titleStated": "Évolution du solde",
       "windowLabel": "Période mesurée",
       "tooltipLabel": "Valeur",
       "gainOverPeriod": "de gain sur la période",
@@ -390,7 +395,9 @@
         "note": "L'application ne peut pas savoir si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement. Cliquez de nouveau sur le mot choisi pour revenir en arrière : le mois compte alors les intérêts à part.",
         "hint": "Une variation de solde n'est pas une opération : indiquez d'un clic s'il s'agit d'intérêts.",
         "question": "De quoi s'agit-il ?",
-        "say": "La variation du {{date}} sur {{account}} était : {{kind}}"
+        "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
+        "explained": "Hors {{amount}} déjà listés",
+        "explainedNote": "Une variation de solde n'affiche que ce que les opérations listées n'expliquent pas."
       },
       "buy": "Achat",
       "sell": "Vente",
@@ -402,6 +409,7 @@
       "deleteLotOf": "Supprimer l'ordre du {{date}} sur {{name}}",
       "correctLot": "Corriger",
       "correctLotOf": "Corriger l'ordre du {{date}} sur {{name}}",
+      "opening": "Lot d'ouverture",
       "orphanLot": "Ligne supprimée, ordre conservé",
       "unnamedLot": "Titre inconnu",
       "partial": "{{shown}} mouvements sur {{total}} : le mois le plus ancien est peut-être incomplet.",
@@ -433,7 +441,11 @@
         "noLine": "Aucune ligne ici : un ordre s'enregistre toujours sur une ligne. Créez-en une d'abord.",
         "addLineTo": "Ajouter une ligne dans {{account}}"
       },
-      "importStatement": "Importer un relevé"
+      "importStatement": "Importer un relevé",
+      "noMatch": {
+        "title": "Aucun mouvement ne correspond",
+        "body": "Vos mouvements sont bien là : c'est la recherche qui ne donne aucun résultat."
+      }
     },
     "lineCount_one": "{{count}} ligne",
     "lineCount_other": "{{count}} lignes",
@@ -644,6 +656,21 @@
       "fund": "Fonds",
       "stock": "Action"
     },
+    "panel": {
+      "quantity": "Quantité",
+      "cost": "Prix de revient",
+      "perUnit": "{{amount}} l'unité",
+      "value": "Valeur",
+      "gain": "Plus-value",
+      "loadMore_one": "Afficher l'ordre précédent ({{count}} restant)",
+      "loadMore_other": "Afficher les ordres précédents ({{count}} restants)",
+      "orders": "Ordres",
+      "noOrders": "Aucun ordre enregistré : la ligne repose sur les chiffres saisis.",
+      "buy": "Achat de {{quantity}}",
+      "opening": "Lot d'ouverture de {{quantity}}",
+      "sell": "Vente de {{quantity}}",
+      "at": "à {{price}}"
+    },
     "valueOverTime": "Évolution de la valeur : {{name}}",
     "notEnoughHistory": "Pas encore assez d'historique de prix.",
     "tooltipValue": "Valeur",
@@ -715,8 +742,8 @@
       "badQuantity": "Saisissez une quantité strictement positive, avec 8 décimales au plus",
       "badUnitPrice": "Saisissez un prix unitaire, avec 8 décimales au plus",
       "badFee": "Saisissez un montant, avec deux décimales au plus",
-      "firstLotSwitch": "Dès votre premier lot, la quantité ({{quantity}}) et le montant investi se déduisent de vos lots.",
-      "firstLotSwitchWhy": "Ce sont alors les lots qui font foi. Les valeurs que vous avez saisies sont conservées et reprennent effet si vous supprimez tous les lots."
+      "firstLotSwitch": "Votre premier ordre garde les {{quantity}} saisies comme lot d'ouverture : il s'y ajoute, il ne les remplace pas.",
+      "firstLotSwitchWhy": "Les valeurs que vous avez saisies (quantité et montant investi) deviennent un lot d'ouverture, daté du début de la ligne. Supprimez ce lot si vous voulez que l'ordre seul fasse foi."
     }
   },
   "allocation": {

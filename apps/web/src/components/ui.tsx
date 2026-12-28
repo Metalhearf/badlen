@@ -527,6 +527,18 @@ export function TextField({
   const edited = useRef(false);
   const check = (el: HTMLInputElement) => setRefused(el.validity.valid ? '' : el.validationMessage);
   const shown = error || refused;
+  // A form emptied after a send starts over: focus leaving the emptied box (a dialog opening
+  // on the send's result) would otherwise read it as edited and refused.
+  useEffect(() => {
+    const form = document.getElementById(fieldId)?.closest('form');
+    if (!form) return;
+    const start = () => {
+      edited.current = false;
+      setRefused('');
+    };
+    form.addEventListener('reset', start);
+    return () => form.removeEventListener('reset', start);
+  }, [fieldId]);
   const inputType = isPassword ? (reveal ? 'text' : 'password') : props.type;
   const trackCaps = isPassword
     ? (e: { getModifierState: (k: 'CapsLock') => boolean }) =>
@@ -984,9 +996,9 @@ export function Loading({ label, className }: { label?: string; className?: stri
 /** How many rows a long list opens on, and how many more each press of LoadMore adds. */
 const LOT = 20;
 
-/** The first lot of `items`, grown one lot at a time; `left` is how many are still held back. */
-export function useLot<T>(items: readonly T[]) {
-  const [n, setN] = useState(LOT);
+/** The first `first` of `items`, grown one lot at a time; `left` is how many are still held back. */
+export function useLot<T>(items: readonly T[], first = LOT) {
+  const [n, setN] = useState(first);
   return {
     shown: items.slice(0, n),
     left: Math.max(0, items.length - n),

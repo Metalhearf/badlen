@@ -83,6 +83,13 @@ export function MovementName({ row }: { row: Movement }) {
           {' · '}
           {t('accounts.movements.balance.since', { date: formatDate(row.fromDate) })}
         </span>
+        {row.explained !== null && Number(row.explained) !== 0 && (
+          <span className="mt-0.5 block text-xs break-words text-ink-faint">
+            <Money>
+              {t('accounts.movements.balance.explained', { amount: formatEur(row.explained) })}
+            </Money>
+          </span>
+        )}
       </>
     );
   }
@@ -91,6 +98,11 @@ export function MovementName({ row }: { row: Movement }) {
       <span className="font-medium break-words">
         {row.label ?? t('accounts.movements.unnamedLot')}
         {row.kind === 'lot' && <SideBadge side={row.side} />}
+        {row.kind === 'lot' && row.opening && (
+          <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 align-middle text-[10px] max-md:text-xs uppercase tracking-wide text-ink-soft">
+            {t('accounts.movements.opening')}
+          </span>
+        )}
       </span>
       {row.kind === 'lot' && row.holdingId === null && (
         <span className="mt-0.5 block text-xs text-ink-faint">
