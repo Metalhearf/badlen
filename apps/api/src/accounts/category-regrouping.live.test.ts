@@ -268,8 +268,9 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
 
     expect(onWealth.get(ids.paper)).toBe('papier');
     expect(platform.get(ids.paper)).toBe('papier');
-    // And the walls stay where they were, so this is a split and not a rename.
-    expect(platform.get(ids.walls)).toBe('immobilier');
+    // The walls cannot carry a platform fee, so the card no longer lists them; the paper,
+    // which a fee can be charged on, stays.
+    expect(platform.has(ids.walls)).toBe(false);
     // Neither property is in the per-account table: what was paid is the invested book's
     // since `fca300b3e`, and a property is outside it whichever of the two it is.
     expect(byAccount.has(ids.paper)).toBe(false);
