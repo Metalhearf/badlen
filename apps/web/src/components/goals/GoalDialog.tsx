@@ -50,9 +50,9 @@ export function GoalDialog({
   const [target, setTarget] = useState(
     existing?.targetAmount ?? (draft.mode === 'create' ? draft.targetAmount : ''),
   );
-  const [position, setPosition] = useState(
-    horizonPositionOf(existing?.horizonMonths ?? DEFAULT_HORIZON_MONTHS),
-  );
+  const startPosition = horizonPositionOf(existing?.horizonMonths ?? DEFAULT_HORIZON_MONTHS);
+  const [position, setPosition] = useState(startPosition);
+  const [undated, setUndated] = useState(existing !== null && existing.horizonMonths === null);
   const [contribution, setContribution] = useState(existing?.contributionAmount ?? '');
   const [frequency, setFrequency] = useState<ContributionFrequency | ''>(
     existing?.contributionFrequency ?? '',
@@ -72,6 +72,17 @@ export function GoalDialog({
       ? { contributionAmount, contributionFrequency: frequency }
       : { contributionAmount: null, contributionFrequency: null };
 
+  // On a correction the stored horizon is sent only when the reader moved it: the slider
+  // cannot show an undated goal or a figure off its scale, and sending what it shows would
+  // overwrite both.
+  const horizon: { horizonMonths?: number | null } = undated
+    ? existing && existing.horizonMonths !== null
+      ? { horizonMonths: null }
+      : {}
+    : !existing || existing.horizonMonths === null || position !== startPosition
+      ? { horizonMonths: months }
+      : {};
+
   const [form, refused] = useRefusalFocus();
   const save = useMutation({
     mutationFn: () => {
@@ -79,7 +90,7 @@ export function GoalDialog({
         name: name.trim(),
         icon: icon ?? undefined,
         targetAmount,
-        horizonMonths: months,
+        ...horizon,
         ...effort,
         accountIds,
       };
@@ -166,13 +177,23 @@ export function GoalDialog({
               max={HORIZON_STEPS - 1}
               step={1}
               value={position}
+              disabled={undated}
               onChange={(e) => setPosition(Number(e.target.value))}
               className="w-full accent-[var(--brand)] pointer-coarse:min-h-9"
             />
             <p aria-live="polite" className="mt-1 font-display text-lg tracking-tight tnum">
-              {horizonLabel}
+              {undated ? t('goal.form.noDeadline') : horizonLabel}
             </p>
-            {horizonOffScale && (
+            <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft pointer-coarse:min-h-9">
+              <input
+                type="checkbox"
+                className="accent-[var(--brand)]"
+                checked={undated}
+                onChange={(e) => setUndated(e.target.checked)}
+              />
+              {t('goal.form.noDeadline')}
+            </label>
+            {horizonOffScale && !undated && (
               <p role="status" className="mt-1 text-xs text-negative">
                 {t('goal.form.horizonOffScale', { count: storedHorizon })}
               </p>
@@ -190,7 +211,11 @@ export function GoalDialog({
                 label={t('goal.form.contributionAmount')}
                 placeholder={t('goal.form.contributionPlaceholder')}
                 value={contribution}
-                onChange={(e) => setContribution(e.target.value)}
+                onChange={(e) => {
+                  setContribution(e.target.value);
+                  // An amount with no rhythm would be dropped on save, so it gets one.
+                  if (e.target.value.trim() !== '' && frequency === '') setFrequency('month');
+                }}
               />
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -202,7 +227,9 @@ export function GoalDialog({
                   onChange={(v) => setFrequency(v as ContributionFrequency | '')}
                   ariaLabel={t('goal.form.frequency')}
                   options={[
-                    { value: '', label: t('goal.form.frequencyNone') },
+                    ...(contribution.trim() === ''
+                      ? [{ value: '', label: t('goal.form.frequencyNone') }]
+                      : []),
                     ...CONTRIBUTION_FREQUENCIES.map((f) => ({
                       value: f,
                       label: t(`goal.frequency.${f}`),

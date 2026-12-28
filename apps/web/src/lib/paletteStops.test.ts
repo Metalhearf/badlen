@@ -57,4 +57,22 @@ describe('the sign-in gradient stops, read from the active palette', () => {
       '#e1e2e7',
     ]);
   });
+
+  // High contrast ships `#fff` and `#000` after minification, not six digits.
+  it('reads the three-digit hex the minified high-contrast tokens use', () => {
+    const style = document.documentElement.style;
+    style.setProperty('--paper', '#fff');
+    style.setProperty('--brand', '#000');
+    style.setProperty('--ink', '#000');
+    style.setProperty('--c-crypto', '#f80');
+    style.setProperty('--negative', '#c00');
+    expect(paletteStops('dark')).toEqual([
+      '#ffffff',
+      '#000000',
+      '#000000',
+      '#ff8800',
+      '#cc0000',
+      '#ffffff',
+    ]);
+  });
 });

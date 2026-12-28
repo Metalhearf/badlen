@@ -11,12 +11,15 @@ export function SecondFactorFields({
   recovery,
   onCode,
   onRecovery,
+  invalid = false,
 }: {
   useRecovery: boolean;
   code: string;
   recovery: string;
   onCode: (value: string) => void;
   onRecovery: (value: string) => void;
+  /** The last code was refused. */
+  invalid?: boolean;
 }) {
   const { t } = useTranslation('auth');
   if (!useRecovery)
@@ -26,6 +29,7 @@ export function SecondFactorFields({
         label={t('field.code')}
         required
         autoFocus
+        invalid={invalid}
         value={code}
         onChange={onCode}
       />

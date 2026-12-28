@@ -120,13 +120,15 @@ function Iban({ iban }: { iban: string }) {
 function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
+  const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [iban, setIban] = useState(account.iban ? formatIban(account.iban) : '');
   const [bic, setBic] = useState(account.bic ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const mut = useMutation({
-    mutationFn: () => api.patch(`/accounts/${account.id}`, { institution, iban, bic }),
+    mutationFn: () =>
+      api.patch(`/accounts/${account.id}`, { name: name.trim(), institution, iban, bic }),
     onSuccess: () => {
       invalidateAccount(qc, account.id);
       onDone();
@@ -136,6 +138,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
 
   const submit = () => {
     setError(null);
+    if (!name.trim()) return setError(t('accounts.sheet.nameRequired'));
     // Trimmed and checked in the order the fields are read, so the message names the
     // first thing wrong rather than the last.
     if (iban.trim() && !isValidIban(iban)) return setError(t('accounts.sheet.ibanInvalid'));
@@ -155,6 +158,14 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         submit();
       }}
     >
+      <TextField
+        id="account-sheet-name"
+        label={t('accounts.sheet.name')}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={80}
+        required
+      />
       <TextField
         id="account-sheet-institution"
         label={t('accounts.sheet.institution')}

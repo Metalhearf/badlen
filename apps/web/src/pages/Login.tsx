@@ -139,6 +139,7 @@ export function Login() {
                 recovery={challenge.recovery}
                 onCode={(value) => onChallenge('code', value)}
                 onRecovery={(value) => onChallenge('recovery', value)}
+                invalid={Boolean(error)}
               />
             ) : (
               <CredentialsFields mode={mode} />

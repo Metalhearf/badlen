@@ -2,9 +2,12 @@ import type { Stops } from '../../../../packages/brand/gradient';
 
 type Rgb = [number, number, number];
 
+// The production CSS minifier writes `#fff` and `#000` for the high-contrast tokens, which
+// six-digit slicing read as NaN and drew as a black slab.
 const read = (name: string): Rgb => {
-  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim().slice(1);
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;
 };
 const toHex = (rgb: Rgb) =>
   '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');

@@ -354,6 +354,18 @@ function lastTileSpan(count: number): string {
   );
 }
 
+/**
+ * "14,6 mois de SMIC net" is the hidden gain divided by a public figure, so it gives the
+ * amount back to within a few hundred euros. The sentence comes from the API in either
+ * language, with no amount in it for `MoneyText` to find.
+ */
+function maskSmicMonths(text: string): string {
+  return text.replace(
+    /\d[\d.,\u202f\u00a0]*(?= (?:mois de SMIC|months of net minimum wage))/,
+    '••',
+  );
+}
+
 // The net worth tile repeats the figure the dashboard opens on, so it starts hidden.
 const HIDDEN_BY_DEFAULT = ['net-worth'];
 
@@ -369,6 +381,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   // refetch when it changes.
   const lang = useUiLocale();
   const { data, isError, isFetching, isLoading, refetch } = useQuery(insightsQuery(lang));
+  const privacy = usePrivacyFormat();
   const profile = useProfileItems();
   // The profile's three tiles are part of the grid too: drawn without them, the grid
   // grows a row the moment they land.
@@ -422,7 +435,7 @@ export function InsightsGrid({ title }: { title?: string }) {
             {c.value.includes('\u20ac') ? <Money>{c.value}</Money> : c.value}
           </p>
           <p className="text-sm text-ink-soft">
-            <MoneyText>{c.detail}</MoneyText>
+            <MoneyText>{privacy.hidden ? maskSmicMonths(c.detail) : c.detail}</MoneyText>
           </p>
         </>
       ),

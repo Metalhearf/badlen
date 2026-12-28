@@ -338,8 +338,10 @@
     "noBalance": "No dated balance: the figure stays at zero until you state your first.",
     "sheet": {
       "title": "Account details",
-      "hint": "What this account is, rather than what it is worth. Everything here is optional: empty a field to clear it. The currency and the type are not editable.",
+      "hint": "What this account is, rather than what it is worth. Everything here but the name is optional: empty a field to clear it. The currency and the type are not editable.",
       "edit": "Edit",
+      "name": "Account name",
+      "nameRequired": "Give the account a name.",
       "institution": "Bank",
       "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
       "currency": "Currency",

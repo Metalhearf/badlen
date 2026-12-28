@@ -57,7 +57,7 @@ export function Dashboard() {
   const picked = categories.filter((c) => ACCOUNT_CATEGORIES.includes(c));
   const markers = useChartMarkers();
 
-  const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
+  const { data, isError, isFetching, isLoading, isPlaceholderData, refetch } = useDashboardData(
     period,
     categoryParam(picked),
   );
@@ -117,6 +117,7 @@ export function Dashboard() {
           left={
             <NetWorthOverviewCard
               markers={markers}
+              busy={isPlaceholderData}
               data={data}
               period={period}
               onPeriodChange={setPeriod}

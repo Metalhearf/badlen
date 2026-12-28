@@ -182,9 +182,14 @@ function DangerConfirm({
     },
   });
 
+  const typedName = confirmName.trim();
+  const nameMatches = typedName === user?.username;
+  // Said once the box is as long as the name, so typing it is not scolded letter by letter.
+  const nameRefused = typedName.length >= (user?.username.length ?? 0) && !nameMatches;
+
   const ready =
     (!needs('password') || password.length > 0) &&
-    (!needs('username') || confirmName === user?.username) &&
+    (!needs('username') || nameMatches) &&
     factor.ready;
 
   const sending = run.isPending;
@@ -245,15 +250,23 @@ function DangerConfirm({
             />
           )}
           {needs('username') && (
-            <TextField
-              id={`${action.id}-confirm`}
-              label={t('danger.confirmLabel', { username: user?.username ?? '' })}
-              value={confirmName}
-              onChange={(e) => setConfirmName(e.target.value)}
-              spellCheck={false}
-              autoCapitalize="none"
-              autoComplete="off"
-            />
+            <div>
+              {/* Beside the field and not in its label, which the page draws in capitals. */}
+              <p className="mb-2 text-sm text-ink-soft">
+                {t('danger.confirmShown')}{' '}
+                <strong className="font-mono font-medium text-ink">{user?.username}</strong>
+              </p>
+              <TextField
+                id={`${action.id}-confirm`}
+                label={t('danger.confirmLabel')}
+                error={nameRefused ? t('danger.confirmMismatch') : null}
+                value={confirmName}
+                onChange={(e) => setConfirmName(e.target.value)}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoComplete="off"
+              />
+            </div>
           )}
           <SecondFactorFields id={action.id} state={factor} />
         </div>

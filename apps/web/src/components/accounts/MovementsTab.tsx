@@ -63,8 +63,23 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     enabled: ids.length > 0,
   });
 
+  // Always fetched: the filter bar needs them on every perimeter.
+  const { data: accountChoices } = useQuery({
+    queryKey: qk.accounts(),
+    queryFn: () => api.get<AccountChoice[]>('/accounts'),
+  });
+  const { data: categories } = useQuery({
+    queryKey: qk.categories(),
+    queryFn: () => api.get<CategoryChoice[]>('/categories'),
+  });
+  // The bar offers this perimeter's accounts only: another one can match no row here.
+  const scopeAccounts = useMemo(
+    () => (accountChoices ?? []).filter((a) => ids.includes(a.id)),
+    [accountChoices, ids],
+  );
+
   const allMonths = useMemo(() => data?.months ?? [], [data]);
-  const { filters, setFilters, months, shown } = useMovementFilter(allMonths);
+  const { filters, setFilters, months, shown } = useMovementFilter(allMonths, categories ?? []);
 
   // The account column only for several accounts; the category is filterable, so a column.
   const columns = useMemo(
@@ -86,16 +101,6 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   // The card, not the window: the sidebar appears at `md`.
   const { ref: cardRef, narrow } = useNarrowerThan(columns.minWidth);
-
-  // Always fetched: the filter bar needs them on every perimeter.
-  const { data: accountChoices } = useQuery({
-    queryKey: qk.accounts(),
-    queryFn: () => api.get<AccountChoice[]>('/accounts'),
-  });
-  const { data: categories } = useQuery({
-    queryKey: qk.categories(),
-    queryFn: () => api.get<CategoryChoice[]>('/categories'),
-  });
 
   // Orders use `invalidateLots`, which reaches more totals.
   const invalidate = () => invalidateOperation(qc);
@@ -141,7 +146,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       accounts={accounts}
       filters={filters}
       onFilters={setFilters}
-      accountChoices={accountChoices ?? []}
+      accountChoices={scopeAccounts}
       categories={categories ?? []}
     >
       {children}
@@ -211,7 +216,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           in `OperationsOverview`: 200 records is 30 000px of page on a phone, and it puts
           "load more" three quarters of an hour of thumb away. This tab was the screen that
           argument condemned, 12 721px at 390px on a category of securities. */}
-      <Card className="max-h-[32rem] overflow-y-auto !p-0" ref={cardRef}>
+      <Card className="relative max-h-[32rem] overflow-y-auto !p-0" ref={cardRef}>
         {narrow ? (
           <MovementRecords months={months} namesAccount={columns.account} actions={actions} />
         ) : (

@@ -118,7 +118,7 @@ describe('the account sheet', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it('saves the three editable fields, and nothing else', async () => {
+  it('saves the name and the three descriptive fields, and nothing else', async () => {
     patch.mockResolvedValue({});
     renderSheet();
     await act(async () => {
@@ -129,6 +129,9 @@ describe('the account sheet', () => {
     expect(screen.queryByLabelText(i18n.t('wealth:accounts.sheet.currency'))).toBeNull();
     expect(screen.queryByLabelText(i18n.t('wealth:accounts.sheet.type'))).toBeNull();
 
+    fireEvent.change(screen.getByLabelText(i18n.t('wealth:accounts.sheet.name')), {
+      target: { value: '  Compte joint  ' },
+    });
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: IBAN } });
     fireEvent.change(screen.getByLabelText('BIC'), { target: { value: 'toucfr0pxxx' } });
     await act(async () => {
@@ -136,12 +139,31 @@ describe('the account sheet', () => {
     });
 
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
+      name: 'Compte joint',
       institution: 'Banque du Toucan',
       // Grouped as it was typed into: the column stores one normal form whatever
       // arrives, and the API is what puts it there.
       iban: 'FR76 0000 0000 0012 3456 7890 134',
       bic: 'TOUCFR0PXXX',
     });
+  });
+
+  it('refuses an emptied name without sending anything', async () => {
+    renderSheet();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
+    });
+    fireEvent.change(screen.getByLabelText(i18n.t('wealth:accounts.sheet.name')), {
+      target: { value: '   ' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:save') }));
+    });
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      i18n.t('wealth:accounts.sheet.nameRequired'),
+    );
+    expect(patch).not.toHaveBeenCalled();
   });
 
   it('clears an IBAN on an emptied field', async () => {

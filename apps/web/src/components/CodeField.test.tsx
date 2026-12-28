@@ -26,6 +26,19 @@ function typeInto(input: HTMLInputElement, value: string) {
 describe('the completion cue on the six-digit code', () => {
   afterEach(cleanup);
 
+  // A refused code keeps its six digits and its green tick beside the refusal otherwise.
+  it('is withdrawn while the code is refused', () => {
+    const { container } = render(
+      <CodeField id="code" label="Code" value="000000" onChange={() => {}} invalid />,
+    );
+    expect((screen.getByLabelText('Code') as HTMLInputElement).className).not.toContain(
+      'is-complete',
+    );
+    expect(container.querySelector('.field-code-check')!.getAttribute('class')).not.toContain(
+      'is-complete',
+    );
+  });
+
   it('settles in on the sixth digit and reverses when one is removed', () => {
     const { container } = render(<Harness />);
     const input = screen.getByLabelText('Code') as HTMLInputElement;

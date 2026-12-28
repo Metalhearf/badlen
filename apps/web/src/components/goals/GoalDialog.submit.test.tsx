@@ -5,16 +5,35 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { post, ApiError } = await import('../../test/doubles/api');
+const { post, patch, ApiError } = await import('../../test/doubles/api');
 const { GoalDialog } = await import('./GoalDialog');
+type Goal = import('../../lib/goals').Goal;
 const i18n = (await import('../../i18n')).default;
 
-function open() {
+const stored = (over: Partial<Goal> = {}): Goal => ({
+  id: 'g-1',
+  kind: 'project',
+  name: 'Apport',
+  icon: null,
+  targetAmount: '40000.00',
+  monthlyExpenses: null,
+  monthsCovered: null,
+  horizonMonths: null,
+  contributionAmount: null,
+  contributionFrequency: null,
+  accountIds: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...over,
+});
+
+function open(goal?: Goal) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <GoalDialog
-        draft={{ mode: 'create', name: '', icon: null, targetAmount: '' }}
+        draft={
+          goal ? { mode: 'edit', goal } : { mode: 'create', name: '', icon: null, targetAmount: '' }
+        }
         accounts={[]}
         otherGoals={[]}
         onClose={() => {}}
@@ -66,5 +85,51 @@ describe('a new goal', () => {
     save().focus();
     await act(async () => save().click());
     expect(document.activeElement?.textContent).toBe('Le nom est trop long.');
+  });
+});
+
+// The audit's two silent losses on this form: an undated goal saved with a 12-month
+// horizon, and a contribution amount dropped when the rhythm stayed on "Aucune".
+describe('correcting a goal', () => {
+  it('leaves an undated goal undated unless the reader gives it a deadline', async () => {
+    patch.mockResolvedValue({});
+    open(stored());
+    expect((screen.getByLabelText('Sans échéance') as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(box('Montant cible'), { target: { value: '45 000' } });
+    await act(async () => box('Montant cible').form!.requestSubmit());
+    const body = patch.mock.calls[0]![1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('horizonMonths');
+  });
+
+  it('sends a null horizon when the reader removes the deadline', async () => {
+    patch.mockResolvedValue({});
+    open(stored({ horizonMonths: 24 }));
+    fireEvent.click(screen.getByLabelText('Sans échéance'));
+    await act(async () => box('Montant cible').form!.requestSubmit());
+    expect(patch).toHaveBeenCalledWith(
+      '/goals/g-1',
+      expect.objectContaining({ horizonMonths: null }),
+    );
+  });
+
+  it('does not rewrite a stored horizon the slider never moved', async () => {
+    patch.mockResolvedValue({});
+    open(stored({ horizonMonths: 24 }));
+    await act(async () => box('Montant cible').form!.requestSubmit());
+    const body = patch.mock.calls[0]![1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('horizonMonths');
+  });
+
+  it('files a typed contribution under a rhythm instead of dropping it', async () => {
+    post.mockResolvedValue({});
+    open();
+    fireEvent.change(box("Nom de l'objectif"), { target: { value: 'Apport' } });
+    fireEvent.change(box('Montant cible'), { target: { value: '1000' } });
+    fireEvent.change(box('Montant'), { target: { value: '200' } });
+    await act(async () => box('Montant cible').form!.requestSubmit());
+    expect(post).toHaveBeenCalledWith(
+      '/goals',
+      expect.objectContaining({ contributionAmount: '200', contributionFrequency: 'month' }),
+    );
   });
 });

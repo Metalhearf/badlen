@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
+import { useMaskedValue } from '../../lib/privacy';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   Button,
@@ -139,6 +140,8 @@ export function ProfileTab() {
   // What the server last confirmed, which is what "modified" is measured against.
   const [saved, setSaved] = useState<Form>(EMPTY_FORM);
   const hasDraft = useRef(restored !== null);
+  const salaryMask = useMaskedValue(form.salary);
+  const fixedMask = useMaskedValue(form.fixedExpenses);
 
   useEffect(() => {
     if (!data) return;
@@ -326,7 +329,7 @@ export function ProfileTab() {
               id="p-salary"
               inputMode="decimal"
               label={t('situation.salary')}
-              value={form.salary}
+              {...salaryMask}
               onChange={(e) => set({ salary: e.target.value })}
               error={unreadableOn('salary')}
               mark={<UsageMarks figures={['debt']} />}
@@ -335,7 +338,7 @@ export function ProfileTab() {
               id="p-fixed"
               inputMode="decimal"
               label={t('situation.fixedExpenses')}
-              value={form.fixedExpenses}
+              {...fixedMask}
               onChange={(e) => set({ fixedExpenses: e.target.value })}
               error={unreadableOn('fixedExpenses')}
               placeholder={t('situation.fixedExpensesHint')}

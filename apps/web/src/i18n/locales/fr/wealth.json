@@ -340,6 +340,8 @@
       "title": "Fiche du compte",
       "hint": "La fiche décrit le compte, pas sa valeur. Tout y est facultatif : videz un champ pour l'effacer. La devise et le type ne se modifient pas.",
       "edit": "Modifier",
+      "name": "Nom du compte",
+      "nameRequired": "Donnez un nom au compte.",
       "institution": "Banque",
       "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
       "currency": "Devise",

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import { Link } from 'react-router';
 import { Card } from '../../components/ui';
 import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
@@ -8,6 +9,7 @@ import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '..
 import { IconEdit } from '../../components/icons';
 import { RowIconButton } from '../../components/RowIconButton';
 import { LoanBlock } from './LoanBlock';
+import { accountPath } from '../../lib/wealthScreen';
 import { ValueAgeMark } from '../../components/ValueAge';
 
 /** The mark an archived row carries, in the words the account table already uses. */
@@ -54,7 +56,18 @@ export function PropertyCard({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
+              <h2 className="font-display text-xl tracking-tight">
+                {/* The account page is where a property is archived or deleted; the row
+                    around this toggles, so the link keeps its clicks to itself. */}
+                <Link
+                  to={accountPath('immobilier', p.accountId)}
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="underline-offset-4 hover:underline pointer-coarse:inline-block pointer-coarse:min-h-9 pointer-coarse:leading-9"
+                >
+                  {p.name}
+                </Link>
+              </h2>
               {p.kind && (
                 <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
                   {t(`kind.${p.kind}`)}
