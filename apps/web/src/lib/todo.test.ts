@@ -47,7 +47,7 @@ const none = {
   accounts: [],
   goals: [],
   uncategorized: 0,
-  recurringToConfirm: 0,
+  recurringToConfirm: [],
   bankAccessEnding: 0,
   today,
 };
@@ -64,17 +64,17 @@ describe('todoItems', () => {
         accounts: [account('old', { balanceAsOf: '2026-06-01' })],
         goals: [goal()],
         uncategorized: 12,
-        recurringToConfirm: 2,
+        recurringToConfirm: ['Netflix', 'Spotify'],
         bankAccessEnding: 1,
       },
       paths,
     );
     expect(items).toEqual([
-      { kind: 'bank', count: 1, to: '/e' },
-      { kind: 'balances', count: 1, to: '/a' },
-      { kind: 'uncategorized', count: 12, to: '/b' },
-      { kind: 'recurring', count: 2, to: '/c' },
-      { kind: 'goals', count: 1, to: '/d' },
+      { kind: 'bank', count: 1, to: '/e', names: [] },
+      { kind: 'balances', count: 1, to: '/a', names: ['old'] },
+      { kind: 'uncategorized', count: 12, to: '/b', names: [] },
+      { kind: 'recurring', count: 2, to: '/c', names: ['Netflix', 'Spotify'] },
+      { kind: 'goals', count: 1, to: '/d', names: ['Trip'] },
     ]);
   });
 

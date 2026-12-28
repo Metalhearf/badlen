@@ -12,14 +12,16 @@ export interface TodoItem {
   count: number;
   /** Where the thing is fixed. */
   to: string;
+  /** What the count stands for, by name, where a kind has names; empty for a bare count. */
+  names: string[];
 }
 
 export interface TodoInput {
   accounts: AccountRow[];
   goals: Goal[];
   uncategorized: number;
-  /** Recurring charges whose price moved and that the reader has not dismissed. */
-  recurringToConfirm: number;
+  /** Labels of the recurring charges whose price moved and that the reader has not dismissed. */
+  recurringToConfirm: string[];
   /** Linked bank accesses ending soon, or already ended. */
   bankAccessEnding: number;
   today: Date;
@@ -40,16 +42,23 @@ function overdueGoals(goals: Goal[], accounts: AccountRow[], today: Date): Goal[
 
 /** The open items, in the order a reader should take them; a kind with nothing to do is absent. */
 export function todoItems(input: TodoInput, paths: Record<TodoKind, string>): TodoItem[] {
+  const named: Record<TodoKind, string[]> = {
+    bank: [],
+    balances: staleBalances(input.accounts, input.today).map((a) => a.name),
+    uncategorized: [],
+    recurring: input.recurringToConfirm,
+    goals: overdueGoals(input.goals, input.accounts, input.today).map((g) => g.name),
+  };
   const counts: Record<TodoKind, number> = {
     bank: input.bankAccessEnding,
-    balances: staleBalances(input.accounts, input.today).length,
+    balances: named.balances.length,
     uncategorized: input.uncategorized,
-    recurring: input.recurringToConfirm,
-    goals: overdueGoals(input.goals, input.accounts, input.today).length,
+    recurring: named.recurring.length,
+    goals: named.goals.length,
   };
   return (Object.keys(counts) as TodoKind[])
     .filter((kind) => counts[kind] > 0)
-    .map((kind) => ({ kind, count: counts[kind], to: paths[kind] }));
+    .map((kind) => ({ kind, count: counts[kind], to: paths[kind], names: named[kind] }));
 }
 
 /** Linked bank accesses withdrawn, ended or ending within `warnMs`. */

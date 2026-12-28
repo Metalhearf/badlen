@@ -18,7 +18,14 @@
       "goals_one": "{{count}} objectif a dépassé sa date",
       "goals_other": "{{count}} objectifs ont dépassé leur date",
       "bank_one": "{{count}} accès bancaire expire bientôt ou a expiré",
-      "bank_other": "{{count}} accès bancaires expirent bientôt ou ont expiré"
+      "bank_other": "{{count}} accès bancaires expirent bientôt ou ont expiré",
+      "hint": {
+        "balances": "Mettez-les à jour pour un patrimoine juste",
+        "uncategorized": "Pour que votre budget soit juste",
+        "recurring": "Confirmez le nouveau prix",
+        "goals": "Ajustez la date ou le versement",
+        "bank": "Renouvelez-le pour garder la synchronisation"
+      }
     },
     "insightsTitle": "Chiffres clés",
     "blank": {
