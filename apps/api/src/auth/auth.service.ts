@@ -36,6 +36,7 @@ import { passwordStillHeld, underCredentialLock } from './credential-lock';
 import { formatRetryDelay, msg, msgWith } from '../common/errors';
 import { currentLocale, storedLocale } from '../common/request-locale';
 import { MailService } from '../mail/mail.service';
+import { readAppVersion } from '../version/version';
 import { SESSION_401 } from './jwt-auth.guard';
 import { refuseLastAdmin } from '../admin/last-admin';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
@@ -78,6 +79,8 @@ export interface UserPreferences {
   // Percentages only the browser reads, to lay out the overview's top row.
   overviewSplit?: number;
   overviewSplitWide?: number[];
+  // The newest What's new version the reader has opened or turned away.
+  whatsNewSeen?: string;
 }
 
 /** A login's user and the password hash it was proved against, which `signIn` re-checks. */
@@ -197,6 +200,7 @@ export class AuthService implements OnApplicationBootstrap {
 
     assertPasswordStrength(dto.password);
 
+    const whatsNewSeen = readAppVersion(__dirname);
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const user = await this.db.transaction(async (tx) => {
       // The first real account becomes admin. The lock serialises sign-ups, or two at once
@@ -210,6 +214,8 @@ export class AuthService implements OnApplicationBootstrap {
         username: dto.username,
         passwordHash,
         role: realUsers === 0 ? 'admin' : 'user',
+        // A new account has nothing to catch up on: it starts on the version it was made on.
+        ...(whatsNewSeen ? { preferences: toJson({ whatsNewSeen }) } : {}),
       });
     });
     return this.toPublic(user);

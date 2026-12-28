@@ -46,6 +46,8 @@ export interface Preferences {
   overviewSplit?: number;
   /** The same for the three-card row a wide window draws: where its two rules sit. */
   overviewSplitWide?: number[];
+  /** The newest What's new version the reader has opened or turned away; see `lib/whatsNew.ts`. */
+  whatsNewSeen?: string;
 }
 
 /**
@@ -67,6 +69,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   benchmark: 'badlen:pref:benchmark',
   overviewSplit: 'badlen:pref:overviewSplit',
   overviewSplitWide: 'badlen:pref:overviewSplitWide',
+  whatsNewSeen: 'badlen:pref:whatsNewSeen',
 };
 
 /**

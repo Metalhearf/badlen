@@ -5,7 +5,7 @@ française est rattrapée ensuite. Ce document ne traduit rien : il fixe le voca
 les traductions suivent, et il dit comment savoir quelles pages ont pris du retard.
 
 Badlen est un produit français dont l'interface est déjà traduite. Les mots que le lecteur
-voit à l'écran viennent de deux endroits : les quinze fichiers de
+voit à l'écran viennent de deux endroits : les dix-sept fichiers de
 `apps/web/src/i18n/locales/fr/` pour tout ce que l'application web dessine, et
 `apps/api/src/common/errors.ts` pour les phrases que l'API renvoie. Ce sont eux qui font
 autorité, pas l'anglais du site et pas l'intuition du traducteur. Une documentation qui écrirait

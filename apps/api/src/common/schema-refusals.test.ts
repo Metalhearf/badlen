@@ -226,6 +226,20 @@ describe('What a form reads when its body is refused', () => {
     expect(await fr(UpdatePreferencesDto, { overviewSplit: 55 })).toEqual([]);
   });
 
+  it("takes the last What's new version as a version number, in both languages", async () => {
+    expect(await fr(UpdatePreferencesDto, { whatsNewSeen: 'latest' })).toContain(
+      "La dernière version des nouveautés lue s'écrit comme un numéro de version, par exemple 0.2.0.",
+    );
+    expect(await en(UpdatePreferencesDto, { whatsNewSeen: 7 })).toContain(
+      "The last What's new version read travels as text.",
+    );
+    expect(await en(UpdatePreferencesDto, { whatsNewSeen: `1.0.0-${'x'.repeat(32)}` })).toContain(
+      "The What's new version read is 32 characters at the longest.",
+    );
+    expect(await fr(UpdatePreferencesDto, { whatsNewSeen: '0.2.0' })).toEqual([]);
+    expect(await fr(UpdatePreferencesDto, { whatsNewSeen: '0.3.0-dev' })).toEqual([]);
+  });
+
   it('takes the three-card row as two whole percentages, bounded the same way', async () => {
     expect(await fr(UpdatePreferencesDto, { overviewSplitWide: [47] })).toContain(
       'Les séparations de la synthèse sur trois cartes se transmettent en 2 pourcentages.',

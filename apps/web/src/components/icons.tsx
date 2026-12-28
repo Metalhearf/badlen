@@ -57,6 +57,7 @@ import {
   Circle,
   ArrowUpRight,
   Globe,
+  Sparkles,
   FileText,
   GitFork,
   ShieldCheck,
@@ -233,6 +234,7 @@ export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
 export const IconGlobe = make(Globe);
+export const IconSparkles = make(Sparkles);
 /** Octicons "mark-github" (MIT). Lucide ships no brand marks; a fill, so drawn at 16 to weigh like its strokes. */
 export function IconGitHub({ size = 16, ...props }: LucideProps) {
   return (

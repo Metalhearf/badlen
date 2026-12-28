@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui';
 import { IconGitFork } from '../../components/icons';
 import { APP_VERSION } from '../../lib/version';
+import { useWhatsNew } from '../../lib/whatsNew';
 
 export function AboutCard() {
   const { t } = useTranslation(['settings', 'common']);
+  const whatsNew = useWhatsNew();
   return (
     <Card className="animate-rise">
       <img src="/brand-mark.svg" alt="Badlen" className="mx-auto mb-4 h-24 w-24" />
@@ -24,6 +26,16 @@ export function AboutCard() {
             API serves at GET /version. Not the git commit, which a self-hosted image is
             built without a history to ask for. See apps/web/src/lib/version.ts. */}
         <dd className="tnum font-medium">{APP_VERSION}</dd>
+        <dt className="text-ink-faint">{t('about.whatsNew')}</dt>
+        <dd>
+          <button
+            type="button"
+            onClick={whatsNew.open}
+            className="font-medium text-brand hover:underline pointer-coarse:min-h-9"
+          >
+            {t('about.whatsNewOpen')}
+          </button>
+        </dd>
         <dt className="text-ink-faint">{t('about.license')}</dt>
         <dd className="font-medium">AGPL-3.0</dd>
         <dt className="text-ink-faint">{t('about.source')}</dt>

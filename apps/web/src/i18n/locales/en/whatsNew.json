@@ -1,0 +1,14 @@
+{
+  "releases": {
+    "0.2.0": {
+      "date": "2026-12-28",
+      "summary": "What's new now shows up in the app, and updating is simpler.",
+      "highlights": {
+        "1": "What's new in each version is gathered here, in the menu and in Settings, About.",
+        "2": "You install and update Badlen from the published image, with a compose file and an environment file attached to each version that pin the number to install.",
+        "3": "You can check that the published image was built by the Badlen repository, using the signature attached to each version.",
+        "4": "The online demo boots again and, if it fails to start, tells you so instead of staying blank."
+      }
+    }
+  }
+}

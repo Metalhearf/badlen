@@ -19,6 +19,7 @@ import { BankNotices } from './BankSync';
 import { StaticDemoNotice } from '../demo/StaticDemoNotice';
 import { STATIC_DEMO } from '../demo/staticDemo';
 import { UpdateNotice } from './UpdateNotice';
+import { WhatsNewDialog, WhatsNewEntry } from './WhatsNew';
 import {
   IconInfo,
   IconSettings,
@@ -664,6 +665,7 @@ export function AppLayout() {
           </button>
 
           <NavList collapsed={collapsed} />
+          <WhatsNewEntry collapsed={collapsed} />
         </aside>
 
         {/* Mobile slide-in drawer, the same navigation, below md only */}
@@ -717,6 +719,7 @@ export function AppLayout() {
             {/* Edge to edge, as the bar's own border sets the mark apart on a wider screen. */}
             <div className="-mx-4 my-4 border-t border-line" />
             <NavList onNavigate={() => setDrawerOpen(false)} />
+            <WhatsNewEntry onOpen={() => setDrawerOpen(false)} />
           </aside>
         </dialog>
 
@@ -753,6 +756,7 @@ export function AppLayout() {
       {/* Out of the layout flow like the toasts, but below the dialogs rather than above
           them: it must never land over a form somebody is filling in. */}
       <UpdateNotice />
+      <WhatsNewDialog />
     </div>
   );
 }
