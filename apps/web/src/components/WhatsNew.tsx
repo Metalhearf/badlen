@@ -59,10 +59,12 @@ export function WhatsNewEntry({
     >
       <div className="flex items-center gap-2 pr-6">
         <IconSparkles aria-hidden className="shrink-0 text-brand" width={16} height={16} />
-        <span className="text-sm font-medium">{t('whatsNew.title')}</span>
-        <span className="tnum ml-auto text-xs text-ink-faint">
-          {t('whatsNew.version', { version: latest.version })}
-        </span>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium leading-tight">{t('whatsNew.title')}</span>
+          <span className="tnum text-xs text-ink-faint">
+            {t('whatsNew.version', { version: latest.version })}
+          </span>
+        </div>
       </div>
       <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-ink-soft">{latest.summary}</p>
       <button
