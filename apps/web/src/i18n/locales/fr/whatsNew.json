@@ -5,9 +5,11 @@
       "summary": "Les nouveautés s'affichent dans l'application, et la mise à jour est plus simple.",
       "highlights": {
         "1": "Les nouveautés de chaque version sont rassemblées ici, dans le menu et dans Réglages, À propos.",
-        "2": "Vous installez et mettez à jour Badlen depuis l'image publiée, avec un fichier de composition et un fichier d'environnement joints à chaque version, qui fixent le numéro à installer.",
-        "3": "Vous pouvez vérifier que l'image publiée a bien été construite par le dépôt de Badlen, grâce à la signature jointe à chaque version.",
-        "4": "La démo en ligne démarre de nouveau et, si le démarrage échoue, elle vous le dit au lieu de rester vide."
+        "2": "Une carte « À faire », en tête des chiffres clés du tableau de bord, liste ce qui demande votre attention.",
+        "3": "Les pages des comptes et le registre des opérations sont plus cohérents d'un écran à l'autre.",
+        "4": "Les graphiques et la liste des opérations répondent plus vite, et les fenêtres sont plus confortables sur téléphone.",
+        "5": "Vous installez et mettez à jour Badlen depuis l'image publiée, avec un fichier de composition et un fichier d'environnement pour chaque version, et vous pouvez vérifier sa signature.",
+        "6": "La démo en ligne démarre de nouveau et, si le démarrage échoue, elle vous le dit au lieu de rester vide."
       }
     }
   }
