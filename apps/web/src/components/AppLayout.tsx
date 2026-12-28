@@ -631,7 +631,7 @@ export function AppLayout() {
           />
           Badlen
         </Link>
-        <div className="@container flex min-w-0 flex-1 justify-center">
+        <div className="@container flex min-w-0 flex-1 justify-center overflow-hidden">
           {STATIC_DEMO && <StaticDemoNotice />}
         </div>
         {/* Phones only: from md the sidebar's own entry is on screen. */}
