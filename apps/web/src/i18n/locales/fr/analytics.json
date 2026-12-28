@@ -2,7 +2,7 @@
   "loading": "Chargement…",
   "evolution": {
     "title": "Évolution",
-    "subtitle": "Votre patrimoine dans le temps : sa valeur, sa répartition, et ce qu'il a gagné année après année et mois après mois.",
+    "subtitle": "Votre patrimoine dans le temps : sa valeur, sa répartition, et ce qu'il a gagné année après année et mois après mois.",
     "portfolio": {
       "title": "Évolution du portefeuille",
       "total": "Patrimoine net",
@@ -65,7 +65,7 @@
       "scaleNeg": "Perte",
       "scalePos": "Gain",
       "titleNet": "Variation mensuelle du patrimoine",
-      "infoNet": "Variation du patrimoine net mois par mois, en euros, épargne et apports compris : ce n'est pas un rendement. La performance des placements se lit sur la page Performance.",
+      "infoNet": "Variation du patrimoine net mois par mois, en euros, épargne et apports compris : ce n'est pas un rendement. La performance des placements se lit sur la page Performance.",
       "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus).",
       "info": "Rendement chaîné du portefeuille investi, hors apports. La grille commence au premier mois investi."
     },

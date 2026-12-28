@@ -23,6 +23,7 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,
+    locale: 'fr-FR',
     trace: 'retain-on-failure',
     launchOptions: { executablePath: CHROMIUM },
   },
