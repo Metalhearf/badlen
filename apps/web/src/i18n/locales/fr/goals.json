@@ -34,6 +34,8 @@
       "monthsValue_one": "{{count}} mois",
       "monthsValue_other": "{{count}} mois",
       "monthsZero": "Aucun mois couvert",
+      "heldToday_one": "{{account}} couvre {{months}} mois aujourd'hui.",
+      "heldToday_other": "{{account}} couvre {{months}} mois aujourd'hui.",
       "targetPreview": "Cible : {{amount}}",
       "accounts": "Compte qui le finance",
       "accountsHint": "Un seul compte, sans risque de perte en capital et disponible immédiatement.",
@@ -43,15 +45,15 @@
     },
     "band": {
       "exposed": {
-        "label": "Vous êtes exposé",
-        "text": "Sous trois mois de dépenses, le moindre imprévu vous oblige à vendre au mauvais moment ou à passer à découvert. C'est la première chose à construire, avant tout placement."
+        "label": "Une cible trop basse",
+        "text": "Sous trois mois de dépenses, le moindre imprévu oblige à vendre au mauvais moment ou à passer à découvert."
       },
       "serene": {
-        "label": "Vous êtes couvert",
-        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat s'absorbent sans toucher à vos placements."
+        "label": "Une cible confortable",
+        "text": "Entre trois et neuf mois, on a de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat s'absorbent sans toucher à vos placements."
       },
       "ample": {
-        "label": "C'est beaucoup",
+        "label": "Une cible généreuse",
         "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : avec l'inflation, il s'érode chaque année sans que le solde bouge."
       }
     },
@@ -88,7 +90,7 @@
     },
     "add": "Nouvel objectif",
     "order": {
-      "urgency": "Ordre conseillé",
+      "urgency": "Par échéance",
       "date": "Date d'atteinte",
       "completion": "Avancement",
       "standing": "État"
@@ -160,6 +162,7 @@
       "projection": "À ce rythme, la cible serait atteinte en {{when}}.",
       "projectionAssumption": "Ce calcul additionne vos versements et rien d'autre : aucun rendement n'est supposé.",
       "accounts": "Financé par",
+      "linkToFollow": "Liez un compte pour suivre ce rythme.",
       "accountsNone": "Aucun compte lié",
       "missing_one": "{{count}} compte lié n'existe plus.",
       "missing_other": "{{count}} comptes liés n'existent plus.",

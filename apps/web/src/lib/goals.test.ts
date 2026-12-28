@@ -59,7 +59,11 @@ const goal = (patch: Partial<Goal> = {}): Goal => ({
 });
 
 describe('what a goal really holds', () => {
-  const accounts = [account('livret', '20000.00'), account('courant', '1500.00')];
+  const accounts = [
+    account('livret', '20000.00'),
+    account('courant', '1500.00'),
+    account('vide', '0.00'),
+  ];
 
   it('sums the linked accounts and says nothing about the others', () => {
     const f = fundingOf(goal({ accountIds: ['livret'] }), accounts);
@@ -241,12 +245,29 @@ describe('what a regular contribution projects', () => {
       contributionAmount: string,
       contributionFrequency: Goal['contributionFrequency'],
     ) => {
-      const g = goal({ targetAmount, accountIds: [], contributionAmount, contributionFrequency });
-      return monthsToReach(g, fundingOf(g, accounts));
+      const g = goal({
+        targetAmount,
+        accountIds: ['vide'],
+        contributionAmount,
+        contributionFrequency,
+      });
+      return monthsToReach(g, fundingOf(g, [account('vide', '0.00')]));
     };
     expect(reach('1000.00', '1000.00', 'year')).toBe(12);
     expect(reach('1000.00', '100.00', 'quarter')).toBe(30);
     expect(reach('1300.00', '10.00', 'week')).toBe(30);
+  });
+
+  /* Audit finding: a goal with no linked account held nothing, so its stated rhythm was
+     counted from zero every day and the goal slid to "late" on its own. */
+  it('projects nothing for a goal with no linked account', () => {
+    const g = goal({
+      targetAmount: '1000.00',
+      accountIds: [],
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+    expect(monthsToReach(g, fundingOf(g, accounts))).toBeNull();
   });
 
   it('projects nothing with no contribution, nor on a goal already reached', () => {
@@ -306,10 +327,11 @@ describe('where a goal stands', () => {
  */
 describe('whether the rhythm lands on the date', () => {
   const today = new Date('2026-08-06T00:00:00.000Z');
-  const empty: AccountRow[] = [];
+  // Linked but empty: a goal with no account at all is not projected (see `monthsToReach`).
+  const empty: AccountRow[] = [account('vide', '0.00')];
   /** A goal made this month, so the months left are its horizon. */
   const fresh = (patch: Partial<Goal>) =>
-    goal({ createdAt: '2026-08-01T00:00:00.000Z', accountIds: [], ...patch });
+    goal({ createdAt: '2026-08-01T00:00:00.000Z', accountIds: ['vide'], ...patch });
 
   it('is on time when the contributions land well before the date', () => {
     // Twenty months left, a tenth of them is two, and eighteen months of contributions
@@ -375,7 +397,7 @@ describe('whether the rhythm lands on the date', () => {
       targetAmount: '2200.00',
       contributionAmount: '100.00',
       contributionFrequency: 'month',
-      accountIds: [],
+      accountIds: ['vide'],
     });
     expect(monthsToReach(g, fundingOf(g, empty))).toBe(22);
     expect(trajectoryOf(g, fundingOf(g, empty), today)).toBe('close');
@@ -473,13 +495,22 @@ describe('the order the projects are read in', () => {
 });
 
 describe('the order the reader asks for', () => {
-  const accounts = [account('petit', '500.00'), account('gros', '2500.00')];
+  const accounts = [
+    account('petit', '500.00'),
+    account('gros', '2500.00'),
+    account('vide', '0.00'),
+  ];
   const today = new Date('2026-08-06T00:00:00.000Z');
   const names = (goals: Goal[], order: Parameters<typeof orderGoals>[3]) =>
     orderGoals(goals, accounts, today, order).map((g) => g.name);
 
   const saving = (patch: Partial<Goal>) =>
-    goal({ contributionAmount: '100.00', contributionFrequency: 'month', ...patch });
+    goal({
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+      accountIds: ['vide'],
+      ...patch,
+    });
 
   it('reads the soonest reachable date first', () => {
     expect(

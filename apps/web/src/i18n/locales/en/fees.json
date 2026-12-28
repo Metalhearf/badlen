@@ -11,7 +11,7 @@
   "kpi.projected": "Projection over {{years}} years",
   "kpi.projectedNote": "At the {{ter}}% average ongoing charge, on the current invested value.",
   "kpi.projectedNoteDefault": "No ongoing charge entered: estimated at {{ter}}% (broad ETF).",
-  "kpi.projectedInfo": "What fund ongoing charges would cost over 20 years at a flat invested value. The average rate also covers lines with no charge entered, so “Annual cost” can add up to less.",
+  "kpi.projectedInfo": "What fund ongoing charges would cost over 20 years at a flat invested value. The average rate also covers lines with no charge entered, so “Annual cost” can add up to less. Shares have no ongoing charge and stay out of this calculation.",
   "byAccount.title": "By account",
   "byAccount.span": "Paid since inception: {{total}} in all, and each account's share.",
   "byAccount.fees": "Fees",

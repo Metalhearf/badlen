@@ -58,11 +58,11 @@
       },
       {
         "title": "Emergency fund",
-        "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). The cushion that avoids selling investments at the worst moment."
+        "body": "Before investing, keep one to twelve months of expenses in accessible savings, depending on how steady your income is (three to nine in an intermediate situation): Livret A (cap {{fig.livretA}}), LDDS ({{fig.ldds}}), LEP (10,000 €, income-tested). The cushion that avoids selling investments at the worst moment."
       },
       {
         "title": "Horizon and risk",
-        "body": "Equities rise over the long term but swing in the short term. Money needed within 3 to 5 years: cash or euro fund. Long-term money: equities. Match the level of risk to the horizon."
+        "body": "Equities rise over the long term but swing in the short term. Money needed within three to five years: cash or euro fund. Long-term money, eight to ten years and more: equities. Match the level of risk to the horizon."
       },
       {
         "title": "Invest regularly (DCA)",
@@ -74,7 +74,7 @@
       },
       {
         "title": "The flat tax",
-        "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 31.4%: 12.8% income tax plus 18.6% social charges since 2026. Life insurance, rental income and property gains stay at 17.2%. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges."
+        "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at {{fig.flatTax}}: {{fig.flatTaxIncome}} income tax plus {{fig.socialLevies}} social charges since {{fig.year}}. Life insurance, rental income and property gains stay at {{fig.socialLeviesReduced}}. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges."
       },
       {
         "title": "The 4% rule",
@@ -90,7 +90,7 @@
       },
       {
         "title": "Property and credit",
-        "body": "Buying a home is investing with debt: leverage multiplies the outcome in both directions and only adds value if the property returns more than the full cost of the loan. Count the deed costs, roughly 7 to 8% of the price on an existing property, the APR rather than the headline rate, and an effort ratio capped at 35%."
+        "body": "Buying a home is investing with debt: leverage multiplies the outcome in both directions and only adds value if the property returns more than the full cost of the loan. Count the deed costs, roughly 7 to 8% of the price on an existing property, the APR rather than the headline rate, and an effort ratio capped at {{fig.debtRatio}}."
       },
       {
         "title": "The household, tax and passing it on",
@@ -181,7 +181,7 @@
       },
       {
         "term": "Effort ratio (debt to income)",
-        "def": "Share of income absorbed by loan repayments, insurance included. The French rule caps it at 35% for a borrower and the same calculation is used to assess a tenant's solvency.",
+        "def": "Share of income absorbed by loan repayments, insurance included. The French rule caps it at {{fig.debtRatio}} for a borrower and the same calculation is used to assess a tenant's solvency.",
         "aliases": ["effort ratio", "debt to income"]
       },
       {
@@ -206,7 +206,7 @@
       },
       {
         "term": "Flat tax",
-        "def": "A 31.4% levy on gains: 12.8% income tax plus 18.6% social charges. Life insurance, rental income and property gains: 17.2%.",
+        "def": "A {{fig.flatTax}} levy on gains: {{fig.flatTaxIncome}} income tax plus {{fig.socialLevies}} social charges. Life insurance, rental income and property gains: {{fig.socialLeviesReduced}}.",
         "aliases": ["flat tax", "prélèvement forfaitaire unique"]
       },
       {
@@ -301,7 +301,7 @@
       },
       {
         "term": "Regulated passbook account",
-        "def": "A savings account whose rate, ceiling and tax treatment are set by the State. The livret A (22,950 €) and the LDDS (12,000 €) stay available at any time and their interest escapes both income tax and social levies.",
+        "def": "A savings account whose rate, ceiling and tax treatment are set by the State. The livret A ({{fig.livretA}}) and the LDDS ({{fig.ldds}}) stay available at any time and their interest escapes both income tax and social levies.",
         "aliases": ["regulated passbook", "regulated savings account", "livret A"]
       },
       {
@@ -341,7 +341,7 @@
       },
       {
         "term": "Social levies",
-        "def": "Contributions charged on capital income (CSG, CRDS, solidarity levy), due even when no income tax is. In 2026: 18.6% on securities income, the PEA and furnished lettings, 17.2% on life insurance and unfurnished rents.",
+        "def": "Contributions charged on capital income (CSG, CRDS, solidarity levy), due even when no income tax is. In {{fig.year}}: {{fig.socialLevies}} on securities income, the PEA and furnished lettings, {{fig.socialLeviesReduced}} on life insurance and unfurnished rents.",
         "aliases": ["social levies", "CSG-CRDS"]
       },
       {
@@ -407,6 +407,6 @@
     ]
   },
   "pyramid": {
-    "intro": "The order in which to build wealth: secure the base (emergency fund, debt) before aiming for the top (riskier assets). Click a tier for details."
+    "intro": "The order in which to build wealth: balance your cash flows, clear dear debt and build the reserve before aiming for the top (riskier assets). The main residence is a separate choice. Choose a tier for details."
   }
 }

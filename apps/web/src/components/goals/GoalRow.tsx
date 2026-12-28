@@ -186,6 +186,9 @@ export function GoalRow({
           {/* The assumption behind the projection is said once, under the list's heading.
               Nothing is written under a goal that is done: the standing beside its name,
               the full bar and the hundred percent already say it three times. */}
+          {funding.accounts.length === 0 && goal.contributionAmount && standing !== 'reached' && (
+            <p className="mt-1 text-xs text-ink-faint">{t('goal.card.linkToFollow')}</p>
+          )}
           {(standing === 'overdue' || projection !== null) && (
             <p className="mt-1 text-xs text-ink-faint">
               {standing === 'overdue' && t('goal.card.overdueText')}

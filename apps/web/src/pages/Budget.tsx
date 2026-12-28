@@ -46,6 +46,7 @@ import { ChartTooltip } from '../components/ChartTooltip';
 import { useMonthTick } from '../components/analytics/chartKit';
 import { WindowSelect } from '../components/WindowSelect';
 import { windowLabelsLong } from '../lib/windows';
+import { formatMonthYear } from '../lib/goalDates';
 import type { Period } from '../lib/period';
 import { useUrlPeriod } from '../lib/urlState';
 import { flowsData, seriesData, wholeEur } from '../lib/chartData';
@@ -207,16 +208,23 @@ export function Budget() {
   const long = windowLabelsLong();
   const now = new Date();
   const budgetWindows = BUDGET_WINDOWS.map((w) => {
-    // The day after, as the API starts its rolling windows.
-    const start = new Date(monthsBefore(now, BUDGET_WINDOW_MONTHS[w]).getTime() + 86_400_000);
+    const months = BUDGET_WINDOW_MONTHS[w];
+    const name = w === '6m' ? t('budget.window.sixMonths') : long[w];
+    // The chip snaps the period to N calendar months ending with the current one, as the
+    // API does, so the entry names the month it starts in instead of keeping a rolling
+    // length that no longer describes the figures.
+    const alignedStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1),
+    );
     return {
       window: w,
-      label: w === '6m' ? t('budget.window.sixMonths') : long[w],
-      // The chip beside the selector snaps the period to whole calendar months, and the
-      // day named under each period follows it rather than one the figures never start on.
+      label: monthAligned
+        ? t('budget.alignedSpan', { label: name, month: formatMonthYear(alignedStart) })
+        : name,
+      // The day after, as the API starts its rolling windows.
       start: monthAligned
-        ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1))
-        : start,
+        ? alignedStart
+        : new Date(monthsBefore(now, months).getTime() + 86_400_000),
     };
   });
 
@@ -550,9 +558,8 @@ function AverageNote({ row }: { row: AverageRow | null }) {
       </p>
       {gap !== '0.00' && (
         <p className="mt-0.5 text-xs text-ink-faint">
-          <span aria-hidden="true">{below ? '▼ ' : '▲ '}</span>
           <MoneyText>
-            {t(below ? 'budget.average.below' : 'budget.average.above', {
+            {t(below ? 'budget.average.lastAbove' : 'budget.average.lastBelow', {
               amount: formatEur(gap),
             })}
           </MoneyText>

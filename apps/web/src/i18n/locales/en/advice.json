@@ -1,8 +1,9 @@
 {
   "title": "Advice",
-  "subtitle": "Personalized recommendations, computed from your real portfolio.",
+  "subtitle": "Rules applied to your figures, computed from your real portfolio.",
   "score": {
     "label": "Portfolio health",
+    "disclaimer": "These findings describe your figures. They are not investment advice.",
     "caption": "Score drawn from diversification, cash reserves, regularity and risk exposure.",
     "band": {
       "strong": "Solid",
@@ -64,35 +65,28 @@
   "loading": "Analyzing your portfolio…",
   "pyramid": {
     "title": "Wealth pyramid",
-    "subtitle": "Build from the base up: a tier only holds once the one below is solid.",
+    "subtitle": "Build from the base up: a tier only holds once the one below is solid. The main residence is a separate choice.",
     "risk": "Risk",
     "liquidity": "Liquidity",
     "horizon": "Horizon",
     "levels": {
-      "base": {
-        "short": "Main home",
-        "name": "Main residence",
-        "tag": "The foundation",
-        "desc": "Housing first. Buy your home or rent to keep cash free to invest: either way it is where you live, and its yield comes second.",
-        "examples": ["Buying your main residence", "Renting (flexibility, capital free to invest)"],
-        "risk": "Low",
-        "liquidity": "Low",
-        "horizon": "Very long",
-        "role": "Housing is a need first. Buying only pays off once you hold the place longer than it takes to earn back the purchase costs, often five to eight years.",
-        "before": "Nothing, this is the starting point. But a purchase ties up your down payment and your borrowing capacity, so it shapes everything after it.",
-        "watch": "Counting your home as productive wealth. It pays no income and sells slowly."
-      },
       "precaution": {
-        "short": "Emergency fund",
-        "name": "Emergency fund",
-        "tag": "The cushion",
-        "desc": "Three to six months of expenses, available instantly and risk free, to absorb surprises without breaking your investments.",
-        "examples": ["Instant-access savings", "LDDS", "LEP (income-tested)", "Term deposit"],
+        "short": "Reserve and debt",
+        "name": "Emergency fund and dear debt",
+        "tag": "The base",
+        "desc": "Clear any debt dearer than a risk-free investment, then build a reserve available instantly: from one to twelve months of expenses depending on how steady your income is, three to nine in an intermediate situation.",
+        "examples": [
+          "Paying off consumer credit",
+          "Instant-access savings",
+          "LDDS",
+          "LEP (income-tested)",
+          "Term deposit"
+        ],
         "risk": "None",
         "liquidity": "Instant",
         "horizon": "Short",
-        "role": "Money available within 48 hours, sized in months of ordinary spending, so an accident never forces you to sell an investment at the wrong time.",
-        "before": "Nothing either, but no risky investment makes sense until this cushion exists.",
+        "role": "Money available within 48 hours, sized in months of ordinary spending, so an accident never forces you to sell an investment at the wrong time, and dear debts cleared before investing.",
+        "before": "Nothing, this is the starting point, once income and spending are balanced. No risky investment makes sense until this base exists.",
         "watch": "Too thick a cushion is expensive. Past the real need, every idle euro loses purchasing power."
       },
       "funds": {
@@ -122,7 +116,7 @@
         "liquidity": "High",
         "horizon": "Long",
         "role": "The engine over long periods. You accept wide swings in exchange for a risk premium, through broad funds with low charges.",
-        "before": "A horizon of at least five to eight years and a liquidity reserve already in place.",
+        "before": "A horizon of eight to ten years and a liquidity reserve already in place.",
         "watch": "Selling during a fall. A price loss only becomes permanent when you sell."
       },
       "property": {
@@ -155,10 +149,24 @@
         "role": "The bucket where a total loss is an ordinary outcome: digital assets, unlisted companies, collectibles.",
         "before": "Everything else. Size it from the amount you accept losing in full.",
         "watch": "A high return advertised as risk free hides illiquidity, leverage, a default probability or a fraud."
+      },
+      "home": {
+        "short": "Main home",
+        "name": "Main residence",
+        "tag": "A separate choice",
+        "desc": "Housing first. Buy your home or rent to keep cash free to invest: either way it is where you live, and its yield comes second. The choice sits beside the pyramid, not before it.",
+        "examples": ["Buying your main residence", "Renting (flexibility, capital free to invest)"],
+        "risk": "Low",
+        "liquidity": "Low",
+        "horizon": "Very long",
+        "role": "Housing is a need first. Buying only pays off once you hold the place longer than it takes to earn back the purchase costs, often five to eight years.",
+        "before": "The reserve first: a purchase ties up your down payment and your borrowing capacity, so it shapes everything after it.",
+        "watch": "Counting your home as productive wealth. It pays no income and sells slowly."
       }
     },
     "roleLabel": "What this tier is for",
     "beforeLabel": "Before you get here",
-    "watchLabel": "The trap"
+    "watchLabel": "The trap",
+    "aside": "Beside the pyramid"
   }
 }

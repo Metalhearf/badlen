@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui';
+import { CrossRefs } from '../learn/CrossRefs';
+import { PYRAMID_CROSS_REFS } from '../learn/crossRefs';
 
-// Wealth pyramid: safest, most essential layers at the base; speculative ones at
-// the top. Each tier is selectable and drives the detail panel below.
-type LevelId = 'base' | 'precaution' | 'funds' | 'stocks' | 'property' | 'exotic';
+// Wealth pyramid: the reserve and the clearing of dear debt at the base (the order the
+// course teaches), speculative layers at the top. The main residence is a choice made
+// beside the pyramid, not a tier. Each entry is selectable and drives the detail panel.
+type LevelId = 'home' | 'precaution' | 'funds' | 'stocks' | 'property' | 'exotic';
 
 const COLOR: Record<LevelId, string> = {
-  base: 'var(--c-other)',
+  home: 'var(--c-other)',
   precaution: 'var(--c-cash)',
   funds: 'var(--c-bonds)',
   stocks: 'var(--c-equities)',
@@ -18,7 +21,7 @@ const COLOR: Record<LevelId, string> = {
 // Semantic ratings per tier, driving the metric colors. 0..4 scales; 'var' for
 // the exotic tier whose liquidity/horizon genuinely vary.
 const RATING: Record<LevelId, { risk: number; liq: number | 'var'; hor: number | 'var' }> = {
-  base: { risk: 1, liq: 1, hor: 4 },
+  home: { risk: 1, liq: 1, hor: 4 },
   precaution: { risk: 0, liq: 4, hor: 0 },
   funds: { risk: 1, liq: 2, hor: 2 },
   stocks: { risk: 3, liq: 4, hor: 3 },
@@ -55,11 +58,10 @@ const rampColor = (ramp: string[], v: number | 'var') => (v === 'var' ? VAR_COLO
 // fraction of the full base). The top row starts at zero width, so the pyramid
 // ends in a real point rather than a flat roof.
 const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
-  { seg: ['exotic'], top: 0, bottom: 0.264 },
-  { seg: ['stocks', 'property'], top: 0.264, bottom: 0.448 },
-  { seg: ['funds'], top: 0.448, bottom: 0.632 },
-  { seg: ['precaution'], top: 0.632, bottom: 0.816 },
-  { seg: ['base'], top: 0.816, bottom: 1 },
+  { seg: ['exotic'], top: 0, bottom: 0.3 },
+  { seg: ['stocks', 'property'], top: 0.3, bottom: 0.52 },
+  { seg: ['funds'], top: 0.52, bottom: 0.76 },
+  { seg: ['precaution'], top: 0.76, bottom: 1 },
 ];
 
 /**
@@ -133,7 +135,7 @@ const TIERS: Tier[] = ROWS.flatMap((row): Tier[] => {
 
 export function InvestmentPyramid() {
   const { t } = useTranslation('advice');
-  const [sel, setSel] = useState<LevelId>('base');
+  const [sel, setSel] = useState<LevelId>('precaution');
   const examples = t(`pyramid.levels.${sel}.examples`, { returnObjects: true }) as string[];
   const r = RATING[sel];
   const metrics = [
@@ -210,6 +212,22 @@ export function InvestmentPyramid() {
               );
             })}
           </svg>
+          {/* The residence is a choice, not a tier: it sits beside the pyramid so no one reads
+              it as a rung to climb before the reserve. */}
+          <button
+            type="button"
+            aria-pressed={sel === 'home'}
+            onClick={() => setSel('home')}
+            className="mt-3 w-full rounded-card border border-line px-3 py-2 text-left text-sm transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
+            style={sel === 'home' ? { background: tint(COLOR.home, true) } : undefined}
+          >
+            <span className="block text-xs tracking-wider text-ink-faint uppercase">
+              {t('pyramid.aside')}
+            </span>
+            <span className={sel === 'home' ? 'font-medium' : ''}>
+              {t('pyramid.levels.home.short')}
+            </span>
+          </button>
         </div>
 
         {/* Detail panel for the selected tier */}
@@ -281,6 +299,7 @@ export function InvestmentPyramid() {
               </div>
             ))}
           </dl>
+          <CrossRefs refs={PYRAMID_CROSS_REFS[sel] ?? []} className="mt-1" />
         </div>
       </div>
     </Card>

@@ -75,10 +75,19 @@ export function signedPctClass(value: number | null): string {
  * A signed euro amount, drawn. The `+` sits outside `Money`: privacy hides how much, not
  * which way.
  */
-export function SignedEur({ value, className }: { value: Amount | null; className?: string }) {
+export function SignedEur({
+  value,
+  className,
+  neutral = false,
+}: {
+  value: Amount | null;
+  className?: string;
+  /** In the body ink, for a move that includes money paid in and so is no gain or loss. */
+  neutral?: boolean;
+}) {
   const tone = toneOf(value, EUR_DECIMALS);
   return (
-    <span className={clsx('tnum', TONE_CLASS[tone], className)}>
+    <span className={clsx('tnum', neutral ? 'text-ink' : TONE_CLASS[tone], className)}>
       {value === null ? (
         ABSENT
       ) : (

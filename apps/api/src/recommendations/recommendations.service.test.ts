@@ -836,8 +836,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
    *
    * Past 150 000 EUR of premiums a mature assurance-vie keeps the flat income-tax rate, so
    * the rate does not move; the threshold is what opens the annual allowance, and that is
-   * what the card dates. It promises no fall and quotes no rate: it says a withdrawal
-   * before that date would cost the contract's seniority, which stays true.
+   * what the card dates. It promises no fall and quotes no rate: it says what a withdrawal
+   * before that date does, which stays true.
    */
   it('dates the threshold even when the rate beyond it does not fall', async () => {
     const { svc, day } = await makeWrapper(487, { taxMaturedIncomePct: '12.8' });
@@ -849,8 +849,21 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     // No rate in the sentence, so nothing promising a fall: that is what makes it
     // servable on a contract whose rate past the threshold is today's.
     expect(card?.detail).not.toMatch(/\d+,\d+ %/);
-    expect(card?.detail).toContain('antériorité fiscale');
+    // Source: audit finding on the assurance-vie card. A partial withdrawal keeps the
+    // contract and its date; only the gains drawn early are taxed under the earlier regime.
+    expect(card?.detail).toContain("le contrat garde sa date d'ouverture");
+    expect(card?.detail).not.toContain('plan');
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);
+  });
+
+  // Source: the same finding. A PEA is the wrapper a withdrawal before five years closes.
+  it('says a PEA withdrawal before the mark closes the plan', async () => {
+    const { svc } = await makeWrapper(487, { type: 'pea' });
+    const fr = await svc.build('user-1', 'fr');
+    const detail = fr.recommendations.find((r) => r.id === 'tax-pea-1')?.detail;
+
+    expect(detail).toContain('clôture le plan');
+    expect(detail).not.toContain('contrat');
   });
 
   it('dates no advice that counts the days towards nothing', async () => {

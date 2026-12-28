@@ -20,6 +20,9 @@
       "yourPortfolio": "Your portfolio",
       "index": "Index",
       "note": "Base 100 in {{month}}.",
+      "since": "cumulative since {{month}}",
+      "gapBehind": "Your portfolio is {{points}} points behind the index over the period.",
+      "gapAhead": "Your portfolio is {{points}} points ahead of the index over the period.",
       "info": "Invested portfolio on a TWR basis, excluding contributions, against the price of {{proxy}} ({{ticker}}) quoted in euros: that price carries the fund's ongoing charges, the {{label}} index does not."
     },
     "drawdown": {
@@ -76,24 +79,22 @@
         "gain": "Market gain",
         "netContributions": "Savings / added",
         "total": "Net worth change",
-        "gainInfo": "Market performance over the year: amount, and % of the starting value.",
+        "gainInfo": "What the markets added to the net worth over the year, in euros. The investments' return in % is in the performance calendar.",
         "netContributionsInfo": "What income and savings added, excluding the market: amount, and % of the starting value.",
         "totalInfo": "Market gain and Savings / added together: what the net worth gained or lost over the year. It is not the investments' performance, which only the Market gain column measures."
       },
-      "note": "For each year: End = Start + Market gain + Savings / added, and the net worth change is the sum of those two amounts. Every % is a share of the starting value.",
+      "note": "For each year: End = Start + Market gain + Savings / added, and the net worth change is the sum of those two amounts. The % in the Savings column and in the last column are a share of the starting value.",
       "info": "Fees are in the Cost of ownership card.",
       "showOlder": "Show {{from}} to {{to}}",
       "noteCurrent": "* the year under way, still incomplete."
     },
     "summaryNow": "Current net worth",
     "summaryChange": "Change since inception",
-    "summaryChangeInfo": "Measured from the first point recorded of your net worth, not from the day you opened your oldest account. Your own payments in and out are taken out of it.",
-    "summaryDrawdown": "Worst wealth drawdown",
-    "summaryDrawdownAt": "reached on {{date}}",
-    "summaryDrawdownInfo": "The worst drawdown from a peak over the whole history. It is measured on your whole net worth and not on one account: no account carries this figure.",
+    "summaryChangeInfo": "Measured from the first point recorded of your net worth, not from the day you opened your oldest account. It counts the savings paid into your accounts, not only what the markets earned; only transfers between your own accounts are ignored.",
+    "summaryChangeSplit": "of which {{savings}} saved and {{market}} from the market",
     "blank": {
       "title": "No history yet",
-      "help": "Your net worth over time: its value, its worst drawdown, its split.",
+      "help": "Your net worth over time: its value and its split.",
       "cta": "Add an account",
       "footnote": "The first point appears tomorrow; the curve reads after a few months.",
       "waiting": "Your first point is recorded; the second lands tomorrow, and the curve reads after a few months."
@@ -118,7 +119,8 @@
     "scale": {
       "share": "ahead of {{share}}% of households",
       "half": "ahead of half of all households",
-      "round": "the big round number",
+      "round": "a round milestone",
+      "million": "1 million euros",
       "own": "your milestone",
       "standing": "Your net worth puts you ahead of {{share}}% of French households.",
       "standingHalf": "Your net worth puts you ahead of half of all French households.",
@@ -171,9 +173,12 @@
       "progress": "Progress",
       "years": "Independence in",
       "yearsUnit": "yrs",
+      "yearsSaving": "{{years}} yrs adding {{amount}} of savings a year (last 12 months)",
+      "basis": "Spending used: {{amount}} a month.",
+      "basisNoLoans": "Spending used: {{amount}} a month, without {{loans}} of loan repayments.",
       "reached": "Reached",
       "note": "Estimated from your net worth and your last twelve months of current accounts.",
-      "info": "Expenses and savings actually recorded on your current accounts: a shorter history reads as a cheaper year. Years computed at the rate you pick, constant contributions."
+      "info": "Expenses and savings actually recorded on your current accounts: a shorter history reads as a cheaper year. Years computed at the rate you pick, with no new contributions, like the curve and the milestones; the line under it adds the last twelve months of savings."
     },
     "nothing": {
       "title": "Nothing to project yet",

@@ -569,6 +569,9 @@ async function curveOf(facts: AccountFacts): Promise<{
   return { series, records };
 }
 
+/** Unqualified cash steps under this share of the closing value leave an account's return known. */
+const UNQUALIFIED_TOLERANCE = 0.01;
+
 /** What the curve did over the window, net of buys (money in) and sells (money out). */
 function variationOf(
   facts: AccountFacts,
@@ -587,7 +590,12 @@ function variationOf(
   const steps = typedCashFlows(dated ? facts.balances : [], series, start);
   flows.push(...steps.flows);
 
-  const flowsKnown = dated && !steps.unqualified;
+  // A stated cash pocket (0,5 % of a PEA) with a step nobody qualified would blank the
+  // percentage of an account whose every order is dated; below this share of the closing
+  // value the step cannot move the figure visibly, so the account keeps its return.
+  const closing = new Decimal(series.at(-1)?.value ?? 0);
+  const negligible = steps.unqualifiedAmount.lte(closing.abs().mul(UNQUALIFIED_TOLERANCE));
+  const flowsKnown = dated && (!steps.unqualified || negligible);
   return { flowsKnown, change: computeWindowChange(series, start, new Date(), flows) };
 }
 
@@ -601,11 +609,12 @@ export function typedCashFlows(
   balances: { date: Date; balance: BigNumber; changeKind: string | null }[],
   series: { date: string }[],
   start: Date | null,
-): { flows: PeriodFlow[]; unqualified: boolean } {
+): { flows: PeriodFlow[]; unqualified: boolean; unqualifiedAmount: Decimal } {
   const first = series[0]?.date;
   const last = series.at(-1)?.date;
   const flows: PeriodFlow[] = [];
   let unqualified = false;
+  let unqualifiedAmount = new Decimal(0);
   let previous = new Decimal(0);
   for (const b of balances) {
     const balance = toDecimal(b.balance);
@@ -615,7 +624,10 @@ export function typedCashFlows(
     const inside = first !== undefined && last !== undefined && day > first && day <= last;
     if (step.isZero() || !inside || (start !== null && b.date <= start)) continue;
     if (b.changeKind === 'transfer') flows.push({ date: b.date, amount: step.toString() });
-    else if (b.changeKind !== 'earnings') unqualified = true;
+    else if (b.changeKind !== 'earnings') {
+      unqualified = true;
+      unqualifiedAmount = unqualifiedAmount.plus(step.abs());
+    }
   }
-  return { flows, unqualified };
+  return { flows, unqualified, unqualifiedAmount };
 }

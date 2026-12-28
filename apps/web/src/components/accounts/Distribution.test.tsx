@@ -3,6 +3,7 @@ import { readSource } from '../../test/sources';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { stubElementRect } from '../../test/rect';
+import { PALETTE } from '../../lib/assetClasses';
 
 const { get } = await import('../../test/doubles/api');
 
@@ -160,23 +161,14 @@ describe('the distribution of a category', () => {
     expect(text(container)).toContain('20 k€');
   });
 
-  it("paints the shares in the category's colour, as shades", () => {
+  // Source: audit finding "colours do not match the adjacent donut". The composition chart
+  // colours its bands by rank from the palette; the ring has to use the same ones.
+  it("paints the shares with the palette, by rank, as the composition chart's bands", () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
     );
 
-    // The same hue as the category card and as the dots of the Lignes tab: a purple
-    // share beside a green dot would be two colour systems for one account.
-    const drawn = arcs(container);
-    expect(drawn.map((a) => a.fill)).toEqual([
-      'var(--c-equities)',
-      'var(--c-equities)',
-      'var(--c-equities)',
-    ]);
-    // And three distinct shades, falling the way the legend is ordered.
-    expect(drawn[0]!.opacity).toBe(1);
-    expect(drawn[0]!.opacity).toBeGreaterThan(drawn[1]!.opacity);
-    expect(drawn[1]!.opacity).toBeGreaterThan(drawn[2]!.opacity);
+    expect(arcs(container).map((a) => a.fill)).toEqual(PALETTE.slice(0, 3));
   });
 
   /**
@@ -286,13 +278,10 @@ describe('the distribution of the liabilities', () => {
     expect(text(container)).toContain('150 k€');
   });
 
-  it('borrows the hue the liabilities card already carries', () => {
+  it('colours each debt by rank, as the composition chart does', () => {
     const { container } = renderCard(<CategoryDistribution group={groupOf(DEBTS, 'passif')} />);
 
-    expect(arcs(container).map((a) => a.fill)).toEqual([
-      'var(--c-liability)',
-      'var(--c-liability)',
-    ]);
+    expect(arcs(container).map((a) => a.fill)).toEqual(PALETTE.slice(0, 2));
   });
 });
 

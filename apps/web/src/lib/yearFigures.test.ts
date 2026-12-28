@@ -62,6 +62,38 @@ describe.each(LOCALES)('the %s course and the year figures', (locale) => {
   });
 });
 
+// Source: audit finding "Course, concept cards and pyramid give different numbers". The
+// concept cards, the glossary and the pyramid are read beside the course, so they cite the
+// table too: a figure typed there would stay behind on the day the course is updated.
+describe.each(LOCALES)(
+  'the %s concept cards, glossary and pyramid and the year figures',
+  (locale) => {
+    const read = (file: string) =>
+      readFileSync(join(__dirname, '..', 'i18n', 'locales', locale, file), 'utf8');
+    const learn = read('learn.json');
+    const pyramid = JSON.stringify(
+      (JSON.parse(read('advice.json')) as { pyramid: unknown }).pyramid,
+    );
+
+    it.each([
+      ['learn.json', learn],
+      ['the pyramid', pyramid],
+    ])('types out no figure the table carries in %s', (_where, text) => {
+      const copies = KEYS.filter((key) => {
+        const printed = formatFigure(key, locale).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+        return new RegExp(`(?<![\\d.,\\u202f])${printed}(?!\\d)`).test(text);
+      });
+      expect(copies).toEqual([]);
+    });
+
+    it('cites only figures the table has', () => {
+      const named = [...learn.matchAll(/\{\{fig\.(\w+)\}\}/g)].map((m) => m[1]);
+      expect(named.length).toBeGreaterThan(5);
+      expect(named.filter((k) => k !== 'year' && !KEYS.includes(k as YearFigure))).toEqual([]);
+    });
+  },
+);
+
 describe('the two languages', () => {
   it('cite the same figures in every lesson', () => {
     const [fr, en] = LOCALES.map((l) =>

@@ -17,7 +17,7 @@ import type { AccountRow } from '../../lib/accounts';
 import type { PositionRow, PositionsData } from '../../lib/positions';
 import { formatEur, formatPercent } from '../../lib/format';
 import { Money } from '../../lib/privacy';
-import { ASSET_CLASS_COLOR, CATEGORY_COLOR } from '../../lib/assetClasses';
+import { ASSET_CLASS_COLOR, CATEGORY_COLOR, PALETTE } from '../../lib/assetClasses';
 import { Card, Loading } from '../ui';
 import { DonutTooltip } from '../DonutTooltip';
 import type { AccountCategoryGroup } from '../../lib/wealthScreen';
@@ -197,6 +197,9 @@ export function CategoryDistribution({
     <DistributionCard
       title={t('accounts.dist.accountsTitle')}
       base={CATEGORY_COLOR[group.key] ?? 'var(--c-other)'}
+      // The composition chart colours its bands by the same rank, so an account keeps one
+      // hue from the ring to the stack.
+      colorOf={(key, i) => (key === '__tail__' ? 'var(--c-other)' : PALETTE[i % PALETTE.length]!)}
       headerAside={headerAside}
       items={items}
       owed={owed}

@@ -1539,6 +1539,7 @@ export function StatTile({
   valueClass = 'text-ink',
   sub,
   subClass,
+  note,
   info,
   card = false,
   large = false,
@@ -1549,6 +1550,8 @@ export function StatTile({
   valueClass?: string;
   sub?: string;
   subClass?: string;
+  /** A quieter line under `sub`, in the faint ink and blurred like the value when `money`. */
+  note?: string;
   info?: string;
   card?: boolean;
   large?: boolean;
@@ -1576,6 +1579,7 @@ export function StatTile({
         {money ? <Money>{value}</Money> : value}
       </p>
       {sub && <p className={clsx('text-xs', !card && 'mt-0.5', subClass ?? valueClass)}>{sub}</p>}
+      {note && <p className="text-xs text-ink-faint">{money ? <Money>{note}</Money> : note}</p>}
     </>
   );
   return card ? (

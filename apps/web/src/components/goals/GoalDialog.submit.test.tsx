@@ -120,6 +120,23 @@ describe('correcting a goal', () => {
     expect(body).not.toHaveProperty('horizonMonths');
   });
 
+  /* Audit finding: the dialog counted the horizon from today, the row from the day the goal
+     was created, so the two showed different months for one goal. */
+  it('opens on the months left and saves them on top of the months already elapsed', async () => {
+    patch.mockResolvedValue({});
+    const now = new Date();
+    const sixMonthsAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1));
+    open(stored({ horizonMonths: 18, createdAt: sixMonthsAgo.toISOString() }));
+    const slider = screen.getByLabelText('Horizon') as HTMLInputElement;
+    expect(screen.getByText(/^dans 12 mois/)).toBeTruthy();
+    fireEvent.change(slider, { target: { value: String(Number(slider.value) + 1) } });
+    await act(async () => box('Montant cible').form!.requestSubmit());
+    expect(patch).toHaveBeenCalledWith(
+      '/goals/g-1',
+      expect.objectContaining({ horizonMonths: 19 }),
+    );
+  });
+
   it('files a typed contribution under a rhythm instead of dropping it', async () => {
     post.mockResolvedValue({});
     open();

@@ -21,6 +21,8 @@ export interface CountedTransaction {
   label: string;
   categoryId: string | null;
   top: { id: string; name: string; seedKey: string | null } | null;
+  /** The seed key of the category the operation itself is filed under, null when none or customised. */
+  leafSeedKey?: string | null;
 }
 
 /** Which of the reader's operations the caller is asking about. */
@@ -116,6 +118,7 @@ export async function countedTransactions(
       label: tx.label,
       categoryId: tx.categoryId,
       top,
+      leafSeedKey: tx.categoryId ? (catById.get(tx.categoryId)?.seedKey ?? null) : null,
     });
   }
   return counted;

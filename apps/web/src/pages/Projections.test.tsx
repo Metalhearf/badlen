@@ -69,12 +69,13 @@ function answer(
   body: unknown,
   budget = { income: '0', expenses: '0', available: '0' },
   monthlyExpenses = Number(budget.expenses) / 12,
+  loanMonthly = 0,
 ) {
   get.mockImplementation((path: string) =>
     path.startsWith('/budget')
       ? Promise.resolve(budget)
       : path === '/profile'
-        ? Promise.resolve({ monthlyExpenses })
+        ? Promise.resolve({ monthlyExpenses, loanMonthly })
         : Promise.resolve(body),
   );
 }
@@ -367,6 +368,14 @@ describe('the share of the way between two milestones', () => {
     // And the same figure in words, with the rung it leads to named. The million is
     // `formatThreshold`'s compact form, which is `formatEur`'s and so the y-axis's.
     expect(screen.getByText(/33 % du chemin vers 1 M€/)).toBeTruthy();
+  });
+
+  /* Audit finding: the million rung was captioned "the big round number". */
+  it('captions the million rung as 1 million euros', async () => {
+    answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 10_000));
+    renderPage();
+    await settle();
+    expect(screen.getAllByText("1 million d'euros").length).toBeGreaterThan(0);
   });
 
   it('reads the same position near zero and near a hundred', async () => {
@@ -707,6 +716,18 @@ describe('Projections: the independence card, relegated and named', () => {
     expect(screen.queryByText(/^187\s500\s€$/)).toBeNull();
   });
 
+  /* Audit finding: 1 065 € a month of loan instalments, ending in 2040, were capitalised
+     as lifelong spending: 816 700 € of target against about 497 000 €. */
+  it('leaves the loan instalments out of the spending the target is sized on', async () => {
+    answer(payload(LADDER), { income: '12000', expenses: '7500', available: '4500' }, 2500, 1000);
+    renderPage();
+    await settle();
+
+    // 1 500 € a month of the 2 500 € is spending: 18 000 / 4 % = 450 000 €.
+    expect(screen.getByText(/^450\s000\s€$/)).toBeTruthy();
+    expect(screen.getByText(/hors 1\s000\s€ de remboursements de prêts/)).toBeTruthy();
+  });
+
   it('offers the Monte Carlo simulator, by the reference the Learn area holds', async () => {
     answer(payload(LADDER), SPENT);
     renderPage();
@@ -809,7 +830,7 @@ describe("the projection's marker reading", () => {
         : path.startsWith('/budget')
           ? Promise.resolve({ income: '0', expenses: '0', available: '0' })
           : path === '/profile'
-            ? Promise.resolve({ monthlyExpenses: 0 })
+            ? Promise.resolve({ monthlyExpenses: 0, loanMonthly: 0 })
             : Promise.resolve({ ...payload(LADDER), rate: 5.5 }),
     );
     renderPage();

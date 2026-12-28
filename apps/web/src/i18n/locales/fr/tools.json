@@ -355,7 +355,7 @@
       "horizon": "Horizon",
       "volatility": "Volatilité",
       "capital": "Capital de départ",
-      "capitalFrom": "Repris de votre patrimoine net. Modifiez-le pour tester un autre montant."
+      "capitalFrom": "Repris de vos placements financiers ({{amount}}) : liquidités, actions, obligations et cryptos, sans l'immobilier ni les prêts. Modifiez-le pour tester un autre montant."
     },
     "ruin": {
       "title": "Quand les échecs surviennent",

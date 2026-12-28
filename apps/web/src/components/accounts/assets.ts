@@ -110,8 +110,14 @@ export function totalsOf(rows: AssetRow[]): AssetTotals {
     value: sumAmounts(rows.filter((it) => it.value !== null).map((it) => it.value!)),
     gainAbs: summed((it) => it.gainAbs),
     ytdAbs: summed((it) => it.ytdAbs),
-    gainPct: ratioOver(rows, (it) => it.gainPct !== null && [it.gainAbs, it.gainBase]),
-    ytdPct: ratioOver(rows, (it) => it.ytdPct !== null && [it.ytdAbs, it.ytdBase]),
+    // No total ratio unless every row in the total amount carries one: otherwise the
+    // euros sum all the rows and the percentage only some, and the two disagree in sign.
+    gainPct: rows.every((it) => it.gainAbs === null || it.gainPct !== null)
+      ? ratioOver(rows, (it) => it.gainPct !== null && [it.gainAbs, it.gainBase])
+      : null,
+    ytdPct: rows.every((it) => it.ytdAbs === null || it.ytdPct !== null)
+      ? ratioOver(rows, (it) => it.ytdPct !== null && [it.ytdAbs, it.ytdBase])
+      : null,
   };
 }
 

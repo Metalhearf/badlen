@@ -13,7 +13,7 @@ import {
   IconSearch,
 } from '../components/icons';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
-import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
+import { CourseIndex, CourseChapterView, useYearFigures } from '../components/learn/CourseView';
 import { LessonView } from '../components/learn/LessonView';
 import { ReviewView } from '../components/learn/ReviewView';
 import { conceptBridge } from '../components/learn/bridges';
@@ -115,8 +115,9 @@ interface Shown {
 function ConceptsView() {
   const { t, i18n } = useTranslation('learn');
   const lang = i18n.language;
-  const list = t('concepts.list', { returnObjects: true }) as Concept[];
-  const terms = t('glossary.list', { returnObjects: true }) as Term[];
+  const fig = useYearFigures();
+  const list = t('concepts.list', { returnObjects: true, fig }) as Concept[];
+  const terms = t('glossary.list', { returnObjects: true, fig }) as Term[];
 
   // The definitions, by the exact wording the lexicon files them under. One of the two
   // orders has to be looked up rather than walked: the locale list is sorted for its own

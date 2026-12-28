@@ -32,8 +32,10 @@ import {
   type WindowChange,
 } from '../components/NetWorthOverviewCard';
 import { overWindow } from '../lib/period';
+import { DEFAULT_BENCHMARK, benchmarkOf } from '@badlen/shared';
+import type { PerformanceAnnual, PerformanceData } from '../lib/portfolioPerformance';
 import { usePrivacyFormat } from '../lib/privacy';
-import { formatDate } from '../lib/preferences';
+import { formatDate, usePreference } from '../lib/preferences';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { SeriesGapNote } from '../components/PriceFreshness';
@@ -127,6 +129,16 @@ export function Evolution() {
      The same query key as /patrimoine's own (`['dashboard', 'all', 'all', false]`), so a
      reader walking between the two screens pays for one answer and both read it. */
   const wealth = useDashboardData(overWindow('all'));
+  // Only its yearly rows are read, to say how much of the change is savings. The key is
+  // Performance's own, so a reader who walks between the pages pays for one answer, and
+  // the split is left out rather than awaited when it is late.
+  const [storedBenchmark] = usePreference('benchmark', DEFAULT_BENCHMARK);
+  const benchmarkKey = benchmarkOf(storedBenchmark).key;
+  const { data: perf } = useQuery({
+    queryKey: qk.analytics('performance', lang, benchmarkKey),
+    queryFn: () =>
+      api.get<PerformanceData>(`/analytics/performance?lang=${lang}&benchmark=${benchmarkKey}`),
+  });
 
   const formatTick = useMonthTick();
 
@@ -197,7 +209,7 @@ export function Evolution() {
             change={wealth.data.change}
             // The summary asks for the whole history, so it starts at the first point.
             since={wealth.data.series[0]?.date ?? null}
-            drawdown={data.drawdown}
+            annual={Array.isArray(perf?.annual) ? perf.annual : undefined}
           />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
           <PortfolioCard
@@ -213,43 +225,49 @@ export function Evolution() {
 }
 
 /**
- * Compact headline: net worth now, change over the whole history, largest drawdown.
+ * Compact headline: net worth now and change over the whole history, both the wealth
+ * screen's own and handed down whole. "Patrimoine actuel" means today on both screens or
+ * it means nothing on either. The euros and the percentage are `WindowChange`, modified
+ * Dietz over the capital that was really at work.
  *
- * The first two figures are the wealth screen's own, handed down whole, and none of the
- * three is computed here. The euros and the percentage are `WindowChange`, which is
- * modified Dietz over the capital that was really at work; the net worth is the same
- * `netWorth.net` /patrimoine writes at the top of its curve. "Patrimoine actuel" means
- * today on both screens or it means nothing on either.
+ * That change counts the savings paid into the accounts, because the whole-history answer
+ * carries no flows. The split beneath says how much of it they are, from the yearly rows
+ * Performance prints, so the market's share is the remainder and never a second figure.
  *
- * One guard from the local arithmetic is worth keeping, in the form the answer allows:
- * no percentage where there is no capital to take it over. `start > 0` also withholds the
- * ratio from a reader who began in the red, and `computeWindowChange` divides by
- * `|invested|` precisely so that a debt being repaid reads as the gain it is, so the
- * condition is the only one that really has no answer: a denominator of zero.
+ * The worst drawdown of the whole net worth is not shown: on the demo it was a 2 177 €
+ * dip, taken as having lost half of everything. Performance measures it on returns.
+ *
+ * One guard is kept: no percentage where there is no capital to take it over.
  */
 function SummaryRow({
   netWorth,
   change,
   since,
-  drawdown,
+  annual,
 }: {
   netWorth: string;
   change: WindowChange | null;
   /** The first day the figures cover, and null while the curve has none to name. */
   since: string | null;
-  drawdown: { max: number | null; series: DrawdownPoint[] };
+  /** Performance's yearly rows, whose savings column splits the change; absent while they load. */
+  annual: PerformanceAnnual[] | undefined;
 }) {
   const { t } = useTranslation('analytics');
   const { t: tWealth } = useTranslation('wealth');
   const changeAbs = change ? Number(change.abs) : null;
   const changePct = changeRate(change);
-  // `max` is the smallest of the very ratios these points carry, so one of them holds it.
-  const worstAt =
-    drawdown.max === null
-      ? null
-      : (drawdown.series.find((p) => p.dd === drawdown.max)?.date ?? null);
+  const savings = annual?.every((a) => a.apports !== null)
+    ? annual.reduce((sum, a) => sum + (a.apports ?? 0), 0)
+    : null;
+  const split =
+    changeAbs === null || savings === null
+      ? undefined
+      : t('evolution.summaryChangeSplit', {
+          savings: formatEur(savings),
+          market: formatEur(changeAbs - savings),
+        });
   return (
-    <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+    <div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">
       <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(netWorth)} />
       {/* The day in the label and not behind the mark: "depuis le début" read as the age
           of the oldest account, and a date nobody hovers would leave that reading
@@ -268,21 +286,7 @@ function SummaryRow({
         valueClass={signedEurClass(changeAbs)}
         sub={changePct === null ? undefined : signedPctText(changePct)}
         subClass={signedPctClass(changePct)}
-      />
-      {/* The third tile is the same question a third time, a rate that went down, or
-          did not, so it is written by the same rule as the two beside it rather than by
-          one of its own. It stood at one decimal next to their two, which in a row of
-          three cards reads as two different measurements. */}
-      <StatTile
-        card
-        large
-        label={t('evolution.summaryDrawdown')}
-        value={signedPctText(drawdown.max)}
-        valueClass={signedPctClass(drawdown.max)}
-        // Faint, not the figure's red: it is a date and not a second loss.
-        sub={worstAt ? t('evolution.summaryDrawdownAt', { date: formatDate(worstAt) }) : undefined}
-        subClass="text-ink-faint"
-        info={t('evolution.summaryDrawdownInfo')}
+        note={split}
       />
     </div>
   );

@@ -21,6 +21,12 @@ const PROJECTION_YEARS = 20;
  */
 export const INVESTED_KINDS = ['etf', 'fund', 'stock'];
 
+/**
+ * The kinds that carry an ongoing charge. A share has none, so charging it the average
+ * fund rate invented a cost and listed it as a fee to fill in.
+ */
+export const FUND_KINDS = ['etf', 'fund'];
+
 /** One line the projection weighs: what it is worth, and what it declares it costs. */
 export interface RatedLine {
   /** EUR, or null when the line has no known price. It is then outside the base. */
