@@ -109,7 +109,7 @@ export function CategoriesTab() {
         [
           notice,
           res.categorized > 0
-            ? t('categories.toast.recategorized', { n: res.categorized })
+            ? t('categories.toast.recategorized', { count: res.categorized })
             : t('categories.toast.recategorizeNone'),
         ]
           .filter(Boolean)

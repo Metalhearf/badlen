@@ -234,7 +234,7 @@ describe('adding a rule', () => {
 
       const notice = (await screen.findByRole('status')).textContent;
       expect(notice).toContain('Règle ajoutée');
-      expect(notice).toContain('1 opérations recatégorisées');
+      expect(notice).toContain('1 opération recatégorisée');
     });
 
     it('opens nothing when no filed operation matches', async () => {
