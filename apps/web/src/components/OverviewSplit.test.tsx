@@ -35,10 +35,13 @@ const ROW = 1144;
 
 describe('how far the rule may travel', () => {
   it('is what the row has room for, once both panels have their floor', () => {
-    expect(travel(ROW)).toEqual({ min: 49, max: 73 });
-    // A 1280 window, where the breakdown is already drawn narrower than its own floor:
-    // the rule may give it room and never take more away.
-    expect(travel(984)).toEqual({ min: 57, max: DEFAULT_SPLIT });
+    // 545 + 8 over 1144 rounds up to 49; 100 - (328 + 8) over 1144 rounds down to 70.
+    expect(travel(ROW)).toEqual({ min: 49, max: 70 });
+    // A 1280 window: both floors fit, so the default itself moves in to 65 = 100 - 336/984.
+    expect(travel(984)).toEqual({ min: 57, max: 65 });
+    // 860px holds the curve's floor or the breakdown's, not both: the rule may give the
+    // breakdown room and never take more away.
+    expect(travel(860)).toEqual({ min: 65, max: DEFAULT_SPLIT });
   });
 
   it('leaves the handle where it was on a row too narrow for both floors', () => {
@@ -59,7 +62,8 @@ describe('where the rule lands under a pointer', () => {
     const at70 = (DEFAULT_SPLIT / 100) * ROW;
     expect(splitAt(at70 + 13, 0, ROW)).toBe(DEFAULT_SPLIT);
     expect(splitAt(at70 - 13, 0, ROW)).toBe(DEFAULT_SPLIT);
-    expect(splitAt(at70 + 15, 0, ROW)).toBeCloseTo(71.3, 1);
+    // 71.3 is past the breakdown's floor, which stops the rule at 70.
+    expect(splitAt(at70 + 15, 0, ROW)).toBe(travel(ROW).max);
     expect(splitAt(at70 - 15, 0, ROW)).toBeCloseTo(68.7, 1);
   });
 
@@ -132,7 +136,7 @@ describe('the rule between the two panels', () => {
     expect(handle().getAttribute('aria-orientation')).toBe('vertical');
     expect(now()).toBe(DEFAULT_SPLIT);
     expect(handle().getAttribute('aria-valuemin')).toBe('49');
-    expect(handle().getAttribute('aria-valuemax')).toBe('73');
+    expect(handle().getAttribute('aria-valuemax')).toBe('70');
     expect(handle().getAttribute('aria-label')).toMatch(/courbe/i);
   });
 
@@ -143,10 +147,33 @@ describe('the rule between the two panels', () => {
     expect(now()).toBe(DEFAULT_SPLIT - 1);
     fireEvent.keyDown(handle(), { key: 'ArrowRight' });
     fireEvent.keyDown(handle(), { key: 'ArrowRight' });
-    expect(now()).toBe(DEFAULT_SPLIT + 1);
+    // The default is also the top of the travel on this row.
+    expect(now()).toBe(DEFAULT_SPLIT);
 
     for (let i = 0; i < 80; i++) fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
     expect(now()).toBe(travel(ROW).min);
+  });
+
+  // The 1280 window of the dashboard: the allocation's 328px floor, not the 70/30.
+  it('opens an unstored split inside the room both panels need, and keeps a stored one clamped', () => {
+    installMatchMedia(true);
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 984,
+        height: 400,
+        top: 0,
+        left: 0,
+        right: 984,
+        bottom: 400,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+    render0();
+    expect(now()).toBe(65);
+    cleanup();
+    setPreference('overviewSplit', 5000);
+    render0();
+    expect(now()).toBe(65);
   });
 
   it('comes back to the default on Home and on a double click', () => {
@@ -220,8 +247,8 @@ describe('the three-card row and its two rules', () => {
       'Partage de la rangée entre la répartition et les dépenses',
     ]);
     expect(rules().map(at)).toEqual([
-      [DEFAULT_WIDE[0], 35, 52],
-      [DEFAULT_WIDE[1], 66, 77],
+      [DEFAULT_WIDE[0], 35, 49],
+      [DEFAULT_WIDE[1], 69, 77],
     ]);
   });
 
@@ -231,7 +258,7 @@ describe('the three-card row and its two rules', () => {
     render3();
     const [first, second] = rules() as [HTMLElement, HTMLElement];
     for (let i = 0; i < 20; i++) fireEvent.keyDown(second, { key: 'ArrowLeft' });
-    expect(at(second)[0]).toBe(66);
+    expect(at(second)[0]).toBe(69);
     // The allocation is at its floor, so the first rule has nowhere left to go.
     expect(at(first)).toEqual([47, 35, 47]);
     fireEvent.keyDown(first, { key: 'ArrowRight' });
@@ -252,7 +279,7 @@ describe('the three-card row and its two rules', () => {
   /**
    * The narrowest row the layout is drawn on. Rounded as one sum, the first rule's
    * bound came out at 48 and the second's minimum at 72 against a maximum of 71, which
-   * left the allocation 284px of its 290.
+   * left the allocation short of its floor.
    */
   it('settles a stored pair no row could hold without shorting the card between', () => {
     installMatchMedia(true);
@@ -260,7 +287,7 @@ describe('the three-card row and its two rules', () => {
     setPreference('overviewSplitWide', [99, 99]);
     render3();
     expect(rules().map(at)).toEqual([
-      [47, 43, 47],
+      [44, 43, 44],
       [71, 71, 71],
     ]);
   });

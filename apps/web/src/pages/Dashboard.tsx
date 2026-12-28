@@ -157,10 +157,10 @@ export function Dashboard() {
           third={wide && <ExpensesDonutCard period={period} compact className="h-full" />}
         />
 
+        <TodoCard />
+
         {/* Narrower, a row of its own, where the ring has the width it needs. */}
         {!wide && <ExpensesDonutCard period={period} />}
-
-        <TodoCard />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

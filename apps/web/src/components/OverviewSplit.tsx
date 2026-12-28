@@ -19,10 +19,11 @@ export const DEFAULT_WIDE = [47, 71];
 /**
  * Floors in pixels, measured on the running app, since a percentage is 189px on a laptop
  * and 422px on a desk screen. 545 keeps the curve's figure whole and its legend on one
- * line an entry; 290 keeps every default breakdown name whole.
+ * line an entry; 328 keeps every default breakdown name whole (`Obligations et prêts`
+ * needs 327).
  */
 const CURVE_MIN_PX = 545;
-const BREAKDOWN_MIN_PX = 290;
+const BREAKDOWN_MIN_PX = 328;
 /** The spending list: its longest demonstration name, `Abonnements et téléphonie`, whole. */
 const SPENDING_MIN_PX = 360;
 
@@ -75,8 +76,9 @@ export function travel(
   for (let j = 1; j <= i; j++) lo = Math.ceil(lo + between(j));
   let hi = Math.floor(100 - asPct(layout.floors[last + 1]! + HALF_GAP_PX));
   for (let j = last - 1; j >= i; j--) hi = Math.floor(hi - between(j + 1));
-  let min = Math.min(fallback, lo);
-  let max = Math.max(fallback, hi);
+  const home = lo <= hi ? Math.min(Math.max(fallback, lo), hi) : fallback;
+  let min = Math.min(home, lo);
+  let max = Math.max(home, hi);
   const before = rules[i - 1];
   const after = rules[i + 1];
   if (before !== undefined) min = Math.max(min, Math.ceil(before + between(i)));
@@ -84,11 +86,16 @@ export function travel(
   return { min, max };
 }
 
+function homeAt(width: number, i: number, layout: Layout): number {
+  const { min, max } = travel(width, i, [], layout);
+  return Math.min(max, Math.max(min, layout.defaults[i]!));
+}
+
 function clamp(value: unknown, width: number, i: number, rules: readonly number[], layout: Layout) {
   const { min, max } = travel(width, i, rules, layout);
   return Math.min(
     max,
-    Math.max(min, Number.isFinite(value) ? (value as number) : layout.defaults[i]!),
+    Math.max(min, Number.isFinite(value) ? (value as number) : homeAt(width, i, layout)),
   );
 }
 
