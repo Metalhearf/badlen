@@ -130,7 +130,7 @@ const DETAIL = {
   ],
 };
 
-function serve() {
+function serve(detail: typeof DETAIL = DETAIL) {
   get.mockImplementation((path: string) => {
     if (path === '/positions') {
       return Promise.resolve({
@@ -139,7 +139,7 @@ function serve() {
         pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
       });
     }
-    if (path === '/positions/h1') return Promise.resolve(DETAIL);
+    if (path === '/positions/h1') return Promise.resolve(detail);
     if (path === '/positions/h1/composition') return Promise.resolve(null);
     return Promise.resolve([]);
   });
@@ -226,6 +226,16 @@ describe('the name of the line opens a reading of the line', () => {
     expect(said).toContain('Ordres');
     expect(said).toContain('9 000,00 €Achat de 60 · à 150,00 €');
     expect(said).toContain('1 800,00 €Vente de 10 · à 180,00 €');
+  });
+
+  it('says so when the line has no order and keeps the typed figures', async () => {
+    serve({ ...DETAIL, lots: [] });
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(said).toContain('Aucun ordre enregistré');
+    expect(said).not.toContain('Ordres');
+    expect(said).toContain('Quantité');
   });
 
   it('names the lot made from the typed figures, apart from the orders placed', async () => {

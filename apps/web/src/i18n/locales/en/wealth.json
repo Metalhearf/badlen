@@ -658,6 +658,7 @@
       "loadMore_one": "Show the previous order ({{count}} left)",
       "loadMore_other": "Show the previous orders ({{count}} left)",
       "orders": "Orders",
+      "noOrders": "No order recorded: the line rests on the figures you typed.",
       "buy": "Bought {{quantity}}",
       "opening": "Opening lot of {{quantity}}",
       "sell": "Sold {{quantity}}",

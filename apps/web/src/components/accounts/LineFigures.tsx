@@ -51,7 +51,10 @@ export function LineFigures({ line }: { line: PositionRow }) {
 export function LineOrders({ detail }: { detail: PositionDetail | null }) {
   const { t } = useTranslation('wealth');
   const page = useLot(useMemo(() => [...(detail?.lots ?? [])].reverse(), [detail]));
-  if (detail === null || detail.lots.length === 0) return null;
+  if (detail === null) return null;
+  if (detail.lots.length === 0) {
+    return <p className="mb-6 text-xs text-ink-soft">{t('positions.panel.noOrders')}</p>;
+  }
 
   return (
     <section className="mb-6">
