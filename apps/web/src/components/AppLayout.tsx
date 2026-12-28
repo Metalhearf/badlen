@@ -36,12 +36,13 @@ import {
   IconFileText,
   IconGlobe,
   IconGitHub,
+  IconPlus,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { Dropdown } from './Dropdown';
 import { ProgressMenu } from './progress/ProgressMenu';
 import { AchievementToasts } from './progress/AchievementToasts';
-import { SECTIONS } from './navigation';
+import { ADD_ENTRY, DRAWER_ENTRIES, SECTIONS } from './navigation';
 import type { NavEntry } from './navigation';
 
 /** Demo marker, as a chip right-aligned in the account button.
@@ -85,9 +86,12 @@ function DemoBadge() {
 function NavList({
   collapsed = false,
   onNavigate,
+  withAccountPages = false,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
+  /** The drawer also lists Progression and Settings, which the sidebar leaves to the bar. */
+  withAccountPages?: boolean;
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -129,6 +133,12 @@ function NavList({
         collapsed ? 'gap-2' : 'gap-4',
       )}
     >
+      <NavItem
+        item={ADD_ENTRY}
+        active={itemActive(ADD_ENTRY)}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+      />
       {SECTIONS.map((section) => {
         const hasActive = section.items.some(itemActive);
         // The fold belongs to the expanded sidebar alone, and a section holding the
@@ -177,6 +187,19 @@ function NavList({
           </div>
         );
       })}
+      {withAccountPages && (
+        <div className="flex flex-col gap-0.5">
+          {DRAWER_ENTRIES.map((item) => (
+            <NavItem
+              key={item.to}
+              item={item}
+              active={itemActive(item)}
+              collapsed={false}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      )}
       {STATIC_DEMO && (
         <div className={clsx('flex flex-col gap-0.5', collapsed && 'items-stretch')}>
           {collapsed ? (
@@ -351,16 +374,19 @@ function UserMenu() {
   const { hidden: amountsHidden, toggle: togglePrivacy } = usePrivacyToggle();
   const { t } = useTranslation();
   const name = user?.firstName || user?.username || '';
+  const { pathname } = useLocation();
+  const onSettings = pathname === '/reglages' || pathname.startsWith('/reglages/');
 
   return (
     <Dropdown
+      current={onSettings}
       // Wider on a phone, where its two switches need a line each.
       panelClassName="w-56 max-md:w-64"
       buttonClassName={(open) =>
         clsx(
           // No gap below `md`: the name is sr-only there, and the gap alone pushed the chip 4px left.
           'flex items-center rounded-[var(--radius-sm)] p-1 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-9 pointer-coarse:min-w-9 md:gap-2 md:pr-1.5',
-          open && 'bg-surface-2',
+          (open || onSettings) && 'bg-surface-2',
         )
       }
       label={(open) => (
@@ -408,7 +434,11 @@ function UserMenu() {
               {t('menu.admin')}
             </NavLink>
           )}
-          <NavLink to="/reglages" onClick={close} className={menuRow}>
+          <NavLink
+            to="/reglages"
+            onClick={close}
+            className={({ isActive }) => clsx(menuRow, isActive && 'bg-brand-soft text-brand')}
+          >
             <IconSettings width={16} height={16} /> {t('menu.settings')}
           </NavLink>
           <button
@@ -601,9 +631,21 @@ export function AppLayout() {
           />
           Badlen
         </Link>
-        <div className="@container flex min-w-0 flex-1 justify-center">
+        <div className="@container flex min-w-0 flex-1 justify-center overflow-hidden">
           {STATIC_DEMO && <StaticDemoNotice />}
         </div>
+        {/* Phones only: from md the sidebar's own entry is on screen. */}
+        <BarTip label={t('nav.add')}>
+          <NavLink
+            to="/ajouter"
+            aria-label={t('nav.add')}
+            className={({ isActive }) =>
+              clsx(barIcon, 'pointer-coarse:h-9 md:hidden', isActive && 'bg-brand-soft text-brand')
+            }
+          >
+            <IconPlus width={20} height={20} />
+          </NavLink>
+        </BarTip>
         <ProgressMenu buttonClassName={barIcon} />
         <div className="hidden gap-1 md:flex">
           <BarTip label={privacyLabel}>
@@ -718,7 +760,7 @@ export function AppLayout() {
             <p className="text-xs text-ink-faint">{t('app.tagline')}</p>
             {/* Edge to edge, as the bar's own border sets the mark apart on a wider screen. */}
             <div className="-mx-4 my-4 border-t border-line" />
-            <NavList onNavigate={() => setDrawerOpen(false)} />
+            <NavList onNavigate={() => setDrawerOpen(false)} withAccountPages />
             <WhatsNewEntry onOpen={() => setDrawerOpen(false)} />
           </aside>
         </dialog>

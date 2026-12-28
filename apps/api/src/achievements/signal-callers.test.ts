@@ -209,10 +209,15 @@ describe('the browser and the registry name the same signals', () => {
     const fixture = readFileSync(join(WEB_SRC, 'test', 'achievements.ts'), 'utf8');
     const layout = /const TIERS[^=]*=\s*\[([\s\S]*?)\n\];/.exec(fixture)?.[1] ?? '';
     const copied = [...layout.matchAll(/\[([\s\S]*?)\]/g)].flatMap((group, i) =>
-      [...group[1]!.matchAll(/{\s*key:\s*'([^']+)'(?:,\s*target:\s*(\d+))?\s*}/g)].map((m) => ({
+      [
+        ...group[1]!.matchAll(
+          /{\s*key:\s*'([^']+)'(?:,\s*target:\s*(\d+))?(,\s*cosmetic:\s*true)?\s*}/g,
+        ),
+      ].map((m) => ({
         key: m[1]!,
         tier: i + 1,
         target: m[2] ? Number(m[2]) : undefined,
+        cosmetic: Boolean(m[3]),
       })),
     );
     // Everything counted sits at zero, which leaves the target of every countable
@@ -241,7 +246,12 @@ describe('the browser and the registry name the same signals', () => {
       // leaves the bar off the answer entirely. The fixture states the same thing by
       // carrying no target.
       const target = a.progress?.(zero).target;
-      return { key: a.key, tier: a.tier as number, target: target || undefined };
+      return {
+        key: a.key,
+        tier: a.tier as number,
+        target: target || undefined,
+        cosmetic: Boolean(a.cosmetic),
+      };
     });
     expect(copied).toEqual(real);
 

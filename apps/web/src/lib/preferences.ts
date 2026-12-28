@@ -294,9 +294,17 @@ function toTimeWindow(value: string | undefined): TimeWindow {
     : '1y';
 }
 
-/** The stored language preference. */
+/** The first language the browser lists that the app is written in, French when none is. */
+function browserLocale(): Locale {
+  const listed = typeof navigator === 'undefined' ? [] : (navigator.languages ?? []);
+  const known = listed.find((tag) => /^(fr|en)\b/i.test(tag));
+  return toLocale(known);
+}
+
+/** The stored language preference; until one is made, the browser's. */
 export function readLangPref(): Locale {
-  return toLocale(readCache('lang') ?? '');
+  const stored = readCache('lang');
+  return stored === undefined ? browserLocale() : toLocale(stored);
 }
 
 /** BCP 47 tag for date formatting, from storage: i18next itself imports this module. */

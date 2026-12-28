@@ -83,6 +83,8 @@ export interface ExpenseCategoryRow {
   categoryId: string | null;
   seedKey: string | null;
   amount: string;
+  /** What was filed under its sub-categories, largest first; the rest sits on the category itself. */
+  children: { category: string; categoryId: string; amount: string }[];
 }
 
 export interface IncomeSourceRow {

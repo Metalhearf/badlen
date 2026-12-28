@@ -16,12 +16,15 @@ import { useAnchoredPopover } from '../lib/useAnchoredPopover';
 export function Dropdown({
   label,
   ariaLabel,
+  current,
   buttonClassName,
   panelClassName = 'w-56',
   children,
 }: {
   label: (open: boolean) => ReactNode;
   ariaLabel?: string;
+  /** The page this menu stands for is the one on screen. */
+  current?: boolean;
   buttonClassName: (open: boolean) => string;
   /** How wide the panel is, and where it sits if not under the button. */
   panelClassName?: string;
@@ -82,6 +85,7 @@ export function Dropdown({
         type="button"
         aria-expanded={open}
         aria-label={ariaLabel}
+        aria-current={current ? 'page' : undefined}
         style={popover.anchor}
         onClick={() => setOpen((v) => !v)}
         className={buttonClassName(open)}

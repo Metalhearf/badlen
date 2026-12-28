@@ -34,6 +34,9 @@ import {
 import { overWindow } from '../lib/period';
 import { DEFAULT_BENCHMARK, benchmarkOf } from '@badlen/shared';
 import type { PerformanceAnnual, PerformanceData } from '../lib/portfolioPerformance';
+import { AnnualTableCard } from './performance/AnnualTableCard';
+import { ContributionsVsGainsCard } from './performance/ContributionsVsGainsCard';
+import { MonthlyHeatmapCard } from './performance/MonthlyHeatmapCard';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate, usePreference } from '../lib/preferences';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
@@ -218,6 +221,20 @@ export function Evolution() {
             assumption={data.seriesAssumption}
             formatTick={formatTick}
           />
+          {/* The yearly and monthly moves of the whole net worth, savings included. They are
+              read off the performance answer but they are not performance: the invested
+              portfolio's own returns stay on that page. */}
+          {perf && Array.isArray(perf.annual) && perf.annual.length > 0 && (
+            <>
+              <ContributionsVsGainsCard annual={perf.annual} />
+              <MonthlyHeatmapCard
+                scope="net"
+                rows={perf.monthlyNet ?? []}
+                assumption={perf.seriesAssumption}
+              />
+              <AnnualTableCard annual={perf.annual} note={perf.note} />
+            </>
+          )}
         </>
       )}
     </div>

@@ -2,7 +2,7 @@
   "loading": "Chargement…",
   "evolution": {
     "title": "Évolution",
-    "subtitle": "Historique de la valeur du portefeuille et dérive de l'allocation.",
+    "subtitle": "Votre patrimoine dans le temps : sa valeur, sa répartition, et ce qu'il a gagné année après année et mois après mois.",
     "portfolio": {
       "title": "Évolution du portefeuille",
       "total": "Patrimoine net",
@@ -64,11 +64,10 @@
       ],
       "scaleNeg": "Perte",
       "scalePos": "Gain",
-      "modeLabel": "Périmètre du calendrier",
-      "modeInvested": "Portefeuille investi (%)",
-      "modeNet": "Patrimoine total (€)",
+      "titleNet": "Variation mensuelle du patrimoine",
+      "infoNet": "Variation du patrimoine net mois par mois, en euros, épargne et apports compris : ce n'est pas un rendement. La performance des placements se lit sur la page Performance.",
       "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus).",
-      "info": "En pourcentage : rendement chaîné du portefeuille investi, hors apports. En euros : variation du patrimoine net, apports compris. La grille commence au premier mois investi."
+      "info": "Rendement chaîné du portefeuille investi, hors apports. La grille commence au premier mois investi."
     },
     "annual": {
       "title": "Bilan annuel",
@@ -199,7 +198,7 @@
   },
   "performance": {
     "title": "Performance",
-    "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi.",
+    "subtitle": "TRI, volatilité, comparaison à l'indice et rendement mensuel de votre portefeuille investi.",
     "empty": {
       "title": "Pas encore de performance à mesurer",
       "help": "Votre portefeuille investi face à un indice : TRI, volatilité, baisse maximale, mois par mois.",

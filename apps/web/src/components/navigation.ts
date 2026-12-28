@@ -12,6 +12,9 @@ import {
   IconBook,
   IconTelescope,
   IconMilestone,
+  IconPlus,
+  IconSettings,
+  IconTrophy,
 } from './icons';
 import { ACCOUNTS_PATH, isAccountsAddress } from '../lib/wealthAddress';
 
@@ -40,6 +43,22 @@ export interface NavSection {
  * (a lone entry that unfolded a level of its own, a headerless group behind a rule) asked
  * the reader to learn a second grammar for the same list.
  */
+/**
+ * Entering data is the one verb the frame always offers, so it stands above the sections
+ * rather than inside one that can be folded away.
+ */
+export const ADD_ENTRY: NavEntry = { to: '/ajouter', labelKey: 'nav.add', icon: IconPlus };
+
+/**
+ * Progression and Settings answer to the bar's ring and to the account's menu on a wide
+ * screen; the phone's drawer lists them too, because there the bar is crowded and the
+ * drawer is where a reader looks for "everything".
+ */
+export const DRAWER_ENTRIES: NavEntry[] = [
+  { to: '/progression', labelKey: 'nav.progression', icon: IconTrophy },
+  { to: '/reglages', labelKey: 'menu.settings', icon: IconSettings },
+];
+
 export const SECTIONS: NavSection[] = [
   {
     titleKey: 'nav.section.manage',
@@ -68,8 +87,6 @@ export const SECTIONS: NavSection[] = [
       { to: '/parcours', labelKey: 'nav.journey', icon: IconMilestone },
     ],
   },
-  // Progression is not listed here: the progress block at the top of the sidebar is the
-  // way in.
   {
     titleKey: 'nav.section.understand',
     items: [

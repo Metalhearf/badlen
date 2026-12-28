@@ -166,6 +166,8 @@
   "budget.distribution.window_one": "Montants cumulés sur le dernier mois, et leur part des sorties.",
   "budget.distribution.window_other": "Montants cumulés sur les {{count}} derniers mois, et leur part des sorties.",
   "budget.distribution.custom": "Montants cumulés sur la période choisie, et leur part des sorties.",
+  "budget.distribution.subCategories": "Sous-catégories de {{name}}",
+  "budget.distribution.onCategory": "Directement sur {{name}}",
   "budget.noExpenses": "Aucune dépense sur la période.",
   "budget.recurring.title": "Dépenses récurrentes détectées",
   "budget.recurring.empty": "Aucune dépense récurrente détectée.",

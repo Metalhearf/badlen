@@ -2,7 +2,7 @@
   "loading": "Loading…",
   "evolution": {
     "title": "Evolution",
-    "subtitle": "Portfolio value history and allocation drift.",
+    "subtitle": "Your net worth over time: its value, its split, and what it gained year by year and month by month.",
     "portfolio": {
       "title": "Portfolio evolution",
       "total": "Net worth",
@@ -64,11 +64,10 @@
       ],
       "scaleNeg": "Loss",
       "scalePos": "Gain",
-      "modeLabel": "Calendar scope",
-      "modeInvested": "Invested portfolio (%)",
-      "modeNet": "Whole net worth (€)",
+      "titleNet": "Monthly change in net worth",
+      "infoNet": "Month-by-month change of net worth in euros, savings and contributions included. It is not a return: the performance of your investments is on the Performance page.",
       "noteNet": "Month-over-month change of net worth in euros (contributions and savings included).",
-      "info": "In percent: the invested portfolio's chained return, excluding contributions. In euros: the change in net worth, contributions included. The grid starts at the first invested month."
+      "info": "Chained return of the invested portfolio, excluding contributions. The grid starts at the first invested month."
     },
     "annual": {
       "title": "Annual summary",
@@ -199,7 +198,7 @@
   },
   "performance": {
     "title": "Performance",
-    "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio.",
+    "subtitle": "IRR, volatility, index comparison and monthly returns of your invested portfolio.",
     "empty": {
       "title": "No performance to measure yet",
       "help": "Your invested portfolio against an index: IRR, volatility, worst drawdown, month by month.",

@@ -81,7 +81,8 @@ async function mount(narrow: boolean) {
 function sidebar(container: HTMLElement): 'rail' | 'wide' {
   const aside = container.querySelector('aside.group');
   if (!aside) throw new Error('no sidebar rendered');
-  const first = aside.querySelector('nav a')?.textContent ?? '';
+  // The dashboard's entry, since the permanent add entry stands above the sections.
+  const first = aside.querySelector('nav a[href="/"]')?.textContent ?? '';
   if (first === '') return 'rail';
   if (first === i18n.t('nav.dashboard')) return 'wide';
   throw new Error(`sidebar in neither state: first entry ${first}`);
@@ -141,20 +142,19 @@ describe('which sidebar the reader gets', () => {
   });
 
   /**
-   * The shell is for going places, and adding something is not one. The action moved
-   * to the accounts home, which is where the reader looks at what they own and can
-   * see what is missing; `Accounts.test.tsx` holds the arrival.
-   *
-   * Asserted on both states of the sidebar, because the folded one drew it too: it
-   * was the one filled square in the rail, and a rail entry is exactly the kind of
-   * thing that survives a removal from the branch beside it.
+   * Nothing in the frame used to add data: the action had moved to the accounts home, and a
+   * reader anywhere else had to walk there first. The audit counted that as a missing
+   * shortcut, so the entry is back, above the sections and in both states of the sidebar.
    */
   it.each([
     ['le rail', true],
     ['la barre large', false],
-  ])('ne garde plus d action d ajout dans %s', async (_name, narrow) => {
+  ])('garde une entrée Ajouter permanente dans %s', async (_name, narrow) => {
     const container = await mount(narrow);
     const aside = container.querySelector('aside.group')!;
-    expect(aside.querySelectorAll('a[href^="/ajouter"]')).toHaveLength(0);
+    const entry = aside.querySelector('nav a[href="/ajouter"]');
+    expect(entry).not.toBeNull();
+    expect(aside.querySelector('nav a')).toBe(entry);
+    expect(entry!.getAttribute('aria-label') ?? entry!.textContent).toBe(i18n.t('nav.add'));
   });
 });

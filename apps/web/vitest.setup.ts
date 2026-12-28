@@ -32,6 +32,15 @@ if (typeof globalThis.document !== 'undefined') {
 }
 
 /**
+ * jsdom reports an English browser, and the app now follows the browser's language until a
+ * language is chosen; the suites are written against the French default, and the files
+ * covering the browser's language set `navigator.languages` themselves.
+ */
+if (typeof globalThis.navigator !== 'undefined') {
+  Object.defineProperty(navigator, 'languages', { value: ['fr-FR', 'fr'], configurable: true });
+}
+
+/**
  * jsdom has a `<dialog>` but no top layer: `showModal` and `close` open and shut it, and
  * `close` hands the focus back to what held it, as a browser does.
  */

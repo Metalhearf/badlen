@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TierMark, TierRing } from './TierRing';
@@ -19,21 +19,27 @@ const PHONE_STEPS = 4;
 export function ProgressMenu({ buttonClassName }: { buttonClassName: string }) {
   const { t } = useTranslation('progress');
   const { data } = useAchievements();
+  const onPage = useLocation().pathname === '/progression';
   if (!data) return null;
 
-  // The tier in progress, or the last one once everything is earned.
-  const tier = data.tiers.find((x) => !x.complete) ?? data.tiers[data.tiers.length - 1];
+  // The tier the page puts the reader on, or the last one once everything is earned.
+  const tier =
+    data.tiers.find((x) => x.tier === data.reachedTier + 1) ?? data.tiers[data.tiers.length - 1];
   if (!tier) return null;
-  const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
+  // The page's own figure: the whole path, so the ring and the page never disagree.
+  const pct = data.pct;
   const name = t(`tiers.${tier.tier}.name`);
   // Rounded, the panel being a glance and the page it links to carrying the exact count.
   const percent = t('percent', { pct: Math.round(pct) });
-  const left = tier.achievements.filter((a) => !a.done);
+  const left = tier.achievements
+    .filter((a) => !a.done)
+    .sort((a, b) => Number(!!a.cosmetic) - Number(!!b.cosmetic));
 
   return (
     <Dropdown
       ariaLabel={t('ringLabel', { name, percent })}
-      buttonClassName={(open) => clsx(buttonClassName, open && 'bg-surface-2 text-ink')}
+      current={onPage}
+      buttonClassName={(open) => clsx(buttonClassName, (open || onPage) && 'bg-surface-2 text-ink')}
       panelClassName="max-md:inset-x-4 max-md:top-16 max-md:w-auto max-md:[--area:none] md:w-80"
       label={() => (
         <TierRing pct={pct} size={28} stroke={3}>

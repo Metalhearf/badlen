@@ -272,13 +272,52 @@ describe('the expense breakdown', () => {
       'fr',
     );
     expect(flow.expensesByCategory).toEqual([
-      { category: 'Logement', categoryId: 'c-home', seedKey: 'logement', amount: '900.00' },
-      { category: 'Cave à vin', categoryId: 'c-mine', seedKey: null, amount: '40.00' },
+      {
+        category: 'Logement',
+        categoryId: 'c-home',
+        seedKey: 'logement',
+        amount: '900.00',
+        children: [],
+      },
+      {
+        category: 'Cave à vin',
+        categoryId: 'c-mine',
+        seedKey: null,
+        amount: '40.00',
+        children: [],
+      },
     ]);
     expect(flow.sankey.nodes.filter((n) => n.kind === 'expense')).toEqual([
       { name: 'Logement', kind: 'expense', categoryId: 'c-home', seedKey: 'logement' },
       { name: 'Cave à vin', kind: 'expense', categoryId: 'c-mine', seedKey: null },
     ]);
+  });
+});
+
+describe('the sub-categories of an expense row', () => {
+  const home = { id: 'c-home', name: 'Logement', seedKey: 'logement' };
+
+  it('lists where the money went inside a category, largest first, with the rest left on the parent', () => {
+    const spend = (amount: string, leaf?: { id: string; name: string }) =>
+      ({ amount: new Decimal(amount), date: NOW, label: 'CB', top: home, leaf }) as never;
+    const flow = budgetFlow(
+      [
+        spend('-600'),
+        spend('-120', { id: 'c-rent', name: 'Loyer' }),
+        spend('-180', { id: 'c-power', name: 'Électricité' }),
+        spend('-80', { id: 'c-power', name: 'Électricité' }),
+      ],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    expect(flow.expensesByCategory[0]).toMatchObject({
+      amount: '980.00',
+      children: [
+        { category: 'Électricité', categoryId: 'c-power', amount: '260.00' },
+        { category: 'Loyer', categoryId: 'c-rent', amount: '120.00' },
+      ],
+    });
   });
 });
 

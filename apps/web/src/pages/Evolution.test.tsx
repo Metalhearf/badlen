@@ -479,3 +479,100 @@ describe('Evolution with the switch on', () => {
     expect(screen.getByText('+100,00 €')).toBeTruthy();
   });
 });
+
+/**
+ * Audit finding: Performance named the invested portfolio and was mostly about the net worth.
+ * The yearly bridge, the yearly table and the monthly euro calendar describe the whole net
+ * worth, savings included, so they sit here and Performance keeps the invested portfolio.
+ */
+describe('the net worth blocks that used to sit on Performance', () => {
+  const SPLIT_YEAR = {
+    annual: [{ year: 2026, start: 40000, end: 47000, perfPct: 5, gainEur: 2000, apports: 5000 }],
+    monthlyNet: [{ year: 2026, values: Array<number | null>(12).fill(120), annual: 1440 }],
+    note: 'Estimation simplifiée.',
+    seriesAssumption: null,
+  };
+
+  // The table needs 54rem of room to stay a table; the file's 640px box would make it a list.
+  beforeEach(() => {
+    Element.prototype.getBoundingClientRect = () => ({ width: 1280, height: 288 }) as DOMRect;
+  });
+
+  /** Two points, so the page has a history to draw rather than its empty state. */
+  const history = () => payload(null);
+
+  const blockHeadings = () =>
+    screen.getAllByRole('heading', { level: 2 }).map((h) => (h.textContent ?? '').trim());
+
+  function annualTable(): HTMLElement {
+    return screen.getByText('Variation du patrimoine').closest('table')!;
+  }
+  const lastRow = () =>
+    [...annualTable().querySelectorAll('tbody tr:last-child td')].map((td) =>
+      (td.textContent ?? '').replace(/\s/g, ' '),
+    );
+
+  it('draws the yearly bridge, the monthly euro calendar and the yearly table after the curve', async () => {
+    serve(history(), wealth(), SPLIT_YEAR);
+    renderPage();
+    await screen.findByText('Bilan annuel');
+    expect(blockHeadings().slice(-3)).toEqual([
+      'Apports et gains par année',
+      'Variation mensuelle du patrimoine',
+      'Bilan annuel',
+    ]);
+    // No switch to the invested portfolio: that reading stays on Performance.
+    expect(screen.queryByRole('group', { name: 'Périmètre du calendrier' })).toBeNull();
+  });
+
+  it('ends every row of the table with the whole move of the year', async () => {
+    serve(history(), wealth(), SPLIT_YEAR);
+    renderPage();
+    await screen.findByText('Bilan annuel');
+    // 2 000 of market gain and 5 000 paid in over an opening 40 000.
+    const total = lastRow().at(-1)!;
+    expect(total).toContain('7 000,00 €');
+    expect(total).toContain('+17,5 %');
+  });
+
+  /* Audit finding: 2017 read +4,7 % here against 14,6 % in the heatmap, because the gain
+     was divided by the whole net worth, house included. */
+  it('prints the market gain in euros without a percentage of the net worth', async () => {
+    serve(history(), wealth(), SPLIT_YEAR);
+    renderPage();
+    await screen.findByText('Bilan annuel');
+    const gain = lastRow().at(-3)!;
+    expect(gain).toContain('€');
+    expect(gain).not.toContain('%');
+  });
+
+  it('still states the year when the split between the two drivers is unknown', async () => {
+    serve(history(), wealth(), {
+      ...SPLIT_YEAR,
+      annual: [
+        { year: 2026, start: 40000, end: 47000, perfPct: null, gainEur: null, apports: null },
+      ],
+    });
+    renderPage();
+    await screen.findByText('Bilan annuel');
+    const cells = lastRow();
+    expect(cells.at(-3)).toBe('—');
+    expect(cells.at(-2)).toBe('——');
+    expect(cells.at(-1)).toContain('7 000,00 €');
+  });
+
+  it('says under the euro calendar that the past was rebuilt', async () => {
+    serve(history(), wealth(), {
+      ...SPLIT_YEAR,
+      seriesAssumption: { assumedPoints: 12, firstDate: '2019-01-31', lastDate: '2019-12-31' },
+    });
+    renderPage();
+    await screen.findByText('Variation mensuelle du patrimoine');
+    const notes = screen
+      .getAllByRole('status')
+      .map((n) => n.textContent ?? '')
+      .join(' ');
+    expect(notes).toContain('12 points reconstitués');
+    expect(notes).toContain('quantités détenues aujourd');
+  });
+});

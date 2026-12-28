@@ -163,6 +163,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'common:nav.budget',
     'common:nav.code',
     'common:nav.performance',
+    'common:nav.progression',
     'common:nav.projections',
     'common:nav.concepts',
     'common:nav.docs',

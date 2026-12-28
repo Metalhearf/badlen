@@ -11,6 +11,9 @@ import { isCountingOff, resetDemo, setCountingOff } from './staticDemo';
  * what they change lives in the tab until it is closed, with a way to start over. Hover or keyboard focus shows the full sentence, and
  * a press toggles it, since a touch screen has neither.
  */
+const action =
+  'rounded-[var(--radius-sm)] border border-line px-3 py-1.5 text-ink hover:bg-surface-2 pointer-coarse:min-h-9';
+
 export function StaticDemoNotice() {
   const { t } = useTranslation();
   const [peek, setPeek] = useState(false);
@@ -40,6 +43,7 @@ export function StaticDemoNotice() {
         ref={trigger}
         type="button"
         style={popover.anchor}
+        aria-label={t('demo.chip')}
         aria-expanded={open}
         aria-controls={id}
         // Declared the panel's invoker: otherwise the browser takes a press here for one outside the panel and closes what the hover opened.
@@ -58,7 +62,7 @@ export function StaticDemoNotice() {
         )}
       >
         <IconInfo width={14} height={14} className="shrink-0" />
-        <span>{t('demo.chip')}</span>
+        <span className="hidden @[5.5rem]:inline">{t('demo.chip')}</span>
         <span aria-hidden="true" className="hidden @md:inline">
           ·
         </span>
@@ -77,28 +81,22 @@ export function StaticDemoNotice() {
               <span className="font-medium text-ink">{t('demo.localTitle')}</span>{' '}
               <span className="text-ink-soft">{t('demo.localBody')}</span>
             </p>
-            <p>
-              <button
-                type="button"
-                onClick={() => void resetDemo()}
-                className="text-accent underline pointer-coarse:min-h-11"
-              >
+            {countOff && <p className="text-ink-soft">{t('demo.countStopped')}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void resetDemo()} className={action}>
                 {t('demo.reset')}
               </button>
-            </p>
-            <p className="text-ink-soft">
-              {countOff ? `${t('demo.countStopped')} ` : null}
               <button
                 type="button"
                 onClick={() => {
                   setCountingOff(!countOff);
                   setCountOff(!countOff);
                 }}
-                className="text-accent underline pointer-coarse:min-h-11"
+                className={action}
               >
                 {t(countOff ? 'demo.countUndo' : 'demo.countStop')}
               </button>
-            </p>
+            </div>
           </div>
         </div>
       )}

@@ -228,7 +228,9 @@ export function Progression() {
   // figure the summary card states. It marks a position and never a gate, nothing being
   // held behind it; once the four are closed it names none of them.
   const standing = data.tiers.find((x) => x.tier === data.reachedTier + 1);
-  const next = standing?.achievements.find((a) => !a.done);
+  // Taste comes last: a newcomer is sent to add an account, not to choose a theme.
+  const todo = standing?.achievements.filter((a) => !a.done) ?? [];
+  const next = todo.find((a) => !a.cosmetic) ?? todo[0];
   const defaultOpen = standing?.tier ?? data.tiers[data.tiers.length - 1]?.tier;
 
   return (

@@ -21,6 +21,8 @@ export interface CountedTransaction {
   label: string;
   categoryId: string | null;
   top: { id: string; name: string; seedKey: string | null } | null;
+  /** The sub-category the operation is filed under; null when it sits on a top-level category or none. */
+  leaf?: { id: string; name: string } | null;
   /** The seed key of the category the operation itself is filed under, null when none or customised. */
   leafSeedKey?: string | null;
 }
@@ -118,6 +120,7 @@ export async function countedTransactions(
       label: tx.label,
       categoryId: tx.categoryId,
       top,
+      leaf: subCategoryOf(tx.categoryId, catById),
       leafSeedKey: tx.categoryId ? (catById.get(tx.categoryId)?.seedKey ?? null) : null,
     });
   }
@@ -167,6 +170,14 @@ async function categoryTree(db: Queryable, userId: string): Promise<CategoryById
     .select('id', 'name', 'parentId', 'seedKey')
     .all();
   return new Map(cats.map((c) => [c.id, c]));
+}
+
+function subCategoryOf(
+  categoryId: string | null,
+  catById: CategoryById,
+): { id: string; name: string } | null {
+  const cat = categoryId ? catById.get(categoryId) : undefined;
+  return cat?.parentId && catById.has(cat.parentId) ? { id: cat.id, name: cat.name } : null;
 }
 
 /**

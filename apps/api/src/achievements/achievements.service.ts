@@ -13,6 +13,8 @@ interface AchievementState {
   tier: Tier;
   done: boolean;
   unlockedAt: string | null;
+  /** Never holds a tier back; see `AchievementDef.cosmetic`. */
+  cosmetic?: boolean;
   /** Present on countable criteria only, and only once the target is meaningful. */
   current?: number;
   target?: number;
@@ -31,7 +33,7 @@ interface TierState {
 
 export interface AchievementsResponse {
   tiers: TierState[];
-  /** Highest tier whose predecessors are all complete too (0 = none yet). */
+  /** Highest tier whose predecessors are all passed too, a cosmetic line not counting (0 = none yet). */
   reachedTier: number;
   done: number;
   total: number;
@@ -92,6 +94,7 @@ export class AchievementsService {
         tier: def.tier,
         done,
         unlockedAt: row?.unlockedAt.toISOString() ?? null,
+        ...(def.cosmetic ? { cosmetic: true } : {}),
         ...(progress && progress.target > 0
           ? { current: progress.current, target: progress.target }
           : {}),
@@ -146,7 +149,8 @@ export class AchievementsService {
     let reachedTier = 0;
     for (const t of tiers) {
       t.open = t.tier === 1 || reachedTier >= t.tier - 1;
-      if (t.complete && reachedTier === t.tier - 1) reachedTier = t.tier;
+      const passed = t.achievements.every((a) => a.done || a.cosmetic);
+      if (passed && reachedTier === t.tier - 1) reachedTier = t.tier;
     }
 
     const done = states.filter((s) => s.done).length;

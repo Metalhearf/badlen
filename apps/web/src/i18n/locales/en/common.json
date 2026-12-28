@@ -35,6 +35,8 @@
   "nav.projections": "Projections",
   "nav.journey": "Journey",
   "menu.settings": "Settings",
+  "nav.add": "Add",
+  "nav.progression": "Progression",
   "menu.themeLight": "Light theme",
   "menu.themeDark": "Dark theme",
   "menu.logout": "Log out",

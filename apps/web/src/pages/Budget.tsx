@@ -18,7 +18,8 @@ import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
 import { RowIconButton } from '../components/RowIconButton';
-import { IconClose } from '../components/icons';
+import { IconCaretUp, IconClose } from '../components/icons';
+import { clsx } from 'clsx';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
@@ -36,8 +37,11 @@ import {
   apportionPercents,
   chargeCost,
   monthsBefore,
+  compareAmounts,
+  subtractAmounts,
   sumAmounts,
 } from '@badlen/shared';
+import { operationsListHref } from '../lib/operationsHref';
 import { colourNodes, type NodeKind } from '../lib/assetClasses';
 import { spendColor } from '../lib/categoryTree';
 import { useUiLocale } from '../lib/useUiLocale';
@@ -116,6 +120,7 @@ interface BudgetData {
     categoryId: string | null;
     seedKey: string | null;
     amount: string;
+    children: { category: string; categoryId: string; amount: string }[];
   }[];
   incomeBySource: { label: string; amount: string }[];
   /** Read over the history ending with the period, never over the window it spans. `amount` is one charge. */
@@ -190,6 +195,21 @@ export function Budget() {
     },
     placeholderData: keepPreviousData,
   });
+
+  /** The operations of the period on screen, on the account on screen, narrowed as given. */
+  const ledgerLink = useMemo<LedgerLink | null>(() => {
+    if (!data) return null;
+    const base = {
+      from: data.period.start,
+      to: data.period.end,
+      accountId: accountId === 'all' ? '' : accountId,
+    };
+    return {
+      // The same read as the overview's ring: what a top-level row sums, and nothing else.
+      category: (categoryId) => operationsListHref({ ...base, spending: categoryId ?? 'none' }),
+      sub: (categoryId) => operationsListHref({ ...base, categoryId, direction: 'out' }),
+    };
+  }, [data, accountId]);
 
   const accountOptions = useMemo(() => {
     const list = data?.accounts ?? [];
@@ -356,11 +376,12 @@ export function Budget() {
             />
           </p>
 
-          <SankeyCard sankey={data.sankey} />
+          <SankeyCard sankey={data.sankey} link={ledgerLink} />
 
           <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
             <DistributionCard
               items={data.expensesByCategory}
+              link={ledgerLink}
               total={data.expenses}
               months={period.kind === 'window' ? BUDGET_WINDOW_MONTHS[period.window] : null}
             />
@@ -569,7 +590,13 @@ function AverageNote({ row }: { row: AverageRow | null }) {
   );
 }
 
-function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
+/** Where a row or a node of the budget leads: the ledger, filtered to what it adds up. */
+interface LedgerLink {
+  category: (categoryId: string | null) => string;
+  sub: (categoryId: string) => string;
+}
+
+function SankeyCard({ sankey, link }: { sankey: BudgetData['sankey']; link: LedgerLink | null }) {
   const { t } = useTranslation('pages');
   const data = useMemo(() => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }), [sankey]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -605,7 +632,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
               sort={false}
               linkCurvature={0.5}
               margin={{ top: 10, right: 10, bottom: 10, left: sankeyLeftMargin(sankey) }}
-              node={<SankeyNode onBudget={showBudget} />}
+              node={<SankeyNode onBudget={showBudget} hrefOf={link?.category} />}
               link={<SankeyLink />}
             >
               <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
@@ -631,17 +658,26 @@ function DistributionCard({
   items,
   total,
   months,
+  link,
 }: {
   items: BudgetData['expensesByCategory'];
   total: string;
   /** The window's length, or null on a custom range. */
   months: number | null;
+  link: LedgerLink | null;
 }) {
   const { t } = useTranslation('pages');
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const shares = apportionPercents(
     items.map((it) => (amountRatio(it.amount, total, 4) ?? 0) * 100),
     0,
   );
+  const toggle = (key: string) =>
+    setOpen((was) => {
+      const next = new Set(was);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   return (
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('budget.expensesDistribution')}</h2>
@@ -655,12 +691,43 @@ function DistributionCard({
       ) : (
         <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-3">
           {items.map((it, i) => {
+            const key = it.categoryId ?? 'none';
+            const expanded = open.has(key);
+            // What sits on the category itself, apart from its sub-categories.
+            const own = subtractAmounts(it.amount, sumAmounts(it.children.map((c) => c.amount)));
+            const showOwn = it.children.length > 0 && compareAmounts(own, '0.005') > 0;
             return (
               <li
                 key={it.category}
                 className="col-span-full grid grid-cols-subgrid items-baseline gap-y-1.5 text-sm"
               >
-                <span className="min-w-0 text-ink">{it.category}</span>
+                <span className="flex min-w-0 items-baseline gap-1">
+                  {it.children.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => toggle(key)}
+                      aria-expanded={expanded}
+                      aria-label={t('budget.distribution.subCategories', { name: it.category })}
+                      className="-ml-1 grid h-5 w-5 shrink-0 translate-y-1 place-items-center rounded text-ink-faint hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:-translate-y-1"
+                    >
+                      <IconCaretUp
+                        width={14}
+                        height={14}
+                        className={clsx('transition-transform', !expanded && 'rotate-180')}
+                      />
+                    </button>
+                  )}
+                  {link ? (
+                    <Link
+                      to={link.category(it.categoryId)}
+                      className="min-w-0 text-ink hover:text-brand hover:underline pointer-coarse:py-2"
+                    >
+                      {it.category}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 text-ink">{it.category}</span>
+                  )}
+                </span>
                 <span className="text-right text-xs text-ink-faint">{shareLabel(shares[i]!)}</span>
                 <span className="whitespace-nowrap text-right tnum text-ink-soft">
                   <Money>{formatEur(it.amount)}</Money>
@@ -671,6 +738,46 @@ function DistributionCard({
                     style={{ width: `${Math.max(shares[i]!, 1)}%`, background: spendColor(it) }}
                   />
                 </div>
+                {expanded && (
+                  <ul className="col-span-full grid grid-cols-subgrid gap-y-1.5 border-l border-line pl-3 text-xs">
+                    {it.children.map((c) => (
+                      <li key={c.categoryId} className="col-span-full grid grid-cols-subgrid">
+                        {link ? (
+                          <Link
+                            to={link.sub(c.categoryId)}
+                            className="min-w-0 text-ink-soft hover:text-brand hover:underline pointer-coarse:py-2"
+                          >
+                            {c.category}
+                          </Link>
+                        ) : (
+                          <span className="min-w-0 text-ink-soft">{c.category}</span>
+                        )}
+                        <span className="text-right text-ink-faint">
+                          {shareLabel(
+                            apportionPercents(
+                              [(amountRatio(c.amount, total, 4) ?? 0) * 100],
+                              0,
+                            )[0]!,
+                          )}
+                        </span>
+                        <span className="whitespace-nowrap text-right tnum text-ink-soft">
+                          <Money>{formatEur(c.amount)}</Money>
+                        </span>
+                      </li>
+                    ))}
+                    {showOwn && (
+                      <li className="col-span-full grid grid-cols-subgrid text-ink-faint">
+                        <span className="min-w-0">
+                          {t('budget.distribution.onCategory', { name: it.category })}
+                        </span>
+                        <span />
+                        <span className="whitespace-nowrap text-right tnum">
+                          <Money>{formatEur(own)}</Money>
+                        </span>
+                      </li>
+                    )}
+                  </ul>
+                )}
               </li>
             );
           })}
@@ -929,12 +1036,20 @@ interface NodeProps {
   y?: number;
   width?: number;
   height?: number;
-  payload?: { name: string; value: number; color?: string; kind?: NodeKind };
+  payload?: {
+    name: string;
+    value: number;
+    color?: string;
+    kind?: NodeKind;
+    categoryId?: string | null;
+  };
   onBudget?: (node: SVGTextElement | null) => void;
+  /** Where an expense node leads; the other kinds lead nowhere. */
+  hrefOf?: (categoryId: string | null) => string;
 }
-function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget }: NodeProps) {
+function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget, hrefOf }: NodeProps) {
   const color = payload?.color ?? 'var(--c-other)';
-  return (
+  const body = (
     <g>
       <rect x={x} y={y} width={width} height={height} rx={2} fill={color} />
       <text
@@ -958,6 +1073,15 @@ function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget }: 
         </tspan>
       </text>
     </g>
+  );
+  if (payload?.kind !== 'expense' || !hrefOf) return body;
+  return (
+    <Link
+      to={hrefOf(payload.categoryId ?? null)}
+      className="outline-offset-2 hover:[&_tspan]:underline"
+    >
+      {body}
+    </Link>
   );
 }
 

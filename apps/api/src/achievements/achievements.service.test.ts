@@ -187,6 +187,18 @@ describe('AchievementsService', () => {
     expect(res.tiers.find((t) => t.tier === 3)!.open).toBe(false);
   });
 
+  it('lets the reader past tier 1 with only the cosmetic theme step left', async () => {
+    const rows = ACHIEVEMENTS.filter((a) => a.tier === 1 && a.key !== 'theme_picked').map((a) => ({
+      key: a.key,
+      unlockedAt: new Date(),
+      seenAt: new Date(),
+    }));
+    const res = await (await makeService({ rows })).service.build('u1');
+
+    expect(find(res, 'theme_picked')).toMatchObject({ done: false, cosmetic: true });
+    expect(res.reachedTier).toBe(1);
+  });
+
   it('reports progress on countable criteria and closes them at the target', async () => {
     const { service } = await makeService({
       counts: { accounts: 2, transactions: 100, categorizedTransactions: 84 },

@@ -10,6 +10,7 @@ installLocalStorage();
 const { get, patch } = await import('../test/doubles/api');
 
 const { Budget, sankeyLeftMargin } = await import('./Budget');
+const { ACCOUNTS_OPERATIONS_PATH } = await import('../lib/wealthAddress');
 const i18n = (await import('../i18n')).default;
 
 const BUDGET = {
@@ -466,5 +467,79 @@ describe('Budget: the cash-flow chart leaves room for its first column', () => {
     // « Intérêts Crowdlending 37,8 € » ran 34px past the old fixed 120.
     expect(long).toBeGreaterThan(120 + 34);
     expect(short).toBeLessThan(long);
+  });
+});
+
+/**
+ * Audit finding: nothing on /budget drilled into a category. A top-level row and its node
+ * lead to the ledger filtered like the overview's expenses ring, and a row opens onto its
+ * sub-categories.
+ */
+describe('Budget: the breakdown leads to the operations', () => {
+  const WITH_FOOD = {
+    ...BUDGET,
+    accounts: [{ id: 'a1', name: 'Compte courant', institution: null }],
+    expensesByCategory: [
+      {
+        category: 'Alimentation',
+        categoryId: 'cat-food',
+        seedKey: null,
+        amount: '600.00',
+        children: [
+          { category: 'Restaurants', categoryId: 'cat-resto', amount: '250.00' },
+          { category: 'Courses', categoryId: 'cat-grocery', amount: '300.00' },
+        ],
+      },
+      {
+        category: 'Non catégorisé',
+        categoryId: null,
+        seedKey: null,
+        amount: '100.00',
+        children: [],
+      },
+    ],
+  };
+
+  const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')!;
+  const query = (h: string) => new URLSearchParams(h.slice(h.indexOf('?')));
+
+  async function mountFood() {
+    get.mockImplementation((path: string) =>
+      /\/budget\/series/.test(path) ? Promise.resolve(seriesOf(6)) : Promise.resolve(WITH_FOOD),
+    );
+    renderPage();
+    await screen.findByText('Alimentation');
+  }
+
+  it('links a row to the ledger filtered on its spending slice, over the period shown', async () => {
+    await mountFood();
+    const q = query(href('Alimentation'));
+    expect(href('Alimentation').startsWith(`${ACCOUNTS_OPERATIONS_PATH}?`)).toBe(true);
+    expect([...q.values()]).toContain('cat-food');
+    expect([...q.values()]).toContain('2026-07-01');
+    expect([...q.values()]).toContain('2026-07-31');
+  });
+
+  it('asks for the uncategorised slice by its own key', async () => {
+    await mountFood();
+    expect([...query(href('Non catégorisé')).values()]).toContain('none');
+  });
+
+  it('opens a row onto its sub-categories, each leading to the ledger on that category', async () => {
+    await mountFood();
+    expect(screen.queryByRole('link', { name: 'Restaurants' })).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Sous-catégories de Alimentation' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect([...query(href('Restaurants')).values()]).toContain('cat-resto');
+    // What sits on the category itself: 600 less 250 and 300.
+    const own = screen.getByText(/Directement sur Alimentation/).closest('li')!;
+    expect(own.textContent).toContain('50,00');
+  });
+
+  it('offers no fold on a row without sub-categories', async () => {
+    await mountFood();
+    expect(screen.queryByRole('button', { name: /Sous-catégories de Non catégorisé/ })).toBeNull();
   });
 });
