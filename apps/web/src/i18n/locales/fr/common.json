@@ -45,6 +45,8 @@
   "menu.collapse": "Replier le menu",
   "menu.expand": "Déplier le menu",
   "loading": "Chargement…",
+  "select.search": "Rechercher",
+  "select.noMatch": "Aucun résultat",
   "close": "Fermer",
   "discard.title": "Abandonner la saisie ?",
   "discard.body": "Ce que vous avez saisi dans ce formulaire ne sera pas enregistré.",

@@ -144,8 +144,8 @@ export function AllocationCard({
   const gap = netWorth ? Number(netWorth.gross) - Number(netWorth.net) : 0;
   // The blocks are painted in the hue itself, so the label is written on the hue itself.
   const hueOf = new Map(segments.map((s) => [s.key, s.color]));
-  // Past six entries a card wide enough lays the legend in two columns of name and share,
-  // and the amount is read in the ring's bubble.
+  // Past six entries the legend takes as many columns as fit at 340px each, so a name keeps
+  // room to be read; a row too narrow for amount and name alike gives up the amount first.
   const twoCols = segments.length > 6;
 
   return (
@@ -321,7 +321,7 @@ export function AllocationCard({
         <ul
           className={
             twoCols
-              ? 'grid grid-cols-1 gap-y-1.5 @min-[26rem]:grid-cols-2 @min-[26rem]:gap-x-5'
+              ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] gap-x-5 gap-y-1.5'
               : 'space-y-1.5'
           }
         >
@@ -329,7 +329,7 @@ export function AllocationCard({
             <li
               key={s.key}
               {...highlight(s.key)}
-              className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors pointer-coarse:min-h-9 ${
+              className={`@container/row flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors pointer-coarse:min-h-9 ${
                 active === s.key ? 'bg-surface-2' : ''
               }`}
               style={{ opacity: dim(s.key) }}
@@ -354,9 +354,7 @@ export function AllocationCard({
               <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
                 {formatPercent(s.pct)}
               </span>
-              <span
-                className={`min-w-16 shrink-0 whitespace-nowrap text-right tnum text-ink ${twoCols ? '@min-[26rem]:hidden' : ''}`}
-              >
+              <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-ink @max-[15rem]/row:hidden">
                 <Money>{formatEur(s.value, { compact: true })}</Money>
               </span>
             </li>

@@ -1,4 +1,5 @@
 import { useCallback, useId, useRef, type CSSProperties, type RefObject } from 'react';
+import { useScrollFade } from './useScrollFade';
 
 /**
  * Where the browser has no anchor positioning: under the trigger, or above it when there is
@@ -38,8 +39,11 @@ export function useAnchoredPopover(trigger: RefObject<HTMLElement | null>, onDis
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
 
+  const { ref: fadeRef, fade } = useScrollFade();
+
   const ref = useCallback(
     (panel: HTMLElement | null) => {
+      fadeRef(panel);
       if (!panel) return;
       panel.showPopover({ source: trigger.current ?? undefined } as ShowPopoverOptions);
       panel.querySelector<HTMLElement>('[data-autofocus]')?.focus();
@@ -61,11 +65,17 @@ export function useAnchoredPopover(trigger: RefObject<HTMLElement | null>, onDis
         if (follow) window.removeEventListener('resize', follow);
       };
     },
-    [trigger],
+    [trigger, fadeRef],
   );
 
   return {
     anchor: { anchorName: name } as CSSProperties,
-    panel: { ref, popover: 'auto' as const, style: { positionAnchor: name } as CSSProperties },
+    panel: {
+      ref,
+      popover: 'auto' as const,
+      style: { positionAnchor: name } as CSSProperties,
+      // A list cut at the window's edge says so, or its last entries read as not there.
+      'data-scroll-fade': fade,
+    },
   };
 }

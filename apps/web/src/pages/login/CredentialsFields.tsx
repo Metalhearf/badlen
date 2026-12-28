@@ -91,7 +91,10 @@ export function CredentialsFields({ mode }: { mode: 'login' | 'register' }) {
             />
             {t('rememberMe')}
           </label>
-          <Link to="/mot-de-passe-oublie" className="text-brand hover:underline">
+          <Link
+            to="/mot-de-passe-oublie"
+            className="inline-flex items-center text-brand hover:underline pointer-coarse:min-h-9"
+          >
             {t('forgot.link')}
           </Link>
         </div>

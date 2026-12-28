@@ -143,7 +143,7 @@ export function AddEtfCard({
             spellCheck={false}
             autoComplete="off"
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField
               id="e-qty"
               name="quantity"
@@ -160,7 +160,7 @@ export function AddEtfCard({
               placeholder={t('addEtf.costBasisPlaceholder')}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField
               id="e-fees"
               name="fees"

@@ -80,6 +80,8 @@ export function SecurityTab() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [showAll, setShowAll] = useState(false);
+  const [askingOthers, setAskingOthers] = useState(false);
+  const [signedOut, setSignedOut] = useState(0);
   const {
     data: sessions,
     isError: sessionsFailed,
@@ -105,10 +107,15 @@ export function SecurityTab() {
   });
   const revokeOthers = useMutation({
     mutationFn: () => api.post('/auth/sessions/revoke-others'),
-    onSuccess: revoked,
+    onSuccess: () => {
+      setSignedOut(others);
+      setAskingOthers(false);
+      revoked();
+    },
     onError: revokeFailed,
   });
-  const all = sessions ?? [];
+  // This device first: the list is read as "you, then the rest".
+  const all = [...(sessions ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
   const others = all.filter((s) => !s.current).length;
   const visible = showAll ? all : all.slice(0, SESSIONS_SHOWN);
   const isDemo = user?.isDemo ?? false;
@@ -116,13 +123,36 @@ export function SecurityTab() {
   // Placed in the heading, or under the veil on the demo.
   const revokeOthersButton =
     others > 0 ? (
-      <button
-        onClick={() => !revokeOthers.isPending && revokeOthers.mutate()}
-        aria-disabled={revokeOthers.isPending || undefined}
-        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
-      >
-        {t('sessions.revokeOthers', { count: others })}
-      </button>
+      askingOthers ? (
+        <div className="flex shrink-0 flex-col gap-2 max-sm:w-full sm:items-end">
+          <p className="text-xs text-ink-soft">{t('sessions.confirmOthers', { count: others })}</p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => !revokeOthers.isPending && revokeOthers.mutate()}
+              aria-disabled={revokeOthers.isPending || undefined}
+              className="rounded-[var(--radius-sm)] bg-negative px-3 py-2 text-xs font-medium text-paper hover:brightness-110 aria-disabled:opacity-70 pointer-coarse:min-h-9"
+            >
+              {t('sessions.confirmRevoke')}
+            </button>
+            <button
+              onClick={() => setAskingOthers(false)}
+              className="rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-9"
+            >
+              {t('sessions.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => {
+            setSignedOut(0);
+            setAskingOthers(true);
+          }}
+          className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink max-sm:w-full pointer-coarse:min-h-9"
+        >
+          {t('sessions.revokeOthers', { count: others })}
+        </button>
+      )
     ) : null;
 
   return (
@@ -132,13 +162,18 @@ export function SecurityTab() {
 
       {/* Then the connected devices / sessions. */}
       <Card className="animate-rise !p-0 overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 max-sm:flex-col max-sm:items-stretch">
           <div>
             <h2 className="font-display text-lg tracking-tight">{t('sessions.title')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('sessions.description')}</p>
           </div>
           {!isDemo && revokeOthersButton}
         </div>
+        {signedOut > 0 && (
+          <p role="status" className="border-b border-line px-5 py-3 text-sm text-ink-soft">
+            {t('sessions.signedOut', { count: signedOut })}
+          </p>
+        )}
         {revokeError && (
           <p role="alert" className="border-b border-line px-5 py-3 text-sm text-negative">
             {revokeError}
@@ -184,7 +219,7 @@ export function SecurityTab() {
                               </span>
                             )}
                           </p>
-                          <p className="truncate text-xs text-ink-faint">
+                          <p className="text-xs text-ink-faint">
                             {s.ip ? `${s.ip} · ` : ''}
                             {t('sessions.since', {
                               created: formatDate(s.createdAt),

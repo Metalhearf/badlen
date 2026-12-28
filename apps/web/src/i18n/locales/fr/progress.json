@@ -19,6 +19,7 @@
     "title_one": "Succès débloqué",
     "title_other": "Succès débloqués",
     "group": "{{count}} succès du palier « {{tier}} »",
+    "many": "{{count}} succès",
     "cta": "Voir ma progression",
     "close": "Fermer"
   },

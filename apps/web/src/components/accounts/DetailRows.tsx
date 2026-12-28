@@ -60,7 +60,9 @@ export function DetailRows({
         performance
       )}
 
-      {contents}
+      {/* Under the band's width the accounts come first: the ring and the curve above them
+          pushed the list a screen and a half down on a phone. */}
+      <div className="@max-[45rem]:order-first">{contents}</div>
 
       {analysis}
     </div>

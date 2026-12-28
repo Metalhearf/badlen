@@ -45,6 +45,8 @@
   "menu.collapse": "Collapse menu",
   "menu.expand": "Expand menu",
   "loading": "Loading…",
+  "select.search": "Search",
+  "select.noMatch": "No match",
   "close": "Close",
   "discard.title": "Discard your changes?",
   "discard.body": "What you entered in this form will not be saved.",

@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -18,6 +18,7 @@ import {
   whenText,
 } from '../../lib/timeline';
 import { usePrivacyFormat } from '../../lib/privacy';
+import { useAnchoredPopover } from '../../lib/useAnchoredPopover';
 
 const PILL = 24;
 
@@ -43,6 +44,7 @@ export function useChartMarkers(accountId?: string | null) {
   // An account's own chart opens on everything linked to it, its opening included.
   const { shown, setShown } = useTimelineFilter(accountId ? 'band' : 'charts');
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement | null>(null);
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const all = (data?.items ?? []).filter(
@@ -57,12 +59,27 @@ export function useChartMarkers(accountId?: string | null) {
       ...(item.end ? [{ time: dayTime(item.end), item, end: true }] : []),
     ])
     .sort((a, b) => a.time - b.time);
-  return { counts, marks, shown, setShown, open, setOpen, track, setTrack, active, setActive };
+  return {
+    counts,
+    marks,
+    shown,
+    setShown,
+    open,
+    setOpen,
+    toggle,
+    track,
+    setTrack,
+    active,
+    setActive,
+  };
 }
 export type Markers = ReturnType<typeof useChartMarkers>;
 
-/** "Repères 6/8": opens the shared filter under the card's heading. */
-/** The Journey's signpost at every width, the word kept for screen readers and the tooltip. */
+/**
+ * Opens the shared filter. The icon and the count stand for the word and its meaning:
+ * "6/8" is six of the eight kinds of marker this card has, said in full to screen readers
+ * and in the tooltip.
+ */
 export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
   const { t } = useTranslation('timeline');
   if (m.counts.size === 0) return null;
@@ -74,10 +91,11 @@ export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
       aria-expanded={m.open}
       aria-controls={id}
       onClick={() => m.setOpen(!m.open)}
-      title={t('markers.button')}
+      ref={m.toggle}
+      title={t('markers.shown', { on, total: m.counts.size })}
     >
       <IconMilestone aria-hidden size={16} />
-      <span className="sr-only">{t('markers.button')}</span>
+      <span className="sr-only">{t('markers.shown', { on, total: m.counts.size })}</span>
       <span className="tnum text-ink-faint">
         {on}/{m.counts.size}
       </span>
@@ -85,11 +103,20 @@ export function MarkersToggle({ m, id }: { m: Markers; id: string }) {
   );
 }
 
+/**
+ * A panel hung off the button, not a row of the card: opened in the flow it pushed the
+ * chart down by its own height, and the figure the reader was looking at moved away.
+ */
 export function MarkersFilter({ m, id }: { m: Markers; id: string }) {
   const { t } = useTranslation('timeline');
+  const popover = useAnchoredPopover(m.toggle, () => m.setOpen(false));
   if (!m.open) return null;
   return (
-    <div id={id} className="mb-3 flex flex-col gap-1.5">
+    <div
+      id={id}
+      {...popover.panel}
+      className="anchored flex max-h-[min(26rem,calc(100dvh-1rem))] w-[min(24rem,calc(100vw-1rem))] flex-col gap-1.5 overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-3 shadow-[var(--shadow-card)]"
+    >
       <CategoryChecks counts={m.counts} shown={m.shown} setShown={m.setShown} />
       <p className="text-xs text-ink-faint">{t('markers.shared')}</p>
     </div>

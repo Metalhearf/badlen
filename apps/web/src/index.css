@@ -56,6 +56,9 @@
   --line-strong: #bcc0d0;
   --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
   --tint-max: 37%;
+  /* The veil behind a dialog or the drawer. Black in every palette: `--ink` is light in a dark
+     palette, and a veil of it lightened the page it was meant to push back. */
+  --scrim: rgb(0 0 0 / 0.45);
 
   --brand: #005bc2;
   --brand-soft: #dde7fa;
@@ -942,6 +945,17 @@
   --c-paper: #f8bfff;
   --c-autre: #3490b5;
 }
+/* Gain and loss are the pair red-green blindness cannot tell apart, so these two readings
+   move the gain to blue and keep the loss red, which the chart hues are spaced from. Tritan
+   keeps red and green: it confuses blue with green, not red with either. */
+[data-vision='protan'],
+[data-vision='deutan'] {
+  --positive: #0a5cb8;
+}
+[data-vision='protan'][data-theme='dark'],
+[data-vision='deutan'][data-theme='dark'] {
+  --positive: #7ab8ff;
+}
 [data-vision='tritan'] {
   --c-cash: #ce46bd;
   --c-bonds: #773635;
@@ -1636,7 +1650,7 @@ html:has(dialog:modal) {
   scrollbar-gutter: stable;
 }
 html:has(dialog:modal:not(.bg-transparent)) {
-  background-color: color-mix(in oklab, var(--ink) 40%, var(--paper));
+  background-color: color-mix(in oklab, black 45%, var(--paper));
 }
 
 [data-dialog-shell] > div {
@@ -1644,9 +1658,27 @@ html:has(dialog:modal:not(.bg-transparent)) {
   animation: arrive 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* Below `md` the panel is a sheet docked at the bottom, rising from below the screen. It
-   scrolls itself, a border of its own colour fills the home-indicator strip, and its row of
-   actions stays pinned at its foot. The `1.5rem` is the panels' `p-6`. */
+/* A panel never outgrows the window: it scrolls inside, and its row of actions stays pinned
+   at its foot, so a tall form (a new operation, a property) cannot push Save off screen.
+   The `1.5rem` is the panels' `p-6`. */
+[data-dialog-shell] > div > :last-child {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-dialog-shell] .dialog-actions {
+  position: sticky;
+  bottom: -1.5rem;
+  z-index: 1;
+  margin-inline: -1.5rem;
+  margin-bottom: -1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background-color: var(--surface);
+}
+
+/* Below `md` the panel is a sheet docked at the bottom, rising from below the screen. A
+   border of its own colour fills the home-indicator strip. */
 @media (width < 48rem) {
   [data-dialog-shell] > div {
     --arrive-y: 100%;
@@ -1656,20 +1688,8 @@ html:has(dialog:modal:not(.bg-transparent)) {
     width: 100%;
     max-width: none;
     max-height: calc(100dvh - 2.5rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
     border-radius: 1rem 1rem 0 0;
     border-bottom: env(safe-area-inset-bottom, 0px) solid var(--surface);
-  }
-  [data-dialog-shell] .dialog-actions {
-    position: sticky;
-    bottom: -1.5rem;
-    z-index: 1;
-    margin-inline: -1.5rem;
-    margin-bottom: -1.5rem;
-    padding: 0.75rem 1.5rem;
-    border-top: 1px solid var(--line);
-    background-color: var(--surface);
   }
 }
 
@@ -1976,4 +1996,12 @@ body::before {
   .anchored[data-align='center'] {
     position-area: var(--area, block-end);
   }
+}
+
+/* A link inside a sentence is told from the text around it by more than its hue: Nord's and
+   Rosé Pine's brand sits close to their secondary ink. */
+p a.text-brand {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }

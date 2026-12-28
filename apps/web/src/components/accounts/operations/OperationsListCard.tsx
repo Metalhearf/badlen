@@ -6,7 +6,6 @@ import { RecordList, SortMenu, type ColumnSort } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
 import type { TxRow } from '../../../lib/movements';
 import type { CategoryNode } from '../../../lib/categoryTree';
-import { useRestoredScroll } from '../../../lib/useRestoredScroll';
 import { AutoCategorizeButton } from './AutoCategorizeButton';
 import { OperationsTable, TABLE_MIN_WIDTH } from './OperationsTable';
 import { TransactionCard } from './TransactionCard';
@@ -72,7 +71,6 @@ export function OperationsListCard({
   // on the window: from `md` up the sidebar takes 248px of the window, so a 768px one
   // leaves this box narrower than a 700px one does.
   const { ref: listCardRef, narrow } = useNarrowerThan(TABLE_MIN_WIDTH);
-  const scroll = useRestoredScroll();
 
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={listCardRef}>
@@ -114,12 +112,9 @@ export function OperationsListCard({
         />
       )}
       {narrow ? (
-        /* The same window as the table below, and only the axis changes: `overflow-y`
-          rather than `overflow`, since a record has nothing to scroll sideways. No
-          window at all is wrong on a phone: 200 records is 30 000px of page, and it
-          puts "load more", the one control that answers the count in the header,
-          three quarters of an hour of thumb away. */
-        <div className="max-h-[32rem] overflow-y-auto" {...scroll}>
+        // The page scrolls, not a box inside it: a 32rem window on a phone is a second
+        // scroller nested in the first, and the thumb swipes the wrong one.
+        <div>
           <RecordList label={t('transactions.operations')}>
             {rows.map((tx) => (
               <TransactionCard key={tx.id} tx={tx} categories={categories} actions={actions} />

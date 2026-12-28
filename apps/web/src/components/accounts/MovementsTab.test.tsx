@@ -597,8 +597,8 @@ describe('both natures are corrected here, and neither sends the reader elsewher
     // others exactly as they were on file.
     const quantity = dialog.querySelector<HTMLInputElement>('#lot-dialog-quantity')!;
     const unitPrice = dialog.querySelector<HTMLInputElement>('#lot-dialog-unit-price')!;
-    expect(quantity.value).toBe('2.5');
-    expect(unitPrice.value).toBe('100.00');
+    expect(quantity.value).toBe('2,5');
+    expect(unitPrice.value).toBe('100,00');
 
     await act(async () => {
       fireEvent.change(quantity, { target: { value: '3,25' } });

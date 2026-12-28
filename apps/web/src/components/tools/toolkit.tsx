@@ -97,15 +97,12 @@ export function NumberField(props: NumberFieldProps) {
             field they step, carrying `pointer-coarse:min-h-9` right beside them. The
             claim is on the element so `tools/touch.mjs` prints it in its own section
             rather than the app going quiet on 136 targets across seven pages. */}
-        <div
-          data-touch-exempt="equivalent: the number field beside them, 36px under a coarse pointer, takes the same figure typed"
-          className="flex shrink-0 flex-col"
-        >
+        <div className="flex shrink-0 flex-col">
           <button
             type="button"
             aria-label={t('common.increment')}
             onClick={() => stepFrom(step)}
-            className="text-ink-faint hover:text-ink"
+            className="inline-flex items-center justify-center text-ink-faint hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
             <IconCaretUp width={12} height={12} />
           </button>
@@ -113,7 +110,7 @@ export function NumberField(props: NumberFieldProps) {
             type="button"
             aria-label={t('common.decrement')}
             onClick={() => stepFrom(-step)}
-            className="text-ink-faint hover:text-ink"
+            className="inline-flex items-center justify-center text-ink-faint hover:text-ink pointer-coarse:min-h-9 pointer-coarse:min-w-9"
           >
             <IconCaretUp width={12} height={12} className="rotate-180" />
           </button>
@@ -346,15 +343,19 @@ export function TooltipRow({
   );
 }
 
-/** Two-column layout shared by the projection calculators: inputs left, result right. */
+/**
+ * Two-column layout shared by the projection calculators: inputs left, result right.
+ * Stacked, the result comes first: with the inputs above it, a phone showed the headline
+ * a screen and a half down, so the figure a reader came for was off screen.
+ */
 export function ToolShell({ inputs, result }: { inputs: ReactNode; result: ReactNode }) {
   return (
     <Card className="animate-rise overflow-hidden !p-0">
       <div className="grid grid-cols-2 max-lg:grid-cols-1">
-        <div className="@container flex flex-col gap-5 border-r border-line p-6 max-lg:border-r-0 max-lg:border-b">
+        <div className="@container flex flex-col gap-5 border-r border-line p-6 max-lg:order-2 max-lg:border-t max-lg:border-r-0">
           {inputs}
         </div>
-        <div className="@container flex flex-col p-6">{result}</div>
+        <div className="@container flex flex-col p-6 max-lg:order-1">{result}</div>
       </div>
     </Card>
   );

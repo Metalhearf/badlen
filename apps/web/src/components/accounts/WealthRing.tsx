@@ -158,9 +158,10 @@ export function WealthRing({
           </PieChart>
         </ChartFrame>
       </div>
-      {/* Beside the ring the legend is as wide as its words, so it measures nothing itself. */}
+      {/* Beside the ring the legend is as wide as its words, so it measures nothing itself.
+          On a narrow card it is gone: the ledger under the ring says every share again. */}
       <div className="@container @[64rem]:min-w-0 @[64rem]:[container-type:normal]">
-        <div className="mt-4 grid gap-x-4 gap-y-3 text-xs @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[64rem]:mt-0 @[64rem]:grid-cols-[repeat(3,auto)] @[64rem]:gap-x-3 @[64rem]:text-xs @[80rem]:gap-x-7 @[80rem]:text-sm">
+        <div className="mt-4 grid gap-x-4 gap-y-3 text-xs @max-lg:hidden @lg:grid-cols-[repeat(3,minmax(0,16rem))] @lg:text-sm @[64rem]:mt-0 @[64rem]:grid-cols-[repeat(3,auto)] @[64rem]:gap-x-3 @[64rem]:text-xs @[80rem]:gap-x-7 @[80rem]:text-sm">
           {pockets.map((pocket) => (
             <div key={pocket.key} className="min-w-0">
               <p

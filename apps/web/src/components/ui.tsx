@@ -24,6 +24,7 @@ import {
 } from '../lib/date';
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { decimalNumber } from '../lib/decimal';
+import { foldForSearch } from '../lib/categoryTree';
 import { activeLocale, formatNumber } from '../lib/format';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useScrollFade } from '../lib/useScrollFade';
@@ -138,6 +139,14 @@ export function DialogShell({
       // The confirmation inside first: while it is modal, the opener is inert and refuses the focus.
       for (const inner of node.querySelectorAll('dialog')) inner.close();
       node.close();
+      // The opener a closing dialog hands the focus back to can be gone by then (a deleted
+      // row): the focus would fall to the page's root and the keyboard start over from the top.
+      requestAnimationFrame(() => {
+        if (node.isConnected) return;
+        const at = document.activeElement;
+        if (!at || at === document.body)
+          document.getElementById('main')?.focus({ preventScroll: true });
+      });
       if (typeof node.animate !== 'function' || !panel) return;
       // Still in the page after the commit: StrictMode's rehearsal, not a close. Otherwise a
       // copy walks the way in backwards, in the top layer over whatever dialog is left.
@@ -172,7 +181,7 @@ export function DialogShell({
       {...name}
       tabIndex={-1}
       data-dialog-shell
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain bg-ink/40 p-0 text-ink backdrop:bg-transparent"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain bg-[var(--scrim)] p-0 text-ink backdrop:bg-transparent"
       // The browser's close request (Escape reaches here only if no layer took it first).
       onCancel={(e) => {
         e.preventDefault();
@@ -556,8 +565,14 @@ export function TextField({
             props.onInput?.(e);
           }}
           onInvalid={(e) => {
+            // The sentence under the field says it; the browser's bubble would say it twice
+            // and cover the next label. Cancelling the event also cancels the browser's
+            // move to the first refused field, so it is done here.
+            e.preventDefault();
+            const el = e.currentTarget;
+            if (el.form?.querySelector(':invalid') === el) el.focus();
             edited.current = true;
-            check(e.currentTarget);
+            check(el);
             props.onInvalid?.(e);
           }}
           onKeyUp={(e) => {
@@ -1083,6 +1098,7 @@ export function Select<T extends string>({
   more,
   placeholder,
   error,
+  searchable = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -1090,6 +1106,8 @@ export function Select<T extends string>({
   /** What the trigger reads while the value is none of the options. */
   placeholder?: string;
   error?: string | null;
+  /** A search box above the entries, for a list too long to scan: the 106 categories. */
+  searchable?: boolean;
   buttonClassName?: string;
   align?: 'left' | 'right';
   ariaLabel?: string;
@@ -1107,11 +1125,20 @@ export function Select<T extends string>({
     panel: (done: () => void) => ReactNode;
   };
 }) {
+  const { t: tCommon } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [onMore, setOnMore] = useState(false);
+  const [query, setQuery] = useState('');
   useEffect(() => {
-    if (!open) setOnMore(false);
+    if (!open) {
+      setOnMore(false);
+      setQuery('');
+    }
   }, [open]);
+  const wanted = foldForSearch(query.trim());
+  const shownOptions = wanted
+    ? options.filter((o) => foldForSearch(o.label).includes(wanted))
+    : options;
   const current = options.find((o) => o.value === value);
   const described = options.some((o) => o.hint);
   // Where focus lands without a current value; -1 focuses nothing.
@@ -1172,7 +1199,7 @@ export function Select<T extends string>({
           {...popover.panel}
           data-align={align === 'right' ? 'end' : undefined}
           className={clsx(
-            'anchored max-h-72 overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+            'anchored max-h-[min(26rem,calc(100dvh-1rem))] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
             described ? 'min-w-[17rem]' : 'min-w-[11rem]',
           )}
         >
@@ -1194,6 +1221,32 @@ export function Select<T extends string>({
             </div>
           ) : (
             <>
+              {searchable && (
+                <input
+                  type="search"
+                  data-autofocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label={tCommon('select.search')}
+                  placeholder={tCommon('select.search')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      e.currentTarget.parentElement
+                        ?.querySelector<HTMLElement>('[role=option]:not([aria-disabled])')
+                        ?.focus();
+                    }
+                    // Enter in the box is never a submit of the form around the list.
+                    if (e.key === 'Enter') e.preventDefault();
+                  }}
+                  className="no-native-clear mb-1 w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-9"
+                />
+              )}
+              {searchable && wanted && shownOptions.length === 0 && (
+                <p role="status" className="px-3 py-2 text-sm text-ink-faint">
+                  {tCommon('select.noMatch')}
+                </p>
+              )}
               <div
                 role="listbox"
                 aria-label={ariaLabel}
@@ -1202,14 +1255,17 @@ export function Select<T extends string>({
                   moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
                 }
               >
-                {options.map((o, i) => (
+                {shownOptions.map((o, i) => (
                   <button
                     key={o.value}
                     type="button"
                     role="option"
                     aria-selected={o.value === value}
                     aria-disabled={o.disabled || undefined}
-                    data-autofocus={(current ? o.value === value : i === firstOffered) || undefined}
+                    data-autofocus={
+                      (!searchable && (current ? o.value === value : i === firstOffered)) ||
+                      undefined
+                    }
                     onClick={() => {
                       if (o.disabled) return;
                       onChange(o.value);
@@ -1351,7 +1407,7 @@ export function MultiSelect<T extends string>({
             moveAmong(e, [...e.currentTarget.querySelectorAll<HTMLElement>('[role=option]')])
           }
           data-align={align === 'right' ? 'end' : undefined}
-          className="anchored max-h-72 min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+          className="anchored max-h-[min(26rem,calc(100dvh-1rem))] min-w-[13rem] overflow-auto overscroll-contain rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
         >
           <button
             type="button"

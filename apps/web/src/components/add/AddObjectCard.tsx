@@ -119,7 +119,7 @@ export function AddObjectCard({
         {t(`add.tiles.${presetCategory === 'metaux' ? 'metals' : 'exotic'}.title`)}
       </h2>
       <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="o-name"
             name="name"
@@ -143,7 +143,7 @@ export function AddObjectCard({
             />
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="o-qty"
             name="quantity"
@@ -161,7 +161,7 @@ export function AddObjectCard({
             required
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             id="o-buy"
             name="purchasePrice"

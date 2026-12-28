@@ -47,7 +47,7 @@ export function ConfigUnreachableNotice({
         type="button"
         onClick={retrying ? undefined : onRetry}
         aria-disabled={retrying || undefined}
-        className="mt-2 text-sm text-brand hover:underline aria-disabled:opacity-60"
+        className="mt-2 text-sm text-brand hover:underline aria-disabled:opacity-60 pointer-coarse:min-h-9"
       >
         {t('configFailed.retry')}
       </button>

@@ -8,7 +8,7 @@ import { categoryOptions } from '../lib/categoryTree';
 import { Button, Chip, DateField, DialogShell, Refusal, Select, Switch, TextField } from './ui';
 import { useRefusalFocus } from '../lib/useRefusalFocus';
 import type { TxRow } from '../lib/movements';
-import { decimalInput } from '../lib/decimal';
+import { decimalInput, seedDecimal } from '../lib/decimal';
 import { activeLocale } from '../lib/format';
 import { formatDate } from '../lib/preferences';
 
@@ -77,11 +77,11 @@ export function TransactionDialog({
     tx?.accountId ?? rememberedAccount ?? (openAccounts.length === 1 ? openAccounts[0]!.id : ''),
   );
   const [date, setDate] = useState(tx?.date ?? recent?.date ?? formatDate(new Date(), 'iso'));
-  const [amount, setAmount] = useState(tx?.amount ?? '');
+  const [amount, setAmount] = useState(seedDecimal(tx?.amount, activeLocale()));
   const [label, setLabel] = useState(tx?.label ?? '');
   const [type, setType] = useState(tx?.type ?? '');
-  const [fee, setFee] = useState(tx?.fee ?? '');
-  const [tax, setTax] = useState(tx?.tax ?? '');
+  const [fee, setFee] = useState(seedDecimal(tx?.fee, activeLocale()));
+  const [tax, setTax] = useState(seedDecimal(tx?.tax, activeLocale()));
   const [categoryId, setCategoryId] = useState(tx?.categoryId ?? '');
   const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -336,6 +336,7 @@ export function TransactionDialog({
               <span className="text-ink-soft">{t('transactions.form.category')}</span>
               <Select
                 fullWidth
+                searchable
                 value={categoryId}
                 onChange={setCategoryId}
                 ariaLabel={t('transactions.form.category')}

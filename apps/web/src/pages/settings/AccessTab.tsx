@@ -396,7 +396,7 @@ function ApiKeysCard() {
                       setToRevoke(k);
                     }}
                     aria-label={t('apiKeys.revokeNamed', { name: k.name })}
-                    className="shrink-0 text-xs text-ink-faint hover:text-negative"
+                    className="shrink-0 text-xs text-ink-faint hover:text-negative pointer-coarse:min-h-9 pointer-coarse:px-2"
                   >
                     {t('apiKeys.revoke')}
                   </button>

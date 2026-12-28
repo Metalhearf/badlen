@@ -75,8 +75,8 @@ describe('repairing a held line', () => {
         onDone={() => {}}
       />,
     );
-    expect(field(/quantité/i).value).toBe('0.123456789012345678');
-    expect(field(/montant investi/i).value).toBe('15000.00');
+    expect(field(/quantité/i).value).toBe('0,123456789012345678');
+    expect(field(/montant investi/i).value).toBe('15000,00');
     expect(field(/frais payés/i).value).toBe('');
   });
 
@@ -139,7 +139,7 @@ describe('repairing a held line', () => {
 
       await type(field(/quantité/i), '10');
 
-      expect(field(/montant investi/i).value).toBe('1500.00');
+      expect(field(/montant investi/i).value).toBe('1500,00');
       // The sentence explains the figure, names the one it came from, and says what to
       // do with it. It is not an alert: nothing here is a problem to fix.
       const note = screen.getByText(/au prorata/);
@@ -163,7 +163,7 @@ describe('repairing a held line', () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/frais payés/i), '24');
       await click(/enregistrer/i);
-      expect(field(/montant investi/i).value).toBe('15000.00');
+      expect(field(/montant investi/i).value).toBe('15000,00');
       expect(screen.queryByText(/au prorata/)).toBeNull();
       expect(patch.mock.calls[0]![1]).toMatchObject({ costBasis: '15000.00' });
     });
@@ -192,7 +192,7 @@ describe('repairing a held line', () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
       await type(field(/quantité/i), '100');
-      expect(field(/montant investi/i).value).toBe('15000.00');
+      expect(field(/montant investi/i).value).toBe('15000,00');
       expect(screen.queryByText(/au prorata/)).toBeNull();
     });
 
@@ -200,7 +200,7 @@ describe('repairing a held line', () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
       await type(field(/quantité/i), '10.');
-      expect(field(/montant investi/i).value).toBe('1500.00');
+      expect(field(/montant investi/i).value).toBe('1500,00');
     });
 
     it('offers nothing when the line never said what it cost', async () => {
@@ -213,7 +213,7 @@ describe('repairing a held line', () => {
     it('accepts a comma on the quantity when computing the pro rata', async () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '2,5');
-      expect(field(/montant investi/i).value).toBe('375.00');
+      expect(field(/montant investi/i).value).toBe('375,00');
     });
 
     it('says the same thing in English', async () => {

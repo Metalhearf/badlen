@@ -938,9 +938,14 @@ function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, onBudget }: 
         dominantBaseline="middle"
         fontSize={11}
         fill="var(--ink)"
+        // A halo in the card's colour: the labels of the last column sit over the ribbons.
+        stroke="var(--surface)"
+        strokeWidth={3}
+        strokeLinejoin="round"
+        paintOrder="stroke"
       >
         <tspan fontWeight={500}>{payload?.name}</tspan>
-        <tspan fill="var(--ink-faint)">
+        <tspan fill="var(--ink-soft)">
           {' '}
           <Money>{formatEur(payload?.value ?? 0, { compact: true })}</Money>
         </tspan>

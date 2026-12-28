@@ -110,7 +110,7 @@ describe('before the first lot, the screen announces the switch', () => {
     // what every total reads, and it is corrected here as it always was.
     patch.mockResolvedValue({});
     form(false);
-    expect((screen.getByLabelText(/frais payés/i) as HTMLInputElement).value).toBe('9.90');
+    expect((screen.getByLabelText(/frais payés/i) as HTMLInputElement).value).toBe('9,90');
     await click(/enregistrer/i);
     expect(patch).toHaveBeenCalledWith(
       '/accounts/acc-1/holdings/hold-1',
@@ -195,7 +195,7 @@ describe('lots that say nothing about fees leave the fees field', () => {
     expect(screen.queryByRole('textbox', { name: /quantité/i })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /montant investi/i })).toBeNull();
     const fees = screen.getByLabelText(/frais payés/i) as HTMLInputElement;
-    expect(fees.value).toBe('9.90');
+    expect(fees.value).toBe('9,90');
     // And no sentence claiming the lots answered about a figure they never mentioned.
     expect(screen.queryByLabelText(/somme des frais de chaque ordre/)).toBeNull();
   });

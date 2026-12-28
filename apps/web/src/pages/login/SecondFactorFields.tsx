@@ -73,7 +73,7 @@ export function SecondFactorLinks({
         type="button"
         onClick={onToggle}
         disabled={busy}
-        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50"
+        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50 pointer-coarse:min-h-9"
       >
         <span className="text-brand">
           {useRecovery ? t('link.useTotp') : t('link.useRecovery')}
@@ -83,7 +83,7 @@ export function SecondFactorLinks({
         type="button"
         onClick={onBack}
         disabled={busy}
-        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50"
+        className="text-left text-sm text-ink-soft hover:text-ink disabled:opacity-50 pointer-coarse:min-h-9"
       >
         <span className="text-brand">{t('link.backToLogin')}</span>
       </button>

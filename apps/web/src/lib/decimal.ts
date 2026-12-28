@@ -29,6 +29,13 @@ export function decimalInput(typed: string, locale: Locale): string | undefined 
 export const decimalText = (value: number, locale: Locale): string =>
   locale === 'fr' ? String(value).replace('.', ',') : String(value);
 
+/**
+ * An exact stored decimal (`'12.50'`) as an edit box opens on it: the reader's separator,
+ * every digit kept. `decimalText` takes a number and would drop a trailing zero.
+ */
+export const seedDecimal = (value: string | null | undefined, locale: Locale): string =>
+  value == null ? '' : locale === 'fr' ? value.replace('.', ',') : value;
+
 /** The same, for a field whose zero means "not filled in" (an amount invested of 0). */
 export function optionalDecimalInput(typed: string, locale: Locale): string | undefined {
   const value = decimalInput(typed, locale);

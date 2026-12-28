@@ -505,7 +505,9 @@ export function InsightsGrid({ title }: { title?: string }) {
                   // the keyboard path opens the card the same way.
                   'animate-rise relative flex flex-col gap-2 hover:z-10 focus-within:z-10',
                   i === shown.length - 1 && lastTileSpan(shown.length),
-                  isHidden && 'opacity-45',
+                  // On the contents: `animate-rise` fills opacity 1 for good, which beats an
+                  // opacity set on the tile itself. The toggle stays at full strength.
+                  isHidden && '[&>:not(button)]:opacity-45',
                 )}
               >
                 {manage && (
@@ -513,7 +515,7 @@ export function InsightsGrid({ title }: { title?: string }) {
                     onClick={() => toggle(c.id)}
                     aria-label={isHidden ? t('insights.show') : t('insights.hide')}
                     title={isHidden ? t('insights.show') : t('insights.hide')}
-                    className="absolute right-3 top-3 rounded p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                    className="absolute right-1.5 top-1.5 inline-flex size-9 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink"
                   >
                     <EyeIcon open={!isHidden} />
                   </button>

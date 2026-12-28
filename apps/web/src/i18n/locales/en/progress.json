@@ -19,6 +19,7 @@
     "title_one": "Achievement unlocked",
     "title_other": "Achievements unlocked",
     "group": "{{count}} achievements in \"{{tier}}\"",
+    "many": "{{count}} achievements",
     "cta": "See my progress",
     "close": "Close"
   },
