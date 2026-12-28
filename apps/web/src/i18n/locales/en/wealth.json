@@ -7,6 +7,19 @@
     "addAccount": "Add an account",
     "allCategories": "All categories",
     "snapshotNote": "The curve builds up as the daily history points accumulate.",
+    "todo": {
+      "title": "To do",
+      "balances_one": "{{count}} balance has not been updated in over 3 months",
+      "balances_other": "{{count}} balances have not been updated in over 3 months",
+      "uncategorized_one": "{{count}} transaction has no category",
+      "uncategorized_other": "{{count}} transactions have no category",
+      "recurring_one": "{{count}} recurring expense changed price",
+      "recurring_other": "{{count}} recurring expenses changed price",
+      "goals_one": "{{count}} goal is past its date",
+      "goals_other": "{{count}} goals are past their date",
+      "bank_one": "{{count}} bank access is ending or has ended",
+      "bank_other": "{{count}} bank accesses are ending or have ended"
+    },
     "insightsTitle": "Key figures",
     "blank": {
       "title": "Your net worth starts here",

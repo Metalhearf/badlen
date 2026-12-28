@@ -13,6 +13,7 @@ import { AllocationCard } from '../components/AllocationCard';
 import { OverviewSplit, THREE_COLUMNS } from '../components/OverviewSplit';
 import { ExpensesDonutCard, usePrefetchExpenses } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
+import { TodoCard } from '../components/TodoCard';
 import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
@@ -157,6 +158,8 @@ export function Dashboard() {
 
         {/* Narrower, a row of its own, where the ring has the width it needs. */}
         {!wide && <ExpensesDonutCard period={period} />}
+
+        <TodoCard />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

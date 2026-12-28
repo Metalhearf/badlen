@@ -39,7 +39,7 @@ export interface BankSyncStatus {
 /** Where every automatic source is listed and managed. */
 export const SYNCS_PATH = '/reglages/synchronisations';
 
-const WARN_MS = 14 * 86_400_000;
+export const WARN_MS = 14 * 86_400_000;
 // The countries the reading service covers.
 const COUNTRIES =
   'AT BE BG CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(
