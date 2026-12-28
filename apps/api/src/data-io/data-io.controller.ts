@@ -85,11 +85,12 @@ export class DataIoController {
   }
 
   /** Gamification never breaks a restore: a failed read just means nothing is marked. */
-  private unseenAchievements(userId: string): Promise<string[]> {
-    return this.achievements.build(userId).then(
-      (a) => a.unseen,
-      () => [],
-    );
+  private async unseenAchievements(userId: string): Promise<string[]> {
+    try {
+      return (await this.achievements.build(userId)).unseen;
+    } catch {
+      return [];
+    }
   }
 
   /**
