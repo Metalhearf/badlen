@@ -611,6 +611,5 @@
   "credential.saving": "Enregistrement…",
   "admin.bankSyncTitle": "Connexion bancaire",
   "admin.bankSyncDescription": "Tant que cette option est activée, chaque utilisateur peut relier ses comptes courants à sa banque, avec la clé de sa propre application.",
-  "about.whatsNew": "Nouveautés",
   "about.whatsNewOpen": "Voir les nouveautés"
 }

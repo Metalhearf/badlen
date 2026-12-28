@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '../../components/ui';
-import { IconGitFork } from '../../components/icons';
+import { Button, Card } from '../../components/ui';
+import { IconGitFork, IconSparkles } from '../../components/icons';
 import { APP_VERSION } from '../../lib/version';
 import { useWhatsNew } from '../../lib/whatsNew';
 
@@ -21,20 +21,16 @@ export function AboutCard() {
         <dd className="font-medium">
           {t('about.applicationValue', { tagline: t('app.tagline', { ns: 'common' }) })}
         </dd>
-        <dt className="text-ink-faint">{t('about.version')}</dt>
+        <dt className="self-baseline text-ink-faint">{t('about.version')}</dt>
         {/* The committed VERSION file, compiled in at build time, and the same figure the
             API serves at GET /version. Not the git commit, which a self-hosted image is
             built without a history to ask for. See apps/web/src/lib/version.ts. */}
-        <dd className="tnum font-medium">{APP_VERSION}</dd>
-        <dt className="text-ink-faint">{t('about.whatsNew')}</dt>
-        <dd>
-          <button
-            type="button"
-            onClick={whatsNew.open}
-            className="font-medium text-brand hover:underline pointer-coarse:min-h-9"
-          >
+        <dd className="flex flex-wrap items-center gap-x-3 gap-y-2 self-baseline">
+          <span className="tnum font-medium">{APP_VERSION}</span>
+          <Button variant="outline" size="sm" onClick={whatsNew.open}>
+            <IconSparkles aria-hidden width={14} height={14} />
             {t('about.whatsNewOpen')}
-          </button>
+          </Button>
         </dd>
         <dt className="text-ink-faint">{t('about.license')}</dt>
         <dd className="font-medium">AGPL-3.0</dd>
