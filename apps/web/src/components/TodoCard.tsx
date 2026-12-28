@@ -62,18 +62,14 @@ export function TodoCard({ className }: { className?: string }) {
   if (items.length === 0) return null;
 
   return (
-    <Card
-      className={`flex flex-col gap-3 lg:flex-row lg:items-baseline lg:gap-8 ${className ?? ''}`}
-    >
-      <h2 className="font-display text-lg tracking-tight lg:shrink-0">
-        {t('dashboard.todo.title')}
-      </h2>
-      <ul className="flex flex-col divide-y divide-line lg:grid lg:flex-1 lg:grid-cols-[repeat(auto-fill,minmax(26rem,1fr))] lg:gap-x-8 lg:divide-y-0">
+    <Card className={className}>
+      <h2 className="font-display text-lg tracking-tight">{t('dashboard.todo.title')}</h2>
+      <ul className="mt-3 flex flex-col divide-y divide-line">
         {items.map((item) => (
           <li key={item.kind}>
             <Link
               to={item.to}
-              className="flex items-center justify-between gap-4 py-2.5 text-sm text-ink hover:text-accent pointer-coarse:min-h-11 lg:justify-start lg:gap-2"
+              className="flex items-center justify-between gap-4 py-2.5 text-sm text-ink hover:text-accent pointer-coarse:min-h-11"
             >
               <span>{t(`dashboard.todo.${item.kind}`, { count: item.count })}</span>
               <span aria-hidden="true" className="text-ink-faint">

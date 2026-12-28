@@ -85,6 +85,27 @@ describe('the rule between the two panels', () => {
     expect(render0().className).toContain('lg:min-h-117');
   });
 
+  // The to-do under the allocation is as wide as it only if both rows share the tracks.
+  it('draws a lower row on the same two tracks as the cards above it', () => {
+    installMatchMedia(true);
+    const { container } = render(
+      <OverviewSplit
+        left={<p>courbe</p>}
+        right={<p>répartition</p>}
+        lower={
+          <>
+            <p>dépenses</p>
+            <p>à faire</p>
+          </>
+        }
+      />,
+    );
+    const [top, lower] = [...container.children] as HTMLElement[];
+    expect(lower!.style.gridTemplateColumns).toBe(top!.style.gridTemplateColumns);
+    expect(lower!.textContent).toBe('dépensesà faire');
+    expect(lower!.querySelector('[role="separator"]')).toBeNull();
+  });
+
   it('is not in the document at all where the panels stack', () => {
     installMatchMedia(false);
     const stacked = render0();
