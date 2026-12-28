@@ -259,16 +259,22 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     <>
       {(columns.lot || columns.balance || anyExplained) && (
         <p className="measure-note flex items-baseline gap-1 text-xs text-ink-faint">
-          {columns.balance ? t('accounts.movements.balance.hint') : null}
-          <InfoDot
-            text={[
-              columns.balance ? t('accounts.movements.balance.note') : null,
-              anyExplained ? t('accounts.movements.balance.explainedNote') : null,
-              columns.lot ? t('accounts.movements.perfNote') : null,
-            ]
-              .filter(Boolean)
-              .join('\n\n')}
-          />
+          {columns.balance
+            ? t('accounts.movements.balance.hint')
+            : columns.lot
+              ? null
+              : t('accounts.movements.balance.explainedNote')}
+          {(columns.balance || columns.lot) && (
+            <InfoDot
+              text={[
+                columns.balance ? t('accounts.movements.balance.note') : null,
+                anyExplained ? t('accounts.movements.balance.explainedNote') : null,
+                columns.lot ? t('accounts.movements.perfNote') : null,
+              ]
+                .filter(Boolean)
+                .join('\n\n')}
+            />
+          )}
         </p>
       )}
 
