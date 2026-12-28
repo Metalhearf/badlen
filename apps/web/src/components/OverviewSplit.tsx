@@ -19,10 +19,11 @@ export const DEFAULT_WIDE = [47, 71];
 /**
  * Floors in pixels, measured on the running app, since a percentage is 189px on a laptop
  * and 422px on a desk screen. 545 keeps the curve's figure whole and its legend on one
- * line an entry; 290 keeps every default breakdown name whole.
+ * line an entry; 328 keeps every default breakdown name whole (`Obligations et prêts`
+ * needs 327).
  */
 const CURVE_MIN_PX = 545;
-const BREAKDOWN_MIN_PX = 290;
+const BREAKDOWN_MIN_PX = 328;
 /** The spending list: its longest demonstration name, `Abonnements et téléphonie`, whole. */
 const SPENDING_MIN_PX = 360;
 
@@ -41,9 +42,6 @@ const MAGNET_PX = 14;
 
 /** Tailwind's `lg`, where this row becomes two columns. Below it the panels stack. */
 const TWO_COLUMNS = '(min-width: 64rem)';
-
-/** From a 1600px window the spending card joins the row as a third panel. */
-export const THREE_COLUMNS = '(min-width: 100rem)';
 
 /** Half of the row's `gap-4`: the handle sits on the centre line of the gutter. */
 const HALF_GAP_PX = 8;
@@ -75,8 +73,9 @@ export function travel(
   for (let j = 1; j <= i; j++) lo = Math.ceil(lo + between(j));
   let hi = Math.floor(100 - asPct(layout.floors[last + 1]! + HALF_GAP_PX));
   for (let j = last - 1; j >= i; j--) hi = Math.floor(hi - between(j + 1));
-  let min = Math.min(fallback, lo);
-  let max = Math.max(fallback, hi);
+  const home = lo <= hi ? Math.min(Math.max(fallback, lo), hi) : fallback;
+  let min = Math.min(home, lo);
+  let max = Math.max(home, hi);
   const before = rules[i - 1];
   const after = rules[i + 1];
   if (before !== undefined) min = Math.max(min, Math.ceil(before + between(i)));
@@ -84,11 +83,16 @@ export function travel(
   return { min, max };
 }
 
+function homeAt(width: number, i: number, layout: Layout): number {
+  const { min, max } = travel(width, i, [], layout);
+  return Math.min(max, Math.max(min, layout.defaults[i]!));
+}
+
 function clamp(value: unknown, width: number, i: number, rules: readonly number[], layout: Layout) {
   const { min, max } = travel(width, i, rules, layout);
   return Math.min(
     max,
-    Math.max(min, Number.isFinite(value) ? (value as number) : layout.defaults[i]!),
+    Math.max(min, Number.isFinite(value) ? (value as number) : homeAt(width, i, layout)),
   );
 }
 
@@ -122,10 +126,13 @@ export function OverviewSplit({
   left,
   right,
   third,
+  lower,
 }: {
   left: ReactNode;
   right: ReactNode;
   third?: ReactNode;
+  /** A second row on the same two tracks, so its right card is as wide as `right` above it. */
+  lower?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
   const twoColumns = useMediaQuery(TWO_COLUMNS);
@@ -234,21 +241,31 @@ export function OverviewSplit({
   };
 
   return (
-    <div
-      ref={setRow}
-      /* A fixed minimum height, so dragging does not move the page; the chart and legends give. */
-      className={`relative grid grid-cols-1 items-stretch gap-4 ${third ? 'lg:min-h-125' : 'lg:min-h-117'}`}
-      style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
-    >
-      {[left, right, third].map(
-        (panel, i) =>
-          panel && (
-            <Fragment key={i}>
-              {panel}
-              {twoColumns && i < rules.length && handle(i)}
-            </Fragment>
-          ),
+    <>
+      <div
+        ref={setRow}
+        /* A fixed minimum height, so dragging does not move the page; the chart and legends give. */
+        className={`relative grid grid-cols-1 items-stretch gap-4 ${third ? 'lg:min-h-125' : 'lg:min-h-117'}`}
+        style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
+      >
+        {[left, right, third].map(
+          (panel, i) =>
+            panel && (
+              <Fragment key={i}>
+                {panel}
+                {twoColumns && i < rules.length && handle(i)}
+              </Fragment>
+            ),
+        )}
+      </div>
+      {lower && (
+        <div
+          className="grid grid-cols-1 gap-4"
+          style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
+        >
+          {lower}
+        </div>
       )}
-    </div>
+    </>
   );
 }

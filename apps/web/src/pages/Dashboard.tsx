@@ -7,10 +7,9 @@ import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/preferences';
 import { overWindow } from '../lib/period';
 import { usePersistentState } from '../lib/usePersistentState';
-import { useMediaQuery } from '../lib/useMediaQuery';
 import { categoryOptions } from '../lib/wealthScreen';
 import { AllocationCard } from '../components/AllocationCard';
-import { OverviewSplit, THREE_COLUMNS } from '../components/OverviewSplit';
+import { OverviewSplit } from '../components/OverviewSplit';
 import { ExpensesDonutCard, usePrefetchExpenses } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { TodoCard } from '../components/TodoCard';
@@ -47,7 +46,6 @@ export function categoryParam(picked: string[]): string {
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
-  const wide = useMediaQuery(THREE_COLUMNS);
   const [period, setPeriod] = useUrlPeriod(TIME_WINDOWS, overWindow(readDefaultWindow()));
   const [categories, setCategories] = usePersistentState<string[]>(
     PREF_DASHBOARD_CATEGORIES_KEY,
@@ -110,9 +108,8 @@ export function Dashboard() {
           figure rather than a title, so without this the populated dashboard has no
           heading at all. The key is the one the empty-state branch above displays. */}
         <h1 className="sr-only">{t('dashboard.title')}</h1>
-        {/* Top row: net-worth chart beside allocation, equal height, 70/30 until the
-          reader moves the rule between them, and the spending beside them from a 1600px
-          window. */}
+        {/* Net-worth chart beside allocation, equal height, 70/30 until the reader moves the
+          rule between them; spending and the to-do sit under them on the same two tracks. */}
         <OverviewSplit
           /* Net-worth card: gross/net + category + window all live here */
           left={
@@ -152,15 +149,19 @@ export function Dashboard() {
           right={
             <AllocationCard accounts={data.accounts} netWorth={data.netWorth} className="h-full" />
           }
-          /* Where the money went, over the same window the curve is set to: a third card,
-             drawn as bars, where the window has room for it. */
-          third={wide && <ExpensesDonutCard period={period} compact className="h-full" />}
+          /* Where the money went, and what needs doing, on the two tracks above: the to-do
+             is as wide as the allocation, and it takes its place on a phone, right after it. */
+          lower={
+            <>
+              <ExpensesDonutCard
+                period={period}
+                maxRows={5}
+                className="min-w-0 lg:only:col-span-2"
+              />
+              <TodoCard className="order-first lg:order-none" />
+            </>
+          }
         />
-
-        {/* Narrower, a row of its own, where the ring has the width it needs. */}
-        {!wide && <ExpensesDonutCard period={period} />}
-
-        <TodoCard />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />
