@@ -40,7 +40,9 @@ function serve() {
           ? PROFILE
           : p === '/accounts'
             ? ACCOUNTS
-            : INSIGHTS) as unknown,
+            : p.startsWith('/budget')
+              ? { recurring: [] }
+              : INSIGHTS) as unknown,
     ),
   );
 }

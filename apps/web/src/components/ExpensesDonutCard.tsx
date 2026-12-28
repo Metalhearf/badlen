@@ -83,7 +83,6 @@ export function ExpensesDonutCard({
   period,
   className,
   compact,
-  maxRows = SPEND_HUES.length,
 }: {
   period: Period;
   className?: string;
@@ -92,8 +91,6 @@ export function ExpensesDonutCard({
    * by side read as two halves of one split, where one divides a stock and this a flow.
    */
   compact?: boolean;
-  /** Rows drawn before the rest folds into one "other" row; the overview keeps it short. */
-  maxRows?: number;
 }) {
   const { t } = useTranslation('wealth');
   const { active, dim, highlight } = useActiveSegment();
@@ -124,9 +121,9 @@ export function ExpensesDonutCard({
         return { ...r, color, slices: [sliceKey(r)] };
       });
     };
-    if (rows.length <= maxRows) return apart(rows);
-    const head = rows.slice(0, maxRows - 1);
-    const rest = rows.slice(maxRows - 1);
+    if (rows.length <= SPEND_HUES.length) return apart(rows);
+    const head = rows.slice(0, SPEND_HUES.length - 1);
+    const rest = rows.slice(SPEND_HUES.length - 1);
     return [
       ...apart(head),
       {
@@ -139,7 +136,7 @@ export function ExpensesDonutCard({
         count: rest.reduce((s, r) => s + r.count, 0),
       },
     ];
-  }, [rows, t, maxRows]);
+  }, [rows, t]);
 
   // The shares computed once, for the arcs, the rows and the bubble alike. The legend
   // used to work its own percentage out beside the ring, which is one arithmetic in two

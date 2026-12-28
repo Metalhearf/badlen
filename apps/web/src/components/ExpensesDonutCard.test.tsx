@@ -46,14 +46,14 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-async function renderOver(period: Period, rows: Row[] = [], compact = false, maxRows?: number) {
+async function renderOver(period: Period, rows: Row[] = [], compact = false) {
   get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { container } = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ExpensesDonutCard period={period} compact={compact} maxRows={maxRows} />
+        <ExpensesDonutCard period={period} compact={compact} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -227,20 +227,6 @@ describe('each slice of the expenses card, opened as the operations behind it', 
     await renderCard('all', rows);
 
     expect(href('Autres').searchParams.get('depenses')).toBe('c7,c8,c9,c10,none');
-  });
-
-  // The overview asks for 5 rows so the card beside the to-do stays short.
-  it('folds everything past the first four into "Autres" when the overview asks for 5 rows', async () => {
-    const rows = Array.from({ length: 12 }, (_, i) => ({
-      categoryId: `c${i}`,
-      name: `Catégorie ${i}`,
-      total: String(100 - i),
-      count: 5,
-    }));
-    await renderOver(overWindow('all'), rows, false, 5);
-
-    expect(href('Autres').searchParams.get('depenses')).toBe('c4,c5,c6,c7,c8,c9,c10,c11');
-    expect(screen.queryByText('Catégorie 4')).toBeNull();
   });
 });
 

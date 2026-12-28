@@ -18,7 +18,14 @@
       "goals_one": "{{count}} goal is past its date",
       "goals_other": "{{count}} goals are past their date",
       "bank_one": "{{count}} bank access is ending or has ended",
-      "bank_other": "{{count}} bank accesses are ending or have ended"
+      "bank_other": "{{count}} bank accesses are ending or have ended",
+      "hint": {
+        "balances": "Update them so your net worth stays right",
+        "uncategorized": "So your budget stays accurate",
+        "recurring": "Confirm the new price",
+        "goals": "Adjust the date or the contribution",
+        "bank": "Renew it to keep syncing"
+      }
     },
     "insightsTitle": "Key figures",
     "blank": {

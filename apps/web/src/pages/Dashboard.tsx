@@ -12,7 +12,6 @@ import { AllocationCard } from '../components/AllocationCard';
 import { OverviewSplit } from '../components/OverviewSplit';
 import { ExpensesDonutCard, usePrefetchExpenses } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
-import { TodoCard } from '../components/TodoCard';
 import { InsightsGrid, usePrefetchInsightsGrid } from '../components/InsightsGrid';
 import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
@@ -109,7 +108,7 @@ export function Dashboard() {
           heading at all. The key is the one the empty-state branch above displays. */}
         <h1 className="sr-only">{t('dashboard.title')}</h1>
         {/* Net-worth chart beside allocation, equal height, 70/30 until the reader moves the
-          rule between them; spending and the to-do sit under them on the same two tracks. */}
+          rule between them. */}
         <OverviewSplit
           /* Net-worth card: gross/net + category + window all live here */
           left={
@@ -149,19 +148,9 @@ export function Dashboard() {
           right={
             <AllocationCard accounts={data.accounts} netWorth={data.netWorth} className="h-full" />
           }
-          /* Where the money went, and what needs doing, on the two tracks above: the to-do
-             is as wide as the allocation, and it takes its place on a phone, right after it. */
-          lower={
-            <>
-              <ExpensesDonutCard
-                period={period}
-                maxRows={5}
-                className="min-w-0 lg:only:col-span-2"
-              />
-              <TodoCard className="order-first lg:order-none" />
-            </>
-          }
         />
+
+        <ExpensesDonutCard period={period} />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

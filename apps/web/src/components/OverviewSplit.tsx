@@ -126,13 +126,10 @@ export function OverviewSplit({
   left,
   right,
   third,
-  lower,
 }: {
   left: ReactNode;
   right: ReactNode;
   third?: ReactNode;
-  /** A second row on the same two tracks, so its right card is as wide as `right` above it. */
-  lower?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
   const twoColumns = useMediaQuery(TWO_COLUMNS);
@@ -241,31 +238,21 @@ export function OverviewSplit({
   };
 
   return (
-    <>
-      <div
-        ref={setRow}
-        /* A fixed minimum height, so dragging does not move the page; the chart and legends give. */
-        className={`relative grid grid-cols-1 items-stretch gap-4 ${third ? 'lg:min-h-125' : 'lg:min-h-117'}`}
-        style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
-      >
-        {[left, right, third].map(
-          (panel, i) =>
-            panel && (
-              <Fragment key={i}>
-                {panel}
-                {twoColumns && i < rules.length && handle(i)}
-              </Fragment>
-            ),
-        )}
-      </div>
-      {lower && (
-        <div
-          className="grid grid-cols-1 gap-4"
-          style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
-        >
-          {lower}
-        </div>
+    <div
+      ref={setRow}
+      /* A fixed minimum height, so dragging does not move the page; the chart and legends give. */
+      className={`relative grid grid-cols-1 items-stretch gap-4 ${third ? 'lg:min-h-125' : 'lg:min-h-117'}`}
+      style={twoColumns ? { gridTemplateColumns: tracks(rules) } : undefined}
+    >
+      {[left, right, third].map(
+        (panel, i) =>
+          panel && (
+            <Fragment key={i}>
+              {panel}
+              {twoColumns && i < rules.length && handle(i)}
+            </Fragment>
+          ),
       )}
-    </>
+    </div>
   );
 }
