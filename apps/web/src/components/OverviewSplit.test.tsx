@@ -9,8 +9,7 @@ installLocalStorage();
 // handle would have no travel at all and every case below would read the default.
 stubElementRect(1144, 400);
 
-const { OverviewSplit, splitAt, travel, DEFAULT_SPLIT, DEFAULT_WIDE } =
-  await import('./OverviewSplit');
+const { OverviewSplit, splitAt, travel, DEFAULT_SPLIT } = await import('./OverviewSplit');
 const { clearPreferences, getPreferences, setPreference } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
@@ -217,78 +216,5 @@ describe('the rule between the two panels', () => {
     setPreference('overviewSplit', 5000);
     render0();
     expect(now()).toBe(travel(ROW).max);
-  });
-});
-
-describe('the three-card row and its two rules', () => {
-  /** A 1920 window with the sidebar open, the row these figures are of. */
-  const WIDE_ROW = 1624;
-  const atWidth = (width: number) => {
-    Element.prototype.getBoundingClientRect = () =>
-      ({ width, height: 400, top: 0, left: 0, right: width, bottom: 400, x: 0, y: 0 }) as DOMRect;
-  };
-  const render3 = () =>
-    render(
-      <OverviewSplit left={<p>courbe</p>} right={<p>répartition</p>} third={<p>dépenses</p>} />,
-    ).container.firstElementChild as HTMLElement;
-  const rules = () => screen.getAllByRole('separator');
-  const at = (el: HTMLElement) =>
-    ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((a) => Number(el.getAttribute(a)));
-
-  /** Measured in a browser: 500px at every combination of the two stops, at 1600 and 1920. */
-  it('carries a height of its own, and a rule between each pair of cards', () => {
-    installMatchMedia(true);
-    atWidth(WIDE_ROW);
-    const row = render3();
-    expect(row.className).toContain('lg:min-h-125');
-    expect(row.style.gridTemplateColumns).toBe('calc(47% - 8px) calc(24% - 16px) minmax(0px, 1fr)');
-    expect(rules().map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Partage de la rangée entre la courbe et la répartition',
-      'Partage de la rangée entre la répartition et les dépenses',
-    ]);
-    expect(rules().map(at)).toEqual([
-      [DEFAULT_WIDE[0], 35, 49],
-      [DEFAULT_WIDE[1], 69, 77],
-    ]);
-  });
-
-  it('stops each rule at the floor of the card between it and the other', () => {
-    installMatchMedia(true);
-    atWidth(WIDE_ROW);
-    render3();
-    const [first, second] = rules() as [HTMLElement, HTMLElement];
-    for (let i = 0; i < 20; i++) fireEvent.keyDown(second, { key: 'ArrowLeft' });
-    expect(at(second)[0]).toBe(69);
-    // The allocation is at its floor, so the first rule has nowhere left to go.
-    expect(at(first)).toEqual([47, 35, 47]);
-    fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(at(first)[0]).toBe(47);
-  });
-
-  it('saves both rules together, apart from the two-card row', () => {
-    installMatchMedia(true);
-    atWidth(WIDE_ROW);
-    render3();
-    const second = rules()[1]!;
-    fireEvent.keyDown(second, { key: 'ArrowRight' });
-    fireEvent.keyUp(second, { key: 'ArrowRight' });
-    expect(getPreferences().overviewSplitWide).toEqual([47, 72]);
-    expect(getPreferences().overviewSplit).toBeUndefined();
-  });
-
-  /**
-   * The narrowest row the layout is drawn on. Rounded as one sum, the first rule's
-   * bound came out at 48 and the second's minimum at 72 against a maximum of 71, which
-   * left the allocation short of its floor.
-   */
-  it('settles a stored pair no row could hold without shorting the card between', () => {
-    installMatchMedia(true);
-    atWidth(1304);
-    setPreference('overviewSplitWide', [99, 99]);
-    render3();
-    expect(rules().map(at)).toEqual([
-      [44, 43, 44],
-      [71, 71, 71],
-    ]);
   });
 });

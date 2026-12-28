@@ -46,14 +46,14 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-async function renderOver(period: Period, rows: Row[] = [], compact = false) {
+async function renderOver(period: Period, rows: Row[] = []) {
   get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { container } = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ExpensesDonutCard period={period} compact={compact} />
+        <ExpensesDonutCard period={period} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -329,29 +329,6 @@ describe('the expenses ring, pointed at arc by arc', () => {
     const container = await renderCard('24h', [rows[0]!]);
 
     expect((await arcBubble(container, 0)).textContent).toContain('100,0\u202f%');
-  });
-});
-
-/** Beside the allocation ring, where a second ring would read as the other half of it. */
-describe('the expenses card drawn compact, as bars', () => {
-  const rows = [
-    { categoryId: 'home', name: 'Logement', total: '900.00', count: 2 },
-    { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 1 },
-  ];
-
-  it('draws no ring, and a bar per category against the largest', async () => {
-    const container = await renderOver(overWindow('1y'), rows, true);
-    expect(container.querySelector('svg')).toBeNull();
-    expect(legendRow('Logement').textContent?.replace(/\s/g, ' ')).toBe('Logement75 %900,00 €');
-    const bar = (name: string) =>
-      (legendRow(name).firstElementChild!.lastElementChild!.firstElementChild as HTMLElement).style
-        .width;
-    // jsdom's serialisation of a fractional width changed with its CSS parser: compare the
-    // share, not the spelling of it.
-    expect(bar('Logement')).toBe('100%');
-    expect(parseFloat(bar('Vie quotidienne'))).toBeCloseTo(100 / 3, 3);
-    // And still says when a handful of operations is all there is.
-    expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
   });
 });
 

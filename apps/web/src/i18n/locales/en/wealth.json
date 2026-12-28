@@ -34,8 +34,7 @@
     },
     "categoryFilter": "Categories shown",
     "categoryFilterActive": "Categories shown: {{names}}",
-    "splitLabel": "Row split between the curve and the breakdown",
-    "splitLabelSpending": "Row split between the breakdown and the spending"
+    "splitLabel": "Row split between the curve and the breakdown"
   },
   "perf": {
     "title": "Investment performance",

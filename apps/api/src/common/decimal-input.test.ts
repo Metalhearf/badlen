@@ -71,8 +71,6 @@ const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
     'How many months the loan runs. It divides an amount rather than being one, and the principal and rate beside it are decimal strings.',
   'auth/dto.ts:UpdatePreferencesDto.overviewSplit':
     'Where the dashboard is split, in percent of its width, between 10 and 90. A layout figure kept in the preferences.',
-  'auth/dto.ts:UpdatePreferencesDto.overviewSplitWide':
-    'Where the three-card dashboard is split, two percents of its width. A layout figure kept in the preferences.',
   'budget/dto.ts:BudgetSeriesQueryDto.months':
     'How many months the series covers, a count in a query string.',
   'categories/categories.controller.ts:CreateRuleDto.priority':
