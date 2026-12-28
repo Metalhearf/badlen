@@ -63,6 +63,8 @@ interface PositionLot {
   unitPrice: number;
   /** Gross cost or proceeds, fee apart. */
   amount: number;
+  /** The lot made from the figures typed on the line, not an order the reader placed. */
+  opening: boolean;
 }
 
 /** GET /positions/:id: what the line's panel and its chart read beyond the list. */

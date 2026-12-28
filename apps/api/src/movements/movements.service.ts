@@ -5,6 +5,7 @@ import {
   BALANCE_CHANGE_KINDS,
   foldForSearch,
   pctChange,
+  recordsDatedFlows,
   round2,
   subtractAmounts,
   sumAmounts,
@@ -101,13 +102,14 @@ export class MovementsService {
         'unitPrice',
         'amount',
         'fee',
+        'source',
         'assetId',
         'securityName',
       )
       .include('asset', (a) => a.select('name'))
       .include('account', (a) => a.select('id', 'name'));
 
-    const [cash, lotsRead, balances, cashTotal, lotTotal, cashDays] = await Promise.all([
+    const [cash, lotsRead, balances, cashTotal, lotTotal] = await Promise.all([
       cashIn
         // `id` breaks ties on the day and on a `createMany`'s `createdAt`, for a stable top N.
         .orderBy([(t) => t.date.desc(), (t) => t.createdAt.desc(), (t) => t.id.desc()])
@@ -139,8 +141,8 @@ export class MovementsService {
             .where((m) => m.account.some({ userId }))
             // Oldest first, per account: a step is read forward from the balance before it.
             .orderBy([(m) => m.accountId.asc(), (m) => m.date.asc()])
-            .select('id', 'date', 'balance', 'changeKind')
-            .include('account', (a) => a.select('id', 'name'))
+            .select('id', 'accountId', 'date', 'balance', 'changeKind')
+            .include('account', (a) => a.select('id', 'name', 'type'))
             .all(),
       cashIn.aggregate((a) => ({ n: a.count() })),
       byCategory || narrowsOrders
@@ -148,13 +150,6 @@ export class MovementsService {
         : Trade.where((t) => t.accountId.in(accountIds))
             .where({ userId })
             .aggregate((a) => ({ n: a.count() })),
-      // What explains a step: every cash flow of the accounts that have steps.
-      byCategory || term !== ''
-        ? []
-        : Transaction.where((t) => t.accountId.in(accountIds))
-            .where((t) => t.account.some({ userId }))
-            .select('accountId', 'date', 'amount')
-            .all(),
     ]);
 
     const lots = narrowsOrders
@@ -178,6 +173,22 @@ export class MovementsService {
     const lineOf = new Map(lines.map((h) => [`${h.accountId} ${h.assetId}`, h.id]));
 
     const latest = await this.latestPrices(lotsShown);
+    // What explains a step: the cash flows of accounts holding two balances or more, from the
+    // earliest balance on.
+    const seen = new Map<string, number>();
+    for (const b of balances) seen.set(b.accountId, (seen.get(b.accountId) ?? 0) + 1);
+    const stepAccounts = [...seen].flatMap(([id, n]) => (n > 1 ? [id] : []));
+    const earliest = balances
+      .filter((b) => stepAccounts.includes(b.accountId))
+      .reduce<Date | null>((min, b) => (!min || b.date < min ? b.date : min), null);
+    const cashDays =
+      stepAccounts.length === 0 || !earliest
+        ? []
+        : await Transaction.where((t) => t.accountId.in(stepAccounts))
+            .where((t) => t.account.some({ userId }))
+            .where((t) => t.date.gte(earliest))
+            .select('accountId', 'date', 'amount')
+            .all();
     // A refined include is typed nullable whatever the relation; `accountId` is required.
     const steps = balanceSteps(
       balances.map((b) => ({ ...b, account: b.account! })),
@@ -287,6 +298,7 @@ export class MovementsService {
       fee: l.fee?.toString() ?? null,
       /** Where this order is corrected: the line it belongs to, or null when it is on none. */
       holdingId: (l.assetId && lineOf.get(`${l.account.id} ${l.assetId}`)) || null,
+      opening: l.source === 'opening',
       perfSince: sell || !last || unit.isZero() ? null : round2(pctChange(unit, last)),
     };
   }
@@ -346,6 +358,8 @@ interface LotMovementRow extends MovementCommon {
   unitPrice: string;
   fee: string | null;
   holdingId: string | null;
+  /** The lot made from the figures typed on the line, not an order the reader placed. */
+  opening: boolean;
   /** Percent since this purchase, two decimals. Null on a sale; see `lotRow`. */
   perfSince: number | null;
 }
@@ -369,6 +383,11 @@ interface BalanceMovementRow extends MovementCommon {
    * operation, where the whole step is the one thing known about it.
    */
   explained: string | null;
+  /**
+   * Whether the step still asks what it was. Not on an account whose steps operations
+   * explain, unless its return is read from them: there an unqualified step blanks it.
+   */
+  qualifiable: boolean;
 }
 
 /** The months, and how many movements the perimeter holds in all. */
@@ -403,6 +422,7 @@ interface PersistedLot {
   unitPrice: BigNumber;
   amount: { toString(): string };
   fee: { toString(): string } | null;
+  source: string | null;
   assetId: string | null;
   securityName: string | null;
   asset: { name: string } | null;
@@ -415,7 +435,7 @@ interface PersistedBalance {
   date: Date;
   balance: { toString(): string };
   changeKind: string | null;
-  account: { id: string; name: string };
+  account: { id: string; name: string; type: string };
 }
 
 /**
@@ -433,7 +453,11 @@ function balanceSteps(
   cash: { accountId: string; day: string; amount: string }[],
 ): BalanceMovementRow[] {
   const cashOf = new Map<string, { day: string; amount: string }[]>();
-  for (const c of cash) cashOf.set(c.accountId, [...(cashOf.get(c.accountId) ?? []), c]);
+  for (const c of cash) {
+    const held = cashOf.get(c.accountId);
+    if (held) held.push(c);
+    else cashOf.set(c.accountId, [c]);
+  }
   const steps: BalanceMovementRow[] = [];
   for (const [i, row] of rows.entries()) {
     const previous = rows[i - 1];
@@ -462,6 +486,7 @@ function balanceSteps(
       // A value this build does not know is nobody's statement.
       changeKind: isChangeKind(row.changeKind) ? row.changeKind : null,
       explained,
+      qualifiable: explained === null || recordsDatedFlows(row.account.type),
     });
   }
   return steps.sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1));

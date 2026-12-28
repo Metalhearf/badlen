@@ -100,8 +100,33 @@ const DETAIL = {
     { date: '2026-08-01', value: 20000 },
   ],
   lots: [
-    { id: 'l1', date: '2026-03-12', type: 'buy', quantity: 60, unitPrice: 150, amount: 9000 },
-    { id: 'l2', date: '2026-05-20', type: 'sell', quantity: 10, unitPrice: 180, amount: 1800 },
+    {
+      id: 'l0',
+      date: '2026-01-02',
+      type: 'buy',
+      quantity: 20,
+      unitPrice: 100,
+      amount: 2000,
+      opening: true,
+    },
+    {
+      id: 'l1',
+      date: '2026-03-12',
+      type: 'buy',
+      quantity: 60,
+      unitPrice: 150,
+      amount: 9000,
+      opening: false,
+    },
+    {
+      id: 'l2',
+      date: '2026-05-20',
+      type: 'sell',
+      quantity: 10,
+      unitPrice: 180,
+      amount: 1800,
+      opening: false,
+    },
   ],
 };
 
@@ -179,8 +204,7 @@ describe('the name of the line opens a reading of the line', () => {
   });
 
   /**
-   * BADL-103 lot 3: the panel was a value chart and nothing else, with the quantity, the
-   * cost and the gain left to the row it was opened from and the orders to another tab.
+   * The panel gives the quantity, the cost and the gain next to the curve, not only the curve.
    */
   it('opens on what the line holds, what it cost and what it gained', async () => {
     serve();
@@ -202,6 +226,15 @@ describe('the name of the line opens a reading of the line', () => {
     expect(said).toContain('Ordres');
     expect(said).toContain('9 000,00 €Achat de 60 · à 150,00 €');
     expect(said).toContain('1 800,00 €Vente de 10 · à 180,00 €');
+  });
+
+  it('names the lot made from the typed figures, apart from the orders placed', async () => {
+    serve();
+    const panel = await openPanel();
+    const said = panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said).toContain("2 000,00 €Lot d'ouverture de 20 · à 100,00 €");
+    expect(said).not.toContain('Achat de 20');
   });
 
   it("draws the line's mark in front of its name, as the list does", async () => {

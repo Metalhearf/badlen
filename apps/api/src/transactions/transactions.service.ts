@@ -787,7 +787,9 @@ export class TransactionsService {
       this.db.orm.public.Transaction.where((t) =>
         and(t.id.in(ids), t.account.some({ userId, archivedAt: null })),
       )
-        .with((q) => !refile && q.where({ categoryId: null }))
+        .with((q) =>
+          refile ? q.where((t) => t.categoryId.isNotNull()) : q.where({ categoryId: null }),
+        )
         .select('id', 'label', 'amount', 'date', 'accountId', 'categoryId')
         .all(),
       this.db.orm.public.Category.where({ userId })

@@ -30,9 +30,10 @@ fonds, le ticker pour une crypto sans logo. Sur un téléphone, une ligne devien
 et ce qui l'identifie, puis sa valeur sous son type et sa part, et sa plus-value sous le mot qui la
 nomme.
 
-Un clic sur une ligne ouvre un panneau sans rien à saisir, qui montre deux choses qu'aucun autre
-écran ne donne : l'évolution de la valeur de la ligne, avec ses ordres marqués sur la courbe, et sa
-composition par secteur et par principales lignes.
+Un clic sur une ligne ouvre un panneau sans rien à saisir. Il donne la quantité détenue, ce que la
+ligne a coûté, sa valeur et sa plus-value, puis l'évolution de la valeur de la ligne avec ses ordres
+marqués sur la courbe, les ordres eux-mêmes, du plus récent au plus ancien, et sa composition par
+secteur et par principales lignes.
 
 ## La poche d'espèces
 
@@ -86,9 +87,10 @@ recalcule et indique ceux qu'il n'a toujours pas pu valoriser.
 quantité, montant investi, frais payés, frais courants, et la date à laquelle la ligne est entrée
 dans votre patrimoine. Un champ vide signifie "inconnu", pas zéro.
 
-<Aside type="note" title="Les ordres datés l'emportent">
-  Dès qu'une ligne a des ordres datés, sa quantité et son coût en sont déduits, et le formulaire le
-  signale. Pour les frais, c'est plus exigeant : ils ne se déduisent des ordres que si chacun
+<Aside type="note" title="Les ordres datés s'ajoutent aux chiffres saisis">
+  Le premier ordre daté d'une ligne transforme la quantité et le coût que vous aviez saisis en lot
+  d'ouverture, daté du jour où la ligne a commencé, et s'y ajoute. Dès lors, la quantité et le coût
+  de la ligne sont déduits de ses lots, et le formulaire le signale. Pour les frais, c'est plus exigeant : ils ne se déduisent des ordres que si chacun
   indique les siens. Tant que ce n'est le cas que pour une partie d'entre eux, le total payé est
   inconnu, et la ligne l'affiche comme tel plutôt que de montrer un chiffre faux. Corrigez l'ordre
   lui-même depuis l'onglet **Mouvements** du compte ; ce que vous avez saisi à la main reprend effet

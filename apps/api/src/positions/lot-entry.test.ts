@@ -552,8 +552,8 @@ describe('the state machine audit of 2026-11-10, second pass: orders answer one 
 });
 
 /**
- * BADL-103 lot 3: the first dated order on a line typed by hand used to replace the typed
- * figures (10 units became 5 after buying 5). The typed position becomes an opening lot.
+ * The typed position becomes an opening lot, so the first dated order adds to it rather
+ * than replacing it.
  */
 describe('the first order on a line holding typed figures adds to them', () => {
   it('turns ten typed units into an opening lot, so buying five holds fifteen', async () => {

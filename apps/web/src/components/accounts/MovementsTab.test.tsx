@@ -141,6 +141,7 @@ function step(over: Record<string, unknown> = {}) {
     changeKind: null,
     // A livret holds no operation: nothing explains the step, and it is asked about.
     explained: null,
+    qualifiable: true,
     ...over,
   };
 }
@@ -1139,9 +1140,8 @@ describe('deleting a cash flow from this tab', () => {
 });
 
 /**
- * BADL-103 lot 3: the tab asks the server, with the ledger's filters, and keeps them in
- * the address. Before, a client filter narrowed the months already loaded and a search
- * for a row beyond the first page said "no such payment".
+ * The tab asks the server, with the ledger's filters, and keeps them in the address, so a
+ * search reaches rows beyond the first page.
  */
 describe('the search and the filters are the server’s and live in the address', () => {
   const movementCalls = () =>
@@ -1209,6 +1209,7 @@ describe('a step the account operations explain', () => {
               from: '1000.00',
               to: '1130.00',
               explained: '105.00',
+              qualifiable: false,
               accountId: 'acc-1',
             }),
             cash(),
@@ -1220,8 +1221,40 @@ describe('a step the account operations explain', () => {
     await settle();
 
     expect(pressable()).toHaveLength(0);
-    expect(document.body.textContent).toContain('105,00');
-    expect(document.body.textContent).toContain('seul le reste est une variation');
+    expect(document.body.textContent).toContain('Hors 105,00');
+    // Said once above the list, not on each step.
+    expect(document.body.textContent).not.toContain('seul le reste');
     expect(headers()).not.toContain("De quoi s'agit-il ?");
+  });
+
+  it('keeps the two words on an account whose return is read from its balance steps', async () => {
+    movementsAre({
+      total: 2,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: '-28.00',
+          invested: null,
+          onDeletedLines: null,
+          earned: null,
+          movements: [
+            step({
+              amount: '25.00',
+              from: '1000.00',
+              to: '1130.00',
+              explained: '105.00',
+              qualifiable: true,
+              accountId: 'acc-1',
+            }),
+            cash(),
+          ],
+        },
+      ],
+    });
+    renderTab([account('acc-1')]);
+    await settle();
+
+    expect(pressable().length).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain('Hors 105,00');
   });
 });

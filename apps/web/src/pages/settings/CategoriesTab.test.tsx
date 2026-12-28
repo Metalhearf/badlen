@@ -162,9 +162,8 @@ describe('adding a rule', () => {
   });
 
   /**
-   * BADL-103 lot 3: a rule only filed what was filed nowhere, and said nothing about the
-   * operations already sitting in another category. The new rule now offers to move them,
-   * through the same review the ledger's pass has.
+   * A new rule offers to move the operations already filed elsewhere, through the same
+   * review the ledger's pass has.
    */
   describe('and what it would refile', () => {
     const MATCH = {
@@ -221,6 +220,26 @@ describe('adding a rule', () => {
         refile: true,
         choices: [{ id: 'tx-1', stamp: 'stamp-1', categoryId: 'water' }],
       });
+    });
+
+    it('says how many it left out because they changed since the preview', async () => {
+      previewIs([MATCH]);
+      post.mockImplementation(async (path: string) =>
+        path === '/categories/rules'
+          ? { id: 'r9', pattern: 'EDF', categoryId: 'water', priority: 3 }
+          : { categorized: 1, stale: 2 },
+      );
+      await addRule();
+      const dialog = await screen.findByRole('dialog');
+
+      await act(async () => {
+        within(dialog).getByRole('button', { name: 'Reclasser 1 opération' }).click();
+      });
+      await settle();
+
+      const notice = (await screen.findByRole('status')).textContent;
+      expect(notice).toContain('1 opération reclassée');
+      expect(notice).toContain('2 laissées de côté, modifiées entre-temps');
     });
 
     it('keeps the rule-added notice beside the result of the run it triggers', async () => {

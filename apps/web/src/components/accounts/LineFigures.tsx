@@ -1,11 +1,11 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { Money } from '../../lib/privacy';
 import { formatQty, type PositionDetail, type PositionRow } from '../../lib/positions';
-import { SignedEur, SignedPct } from '../SignedFigure';
-import { LoadMore, useLot } from '../ui';
+import { signedEurClass, signedEurText, signedPctClass, signedPctText } from '../SignedFigure';
+import { LoadMore, StatTile, useLot } from '../ui';
 
 /**
  * What the line holds and what it has gained, over the curve: the figures its row prints in
@@ -14,48 +14,31 @@ import { LoadMore, useLot } from '../ui';
 export function LineFigures({ line }: { line: PositionRow }) {
   const { t } = useTranslation('wealth');
   return (
-    <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Figure label={t('positions.panel.quantity')}>
-        <span className="tnum">{formatQty(line.quantity)}</span>
-      </Figure>
-      <Figure label={t('positions.panel.cost')}>
-        {line.costBasis === null ? (
-          '—'
-        ) : (
-          <span className="tnum">
-            <Money>{formatEur(line.costBasis)}</Money>
-          </span>
-        )}
-        {line.costBasisUnit !== null && (
-          <span className="mt-0.5 block text-xs font-normal text-ink-faint">
-            <Money>{t('positions.panel.perUnit', { amount: formatEur(line.costBasisUnit) })}</Money>
-          </span>
-        )}
-      </Figure>
-      <Figure label={t('positions.panel.value')}>
-        {line.value === null ? (
-          '—'
-        ) : (
-          <span className="tnum">
-            <Money>{formatEur(line.value)}</Money>
-          </span>
-        )}
-      </Figure>
-      <Figure label={t('positions.panel.gain')}>
-        <SignedEur value={line.gainAbs} />
-        <span className="mt-0.5 block">
-          <SignedPct value={line.gainPct} dense />
-        </span>
-      </Figure>
-    </dl>
-  );
-}
-
-function Figure({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-line px-3 py-2.5">
-      <dt className="text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</dt>
-      <dd className="mt-1 text-base font-medium">{children}</dd>
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <StatTile label={t('positions.panel.quantity')} value={formatQty(line.quantity)} />
+      <StatTile
+        money={line.costBasis !== null}
+        label={t('positions.panel.cost')}
+        value={line.costBasis === null ? '—' : formatEur(line.costBasis)}
+        note={
+          line.costBasisUnit === null
+            ? undefined
+            : t('positions.panel.perUnit', { amount: formatEur(line.costBasisUnit) })
+        }
+      />
+      <StatTile
+        money={line.value !== null}
+        label={t('positions.panel.value')}
+        value={line.value === null ? '—' : formatEur(line.value)}
+      />
+      <StatTile
+        money={line.gainAbs !== null}
+        label={t('positions.panel.gain')}
+        value={signedEurText(line.gainAbs)}
+        valueClass={signedEurClass(line.gainAbs)}
+        sub={signedPctText(line.gainPct)}
+        subClass={signedPctClass(line.gainPct)}
+      />
     </div>
   );
 }
@@ -85,9 +68,14 @@ export function LineOrders({ detail }: { detail: PositionDetail | null }) {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-ink-soft">
-              {t(lot.type === 'buy' ? 'positions.panel.buy' : 'positions.panel.sell', {
-                quantity: formatQty(String(lot.quantity)),
-              })}
+              {t(
+                lot.opening
+                  ? 'positions.panel.opening'
+                  : lot.type === 'buy'
+                    ? 'positions.panel.buy'
+                    : 'positions.panel.sell',
+                { quantity: formatQty(String(lot.quantity)) },
+              )}
               {' · '}
               <Money>
                 {t('positions.panel.at', { price: formatEur(lot.unitPrice, { decimals: 2 }) })}

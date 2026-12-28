@@ -45,6 +45,8 @@ export interface LotMovement {
   fee: string | null;
   /** The held line this order belongs to, which is where it is corrected. */
   holdingId: string | null;
+  /** The lot made from the figures typed on the line, not an order the reader placed. */
+  opening: boolean;
   /** Percent since this purchase; null on a sale, a foreign quote, or an unpriced line. */
   perfSince: number | null;
 }
@@ -74,6 +76,8 @@ export interface BalanceMovement {
    * `amount` is then only what they do not explain. Null on an account with no operation.
    */
   explained: string | null;
+  /** Whether the step still asks what it was, so that the return reading it can be known. */
+  qualifiable: boolean;
 }
 
 export type Movement = CashMovement | LotMovement | BalanceMovement;

@@ -74,9 +74,9 @@ datés avant elle n'ont apporté : saisissez d'abord les achats.
 
 :::caution[Le premier ordre s'ajoute à la ligne]
 Quand vous enregistrez le premier ordre d'une ligne aux chiffres saisis, ces chiffres
-deviennent un ordre d'ouverture, daté du jour où la ligne a commencé, et le nouvel ordre s'y
+deviennent un lot d'ouverture, daté du jour où la ligne a commencé, et le nouvel ordre s'y
 ajoute : 10 titres saisis, 5 achetés, la ligne en compte 15. Sans prix de revient saisi,
-l'ordre d'ouverture prend le prix unitaire du nouvel ordre. L'ordre d'ouverture figure dans
+le lot d'ouverture prend le prix unitaire du nouvel ordre. Le lot d'ouverture figure dans
 la liste avec les autres et se corrige ou se supprime depuis le même onglet. Dès lors, la
 quantité et le montant investi de la ligne sont calculés à partir de ses ordres. Si vous
 supprimez tous les ordres, les chiffres saisis reprennent effet.

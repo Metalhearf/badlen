@@ -101,9 +101,9 @@ export function LinePanel({ line, onClose }: { line: PositionRow; onClose: () =>
           </button>
         </div>
 
-        {/* The curve is the one of the two readings that needs this answer, so a refusal
-            takes its place rather than the whole panel's: the composition asks a route of
-            its own and has no reason to disappear with it. */}
+        {/* The curve and the orders read this answer; a refusal takes the curve's place
+            rather than the whole panel's, since the composition asks a route of its own and
+            has no reason to disappear with it. */}
         <LineFigures line={line} />
 
         {isError && !data ? (

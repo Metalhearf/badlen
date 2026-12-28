@@ -8,14 +8,14 @@ import { formatDate } from '../lib/preferences';
 import { Money } from '../lib/privacy';
 import { IconCaretUp, IconEdit, IconTrash } from './icons';
 import { RowIconButton } from './RowIconButton';
+import { InfoDot } from './HoverCard';
 import { Button, DateField, LoadMore, SectionTitle, TextField, useLot } from './ui';
 import { decimalInput } from '../lib/decimal';
 
-/** The amount owed, as the value it subtracts; a stored zero stays unsigned. */
+/** The amount owed, as the value it subtracts: negative whichever sign it was stored with. */
 function negated(balance: string): string {
-  return Number(balance) === 0 || balance.startsWith('-')
-    ? balance.replace(/^-/, '')
-    : `-${balance}`;
+  const owed = balance.replace(/^-/, '');
+  return Number(owed) === 0 ? owed : `-${owed}`;
 }
 
 interface BalanceRow {
@@ -129,14 +129,19 @@ export function BalanceHistory({
   return (
     <section className="mt-5 border-t border-line pt-4">
       {foldable ? (
-        <button
-          type="button"
-          aria-expanded={unfolded}
-          onClick={() => setUnfolded((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-sm)] py-1 text-left font-display text-base tracking-tight pointer-coarse:min-h-9"
-        >
-          <span>
-            {title} <span className="tnum text-ink-faint">({data.length})</span>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <h3 className="min-w-0 font-display text-base tracking-tight">
+              <button
+                type="button"
+                aria-expanded={unfolded}
+                onClick={() => setUnfolded((v) => !v)}
+                className="rounded-[var(--radius-sm)] py-1 text-left pointer-coarse:min-h-9"
+              >
+                {title} <span className="tnum text-ink-faint">({data.length})</span>
+              </button>
+            </h3>
+            <InfoDot text={heading?.hint ?? t('balances.hint')} title={title} />
           </span>
           <IconCaretUp
             aria-hidden
@@ -144,7 +149,7 @@ export function BalanceHistory({
             height={14}
             className={unfolded ? 'shrink-0' : 'shrink-0 rotate-180'}
           />
-        </button>
+        </div>
       ) : (
         <SectionTitle
           title={title}

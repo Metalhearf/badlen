@@ -182,15 +182,15 @@ describe('what the request locale is really resolved from', () => {
   });
 
   it('refuses the parameter on the eight bound queries that do not declare it', async () => {
-    // Nine routes bind their query to a DTO, and they are the only places the pipe has
+    // Ten routes bind their query to a DTO, and they are the only places the pipe has
     // a class to validate against. Everywhere else `?lang=` is nobody's business to
     // refuse and the middleware simply reads it.
     //
-    // Two of them are on `/transactions`: the list, which bound its query when it gained
-    // a limit and a cursor, and the merchant-rule suggestion. `/movements` is the third of
-    // that shape, the month-by-month movements of a perimeter of accounts. None of the
-    // three is a route the browser ever puts `?lang=` on: they answer rows and counts, not
-    // sentences. Nor is the next page of timeline suggestions, which answers rows too.
+    // Three of them are on `/transactions`: the list, which bound its query when it gained
+    // a limit and a cursor, the merchant-rule suggestion and the preview of a rule's refile.
+    // `/movements` is another of that shape, the month-by-month movements of a perimeter of
+    // accounts. None of them is a route the browser ever puts `?lang=` on: they answer rows
+    // and counts, not sentences. Nor is the next page of timeline suggestions, which answers rows too.
     const bound: string[] = [];
     for (const { text } of sources(API_SRC).filter((f) => f.file.endsWith('.controller.ts'))) {
       const source = stripped(text);

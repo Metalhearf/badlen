@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { transactionSearchText } from '@badlen/shared';
 import { emptyDatabase, type TestDatabase } from '../common/test-db';
@@ -1072,8 +1073,8 @@ describe('TransactionsService.previewAutoCategorize and applyAutoCategorize', ()
 });
 
 /**
- * BADL-103 lot 3: a rule written after some operations were filed leaves them where they
- * are. The refile pass offers to move the ones the rule matches, from the same preview.
+ * A rule written after some operations were filed leaves them where they are. The refile
+ * pass offers to move the ones the rule matches, from the same preview.
  */
 describe('TransactionsService refiling what a new rule matches', () => {
   const cats: CatRow[] = [
@@ -1114,13 +1115,17 @@ describe('TransactionsService refiling what a new rule matches', () => {
   it('moves the kept operations, and the uncategorized ones stay out of a refile', async () => {
     const { svc, filing } = await makeService(rows(), cats, rules);
     const [filed] = await svc.previewAutoCategorize('u1', undefined, 'r1');
+    // What a refile preview would stamp a row of that label, amount, day and account with.
+    const blankStamp = createHash('sha256')
+      .update(JSON.stringify(['CB RELAY GARE LYON', '-4', '2026-01-05T00:00:00.000Z', 'a1', null]))
+      .digest('base64url');
 
     const res = await svc.applyAutoCategorize(
       'u1',
       [
         { id: filed!.id, stamp: filed!.stamp, categoryId: 'c-resto' },
-        // Never part of the preview: its stamp is the uncategorized one.
-        { id: 'blank', stamp: 'whatever', categoryId: 'c-resto' },
+        // Never part of the preview, but carrying the stamp a preview gives it.
+        { id: 'blank', stamp: blankStamp, categoryId: 'c-resto' },
       ],
       undefined,
       true,

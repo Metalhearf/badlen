@@ -389,7 +389,8 @@
         "hint": "Une variation de solde n'est pas une opération : indiquez d'un clic s'il s'agit d'intérêts.",
         "question": "De quoi s'agit-il ?",
         "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
-        "explained": "Les opérations de ce compte en ont déjà expliqué {{amount}} : seul le reste est une variation."
+        "explained": "Hors {{amount}} déjà listés",
+        "explainedNote": "Les opérations de ce compte expliquent déjà une partie de chaque variation : seul le reste est une variation de solde."
       },
       "buy": "Achat",
       "sell": "Vente",
@@ -401,6 +402,7 @@
       "deleteLotOf": "Supprimer l'ordre du {{date}} sur {{name}}",
       "correctLot": "Corriger",
       "correctLotOf": "Corriger l'ordre du {{date}} sur {{name}}",
+      "opening": "Lot d'ouverture",
       "orphanLot": "Ligne supprimée, ordre conservé",
       "unnamedLot": "Titre inconnu",
       "partial": "{{shown}} mouvements sur {{total}} : le mois le plus ancien est peut-être incomplet.",
@@ -657,6 +659,7 @@
       "loadMore_other": "Afficher les ordres précédents ({{count}} restants)",
       "orders": "Ordres",
       "buy": "Achat de {{quantity}}",
+      "opening": "Lot d'ouverture de {{quantity}}",
       "sell": "Vente de {{quantity}}",
       "at": "à {{price}}"
     },

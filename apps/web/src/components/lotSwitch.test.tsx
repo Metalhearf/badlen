@@ -78,8 +78,7 @@ function form(fromLots: boolean, feesFromLots = fromLots, heldFees: string | nul
  */
 describe('before the first lot, the screen announces the switch', () => {
   it('says the typed quantity becomes an opening lot the order adds to', () => {
-    // BADL-103 lot 3: the first order used to replace the typed figures (10 units became
-    // 5 after buying 5). The sentence must say they are kept and added to.
+    // The sentence must say the typed figures are kept and added to, not replaced.
     const said = i18n.t('wealth:positions.lotEdit.firstLotSwitch', { quantity: '10' });
     expect(said).toContain('10');
     expect(said).toMatch(/lot d'ouverture/);

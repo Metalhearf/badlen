@@ -128,13 +128,18 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         perf: months.some((m) =>
           m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
         ),
-        // Only a step no operation explains is asked about; the others repeat what is listed.
         balance: months.some((m) =>
-          m.movements.some((it) => it.kind === 'balance' && it.explained === null),
+          m.movements.some((it) => it.kind === 'balance' && it.qualifiable),
         ),
         actions: months.some((m) => m.movements.some((it) => it.kind !== 'balance')),
       }),
     [accounts.length, months],
+  );
+
+  const anyExplained = months.some((m) =>
+    m.movements.some(
+      (it) => it.kind === 'balance' && it.explained !== null && Number(it.explained) !== 0,
+    ),
   );
 
   // The card, not the window: the sidebar appears at `md`.
@@ -252,12 +257,13 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   return frame(
     <>
-      {(columns.lot || columns.balance) && (
+      {(columns.lot || columns.balance || anyExplained) && (
         <p className="measure-note flex items-baseline gap-1 text-xs text-ink-faint">
           {columns.balance ? t('accounts.movements.balance.hint') : null}
           <InfoDot
             text={[
               columns.balance ? t('accounts.movements.balance.note') : null,
+              anyExplained ? t('accounts.movements.balance.explainedNote') : null,
               columns.lot ? t('accounts.movements.perfNote') : null,
             ]
               .filter(Boolean)

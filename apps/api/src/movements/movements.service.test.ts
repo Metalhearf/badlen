@@ -154,6 +154,7 @@ describe('the step between two stated balances is a dated movement', () => {
         changeKind: null,
         // No operation on this account: the whole step is all that is known of it.
         explained: null,
+        qualifiable: true,
       },
     ]);
     // One step and not two: the oldest balance opens nothing.
@@ -333,6 +334,23 @@ describe('a movement is a cash flow or a dated order', () => {
       ['lot', 'MSCI World'],
     ]);
     expect(answer.total).toBe(2);
+  });
+
+  it('says which order is the opening lot made from the typed figures', async () => {
+    const { seed, service } = await reader();
+    await seed('Trade', [
+      { ...lot('l0', 'pea', JAN, 'buy', '10', '100', '1000.00'), source: 'opening' },
+      { ...lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'), source: 'manual' },
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['pea'], limit: 60 });
+
+    expect(
+      answer.months.flatMap((m) => m.movements.map((r) => [r.id, asKind(r, 'lot').opening])),
+    ).toEqual([
+      ['l1', false],
+      ['l0', true],
+    ]);
   });
 
   it('serves only what the perimeter carries, with no rule about what it may carry', async () => {
@@ -663,8 +681,8 @@ describe('the perimeter read off a URL', () => {
 });
 
 /**
- * BADL-103 lot 3: a checking account's balance step repeats the operations listed under
- * it, so only the part they do not explain is a step of its own.
+ * A checking account's balance step repeats the operations listed under it, so only the
+ * part they do not explain is a step of its own.
  */
 describe('a step is only what the account operations do not explain', () => {
   it('subtracts the operations between the two balance days', async () => {
@@ -685,7 +703,29 @@ describe('a step is only what the account operations do not explain', () => {
 
     expect(steps).toHaveLength(1);
     // 130 moved, 105 of it by the two listed operations.
-    expect(asKind(steps[0]!, 'balance')).toMatchObject({ amount: '25.00', explained: '105.00' });
+    expect(asKind(steps[0]!, 'balance')).toMatchObject({
+      amount: '25.00',
+      explained: '105.00',
+      qualifiable: false,
+    });
+  });
+
+  it('still asks about the remainder on an account whose return is read from its steps', async () => {
+    const { seed, service } = await reader();
+    await seed('ManualBalance', [
+      balance('b1', 'pea', JAN, '1000.00'),
+      balance('b2', 'pea', FEB_20, '1130.00'),
+    ]);
+    await seed('Transaction', [cash('t1', 'pea', FEB_5, '100.00', 'Versement')]);
+
+    const answer = await service.list('u1', { accountIds: ['pea'], limit: 60 });
+    const [step] = answer.months.flatMap((m) => m.movements.filter((r) => r.kind === 'balance'));
+
+    expect(asKind(step!, 'balance')).toMatchObject({
+      amount: '30.00',
+      explained: '100.00',
+      qualifiable: true,
+    });
   });
 
   it('drops a step the operations explain entirely, and counts what is left', async () => {
@@ -713,11 +753,15 @@ describe('a step is only what the account operations do not explain', () => {
     const answer = await service.list('u1', { accountIds: ['livret', 'checking'], limit: 60 });
     const [step] = answer.months.flatMap((m) => m.movements.filter((r) => r.kind === 'balance'));
 
-    expect(asKind(step!, 'balance')).toMatchObject({ amount: '500.00', explained: null });
+    expect(asKind(step!, 'balance')).toMatchObject({
+      amount: '500.00',
+      explained: null,
+      qualifiable: true,
+    });
   });
 });
 
-/** BADL-103 lot 3: the tab asks the server, with the filters of the operations ledger. */
+/** The tab asks the server, with the filters of the operations ledger. */
 describe('movements are searched and filtered by the server', () => {
   async function filed() {
     const world = await reader();

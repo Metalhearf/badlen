@@ -389,7 +389,8 @@
         "hint": "A balance change is not an operation: say in one click whether it is interest.",
         "question": "What was it?",
         "say": "The change of {{date}} on {{account}} was: {{kind}}",
-        "explained": "The account's operations already explain {{amount}}: only the rest is a variation."
+        "explained": "Excludes {{amount}} already listed",
+        "explainedNote": "The account's operations already explain part of each step: only the rest is a balance variation."
       },
       "buy": "Buy",
       "sell": "Sell",
@@ -401,6 +402,7 @@
       "deleteLotOf": "Delete the order of {{date}} on {{name}}",
       "correctLot": "Correct",
       "correctLotOf": "Correct the order of {{date}} on {{name}}",
+      "opening": "Opening lot",
       "orphanLot": "Line deleted, order kept",
       "unnamedLot": "Unknown security",
       "partial": "{{shown}} movements out of {{total}}: the oldest month may be incomplete.",
@@ -657,6 +659,7 @@
       "loadMore_other": "Show the previous orders ({{count}} left)",
       "orders": "Orders",
       "buy": "Bought {{quantity}}",
+      "opening": "Opening lot of {{quantity}}",
       "sell": "Sold {{quantity}}",
       "at": "at {{price}}"
     },

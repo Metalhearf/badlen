@@ -83,8 +83,6 @@ export function MovementName({ row }: { row: Movement }) {
           {' · '}
           {t('accounts.movements.balance.since', { date: formatDate(row.fromDate) })}
         </span>
-        {/* Said on the row because the figure beside it is not the subtraction above it:
-            the account's own operations, listed in the same month, took the rest. */}
         {row.explained !== null && Number(row.explained) !== 0 && (
           <span className="mt-0.5 block text-xs break-words text-ink-faint">
             <Money>
@@ -100,6 +98,11 @@ export function MovementName({ row }: { row: Movement }) {
       <span className="font-medium break-words">
         {row.label ?? t('accounts.movements.unnamedLot')}
         {row.kind === 'lot' && <SideBadge side={row.side} />}
+        {row.kind === 'lot' && row.opening && (
+          <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 align-middle text-[10px] max-md:text-xs uppercase tracking-wide text-ink-soft">
+            {t('accounts.movements.opening')}
+          </span>
+        )}
       </span>
       {row.kind === 'lot' && row.holdingId === null && (
         <span className="mt-0.5 block text-xs text-ink-faint">

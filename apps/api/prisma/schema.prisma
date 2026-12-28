@@ -407,7 +407,8 @@ model Trade {
   currency     String                            @default("EUR")
   // `manual` or `opening` (LotsService: the second is the typed position turned into a
   // lot by the first order) or `demo` (DemoSeedService); a restore can carry anything.
-  // Only the export reads it, and restoreTrades leaves it out of the fingerprint.
+  // The export reads it, and so do the lists that name the opening lot; restoreTrades leaves it
+  // out of the fingerprint.
   source       String?
   createdAt    DateTime(storage: timestamp)      @default(now()) @onCreate(now())
 

@@ -179,6 +179,8 @@ interface PositionLot {
   amount: number;
   /** The fee paid on this one order, null when none was stated. */
   fee: number | null;
+  /** The lot made from the figures typed on the line, not an order the reader placed. */
+  opening: boolean;
   perfSince: number | null;
   editable: { quantity: string; unitPrice: string; fee: string | null };
 }
@@ -412,7 +414,7 @@ export class PositionsService {
       assetId: holding.assetId,
     })
       .orderBy(LOT_WALK)
-      .select('id', 'date', 'side', 'quantity', 'unitPrice', 'amount', 'fee')
+      .select('id', 'date', 'side', 'quantity', 'unitPrice', 'amount', 'fee', 'source')
       .all();
 
     // Month-end samples (rows asc, so a month's last row wins). With lots, from the first
@@ -448,6 +450,7 @@ export class PositionsService {
         unitPrice: round2(unit),
         amount: round2(toDecimal(t.amount)),
         fee: t.fee === null ? null : round2(toDecimal(t.fee)),
+        opening: t.source === 'opening',
         perfSince: latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
         editable: {
           quantity: t.quantity.toString(),

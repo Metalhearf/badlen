@@ -17,9 +17,8 @@ const { BalanceHistory } = await import('../BalanceHistory');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * BADL-103 lot 3: the first tab of a loan showed a green Performance figure (the capital
- * repaid, read as a gain) and the stated balances as positive amounts under a negative
- * total. It now shows the loan the way /immobilier does, and links it to its property.
+ * A loan opens on its terms the way /immobilier shows them, links to its property, and
+ * shows its stated balances with the sign of the total above them.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -128,12 +127,12 @@ describe('a loan opens on its terms', () => {
 });
 
 describe('the stated balances of a debt', () => {
-  const rows = [
-    { id: 'b1', date: '2026-12-28T00:00:00.000Z', balance: '123323.87', currency: 'EUR' },
+  const rows = (balance: string) => [
+    { id: 'b1', date: '2026-12-28T00:00:00.000Z', balance, currency: 'EUR' },
   ];
 
-  function history(liability: boolean) {
-    get.mockImplementation(async () => rows);
+  function history(liability: boolean, balance = '123323.87') {
+    get.mockImplementation(async () => rows(balance));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
       <QueryClientProvider client={client}>
@@ -146,6 +145,13 @@ describe('the stated balances of a debt', () => {
     history(true);
     await settle();
     expect(document.body.textContent).toMatch(/-123\s?323,87/);
+  });
+
+  it('stay negative for a debt typed as a negative balance', async () => {
+    history(true, '-123323.87');
+    await settle();
+    expect(document.body.textContent).toMatch(/-123\s?323,87/);
+    expect(document.body.textContent).not.toMatch(/--/);
   });
 
   it('stay as typed on any other account', async () => {

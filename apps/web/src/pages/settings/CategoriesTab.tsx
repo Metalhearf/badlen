@@ -689,9 +689,16 @@ function RulesCard({
             proposals={refile}
             categories={categories}
             onClose={() => setRefile(null)}
-            onApplied={({ categorized }) => {
+            onApplied={({ categorized, stale }) => {
               setRefile(null);
-              onToast(t('categories.toast.refiled', { count: categorized }));
+              onToast(
+                [
+                  t('categories.toast.refiled', { count: categorized }),
+                  stale > 0 && t('pages:transactions.autoResult.stale', { count: stale }),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              );
               invalidateOperation(qc);
             }}
           />,
