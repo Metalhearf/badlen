@@ -78,7 +78,6 @@ export interface UserPreferences {
   benchmark?: string;
   // Percentages only the browser reads, to lay out the overview's top row.
   overviewSplit?: number;
-  overviewSplitWide?: number[];
   // The newest What's new version the reader has opened or turned away.
   whatsNewSeen?: string;
 }
