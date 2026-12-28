@@ -228,6 +228,30 @@ describe('the name of the line opens a reading of the line', () => {
     expect(said).toContain('1 800,00 €Vente de 10 · à 180,00 €');
   });
 
+  it('shows the five latest orders of a long line and the rest on request', async () => {
+    const lots = Array.from({ length: 8 }, (_, i) => ({
+      id: `m${i}`,
+      date: `2026-0${i + 1}-10`,
+      type: 'buy' as const,
+      quantity: i + 1,
+      unitPrice: 100,
+      amount: (i + 1) * 100,
+      opening: false,
+    }));
+    serve({ ...DETAIL, lots });
+    const panel = await openPanel();
+    const said = () => panel.textContent?.replace(/[\s\u202f\u00a0]+/g, ' ') ?? '';
+
+    expect(said()).toContain('Achat de 8 ·');
+    expect(said()).toContain('Achat de 4 ·');
+    expect(said()).not.toContain('Achat de 3 ·');
+    expect(said()).toContain('3 restants');
+
+    fireEvent.click(screen.getByRole('button', { name: /ordres précédents/ }));
+    expect(said()).toContain('Achat de 1 ·');
+    expect(said()).not.toContain('restants');
+  });
+
   it('says so when the line has no order and keeps the typed figures', async () => {
     serve({ ...DETAIL, lots: [] });
     const panel = await openPanel();

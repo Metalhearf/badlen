@@ -43,6 +43,8 @@ export function LineFigures({ line }: { line: PositionRow }) {
   );
 }
 
+const RECENT_ORDERS = 5;
+
 /**
  * The orders behind the line, the latest first: a line fed by a monthly plan has a
  * hundred of them, and the reader comes for the recent ones. Read, not edited: an order is
@@ -50,7 +52,10 @@ export function LineFigures({ line }: { line: PositionRow }) {
  */
 export function LineOrders({ detail }: { detail: PositionDetail | null }) {
   const { t } = useTranslation('wealth');
-  const page = useLot(useMemo(() => [...(detail?.lots ?? [])].reverse(), [detail]));
+  const page = useLot(
+    useMemo(() => [...(detail?.lots ?? [])].reverse(), [detail]),
+    RECENT_ORDERS,
+  );
   if (detail === null) return null;
   if (detail.lots.length === 0) {
     return <p className="mb-6 text-xs text-ink-soft">{t('positions.panel.noOrders')}</p>;
