@@ -89,6 +89,7 @@ export const qk = {
     ...rest:
       | []
       | [filters: TransactionFilters]
+      | ['uncategorized']
       | ['rule-suggestion', label: string, pattern: string | null, excludeId: string | null]
   ) => ['transactions', ...rest] as const,
 } as const;

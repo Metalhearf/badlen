@@ -7,6 +7,19 @@
     "addAccount": "Ajouter un compte",
     "allCategories": "Toutes les catégories",
     "snapshotNote": "La courbe s'étoffe à mesure que les points d'historique quotidiens s'accumulent.",
+    "todo": {
+      "title": "À faire",
+      "balances_one": "{{count}} solde n'a pas été mis à jour depuis plus de 3 mois",
+      "balances_other": "{{count}} soldes n'ont pas été mis à jour depuis plus de 3 mois",
+      "uncategorized_one": "{{count}} opération n'a pas de catégorie",
+      "uncategorized_other": "{{count}} opérations n'ont pas de catégorie",
+      "recurring_one": "{{count}} dépense récurrente a changé de prix",
+      "recurring_other": "{{count}} dépenses récurrentes ont changé de prix",
+      "goals_one": "{{count}} objectif a dépassé sa date",
+      "goals_other": "{{count}} objectifs ont dépassé leur date",
+      "bank_one": "{{count}} accès bancaire expire bientôt ou a expiré",
+      "bank_other": "{{count}} accès bancaires expirent bientôt ou ont expiré"
+    },
     "insightsTitle": "Chiffres clés",
     "blank": {
       "title": "Votre patrimoine commence ici",
