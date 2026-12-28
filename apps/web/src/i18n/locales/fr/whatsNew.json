@@ -5,7 +5,7 @@
       "summary": "Les nouveautés s'affichent dans l'application, et la mise à jour est plus simple.",
       "highlights": {
         "1": "Les nouveautés de chaque version sont rassemblées ici, dans le menu et dans Réglages, À propos.",
-        "2": "Vous installez et mettez à jour Badlen depuis l'image publiée : un fichier de composition et un fichier d'environnement, joints à chaque version, fixent le numéro à installer.",
+        "2": "Vous installez et mettez à jour Badlen depuis l'image publiée, avec un fichier de composition et un fichier d'environnement joints à chaque version, qui fixent le numéro à installer.",
         "3": "Vous pouvez vérifier que l'image publiée a bien été construite par le dépôt de Badlen, grâce à la signature jointe à chaque version.",
         "4": "La démo en ligne démarre de nouveau et, si le démarrage échoue, elle vous le dit au lieu de rester vide."
       }
