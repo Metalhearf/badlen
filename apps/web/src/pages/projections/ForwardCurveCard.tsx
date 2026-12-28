@@ -102,10 +102,14 @@ export function ForwardCurveCard({
     const hi = projection[Math.floor(at) + 1];
     if (!lo || !hi) return null;
     const value = lo.value + (hi.value - lo.value) * (at - Math.floor(at));
-    return tTimeline('markers.projected', {
-      value: formatEstimate(value),
-      rate: formatNumber(rate, { maxDecimals: 2 }),
-    });
+    return [
+      {
+        label: tTimeline('markers.projectedLabel', {
+          rate: formatNumber(rate, { maxDecimals: 2 }),
+        }),
+        value: `≈ ${formatEstimate(value)}`,
+      },
+    ];
   };
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);

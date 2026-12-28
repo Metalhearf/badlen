@@ -260,10 +260,11 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
+  const modeLabelOf = (m: typeof mode) => (m === 'net' ? t('netWorth.net') : t('netWorth.gross'));
   // What the curve on screen did across a marker.
   const markerReading = (time: number) => {
     const jump = jumpAt(chartData, time, (r) => ({ value: r.value }));
-    return jump && t('timeline:markers.net', { net: signedEurText(jump.value!) });
+    return jump && [{ label: modeLabelOf(mode), value: signedEurText(jump.value!) }];
   };
   // The axis frames the data instead of starting at zero, and an axis a few hundred euros
   // tall on a six-figure wealth would draw the same compact label twice. See `eurAxis`.
@@ -274,7 +275,7 @@ export function NetWorthChartCard({
   /* What the one curve is, in words. The same string the menu above the figure is showing,
      because the bubble over a date and the control that chose it name one quantity: a
      curve that does not move when the menu does is legible only while the two agree. */
-  const modeLabel = mode === 'net' ? t('netWorth.net') : t('netWorth.gross');
+  const modeLabel = modeLabelOf(mode);
   /* The menu's two entries. An entry this selection has nothing to say with keeps its
      place and gives the reason where its definition would go, because a list that is two
      entries long one minute and one the next says nothing about what happened to the

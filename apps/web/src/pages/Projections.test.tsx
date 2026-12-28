@@ -838,6 +838,6 @@ describe("the projection's marker reading", () => {
     const mark = document.querySelector('div.absolute.top-0\\.5');
     if (!mark) throw new Error('no marker drawn');
     fireEvent.pointerEnter(mark.firstElementChild!);
-    expect(document.body.textContent).toMatch(/scénario central, 5,5\s%\/an/);
+    expect(document.body.textContent).toMatch(/Scénario central \(5,5\s%\/an\)/);
   });
 });
