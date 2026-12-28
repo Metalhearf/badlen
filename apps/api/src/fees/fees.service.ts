@@ -7,8 +7,16 @@ import { DB, type Db } from '../prisma/db';
 import { PositionsService } from '../positions/positions.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { lotKey } from '../common/lot-quantity';
-import { projectOngoingCharges } from './projection';
+import { FUND_KINDS, projectOngoingCharges } from './projection';
 import { isInvestedAccount, isInvestedLine } from './invested-book';
+
+/**
+ * The categories whose accounts a platform can bill: securities envelopes, crypto,
+ * crowdlending, paper real estate and the current account. Property, loans and regulated
+ * savings carry no custody fee, so asking for one only inflates the count of what is
+ * undeclared.
+ */
+const PLATFORM_FEE_CATEGORIES = ['investissement', 'crypto', 'crowdlending', 'papier', 'courant'];
 
 export interface FeesResponse {
   totalPaid: number;
@@ -134,6 +142,7 @@ export class FeesService {
     const categoryOf = new Map(accounts.map((a) => [a.id, accountCategoryOf(a)]));
 
     let holdingsFees = new Decimal(0);
+    let bookValue = new Decimal(0);
     const byAccount = new Map<string, { name: string; category: string; fees: Decimal }>();
     const funds: FeesResponse['funds'] = [];
 
@@ -151,6 +160,10 @@ export class FeesService {
         acc.fees = acc.fees.plus(lineFees);
         byAccount.set(p.accountId, acc);
       }
+      if (p.value !== null) bookValue = bookValue.plus(p.value);
+      // A share has no ongoing charge: it stays in the fees paid and the book's value, out
+      // of the funds' list and of the projection.
+      if (!FUND_KINDS.includes(p.kind)) continue;
       const annualCost =
         p.ter != null && p.value !== null ? new Decimal(p.value).mul(p.ter).div(100) : null;
       funds.push({
@@ -222,7 +235,8 @@ export class FeesService {
     }
 
     const totalPaid = holdingsFees.plus(transactionFees);
-    const { investedValue, avgTer, projected } = projectOngoingCharges(funds);
+    const { avgTer, projected } = projectOngoingCharges(funds);
+    const investedValue = bookValue;
     const platform = await this.declaredPlatformFees(userId, accounts, categoryOf, projected.years);
 
     return {
@@ -286,6 +300,14 @@ export class FeesService {
 
     for (const a of accounts) {
       const archived = a.archivedAt !== null;
+      // An account that cannot carry a fee stays listed only if a fee was declared on it, so
+      // the figure is not lost.
+      if (
+        !PLATFORM_FEE_CATEGORIES.includes(categoryOf.get(a.id) ?? 'autre') &&
+        a.platformFeeAnnual == null &&
+        a.platformFeeAnnualPct == null
+      )
+        continue;
       // Against null, not truthiness: a declared zero is a declaration.
       const pct =
         a.platformFeeAnnualPct != null ? new Decimal(a.platformFeeAnnualPct.toString()) : null;

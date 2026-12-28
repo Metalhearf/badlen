@@ -79,6 +79,17 @@ function syntheticLabel(name: string, locale: Locale): string {
 
 const INCOME_TOP = 8;
 
+const REFUNDS_SEED_KEY = 'remboursements';
+
+/**
+ * The spending family a refund pays back, by the refund's own seed key. A refund with no
+ * entry here (one between individuals) has no family to reduce and stays an inflow.
+ */
+const REFUND_FAMILY: Record<string, string> = {
+  'remboursements/remboursement-de-sante': 'sante',
+  'remboursements/remboursement-de-frais': 'frais-professionnels',
+};
+
 // Tokens that flag a salary inflow whatever the counterparty is.
 const SALARY_RE = /salaire|salary|\bpaie\b|\bpaye\b|payroll|remuneration|rémunération/i;
 
@@ -101,7 +112,9 @@ function titleCase(s: string): string {
 
 /**
  * Resolve [start, end] from the window relative to `now`. Custom uses start/end
- * (falling back to now / now-3m). monthAligned snaps to whole calendar months.
+ * (falling back to now / now-3m). monthAligned snaps to whole calendar months: a custom
+ * range to the months it touches, a rolling window to its N calendar months ending with
+ * the current one, so "1 mois" aligned is this month so far and not two.
  */
 export function computePeriod(
   window: BudgetWindow,
@@ -125,8 +138,13 @@ export function computePeriod(
   let end = endOfUtcDay(rawEnd);
 
   if (opts.monthAligned) {
-    start = firstOfMonthUtc(start);
-    end = lastOfMonthUtc(end);
+    if (window === 'custom') {
+      start = firstOfMonthUtc(start);
+      end = lastOfMonthUtc(end);
+    } else {
+      const months = window === '1m' ? 1 : window === '6m' ? 6 : window === '1y' ? 12 : 3;
+      start = firstOfMonthUtc(subMonths(now, months - 1));
+    }
   }
 
   return { start, end };
@@ -248,16 +266,39 @@ export function budgetFlow(
   let expenses = new Decimal(0);
   const byCategory = new Map<string, { top: CountedTransaction['top']; total: Decimal }>();
   const bySource = new Map<string, Decimal>();
+  // Refunds waiting to be netted against the family they pay back, once all of it is known.
+  const refunds = new Map<string, { total: Decimal; lastMonth: Decimal; name: string }>();
+
+  const addIncome = (tx: CountedTransaction, amount: Decimal) => {
+    income = income.plus(amount);
+    if (inLastMonth(tx.date)) lastMonthIncome = lastMonthIncome.plus(amount);
+    // The reader's own category first, so filing an inflow differently changes this page;
+    // the label is only the fallback for what is not filed.
+    const src = tx.top?.name ?? normalizeIncomeSource(tx.label);
+    bySource.set(src, (bySource.get(src) ?? new Decimal(0)).plus(amount));
+  };
 
   for (const tx of txs) {
     const name = tx.top?.name ?? UNCATEGORIZED;
     const amount = tx.amount;
 
     if (amount.gt(0)) {
-      income = income.plus(amount);
-      if (inLastMonth(tx.date)) lastMonthIncome = lastMonthIncome.plus(amount);
-      const src = normalizeIncomeSource(tx.label);
-      bySource.set(src, (bySource.get(src) ?? new Decimal(0)).plus(amount));
+      const family =
+        tx.top?.seedKey === REFUNDS_SEED_KEY && tx.leafSeedKey
+          ? REFUND_FAMILY[tx.leafSeedKey]
+          : undefined;
+      if (family) {
+        const row = refunds.get(family) ?? {
+          total: new Decimal(0),
+          lastMonth: new Decimal(0),
+          name,
+        };
+        row.total = row.total.plus(amount);
+        if (inLastMonth(tx.date)) row.lastMonth = row.lastMonth.plus(amount);
+        refunds.set(family, row);
+      } else {
+        addIncome(tx, amount);
+      }
       continue;
     }
     if (amount.lt(0)) {
@@ -268,6 +309,25 @@ export function budgetFlow(
       // Expense grouping at top-level category name.
       const row = byCategory.get(name);
       byCategory.set(name, { top: tx.top, total: (row?.total ?? new Decimal(0)).plus(out) });
+    }
+  }
+
+  // A refund pays spending back: it comes off its family, and only what the family never
+  // spent in the period is left as an inflow, so a refund cannot inflate Entrées while the
+  // spending it repays stays gross.
+  for (const [family, refund] of refunds) {
+    const row = [...byCategory.values()].find((r) => r.top?.seedKey === family);
+    const used = row ? Decimal.min(refund.total, row.total) : new Decimal(0);
+    if (row) row.total = row.total.minus(used);
+    expenses = expenses.minus(used);
+    lastMonthExpenses = lastMonthExpenses.minus(
+      refund.total.isZero() ? 0 : refund.lastMonth.times(used).div(refund.total),
+    );
+    const rest = refund.total.minus(used);
+    if (rest.gt(0)) {
+      income = income.plus(rest);
+      lastMonthIncome = lastMonthIncome.plus(refund.lastMonth.times(rest).div(refund.total));
+      bySource.set(refund.name, (bySource.get(refund.name) ?? new Decimal(0)).plus(rest));
     }
   }
 
@@ -309,6 +369,11 @@ export function budgetFlow(
     incomeBySource,
     sankey,
   };
+}
+
+/** Whether an inflow filed under this seed key pays back spending rather than earning. */
+export function isPaidBackSpending(leafSeedKey: string | null | undefined): boolean {
+  return leafSeedKey != null && leafSeedKey in REFUND_FAMILY;
 }
 
 /** The share of income left over, in whole percent; the cards and the trend chart both ask here. */

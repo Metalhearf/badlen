@@ -7,7 +7,7 @@ import {
   type CompositionAsset,
   type PositionsResponse,
 } from '../positions/positions.service';
-import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
+import { FUND_KINDS, INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
 import { msg } from '../common/errors';
 
 type Line = PositionsResponse['positions'][number];
@@ -114,8 +114,11 @@ export class ScopeAnalysisService {
 
   private async analyse(lines: Line[]): Promise<ScopeAnalysis> {
     const invested = lines.filter((p) => INVESTED_KINDS.includes(p.kind));
-    const { investedValue, ratedValue, avgTer, projected, costCurve } =
-      projectOngoingCharges(invested);
+    // Sectors cover every invested line, the ongoing charge only the funds: a share has none.
+    const { investedValue } = projectOngoingCharges(invested);
+    const { ratedValue, avgTer, projected, costCurve } = projectOngoingCharges(
+      invested.filter((p) => FUND_KINDS.includes(p.kind)),
+    );
 
     const { sectors, coverage, asOf } = await this.sectorSplit(invested);
 

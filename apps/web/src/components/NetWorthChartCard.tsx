@@ -234,8 +234,8 @@ export function NetWorthChartCard({
      selection is itself a stored preference. Changing the selection is a new question, so
      the override is filed under the selection it answers, sorted so that the same two
      boxes ticked in either order are the same question. */
-  // The line until the reader says otherwise: the stack's tightened axis squeezes its bottom
-  // band, so it cannot be the first picture of the proportions.
+  // The line until the reader says otherwise: the line is framed on its own range, which
+  // is what shows movement; the stack is drawn from zero, which is what shows proportions.
   const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'line');
   const [override, setOverride] = usePersistentState<{
     selection: string;
@@ -532,7 +532,7 @@ export function NetWorthChartCard({
                 // its entries instead of leaving the drawing to say what changed.
                 //
                 // Only this view of the card. The stacked one beside it is parts of a
-                // whole and its baseline is a real zero, so it keeps recharts' default.
+                // whole and its baseline is a real zero (`stackFloor`).
                 domain={['auto', 'auto']}
               />
               <Tooltip

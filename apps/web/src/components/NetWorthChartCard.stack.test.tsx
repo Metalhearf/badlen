@@ -88,8 +88,8 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     expect(toggle()).toBeNull();
   });
 
-  // The stack's tightened axis squeezes its bottom band, so the wealth opens on the line,
-  // the first button of the pair.
+  // The line frames its own range and shows movement, so the wealth opens on it, the first
+  // button of the pair.
   it("opens on the line, and says so in the button's state", () => {
     render(card(['courant', 'investissement', 'immobilier']));
     expect(pressed(lineButton())).toBe(true);

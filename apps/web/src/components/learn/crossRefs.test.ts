@@ -6,6 +6,7 @@ import {
   CUSHION_INFLATION,
   CUSHION_RESERVE,
   MONTE_CARLO_SOURCES,
+  PYRAMID_CROSS_REFS,
   conceptCrossRefs,
   courseCrossRefs,
   crossRefHref,
@@ -40,6 +41,7 @@ const every = (): CrossRef[] => [
   CUSHION_RESERVE,
   // What the Monte Carlo tab points back at, held to the same anchor as the rest.
   ...MONTE_CARLO_SOURCES,
+  ...Object.values(PYRAMID_CROSS_REFS).flat(),
 ];
 
 const lessonTitle = (course: typeof courseFr, slug: string, id: string) =>

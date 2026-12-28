@@ -101,7 +101,6 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                     label={t('evolution.annual.col.gain')}
                     info={t('evolution.annual.col.gainInfo')}
                     amount={a.gainEur}
-                    pct={a.perfPct}
                   />
                   <AnnualRecordLine
                     label={t('evolution.annual.col.netContributions')}
@@ -204,10 +203,6 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                     {/* A dash, not a zero: without the dated lots the year's rise
                       cannot be split between the market and what was paid in. */}
                     {a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}
-                    {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
-                      every skin, so an 80% fade drops them under it. These two
-                      cells were 42 of the contrast nodes on this page. */}
-                    <AnnualShare pct={a.perfPct} />
                   </td>
                   <td
                     className={clsx(
@@ -292,7 +287,8 @@ function AnnualRecordLine({
   label: string;
   info: string;
   amount: number | null;
-  pct: number | null;
+  /** Left out where the amount has no honest share of the opening net worth. */
+  pct?: number | null;
   strong?: boolean;
 }) {
   return (
@@ -317,7 +313,7 @@ function AnnualRecordLine({
         )}
       >
         {amount === null ? '—' : <Money>{formatEur(amount)}</Money>}
-        <span className="ml-1.5">{perfPctSigned(pct)}</span>
+        {pct !== undefined && <span className="ml-1.5">{perfPctSigned(pct)}</span>}
       </span>
     </div>
   );

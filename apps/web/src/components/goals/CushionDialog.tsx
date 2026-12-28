@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { cushionBand, multiplyToCents } from '@badlen/shared';
+import { amountRatio, cushionBand, multiplyToCents } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
-import { activeLocale, formatEur } from '../../lib/format';
+import { activeLocale, formatEur, formatNumber } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { deriveProfile, targetWhy, type ProfileData } from '../../lib/profile';
 import { BAND_COLOR, CUSHION_MAX_MONTHS, CUSHION_MIN_MONTHS, type Goal } from '../../lib/goals';
@@ -71,6 +71,10 @@ export function CushionDialog({
   const amount = decimalInput(expenses, activeLocale());
   const target = amount === undefined ? null : multiplyToCents(amount, String(months));
   const band = cushionBand(months);
+  // The band judges the target on the slider; what the chosen account holds today is a
+  // separate fact, so an empty account is never told it is covered.
+  const chosen = accounts.find((a) => a.id === accountIds[0]);
+  const heldMonths = chosen && amount !== undefined ? amountRatio(chosen.valueEur, amount) : null;
 
   const [form, refused] = useRefusalFocus();
   const save = useMutation({
@@ -204,6 +208,15 @@ export function CushionDialog({
                 {t(`cushion.band.${band}.label`)}
               </p>
               <p className="mt-1 text-sm text-ink-soft">{t(`cushion.band.${band}.text`)}</p>
+              {chosen && heldMonths !== null && (
+                <p className="mt-2 border-t border-line pt-2 text-sm text-ink-soft">
+                  {t('cushion.form.heldToday', {
+                    account: chosen.name,
+                    count: heldMonths,
+                    months: formatNumber(heldMonths, { maxDecimals: 1 }),
+                  })}
+                </p>
+              )}
               {band === 'ample' && <LearnLink reference={CUSHION_INFLATION} className="mt-2.5" />}
             </div>
           </div>

@@ -395,6 +395,14 @@ describe('the variation of an envelope whose typed cash moved', () => {
     expect(change?.abs).toBe('5000');
   });
 
+  /* Audit finding: a 312 € cash pocket with one unqualified step blanked the return of a PEA
+     whose every order is dated. */
+  it('keeps the return when the unqualified cash step is a sliver of the account', async () => {
+    const svc = await pea([{ date: '2026-03-02', balance: '50' }]);
+    const { flowsKnown } = await svc.forAccount('alice', 'acc-cash', overWindow('ytd'));
+    expect(flowsKnown).toBe(true);
+  });
+
   it('takes a step the reader called a transfer out of the gain', async () => {
     const svc = await pea([
       { date: '2026-01-02', balance: '1000' },

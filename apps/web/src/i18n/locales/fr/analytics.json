@@ -20,6 +20,9 @@
       "yourPortfolio": "Votre portefeuille",
       "index": "Indice",
       "note": "Base 100 en {{month}}.",
+      "since": "cumulé depuis {{month}}",
+      "gapBehind": "Votre portefeuille fait {{points}} points de moins que l'indice sur la période.",
+      "gapAhead": "Votre portefeuille fait {{points}} points de plus que l'indice sur la période.",
       "info": "Portefeuille investi en base TWR, hors apports, comparé au cours du fonds {{proxy}} ({{ticker}}) coté en euros : ce cours intègre les frais de gestion du fonds, contrairement à l'indice {{label}}."
     },
     "drawdown": {
@@ -76,24 +79,22 @@
         "gain": "Gain de marché",
         "netContributions": "Épargne / apports",
         "total": "Variation du patrimoine",
-        "gainInfo": "Performance de marché sur l'année, en montant et en % de la valeur de début d'année.",
+        "gainInfo": "Ce que les marchés ont ajouté au patrimoine sur l'année, en euros. Le rendement en % des placements se lit dans le calendrier de performance.",
         "netContributionsInfo": "Ce que vos revenus et votre épargne ont ajouté, hors effet de marché, en montant et en % de la valeur de début d'année.",
         "totalInfo": "Gain de marché et Épargne / apports réunis : ce que le patrimoine a gagné ou perdu sur l'année. Ce n'est pas la performance des placements, que seule la colonne Gain de marché mesure."
       },
-      "note": "Pour chaque année : Fin = Début + Gain de marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Tous les % sont exprimés par rapport à la valeur de début d'année.",
+      "note": "Pour chaque année : Fin = Début + Gain de marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Les % de la colonne Épargne et de la dernière colonne sont une part de la valeur de début d'année.",
       "info": "Les frais figurent dans la carte Coût de détention.",
       "showOlder": "Voir de {{from}} à {{to}}",
       "noteCurrent": "* année en cours, encore incomplète."
     },
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation depuis le début",
-    "summaryChangeInfo": "Mesurée depuis le premier point enregistré de votre patrimoine, et non depuis l'ouverture de votre plus ancien compte. Vos versements et retraits sont neutralisés.",
-    "summaryDrawdown": "Baisse maximale du patrimoine",
-    "summaryDrawdownAt": "atteinte le {{date}}",
-    "summaryDrawdownInfo": "La plus forte baisse depuis un sommet sur tout l'historique. Elle porte sur l'ensemble du patrimoine et non sur un compte en particulier : aucun compte n'affiche ce chiffre.",
+    "summaryChangeInfo": "Mesurée depuis le premier point enregistré de votre patrimoine, et non depuis l'ouverture de votre plus ancien compte. Elle compte l'épargne versée sur vos comptes, pas seulement le travail des marchés ; seuls les virements entre vos propres comptes sont ignorés.",
+    "summaryChangeSplit": "dont {{savings}} d'épargne et {{market}} de marché",
     "blank": {
       "title": "Pas encore d'historique",
-      "help": "Votre patrimoine dans le temps : sa valeur, sa baisse maximale, sa répartition.",
+      "help": "Votre patrimoine dans le temps : sa valeur, sa répartition.",
       "cta": "Ajouter un compte",
       "footnote": "Le premier point apparaît dès demain ; la courbe devient parlante après quelques mois.",
       "waiting": "Votre premier point est enregistré ; le deuxième arrive demain, et la courbe devient parlante après quelques mois."
@@ -118,7 +119,8 @@
     "scale": {
       "share": "devant {{share}} % des ménages",
       "half": "devant la moitié des ménages",
-      "round": "le grand cap",
+      "round": "un palier rond",
+      "million": "1 million d'euros",
       "own": "votre jalon",
       "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
@@ -171,9 +173,12 @@
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
+      "yearsSaving": "{{years}} ans en y ajoutant {{amount}} d'épargne par an (12 derniers mois)",
+      "basis": "Dépenses retenues : {{amount}} par mois.",
+      "basisNoLoans": "Dépenses retenues : {{amount}} par mois, hors {{loans}} de remboursements de prêts.",
       "reached": "Atteint",
       "note": "Estimation fondée sur votre patrimoine et les douze derniers mois de vos comptes courants.",
-      "info": "Dépenses et épargne réellement enregistrées sur vos comptes courants : un historique plus court fait paraître l'année moins coûteuse. Années calculées au taux choisi, à apports constants."
+      "info": "Dépenses et épargne réellement enregistrées sur vos comptes courants : un historique plus court fait paraître l'année moins coûteuse. Années calculées au taux choisi, sans nouvel apport, comme la courbe et les jalons ; la ligne dessous ajoute l'épargne des douze derniers mois."
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",

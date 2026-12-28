@@ -242,7 +242,7 @@ describe('Performance', () => {
     expect(tile('Investi')).toContain('—');
     expect(tile('Plus-value latente des enveloppes')).toContain('—');
     expect(tile('Volatilité')).toContain('—');
-    expect(tile('TRI')).toContain('—');
+    expect(tile('TRI par an')).toContain('—');
     expect(tile('Sharpe')).toContain('—');
 
     const note = screen
@@ -263,8 +263,8 @@ describe('Performance', () => {
     expect(invested).toContain('40 000,00 €');
     expect(invested).toContain('prix de revient');
     expect(tile('Plus-value latente des enveloppes')).toContain('7 000,00 €');
-    expect(tile('TRI')).toContain('—');
-    expect(tile('TWR')).toContain('—');
+    expect(tile('TRI par an')).toContain('—');
+    expect(tile('TWR par an')).toContain('—');
     expect(tile('Volatilité')).toContain('—');
     expect(tile('Sharpe')).toContain('—');
 
@@ -462,6 +462,17 @@ describe('Performance', () => {
       expect(total).toContain('+17,5 %');
     });
 
+    /* Audit finding: 2017 read +4,7 % here against 14,6 % in the heatmap, because the gain
+       was divided by the whole net worth, house included. */
+    it('prints the market gain in euros without a percentage of the net worth', async () => {
+      get.mockResolvedValue(SPLIT_YEAR);
+      renderPage();
+      await screen.findByText('Performance des investissements');
+      const gain = lastRow().at(-3)!;
+      expect(gain).toContain('€');
+      expect(gain).not.toContain('%');
+    });
+
     it('still states it when the split between the two drivers is unknown', async () => {
       // No dated lot: the two drivers are dashes, and what the net worth did that year is
       // known all the same, being the closing value less the opening one.
@@ -470,8 +481,8 @@ describe('Performance', () => {
       await screen.findByText('Performance des investissements');
 
       const cells = lastRow();
-      // Amount and share both, on each of the two: a dash where the figure would be.
-      expect(cells.at(-3)).toBe('——');
+      // The market gain is euros only, so one dash; the savings column keeps its share.
+      expect(cells.at(-3)).toBe('—');
       expect(cells.at(-2)).toBe('——');
       expect(cells.at(-1)).toContain('7 000,00 €');
     });

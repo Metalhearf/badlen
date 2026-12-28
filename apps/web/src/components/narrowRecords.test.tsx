@@ -602,7 +602,9 @@ describe('the annual summary on a screen too narrow for the table', () => {
 
 describe('the calibration table on a screen too narrow for it', () => {
   beforeEach(() => {
-    get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
+    get.mockImplementation(() =>
+      Promise.resolve({ accounts: [{ assetClass: 'equities', valueEur: '500000' }] }),
+    );
   });
 
   it('gives a list of rates, and not the table', async () => {
@@ -719,7 +721,9 @@ describe('the milestone strip when the row does not fit', () => {
  */
 describe('when nothing measures anything', () => {
   it('leaves the table in place', async () => {
-    get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
+    get.mockImplementation(() =>
+      Promise.resolve({ accounts: [{ assetClass: 'equities', valueEur: '500000' }] }),
+    );
     mount(<MonteCarlo />);
     await settle();
 

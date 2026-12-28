@@ -130,7 +130,13 @@ interface Copy {
       income: string,
     ) => string;
     comingTitle: (type: 'pea' | 'av') => string;
-    coming: (wrapper: string, opened: string, years: number, at: string) => string;
+    coming: (
+      wrapper: string,
+      type: 'pea' | 'av',
+      opened: string,
+      years: number,
+      at: string,
+    ) => string;
   };
   caps: {
     /**
@@ -171,10 +177,10 @@ const FR: Copy = {
   diversification: {
     highTitle: 'Concentration élevée',
     high: (name, pct) =>
-      `${name} pèse ${pct} de vos lignes investies. Même s'il s'agit d'un fonds large, une ligne aussi dominante concentre le risque (émetteur, zone, style). Diversifier sur d'autres supports le réduirait.`,
+      `${name} pèse ${pct} de vos lignes investies. Même s'il s'agit d'un fonds large, une ligne aussi dominante fait dépendre le portefeuille d'un seul émetteur, d'une seule zone et d'un seul style.`,
     okTitle: 'Diversification correcte',
     ok: (name, pct) =>
-      `Votre plus grosse ligne (${name}) représente ${pct} de vos lignes. C'est réparti, gardez simplement un oeil sur cette concentration au fil des versements.`,
+      `Votre plus grosse ligne (${name}) représente ${pct} de vos lignes. C'est réparti, et cette part évolue avec chaque versement.`,
     goodTitle: 'Bonne diversification',
     good: (pct) =>
       `Aucune ligne ne dépasse ${pct} de vos lignes investies\u202f: le risque est bien réparti.`,
@@ -182,7 +188,7 @@ const FR: Copy = {
   liquidity: {
     lowTitle: 'Matelas de sécurité limité',
     low: (months) =>
-      `Vos liquidités couvrent environ ${months} mois de dépenses. Viser au moins ${CUSHION_SERENE_FROM} mois offre une réserve confortable avant d'investir davantage.`,
+      `Vos liquidités couvrent environ ${months} mois de dépenses. Une réserve se lit confortable à partir de ${CUSHION_SERENE_FROM} mois.`,
     highTitle: 'Liquidités abondantes',
     high: (months, share) =>
       `Vos liquidités couvrent environ ${months} mois de dépenses (${share} du patrimoine), au-delà d'un matelas de ${CUSHION_SERENE_FROM} à ${CUSHION_SERENE_TO} mois.`,
@@ -202,30 +208,29 @@ const FR: Copy = {
       `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses\u202f: votre cible de ${target} mois est atteinte, et vos liquidités représentent ${share} du patrimoine.`,
     shareTitle: 'Part de liquidités élevée',
     share: (share) =>
-      `Les liquidités représentent ${share} de votre patrimoine. Une fois votre matelas de sécurité constitué, investir l'excédent le ferait travailler.`,
+      `Les liquidités représentent ${share} de votre patrimoine. Une part de liquidités au-delà du matelas de sécurité ne rapporte que le taux du compte.`,
     months: (months) => `${months} mois`,
   },
   regularity: {
     goodTitle: 'Investissement régulier',
     good: (n) =>
-      `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing. Le temps passé investi compte plus que le moment choisi pour entrer.`,
+      `Vous avez investi sur ${n} des 12 derniers mois. Des achats répartis sur l'année lissent le point d'entrée.`,
     irregularTitle: 'Investissement irrégulier',
     irregular: (n) =>
-      `Vous avez investi sur ${n} des 12 derniers mois. Un versement programmé (méthode DCA) lisserait le point d'entrée et automatiserait l'effort d'épargne.`,
+      `Vous avez investi sur ${n} des 12 derniers mois. Des achats concentrés sur quelques mois fixent le point d'entrée sur ces seuls mois.`,
     noneTitle: 'Pas de versement récent',
-    none: `Aucun achat investi sur les 12 derniers mois. Reprendre des versements réguliers, même modestes, accélère la capitalisation.`,
+    none: `Aucun achat investi sur les 12 derniers mois. Sans achat, la capitalisation ne repose que sur la performance des lignes déjà détenues.`,
     ofMonths: (n) => `${n}/12 mois`,
   },
   crypto: {
     highTitle: 'Exposition crypto élevée',
     high: (pct) =>
-      `La crypto pèse ${pct} de vos actifs. C'est un actif très volatil\u202f: assurez-vous que ce montant reste supportable en cas de forte baisse.`,
+      `La crypto pèse ${pct} de vos actifs. C'est un actif très volatil\u202f: une forte baisse se répercute sur ce montant.`,
     notableTitle: 'Exposition crypto notable',
-    notable: (pct) =>
-      `La crypto représente ${pct} de vos actifs. Une part mesurée est cohérente, tant qu'elle correspond à votre tolérance au risque.`,
+    notable: (pct) => `La crypto représente ${pct} de vos actifs. Cette part reste modérée.`,
     measuredTitle: 'Exposition crypto mesurée',
     measured: (pct) =>
-      `La crypto reste sous 5\u202f% de vos actifs (${pct})\u202f: une exposition satellite raisonnable.`,
+      `La crypto reste sous 5\u202f% de vos actifs (${pct})\u202f: une exposition limitée.`,
   },
   tax: {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
@@ -239,8 +244,11 @@ const FR: Copy = {
         : `${head}les ${income}\u202f% d'impôt sur le revenu que vous avez saisis pour ce compte.`;
     },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} : maturité fiscale à venir`,
-    coming: (wrapper, opened, years, at) =>
-      `Ouvert le ${opened}, votre ${wrapper} atteint le cap fiscal des ${years} ans le ${at}. Éviter tout retrait avant cette date préserve l'antériorité fiscale du plan.`,
+    coming: (wrapper, type, opened, years, at) =>
+      `Ouvert le ${opened}, votre ${wrapper} atteint le cap fiscal des ${years} ans le ${at}. ` +
+      (type === 'pea'
+        ? `Un retrait avant cette date clôture le plan, sauf cas prévus par la loi.`
+        : `Les gains retirés avant cette date sont imposés au régime des contrats de moins de ${years} ans\u202f; le contrat garde sa date d'ouverture.`),
   },
   caps: {
     reachedTitle: 'Plafond de versements atteint',
@@ -259,7 +267,7 @@ const FR: Copy = {
   fees: {
     title: 'Coût de détention',
     detail: (amount, pct) =>
-      `Vous avez payé ${amount} de frais cumulés, soit ${pct} de votre portefeuille investi. Privilégier des supports à faible TER limite ce coût sur le long terme.`,
+      `Vous avez payé ${amount} de frais cumulés, soit ${pct} de votre portefeuille investi. Les frais courants des supports pèsent chaque année sur la valeur détenue.`,
   },
 };
 
@@ -267,17 +275,17 @@ const EN: Copy = {
   diversification: {
     highTitle: 'High concentration',
     high: (name, pct) =>
-      `${name} accounts for ${pct} of your invested lines. Even for a broad fund, a line that dominant concentrates risk (issuer, region, style). Spreading across other lines would reduce it.`,
+      `${name} accounts for ${pct} of your invested lines. Even for a broad fund, a line that dominant makes the portfolio depend on one issuer, one region and one style.`,
     okTitle: 'Reasonable diversification',
     ok: (name, pct) =>
-      `Your largest line (${name}) is ${pct} of your lines. That is spread out; just keep an eye on the concentration as you keep investing.`,
+      `Your largest line (${name}) is ${pct} of your lines. That is spread out, and the share moves with every contribution.`,
     goodTitle: 'Good diversification',
     good: (pct) => `No line exceeds ${pct} of your invested lines: risk is well spread.`,
   },
   liquidity: {
     lowTitle: 'Thin emergency fund',
     low: (months) =>
-      `Your cash covers about ${months} months of expenses. Aiming for at least ${CUSHION_SERENE_FROM} months gives you a comfortable buffer before investing more.`,
+      `Your cash covers about ${months} months of expenses. A buffer reads as comfortable from ${CUSHION_SERENE_FROM} months.`,
     highTitle: 'Plenty of cash',
     high: (months, share) =>
       `Your cash covers about ${months} months of expenses (${share} of your wealth), beyond a ${CUSHION_SERENE_FROM} to ${CUSHION_SERENE_TO} month buffer.`,
@@ -297,29 +305,28 @@ const EN: Copy = {
       `The account funding your emergency fund covers about ${months} months of expenses: your ${target}-month target is covered, and cash is ${share} of your wealth.`,
     shareTitle: 'High share of cash',
     share: (share) =>
-      `Cash is ${share} of your wealth. Once your emergency fund is set, investing the excess would put it to work.`,
+      `Cash is ${share} of your wealth. Cash beyond the emergency fund earns only the account's rate.`,
     months: (months) => `${months} months`,
   },
   regularity: {
     goodTitle: 'Regular investing',
     good: (n) =>
-      `You invested in ${n} of the last 12 months. Regularity smooths your entry price and the risk of poor timing: time in the market beats timing the market.`,
+      `You invested in ${n} of the last 12 months. Purchases spread over the year smooth the entry price.`,
     irregularTitle: 'Irregular investing',
     irregular: (n) =>
-      `You invested in ${n} of the last 12 months. A standing order (dollar-cost averaging) would smooth your entry price and take the effort out of saving.`,
+      `You invested in ${n} of the last 12 months. Purchases bunched in a few months set the entry price on those months alone.`,
     noneTitle: 'No recent contribution',
-    none: `No invested purchase in the last 12 months. Resuming regular contributions, however small, speeds up compounding.`,
+    none: `No invested purchase in the last 12 months. Without purchases, growth rests on the lines already held.`,
     ofMonths: (n) => `${n}/12 months`,
   },
   crypto: {
     highTitle: 'High crypto exposure',
     high: (pct) =>
-      `Crypto is ${pct} of your assets. It is a highly volatile asset: make sure that amount stays bearable in a sharp fall.`,
+      `Crypto is ${pct} of your assets. It is a highly volatile asset: a sharp fall moves that amount directly.`,
     notableTitle: 'Notable crypto exposure',
-    notable: (pct) =>
-      `Crypto is ${pct} of your assets. A measured share is reasonable, as long as it matches your risk tolerance.`,
+    notable: (pct) => `Crypto is ${pct} of your assets. That share is moderate.`,
     measuredTitle: 'Measured crypto exposure',
-    measured: (pct) => `Crypto stays under 5% of your assets (${pct}): a sensible satellite bet.`,
+    measured: (pct) => `Crypto stays under 5% of your assets (${pct}): a limited exposure.`,
   },
   tax: {
     // PEA and assurance-vie are French wrappers: `wrapper` keeps their names in the
@@ -335,8 +342,11 @@ const EN: Copy = {
         : `${head}the ${income}% of income tax you entered for this account.`;
     },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'}: tax maturity ahead`,
-    coming: (wrapper, opened, years, at) =>
-      `Opened on ${opened}, your ${wrapper} reaches the ${years} year tax mark on ${at}. Avoiding any withdrawal before then preserves the wrapper's tax seniority.`,
+    coming: (wrapper, type, opened, years, at) =>
+      `Opened on ${opened}, your ${wrapper} reaches the ${years} year tax mark on ${at}. ` +
+      (type === 'pea'
+        ? `A withdrawal before then closes the plan, apart from the cases the law allows.`
+        : `Gains withdrawn before then are taxed under the regime for contracts under ${years} years; the contract keeps its opening date.`),
   },
   caps: {
     reachedTitle: 'Payment ceiling reached',
@@ -355,7 +365,7 @@ const EN: Copy = {
   fees: {
     title: 'Cost of ownership',
     detail: (amount, pct) =>
-      `You have paid ${amount} in cumulative fees, ${pct} of your invested portfolio. Favouring low ongoing charges limits that cost over the long run.`,
+      `You have paid ${amount} in cumulative fees, ${pct} of your invested portfolio. The ongoing charges of the funds weigh on the value held every year.`,
   },
 };
 

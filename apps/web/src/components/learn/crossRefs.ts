@@ -91,6 +91,53 @@ export const CUSHION_RESERVE: CrossRef = {
   title: ['La réserve de précaution', 'The precautionary reserve'],
 };
 
+const ORDER_OF_OPERATIONS: CrossRef = {
+  to: 'course',
+  chapter: 'flux-reserve-et-discipline',
+  lesson: 'ordre-des-operations',
+  title: ['Dans quel ordre agir', 'In what order to act'],
+};
+const EQUITY_HORIZON: CrossRef = {
+  to: 'course',
+  chapter: 'risque-horizon-allocation',
+  lesson: 'horizon-actions',
+  title: ['Huit à dix ans pour des actions', 'Eight to ten years for shares'],
+};
+const EURO_FUND: CrossRef = {
+  to: 'course',
+  chapter: 'marches-cotes-propriete-et-creance',
+  lesson: 'fonds-en-euros',
+  title: ['Le fonds en euros suit les taux avec retard', 'The euro fund follows rates with a lag'],
+};
+const HOME_AS_SERVICE: CrossRef = {
+  to: 'course',
+  chapter: 'immobilier-et-credit',
+  lesson: 'residence-principale',
+  title: ['Sa résidence principale rend un service', 'Your home provides a service'],
+};
+const PROPERTY_LEVERAGE: CrossRef = {
+  to: 'course',
+  chapter: 'immobilier-et-credit',
+  lesson: 'levier-immobilier',
+  title: ['Le levier sur un bien', 'Leverage on a property'],
+};
+const ACCEPTABLE_LOSS: CrossRef = {
+  to: 'course',
+  chapter: 'actifs-numeriques-non-cote-tangibles',
+  lesson: 'perte-acceptable',
+  title: ['Dimensionner sur la perte acceptable', 'Sizing on the acceptable loss'],
+};
+
+/** The lessons each tier of the investment pyramid is taught in, keyed by tier. */
+export const PYRAMID_CROSS_REFS: Record<string, CrossRef[]> = {
+  precaution: [CUSHION_RESERVE, ORDER_OF_OPERATIONS],
+  funds: [EURO_FUND],
+  stocks: [EQUITY_HORIZON],
+  property: [PROPERTY_LEVERAGE],
+  exotic: [ACCEPTABLE_LOSS],
+  home: [HOME_AS_SERVICE],
+};
+
 /** Glossary cross references, keyed by the term in both languages: each list sorts apart. */
 export const GLOSSARY_CROSS_REFS: { term: [fr: string, en: string]; refs: CrossRef[] }[] = [
   {

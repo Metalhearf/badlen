@@ -163,6 +163,23 @@ const pos = (over: Record<string, unknown>) => ({
 });
 
 describe('FeesService', () => {
+  // Source: audit finding "A stock is listed as a fund and charged the average fund fee".
+  // 8 000 EUR of stock beside 10 000 EUR of a fund at 0.2 %: only the fund is charged.
+  it('lists and charges the funds only, a share having no ongoing charge', async () => {
+    const svc = await makeService(
+      [
+        pos({ id: 'fund', ter: 0.2, value: 10000 }),
+        pos({ id: 'share', kind: 'stock', name: 'Air Solide', value: 8000 }),
+      ],
+      [],
+    );
+    const r = await svc.build('u');
+
+    expect(r.funds.map((f) => f.holdingId)).toEqual(['fund']);
+    expect(r.projected.terAmount).toBe(400);
+    expect(r.investedValue).toBe(18000);
+  });
+
   it('sums per-line fees and transaction fees, split by account', async () => {
     const svc = await makeService(
       [
@@ -773,10 +790,31 @@ describe("FeesService: an account's category, the same as everywhere else", () =
     const r = await built();
     // By name, the database's order: what this pins is the word each row carries, not
     // where the row sits.
-    expect(r.platform.accounts.map((a) => [a.accountId, a.category])).toEqual([
-      ['scpi', 'papier'],
-      ['mur', 'immobilier'],
-    ]);
+    expect(r.platform.accounts.map((a) => [a.accountId, a.category])).toEqual([['scpi', 'papier']]);
+  });
+
+  // Source: audit finding "Frais asks for platform fees on a house, two loans and regulated
+  // savings". Walls, loans and a Livret A cannot be billed a custody fee, so they are neither
+  // asked for one nor counted as undeclared.
+  it('asks no platform fee of a house, a loan or a passbook', async () => {
+    const r = await (
+      await makeService(
+        [],
+        [],
+        [],
+        [],
+        [
+          walls,
+          account({ id: 'pret', name: 'Prêt immobilier', type: 'loan' }),
+          account({ id: 'livret', name: 'Livret A', type: 'savings' }),
+          account({ id: 'cto', name: 'CTO', type: 'cto' }),
+        ],
+      )
+    ).build('u');
+
+    expect(r.platform.accounts.map((a) => a.accountId)).toEqual(['cto']);
+    expect(r.platform.openAccounts).toBe(1);
+    expect(r.platform.undeclared).toBe(1);
   });
 
   it('shows the paper real estate category where the wealth screen shows it', async () => {

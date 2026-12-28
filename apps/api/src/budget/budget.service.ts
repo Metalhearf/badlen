@@ -18,7 +18,7 @@ import type {
   BudgetWindow,
   RecurringRow,
 } from './dto';
-import { budgetFlow, computePeriod, savingsRateOf } from './budget-math';
+import { budgetFlow, computePeriod, isPaidBackSpending, savingsRateOf } from './budget-math';
 import { LOOKBACK_MONTHS, detectRecurring, type RecurringCharge } from './recurring';
 import type { Locale } from '@badlen/shared';
 import type { UserPreferences } from '../auth/auth.service';
@@ -181,24 +181,31 @@ export class BudgetService {
       end: lastOfMonthUtc(now),
     };
     const txs = await this.counted(userId, scopedIds, period);
-    const agg = new Map<string, { income: Decimal; expenses: Decimal }>();
+    const agg = new Map<string, { income: Decimal; expenses: Decimal; refunds: Decimal }>();
     for (let i = 0; i < months; i++) {
       agg.set(monthKey(firstOfMonthUtc(subMonths(now, months - 1 - i))), {
         income: new Decimal(0),
         expenses: new Decimal(0),
+        refunds: new Decimal(0),
       });
     }
     for (const tx of txs) {
       const bucket = agg.get(monthKey(tx.date));
       if (!bucket) continue;
-      if (tx.amount.gt(0)) bucket.income = bucket.income.plus(tx.amount);
-      else bucket.expenses = bucket.expenses.plus(tx.amount.abs());
+      if (tx.amount.gt(0)) {
+        // Same rule as the cards: a refund of spending is not income.
+        if (isPaidBackSpending(tx.leafSeedKey)) bucket.refunds = bucket.refunds.plus(tx.amount);
+        else bucket.income = bucket.income.plus(tx.amount);
+      } else bucket.expenses = bucket.expenses.plus(tx.amount.abs());
     }
-    return [...agg.entries()].map(([month, v]) => ({
-      month,
-      income: Number(v.income.toFixed(2)),
-      expenses: Number(v.expenses.toFixed(2)),
-      savingsRate: savingsRateOf(v.income, v.expenses),
-    }));
+    return [...agg.entries()].map(([month, bucket]) => {
+      const expenses = Decimal.max(0, bucket.expenses.minus(bucket.refunds));
+      return {
+        month,
+        income: Number(bucket.income.toFixed(2)),
+        expenses: Number(expenses.toFixed(2)),
+        savingsRate: savingsRateOf(bucket.income, expenses),
+      };
+    });
   }
 }

@@ -11,6 +11,7 @@ import {
   horizonMonthsAt,
   horizonPositionOf,
   horizonIsOffScale,
+  monthsElapsed,
   type Goal,
 } from '../../lib/goals';
 import { formatMonthYear, formatYear } from '../../lib/goalDates';
@@ -26,6 +27,7 @@ export type GoalDraft =
   | { mode: 'edit'; goal: Goal };
 
 const DEFAULT_HORIZON_MONTHS = 12;
+const MAX_HORIZON_MONTHS = horizonMonthsAt(HORIZON_STEPS - 1);
 
 export function GoalDialog({
   draft,
@@ -50,7 +52,15 @@ export function GoalDialog({
   const [target, setTarget] = useState(
     existing?.targetAmount ?? (draft.mode === 'create' ? draft.targetAmount : ''),
   );
-  const startPosition = horizonPositionOf(existing?.horizonMonths ?? DEFAULT_HORIZON_MONTHS);
+  // One base for the date: the dialog counts the horizon from today, the row from the
+  // day the goal was created. The slider therefore opens on the months left, and a
+  // moved slider saves those months plus the ones already elapsed.
+  const elapsed = existing ? monthsElapsed(existing, new Date()) : 0;
+  const monthsLeft =
+    existing?.horizonMonths != null
+      ? Math.max(1, existing.horizonMonths - elapsed)
+      : DEFAULT_HORIZON_MONTHS;
+  const startPosition = horizonPositionOf(monthsLeft);
   const [position, setPosition] = useState(startPosition);
   const [undated, setUndated] = useState(existing !== null && existing.horizonMonths === null);
   const [contribution, setContribution] = useState(existing?.contributionAmount ?? '');
@@ -80,7 +90,7 @@ export function GoalDialog({
       ? { horizonMonths: null }
       : {}
     : !existing || existing.horizonMonths === null || position !== startPosition
-      ? { horizonMonths: months }
+      ? { horizonMonths: Math.min(MAX_HORIZON_MONTHS, months + elapsed) }
       : {};
 
   const [form, refused] = useRefusalFocus();
@@ -110,7 +120,7 @@ export function GoalDialog({
   // fifty-year scale holds. The handle sits at the nearest position it has, and the note
   // under it names the stored figure so that no one loses it without having read it.
   const storedHorizon = existing?.horizonMonths ?? null;
-  const horizonOffScale = storedHorizon !== null && horizonIsOffScale(storedHorizon);
+  const horizonOffScale = storedHorizon !== null && horizonIsOffScale(monthsLeft);
 
   const when = horizonDate(months, new Date());
   const horizonLabel =

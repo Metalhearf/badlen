@@ -42,6 +42,8 @@ const ACCOUNTS = [
   account('acc-livret', 'Livret A', 'savings', '20000.00'),
   account('acc-pea', 'PEA', 'pea', '41000.00'),
   account('acc-pret', 'Prêt immobilier', 'loan', '-150000.00'),
+  // Linked but empty: a goal with no account at all is not projected.
+  account('acc-vide', 'Enveloppe vide', 'other', '0.00'),
 ];
 
 /**
@@ -210,6 +212,16 @@ describe('Goals: the safety cushion', () => {
     expect(screen.getByText(/^À titre indicatif :/)).toBeTruthy();
   });
 
+  /* Audit finding: the dialog told an empty account it was covered, judging the slider.
+     What the chosen account holds is its own line, 20 000 € over 1 500 € a month. */
+  it('says what the chosen account covers today, apart from the band of the target', async () => {
+    mount({ cushion: cushion({ accountIds: ['acc-livret'] }), goals: [] });
+    await settled();
+    fireEvent.click(screen.getByLabelText('Modifier'));
+    expect(screen.getByText("Livret A couvre 13,3 mois aujourd'hui.")).toBeTruthy();
+    expect(screen.queryByText('Vous êtes couvert')).toBeNull();
+  });
+
   /**
    * The three bands, each with its own message, and the two boundaries the ranges left
    * open: three months is reassuring and nine is still fine.
@@ -221,16 +233,16 @@ describe('Goals: the safety cushion', () => {
     const slider = screen.getByLabelText('Mois couverts');
 
     fireEvent.change(slider, { target: { value: '2' } });
-    expect(screen.getByText('Vous êtes exposé')).toBeTruthy();
+    expect(screen.getByText('Une cible trop basse')).toBeTruthy();
 
     fireEvent.change(slider, { target: { value: '3' } });
-    expect(screen.getByText('Vous êtes couvert')).toBeTruthy();
+    expect(screen.getByText('Une cible confortable')).toBeTruthy();
 
     fireEvent.change(slider, { target: { value: '9' } });
-    expect(screen.getByText('Vous êtes couvert')).toBeTruthy();
+    expect(screen.getByText('Une cible confortable')).toBeTruthy();
 
     fireEvent.change(slider, { target: { value: '10' } });
-    expect(screen.getByText("C'est beaucoup")).toBeTruthy();
+    expect(screen.getByText('Une cible généreuse')).toBeTruthy();
   });
 
   it('carries, in the top band, a link to the passage that explains it', async () => {
@@ -598,7 +610,7 @@ describe('Goals: the projects', () => {
       cushion: null,
       goals: [
         project({ targetAmount: '10000.00', ...monthly }),
-        project({ id: 'goal-2', name: 'Changer de voiture', accountIds: [], ...monthly }),
+        project({ id: 'goal-2', name: 'Changer de voiture', accountIds: ['acc-vide'], ...monthly }),
       ],
     });
     await settled();
@@ -623,7 +635,7 @@ describe('Goals: the projects', () => {
   };
   const plan = (targetAmount: string) =>
     project({
-      accountIds: [],
+      accountIds: ['acc-vide'],
       createdAt: madeThisMonth(),
       horizonMonths: 20,
       targetAmount,
@@ -668,7 +680,7 @@ describe('Goals: the projects', () => {
   it('falls back on the standing when there is no rhythm to project', async () => {
     mount({
       cushion: null,
-      goals: [project({ accountIds: [], createdAt: madeThisMonth(), horizonMonths: 20 })],
+      goals: [project({ accountIds: ['acc-vide'], createdAt: madeThisMonth(), horizonMonths: 20 })],
     });
     await settled();
 
@@ -706,7 +718,7 @@ describe('Goals: the projects', () => {
    * the goal by twelve years without the reader ever seeing the number they lost.
    */
   it('says which horizon is stored when the handle cannot show it', async () => {
-    mount({ cushion: null, goals: [project({ horizonMonths: 480 })] });
+    mount({ cushion: null, goals: [project({ horizonMonths: 480, createdAt: madeThisMonth() })] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
 
@@ -716,7 +728,7 @@ describe('Goals: the projects', () => {
   });
 
   it('says nothing of the sort for a horizon the handle does carry', async () => {
-    mount({ cushion: null, goals: [project({ horizonMonths: 360 })] });
+    mount({ cushion: null, goals: [project({ horizonMonths: 360, createdAt: madeThisMonth() })] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
 
@@ -881,8 +893,8 @@ describe('Goals: the order the reader picks', () => {
     screen.getAllByRole('listitem').map((li) => li.querySelector('h3')?.textContent ?? '');
 
   const three: Goal[] = [
-    project({ id: 'g1', name: 'Vacances', horizonMonths: 24, accountIds: [] }),
-    project({ id: 'g2', name: 'Apport', horizonMonths: 3, accountIds: [] }),
+    project({ id: 'g1', name: 'Vacances', horizonMonths: 24, accountIds: ['acc-vide'] }),
+    project({ id: 'g2', name: 'Apport', horizonMonths: 3, accountIds: ['acc-vide'] }),
     project({ id: 'g3', name: 'Voiture', horizonMonths: 36, accountIds: ['acc-livret'] }),
   ];
 
@@ -917,11 +929,11 @@ describe('Goals: the order the reader picks', () => {
 
     expect(screen.getByText('Trier par')).toBeTruthy();
     expect(screen.getByLabelText(/, Trier par$/)).toBeTruthy();
-    expect(screen.getByLabelText(/, Trier par$/).textContent).toContain('Ordre conseillé');
+    expect(screen.getByLabelText(/, Trier par$/).textContent).toContain('Par échéance');
 
     await act(() => i18n.changeLanguage('en'));
     expect(screen.getByText('Sort by')).toBeTruthy();
-    expect(screen.getByLabelText(/, Sort by$/).textContent).toContain('Suggested order');
+    expect(screen.getByLabelText(/, Sort by$/).textContent).toContain('By due date');
   });
 
   it('offers nothing to order while there is one project', async () => {

@@ -20,8 +20,14 @@ const { adoptServerPreferences, clearPreferences } = await import('../../lib/pre
 
 stubElementRect(640, 208);
 
-function renderPage(net: string) {
-  get.mockResolvedValue({ netWorth: { net } });
+function renderPage(financial: string, home = '0') {
+  get.mockResolvedValue({
+    accounts: [
+      { assetClass: 'equities', valueEur: financial },
+      { assetClass: 'real_estate', valueEur: home },
+      { assetClass: 'other', valueEur: '-154700' },
+    ],
+  });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PrivacyProvider>
@@ -175,6 +181,18 @@ describe('MonteCarlo', () => {
     await drawn("Rien à simuler pour l'instant");
     expect(screen.queryByText('Le faisceau des trajectoires')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ajouter un compte' })).toBeTruthy();
+  });
+
+  /* Audit finding: the capital was seeded with the net worth, 244 410 € of which a home
+     and its loan, against 114 110 € of financial assets. */
+  it('seeds the capital from financial assets and says so, home and loans left out', async () => {
+    renderPage('114110.00', '285000.00');
+    await drawn('Le faisceau des trajectoires');
+    await settle();
+    expect((screen.getByLabelText(/Capital de départ/) as HTMLInputElement).value).toMatch(
+      /^114\s?110$/,
+    );
+    expect(screen.getByText(/placements financiers \(114\s110\s€\)/)).toBeTruthy();
   });
 
   /**

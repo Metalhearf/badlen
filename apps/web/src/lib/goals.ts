@@ -175,6 +175,9 @@ export function horizonIsOffScale(months: number): boolean {
  */
 export function monthsToReach(goal: Goal, funding: Funding): number | null {
   if (!goal.contributionAmount || !goal.contributionFrequency) return null;
+  // Held money only comes from linked accounts, so with none the stated rhythm is never
+  // counted and the projection would start again from zero every day, sliding into "late".
+  if (funding.accounts.length === 0) return null;
   const missing = subtractAmounts(funding.target, funding.funded);
   if (compareAmounts(missing, '0') <= 0) return null;
   return monthsToCover(missing, goal.contributionAmount, goal.contributionFrequency);
@@ -198,6 +201,15 @@ export function standingOf(goal: Goal, funding: Funding, today: Date): GoalStand
 export function dueDate(goal: Goal): Date | null {
   if (goal.horizonMonths === null) return null;
   return horizonDate(goal.horizonMonths, new Date(goal.createdAt));
+}
+
+/**
+ * Whole months between the month a goal was created in and the month of `today`. A stored
+ * horizon counts from creation, so what the dialog shows from today is that horizon less
+ * this, and what it saves is the months chosen plus this.
+ */
+export function monthsElapsed(goal: Goal, today: Date): number {
+  return Math.max(0, monthsBetween(monthStart(new Date(goal.createdAt)), monthStart(today)));
 }
 
 /** The first of the month a day falls in. Every horizon on this page is a month. */

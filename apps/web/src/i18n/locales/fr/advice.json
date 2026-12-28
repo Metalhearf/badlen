@@ -1,8 +1,9 @@
 {
   "title": "Conseils",
-  "subtitle": "Des recommandations personnalisées, calculées à partir de votre patrimoine réel.",
+  "subtitle": "Des règles appliquées à vos chiffres, calculées à partir de votre patrimoine réel.",
   "score": {
     "label": "Santé du portefeuille",
+    "disclaimer": "Ces constats décrivent vos chiffres. Ils ne constituent pas un conseil en investissement.",
     "caption": "Score calculé à partir de la diversification, des liquidités, de la régularité et de l'exposition au risque.",
     "band": {
       "strong": "Solide",
@@ -64,38 +65,28 @@
   "loading": "Analyse de votre patrimoine…",
   "pyramid": {
     "title": "Pyramide patrimoniale",
-    "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide.",
+    "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide. La résidence principale est un choix à part.",
     "risk": "Risque",
     "liquidity": "Liquidité",
     "horizon": "Horizon",
     "levels": {
-      "base": {
-        "short": "Résidence principale",
-        "name": "Résidence principale",
-        "tag": "Le socle",
-        "desc": "Se loger d'abord. Acheter sa résidence ou rester locataire pour garder des liquidités à investir : dans les deux cas c'est là que vous vivez, et le rendement passe après.",
-        "examples": [
-          "Achat de la résidence principale",
-          "Location (souplesse, capital libre à placer)"
-        ],
-        "risk": "Faible",
-        "liquidity": "Faible",
-        "horizon": "Très long",
-        "role": "Le logement est d'abord un besoin. L'achat ne devient intéressant que si la durée de détention dépasse le point mort des frais d'acquisition, souvent cinq à huit ans.",
-        "before": "Rien, c'est le point de départ. Mais un achat mobilise l'apport et la capacité d'emprunt, donc il conditionne tout ce qui suit.",
-        "watch": "Compter sa résidence dans le patrimoine productif : elle ne verse aucun revenu et se revend lentement."
-      },
       "precaution": {
-        "short": "Épargne de précaution",
-        "name": "Épargne de précaution",
-        "tag": "Le coussin",
-        "desc": "Trois à six mois de dépenses, disponibles immédiatement et sans risque, pour absorber les imprévus sans casser vos placements.",
-        "examples": ["Livret A", "LDDS", "LEP (sous conditions)", "Compte à terme"],
+        "short": "Réserve et dettes",
+        "name": "Réserve de précaution et dettes chères",
+        "tag": "La base",
+        "desc": "Éteindre toute dette plus chère qu'un placement sans risque, puis bâtir une réserve disponible immédiatement : de un à douze mois de dépenses selon la stabilité des revenus, trois à neuf dans une situation intermédiaire.",
+        "examples": [
+          "Remboursement d'un crédit à la consommation",
+          "Livret A",
+          "LDDS",
+          "LEP (sous conditions)",
+          "Compte à terme"
+        ],
         "risk": "Nul",
         "liquidity": "Immédiate",
         "horizon": "Court",
-        "role": "De l'argent disponible en 48 heures, dimensionné en mois de dépenses courantes, pour absorber un imprévu sans vendre un placement au mauvais moment.",
-        "before": "Rien non plus, mais aucun placement risqué ne se justifie tant que ce coussin n'existe pas.",
+        "role": "De l'argent disponible en 48 heures, dimensionné en mois de dépenses courantes, pour absorber un imprévu sans vendre un placement au mauvais moment, et des dettes chères soldées avant d'investir.",
+        "before": "Rien, c'est le point de départ, une fois les revenus et les dépenses équilibrés. Aucun placement risqué ne se justifie tant que cette base n'existe pas.",
         "watch": "Un matelas trop épais coûte cher : au-delà du besoin réel, chaque euro dormant perd du pouvoir d'achat."
       },
       "funds": {
@@ -125,7 +116,7 @@
         "liquidity": "Élevée",
         "horizon": "Long",
         "role": "Le moteur du patrimoine sur longue période. On y accepte des variations fortes en échange d'une prime de risque, via des fonds larges et peu chargés en frais.",
-        "before": "Un horizon d'au moins cinq à huit ans et une réserve de liquidité déjà constituée.",
+        "before": "Un horizon de huit à dix ans et une réserve de liquidité déjà constituée.",
         "watch": "Vendre pendant une baisse. Une moins-value latente ne devient définitive qu'au moment de la vente."
       },
       "property": {
@@ -162,10 +153,27 @@
         "role": "La poche où la perte totale est un scénario ordinaire : actifs numériques, sociétés non cotées, objets de collection.",
         "before": "Tout le reste. Sa taille se fixe d'après la somme que vous acceptez de perdre entièrement.",
         "watch": "Un rendement élevé annoncé sans risque cache une illiquidité, un levier, une probabilité de défaut ou une fraude."
+      },
+      "home": {
+        "short": "Résidence principale",
+        "name": "Résidence principale",
+        "tag": "Un choix à part",
+        "desc": "Se loger d'abord. Acheter sa résidence ou rester locataire pour garder des liquidités à investir : dans les deux cas c'est là que vous vivez, et le rendement passe après. Ce choix se fait à côté de la pyramide, pas avant elle.",
+        "examples": [
+          "Achat de la résidence principale",
+          "Location (souplesse, capital libre à placer)"
+        ],
+        "risk": "Faible",
+        "liquidity": "Faible",
+        "horizon": "Très long",
+        "role": "Le logement est d'abord un besoin. L'achat ne devient intéressant que si la durée de détention dépasse le point mort des frais d'acquisition, souvent cinq à huit ans.",
+        "before": "La réserve d'abord : un achat mobilise l'apport et la capacité d'emprunt, donc il conditionne tout ce qui suit.",
+        "watch": "Compter sa résidence dans le patrimoine productif : elle ne verse aucun revenu et se revend lentement."
       }
     },
     "roleLabel": "À quoi sert cet étage",
     "beforeLabel": "Avant d'y monter",
-    "watchLabel": "Le piège"
+    "watchLabel": "Le piège",
+    "aside": "À côté de la pyramide"
   }
 }

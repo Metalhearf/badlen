@@ -355,7 +355,7 @@
       "horizon": "Horizon",
       "volatility": "Volatility",
       "capital": "Starting capital",
-      "capitalFrom": "Taken from your net wealth. You can change it to try another amount."
+      "capitalFrom": "Taken from your financial assets ({{amount}}): cash, equities, bonds and crypto, without real estate or loans. You can change it to try another amount."
     },
     "ruin": {
       "title": "When the danger arrives",

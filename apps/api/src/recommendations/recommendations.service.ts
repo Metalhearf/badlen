@@ -453,7 +453,7 @@ export class RecommendationsService {
             subject: accountSubject(a),
             deadline: ymd(mature),
             // Quotes no rate: the threshold opens the allowance even when the rate does not change.
-            detail: c.tax.coming(wrapper, f.date(opened), years, f.date(mature)),
+            detail: c.tax.coming(wrapper, a.type, f.date(opened), years, f.date(mature)),
           },
           0.9,
         );

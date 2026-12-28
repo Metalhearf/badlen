@@ -264,7 +264,11 @@ function PerformanceBody({
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <SignedEur value={abs} className="font-display text-3xl tracking-tight" />
+        <SignedEur
+          value={abs}
+          neutral={!flowsKnown}
+          className="font-display text-3xl tracking-tight"
+        />
         {/* The ratio, and only where it is one. Beside the euros rather than under them:
             the two are one answer, and the pill is what the reader compares between two
             accounts of very different sizes. Withheld on unknown flows because the move

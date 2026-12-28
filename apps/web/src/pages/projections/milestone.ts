@@ -57,7 +57,8 @@ export function useMilestoneCaption(): (m: Milestone) => string {
   return (m) => {
     if (m.custom) return t('projections.scale.own');
     // Undefined too: an older server's answer must not take the card down.
-    if (m.share === null || m.share === undefined) return t('projections.scale.round');
+    if (m.share === null || m.share === undefined)
+      return t(m.threshold === 1_000_000 ? 'projections.scale.million' : 'projections.scale.round');
     if (m.share === 50) return t('projections.scale.half');
     return t('projections.scale.share', { share: formatNumber(m.share) });
   };

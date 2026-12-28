@@ -6,7 +6,7 @@ import { Card, SectionTitle, Select } from '../../components/ui';
 import { ChartFrame } from '../../components/ChartFrame';
 import { LegendItem, Row, TooltipShell, oneDecimal } from '../../components/analytics/chartKit';
 import { AXIS, GRID } from '../../lib/chart';
-import { signClass } from '../../lib/format';
+import { formatNumber, signClass } from '../../lib/format';
 import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
 import { perfPctSigned, type PerformanceBenchmark } from '../../lib/portfolioPerformance';
 import { MONTH_AXIS } from './monthAxis';
@@ -55,6 +55,7 @@ export function BenchmarkCard({
   onSelect: (key: BenchmarkKey) => void;
 }) {
   const { t } = useTranslation('analytics');
+  const gap = benchmark.portfolioReturnPct - benchmark.indexReturnPct;
   return (
     <Card className="animate-rise">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -74,7 +75,10 @@ export function BenchmarkCard({
           align="right"
         />
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
+      <p className="mb-1 text-xs text-ink-faint">
+        {t('evolution.benchmark.since', { month: monthName(benchmark.baseMonth) })}
+      </p>
+      <div className="mb-1 flex flex-wrap items-center gap-4 text-sm">
         <span className="text-ink-soft">
           {t('evolution.benchmark.you')}{' '}
           <span className={clsx('tnum font-medium', signClass(benchmark.portfolioReturnPct))}>
@@ -88,6 +92,11 @@ export function BenchmarkCard({
           </span>
         </span>
       </div>
+      <p className="mb-4 text-sm text-ink-soft">
+        {t(gap >= 0 ? 'evolution.benchmark.gapAhead' : 'evolution.benchmark.gapBehind', {
+          points: formatNumber(Math.abs(gap), { decimals: 0 }),
+        })}
+      </p>
       <ChartFrame
         className="h-64"
         name={t('evolution.benchmark.title')}

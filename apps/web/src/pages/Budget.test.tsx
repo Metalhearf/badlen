@@ -163,6 +163,20 @@ describe('Budget: the trends block follows the period selector', () => {
   });
 });
 
+describe('Budget: the month alignment switch', () => {
+  /* Audit finding: "1 mois" stayed on the trigger while the figures covered two months. */
+  it('names the month each period starts in once it is on', async () => {
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Tendances');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aligné sur le début du mois' }));
+    openPeriods();
+    const names = screen.getAllByRole('option').map((o) => o.firstChild?.textContent);
+    expect(names.every((n) => /^\d+ (mois|an) · depuis \S+ \d{4}$/.test(n ?? ''))).toBe(true);
+  });
+});
+
 describe('Budget: the monthly reading beside the total', () => {
   it('shows the average, its gap to the last month and the rule behind it', async () => {
     get.mockImplementation(routeAveraged);
@@ -175,8 +189,8 @@ describe('Budget: the monthly reading beside the total', () => {
     expect(screen.getByText('659,56 € par mois')).toBeTruthy();
 
     // The gap to the last month, direction first, so nothing is left to work out.
-    expect(screen.getByText('210,66 € de moins que le dernier mois')).toBeTruthy();
-    expect(screen.getByText('159,56 € de plus que le dernier mois')).toBeTruthy();
+    expect(screen.getByText('Dernier mois : 210,66 € au-dessus de cette moyenne')).toBeTruthy();
+    expect(screen.getByText('Dernier mois : 159,56 € sous cette moyenne')).toBeTruthy();
 
     // The divisor and the rule for an unfinished month, both on screen.
     expect(screen.getByText(/la durée réelle de la période \(3,0 mois\)/)).toBeTruthy();

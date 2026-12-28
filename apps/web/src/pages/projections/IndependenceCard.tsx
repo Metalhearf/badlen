@@ -8,7 +8,7 @@ import { Card, SectionTitle, StatTile } from '../../components/ui';
 import { IconArrowRight } from '../../components/icons';
 import { crossRefHref, crossRefLabel, MONTE_CARLO } from '../../components/learn/crossRefs';
 import { formatEstimate, formatNumber, pctSign, progressPercent } from '../../lib/format';
-import { usePrivacyFormat } from '../../lib/privacy';
+import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import type { ProfileData } from '../../lib/profile';
 
 /** The longest horizon this card will date. See the loop that reads it. */
@@ -17,8 +17,12 @@ const FIRE_SEARCH_YEARS = 60;
 /**
  * Financial independence, on the withdrawal rule the Learn area teaches and qualifies:
  * the rate is `SAFE_WITHDRAWAL_RATE_PCT`, held once for every screen that applies it.
- * Years to FI compound the net worth at the chosen rate plus the last 12 months of
- * savings.
+ * Years to FI compound the net worth at the chosen rate with no new contributions, the
+ * basis of the curve and the milestone ladder above, so the dates agree; the dated
+ * reading that adds the last 12 months of savings is the line under it.
+ *
+ * The spending behind the target leaves out the loan instalments: they stop on a known
+ * date, and a lifelong rule applied to them multiplied a debt into a capital.
  *
  * The card reads the average month of `/profile`, the one the reserve is measured in, and
  * says nothing at all until it has one: with no expenses on record there is no figure to
@@ -52,28 +56,31 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
   // more copies of the rule, the second with the division already done by hand.
   const swrRate = formatNumber(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 2 });
   const swrMultiple = formatNumber(1 / SWR, { maxDecimals: 1 });
-  const annualExpenses = profile ? profile.monthlyExpenses * 12 : 0;
+  // Capped at the spending itself: an instalment paid from an account this page does not
+  // read is not part of it, and cannot be taken off.
+  const loanMonthly = profile ? Math.min(profile.loanMonthly, profile.monthlyExpenses) : 0;
+  const monthlyBasis = profile ? profile.monthlyExpenses - loanMonthly : 0;
+  const annualExpenses = monthlyBasis * 12;
   const annualSavings = budget ? Number(budget.available) : 0;
   const passiveIncome = latestNet * SWR;
   const fireNumber = annualExpenses > 0 ? annualExpenses / SWR : 0;
   const progress = fireNumber > 0 ? Math.min(latestNet / fireNumber, 1) : 0;
-  let yearsToFire: number | null = null;
-  if (fireNumber > 0 && latestNet < fireNumber) {
+  const yearsWith = (savings: number): number | null => {
+    if (fireNumber <= 0) return null;
+    if (latestNet >= fireNumber) return 0;
     let nw = latestNet;
     const g = 1 + rate / 100;
     // Sixty years and then the answer is "not from here": a horizon longer than a
     // working life dates nothing a reader can act on, and the search has to stop
     // somewhere or a zero rate with no savings never ends.
     for (let y = 1; y <= FIRE_SEARCH_YEARS; y++) {
-      nw = nw * g + annualSavings;
-      if (nw >= fireNumber) {
-        yearsToFire = y;
-        break;
-      }
+      nw = nw * g + savings;
+      if (nw >= fireNumber) return y;
     }
-  } else if (fireNumber > 0) {
-    yearsToFire = 0;
-  }
+    return null;
+  };
+  const yearsToFire = yearsWith(0);
+  const yearsSaving = annualSavings > 0 ? yearsWith(annualSavings) : null;
 
   if (fireNumber <= 0) return null;
 
@@ -113,6 +120,15 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
                 ? `${yearsToFire} ${t('projections.fire.yearsUnit')}`
                 : '—'
           }
+          note={
+            yearsToFire !== 0 && yearsSaving !== null
+              ? t('projections.fire.yearsSaving', {
+                  years: yearsSaving,
+                  amount: formatEstimate(annualSavings),
+                })
+              : undefined
+          }
+          money
         />
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
@@ -121,7 +137,15 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
           style={{ width: `${Math.max(progress * 100, 1)}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-ink-faint">{t('projections.fire.note')}</p>
+      <p className="mt-3 text-xs text-ink-faint">
+        {t('projections.fire.note')}{' '}
+        <MoneyText>
+          {t(loanMonthly > 0 ? 'projections.fire.basisNoLoans' : 'projections.fire.basis', {
+            amount: formatEstimate(monthlyBasis),
+            loans: formatEstimate(loanMonthly),
+          })}
+        </MoneyText>
+      </p>
 
       {/* The way out to the simulator, shaped like the rows the Learn area, the Objectifs
           page and the Monte Carlo tab itself draw for a reference, and deliberately not

@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HintText } from '../HoverCard';
+import { yearFigureValues } from '../../lib/yearFigures';
+import { useUiLocale } from '../../lib/useUiLocale';
 
 /**
  * Inline glossary: financial terms met in the course text are underlined and
@@ -58,10 +60,11 @@ function buildMatcher(entries: GlossaryEntry[]): Matcher {
 }
 
 export function useGlossaryMatcher(): Matcher {
-  const { t, i18n } = useTranslation('learn');
-  const list = t('glossary.list', { returnObjects: true });
+  const { t } = useTranslation('learn');
+  const lang = useUiLocale();
+  const fig = useMemo(() => yearFigureValues(lang), [lang]);
+  const list = t('glossary.list', { returnObjects: true, fig });
   const entries = Array.isArray(list) ? (list as GlossaryEntry[]) : [];
-  const lang = i18n.language;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the list comes from the locale bundle, so it changes only with the language
   return useMemo(() => buildMatcher(entries), [lang]);
 }

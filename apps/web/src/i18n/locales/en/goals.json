@@ -34,6 +34,8 @@
       "monthsValue_one": "{{count}} month",
       "monthsValue_other": "{{count}} months",
       "monthsZero": "No month covered",
+      "heldToday_one": "{{account}} covers {{months}} month today.",
+      "heldToday_other": "{{account}} covers {{months}} months today.",
       "targetPreview": "Target: {{amount}}",
       "accounts": "Account funding it",
       "accountsHint": "A single account, with no risk to the capital and available at once.",
@@ -43,15 +45,15 @@
     },
     "band": {
       "exposed": {
-        "label": "You are exposed",
-        "text": "Under three months of expenses, the smallest surprise forces you to sell at the worst moment or go overdrawn. This is the first thing to build, before any investment."
+        "label": "A target that is too low",
+        "text": "Under three months of expenses, the smallest surprise forces you to sell at the worst moment or go overdrawn."
       },
       "serene": {
-        "label": "You are covered",
-        "text": "Between three and nine months you have room to see trouble coming: a breakdown, a sick leave or the end of a contract can be crossed without touching your investments."
+        "label": "A comfortable target",
+        "text": "Between three and nine months there is room to see trouble coming: a breakdown, a sick leave or the end of a contract can be crossed without touching your investments."
       },
       "ample": {
-        "label": "That is a lot",
+        "label": "A generous target",
         "text": "Past nine months, part of this savings is asleep. Guaranteed capital is guaranteed in euros, not in purchasing power: under inflation it shrinks every year while the line stays still."
       }
     },
@@ -88,7 +90,7 @@
     },
     "add": "New goal",
     "order": {
-      "urgency": "Suggested order",
+      "urgency": "By due date",
       "date": "Date reached",
       "completion": "Progress",
       "standing": "Status"
@@ -160,6 +162,7 @@
       "projection": "At this rhythm, the target would be met in {{when}}.",
       "projectionAssumption": "This adds up your contributions and nothing else: no return is assumed.",
       "accounts": "Funded by",
+      "linkToFollow": "Link an account to follow this rhythm.",
       "accountsNone": "No account linked",
       "missing_one": "{{count}} linked account no longer exists.",
       "missing_other": "{{count}} linked accounts no longer exist.",

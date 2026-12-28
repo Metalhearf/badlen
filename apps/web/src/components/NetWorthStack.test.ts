@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Nothing here renders: the claim is arithmetic on the points of a band.
 import { describe, expect, it } from 'vitest';
-import { stackSpan, type StackBand, type StackPoint } from './NetWorthStack';
+import { stackFloor, stackSpan, type StackBand, type StackPoint } from './NetWorthStack';
 
 const band = (key: string): StackBand => ({ key, label: key, color: 'var(--c-1)' });
 const point = (value: number, parts: Record<string, number>): StackPoint => ({
@@ -84,5 +84,22 @@ describe('stackSpan', () => {
     // that is not on the drawing. The floor is the lowest edge either way, as always.
     expect(stackSpan(points, chosen, false)).toEqual([18000, 19700]);
     expect(stackSpan(points, chosen)).toEqual([18000, 243000]);
+  });
+});
+
+// Source: audit finding "Stacked view clips its bottom band". Net 221 155 over a stack
+// whose bottom band is property at 280 000: framing on the lowest line drew property thinner
+// than the investments above it.
+describe('stackFloor', () => {
+  it('rests the stack on zero when every line is positive', () => {
+    const span = stackSpan(
+      [point(221155, { immobilier: 280000, investissement: 80000, courant: 2000 })],
+      [band('immobilier'), band('investissement'), band('courant')],
+    );
+    expect(stackFloor(span)).toBe(0);
+  });
+
+  it('goes down to a total below zero', () => {
+    expect(stackFloor([-12000, 156000])).toBe(-12000);
   });
 });

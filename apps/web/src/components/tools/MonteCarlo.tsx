@@ -69,8 +69,11 @@ import { seriesData } from '../../lib/chartData';
 const RATES = [3, 3.5, 4, 4.5, 5, 5.5];
 
 interface Wealth {
-  netWorth: { net: string };
+  accounts: { assetClass: string; valueEur: string }[];
 }
+
+/** What a withdrawal can be funded from: the home, objects and debts are left out. */
+const FINANCIAL_CLASSES = new Set(['cash', 'equities', 'bonds', 'crypto']);
 
 interface Limit {
   title: string;
@@ -134,8 +137,19 @@ export function MonteCarlo() {
 
   // Number() on an amount is a defect where a cent can be lost; here the amount is the
   // starting point of a drawing, rounded to the euro on the way in, and the reader can
-  // type over it. Nothing downstream writes it back.
-  const netWorth = data ? Math.max(0, Math.round(Number(data.netWorth.net))) : null;
+  // type over it. Nothing downstream writes it back. Financial assets and not the net
+  // worth: withdrawals are tested against what can be sold, and a home is 71 % of the
+  // demo's net worth.
+  const netWorth = data
+    ? Math.max(
+        0,
+        Math.round(
+          data.accounts
+            .filter((a) => FINANCIAL_CLASSES.has(a.assetClass))
+            .reduce((sum, a) => sum + Number(a.valueEur), 0),
+        ),
+      )
+    : null;
   useEffect(() => {
     if (netWorth !== null && capital === null) setCapital(netWorth);
   }, [netWorth, capital]);
@@ -297,7 +311,7 @@ export function MonteCarlo() {
           />
           <CapitalField
             label={t('monteCarlo.controls.capital')}
-            hint={t('monteCarlo.controls.capitalFrom')}
+            hint={t('monteCarlo.controls.capitalFrom', { amount: euro(netWorth ?? 0) })}
             value={capital}
             onChange={setCapital}
           />
@@ -812,7 +826,9 @@ function CapitalField({
         />
         <span className="shrink-0 text-sm text-ink-soft">€</span>
       </span>
-      <span className="mt-1 block text-xs text-ink-faint">{hint}</span>
+      <span className="mt-1 block text-xs text-ink-faint">
+        <MoneyText>{hint}</MoneyText>
+      </span>
     </label>
   );
 }

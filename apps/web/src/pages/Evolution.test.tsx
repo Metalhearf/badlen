@@ -102,9 +102,15 @@ function wealth(over: Record<string, unknown> = {}) {
 }
 
 /** The two routes the page reads, told apart by path. */
-function serve(analytics: unknown, dashboard: unknown = wealth()) {
+function serve(analytics: unknown, dashboard: unknown = wealth(), performance: unknown = null) {
   get.mockImplementation((path: string) =>
-    Promise.resolve(path.startsWith('/dashboard') ? dashboard : analytics),
+    Promise.resolve(
+      path.startsWith('/dashboard')
+        ? dashboard
+        : path.startsWith('/analytics/performance')
+          ? performance
+          : analytics,
+    ),
   );
 }
 
@@ -210,25 +216,35 @@ describe('Evolution', () => {
     expect(screen.getByLabelText(/premier point enregistré/)).toBeTruthy();
   });
 
-  /* The drawdown is the one figure of the three that nothing dated, and the question it
-     was asked was "when, and on which account". It has a day, and it has no account. */
-  it('dates the worst drawdown and says it is no account of yours', async () => {
-    serve({
-      ...payload(null),
-      drawdown: {
-        current: -10,
-        max: -60,
-        series: [
-          { date: '2026-01-31', dd: 0 },
-          { date: '2026-02-28', dd: -60 },
-          { date: '2026-03-31', dd: -10 },
+  /* From the audit of the screens: the info said deposits were neutralised while the
+     figure counted 221 634 € of savings, and the worst drawdown tile was a 2 177 € dip
+     in 2015 printed as -48,52 %. */
+  it('splits the change into savings and market, and shows no drawdown tile', async () => {
+    serve(
+      { ...payload(null), drawdown: { current: -10, max: -60, series: [] } },
+      wealth({
+        change: {
+          startValue: '1000',
+          endValue: '1100',
+          contributions: '0',
+          abs: '241624.63',
+          invested: '1000',
+          pct: 10,
+        },
+      }),
+      {
+        annual: [
+          { year: 2025, start: 0, end: 100000, perfPct: 0, gainEur: 10000, apports: 90000 },
+          { year: 2026, start: 100000, end: 341624.63, perfPct: 0, gainEur: 0, apports: 131633.67 },
         ],
       },
-    });
+    );
     renderPage();
     await screen.findByText('Évolution du portefeuille');
-    expect(screen.getByText('atteinte le 28 févr. 2026')).toBeTruthy();
-    expect(screen.getByLabelText(/ensemble du patrimoine et non sur un compte/)).toBeTruthy();
+    expect(await screen.findByText(/dont 221 633,67 € d'épargne/)).toBeTruthy();
+    expect(screen.getByText(/19 990,96 € de marché/)).toBeTruthy();
+    expect(screen.queryByText('Baisse maximale du patrimoine')).toBeNull();
+    expect(screen.queryByText(/neutralisés/)).toBeNull();
   });
 
   it("says the start of the curve was rebuilt with today's quantity", async () => {

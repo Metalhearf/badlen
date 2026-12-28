@@ -65,10 +65,15 @@ describe('computePeriod', () => {
     expect(ymd(p.end)).toBe('2026-07-21');
   });
 
-  it('snaps to whole calendar months when monthAligned', () => {
+  /* From the audit of the screens: "1 mois" aligned on 28 December ran 1 November to 31
+     December, which is two months and ends in the future. */
+  it('covers N calendar months ending with the current one when monthAligned', () => {
     const p = computePeriod('3m', NOW, { monthAligned: true });
-    expect(ymd(p.start)).toBe('2026-04-01');
-    expect(ymd(p.end)).toBe('2026-07-31');
+    expect(ymd(p.start)).toBe('2026-05-01');
+    expect(ymd(p.end)).toBe('2026-07-21');
+    const one = computePeriod('1m', NOW, { monthAligned: true });
+    expect(ymd(one.start)).toBe('2026-07-01');
+    expect(ymd(one.end)).toBe('2026-07-21');
   });
 
   it('uses explicit bounds for custom', () => {
@@ -136,11 +141,15 @@ describe('averagingWindow', () => {
     expect(averagingWindow(p, NOW)).toBeNull();
   });
 
-  it('stops the divisor at today when the period runs to the end of the current month', () => {
-    // The month-alignment switch ends the period on 31 July, but only 21 days of it
-    // have happened. Dividing by four months would read every average low by the
-    // ten days still to come; the month in progress counts for the days it has run.
-    const p = computePeriod('3m', NOW, { monthAligned: true });
+  it('stops the divisor at today when a custom period runs to the end of the current month', () => {
+    // A custom range snapped to months ends on 31 July, but only 21 days of it have
+    // happened. Dividing by four months would read every average low by the ten days
+    // still to come; the month in progress counts for the days it has run.
+    const p = computePeriod('custom', NOW, {
+      start: '2026-04-10',
+      end: '2026-07-05',
+      monthAligned: true,
+    });
     const w = averagingWindow(p, NOW);
     expect(w?.months.toFixed(4)).toBe('3.6774'); // 3 whole months + 21/31 of July
     expect(ymd(w!.end)).toBe('2026-07-21');
@@ -182,6 +191,70 @@ describe('the income breakdown', () => {
     // The nameless transfer (995), big enough for the top eight, and the ninth name (992).
     expect(others).toEqual([{ label: 'Autres', amount: '1987.00' }]);
     expect(flow.incomeBySource).toHaveLength(9);
+  });
+});
+
+describe('income and refunds', () => {
+  const row = (
+    amount: string,
+    label: string,
+    top: { id: string; name: string; seedKey: string | null } | null,
+    leafSeedKey: string | null = null,
+  ) => ({ amount: new Decimal(amount), date: NOW, label, top, leafSeedKey }) as never;
+  const health = { id: 'c-health', name: 'Santé', seedKey: 'sante' };
+  const refunds = { id: 'c-ref', name: 'Remboursements', seedKey: 'remboursements' };
+
+  /* From the audit of the screens: sources were the first words of the label, so filing an
+     inflow under another category changed nothing on the page. */
+  it('groups inflows by the category they are filed under, the label only when unfiled', () => {
+    const flow = budgetFlow(
+      [
+        row('1000', 'VIR SOCIETE ALPHA', { id: 'c-rev', name: 'Revenus', seedKey: 'revenus' }),
+        row('500', 'VIR SOCIETE BETA', { id: 'c-rev', name: 'Revenus', seedKey: 'revenus' }),
+        row('200', 'VIR JEAN DUPONT', null),
+      ],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    expect(flow.incomeBySource).toEqual([
+      { label: 'Revenus', amount: '1500.00' },
+      { label: 'Jean Dupont', amount: '200.00' },
+    ]);
+  });
+
+  /* A 964 € dental refund was counted as income while Santé stayed gross. */
+  it('takes a health refund off Santé instead of adding it to the income', () => {
+    const flow = budgetFlow(
+      [
+        row('3000', 'VIR SALAIRE ACME', null),
+        row('-1200', 'CLINIQUE', health),
+        row('964.20', 'REMBOURSEMENT SOINS', refunds, 'remboursements/remboursement-de-sante'),
+      ],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    expect(flow.income).toBe('3000.00');
+    expect(flow.expenses).toBe('235.80');
+    expect(flow.expensesByCategory.map((c) => [c.category, c.amount])).toEqual([
+      ['Santé', '235.80'],
+    ]);
+  });
+
+  it('keeps what a refund paid back beyond the spending as income, under its category', () => {
+    const flow = budgetFlow(
+      [
+        row('-100', 'CLINIQUE', health),
+        row('150', 'REMBOURSEMENT SOINS', refunds, 'remboursements/remboursement-de-sante'),
+      ],
+      computePeriod('3m', NOW),
+      NOW,
+      'fr',
+    );
+    expect(flow.expenses).toBe('0.00');
+    expect(flow.income).toBe('50.00');
+    expect(flow.incomeBySource).toEqual([{ label: 'Remboursements', amount: '50.00' }]);
   });
 });
 
@@ -378,14 +451,13 @@ describe('the per-month reading of a long period', () => {
   });
 
   it('counts the month in progress for the days it has run, not the whole month', async () => {
-    // The month-alignment switch ends the period on 31 July while only 21 days of it
-    // exist. The divisor is 3.6774 months, so 3677.42 reads as 1000.00 a month; the
-    // four whole calendar months the switch names would read it as 919.36.
+    // The switch covers May, June and the 21 days of July so far: 2.6774 months, so
+    // 2677.42 reads as 1000.00 a month where three whole months would read 892.47.
     const r = await build({ window: '3m', monthAligned: 'true' }, [
-      { date: '2026-04-10', amount: '-3677.42' },
+      { date: '2026-05-10', amount: '-2677.42' },
     ]);
-    expect(r.period.end).toBe('2026-07-31');
-    expect(r.averaging?.months).toBe('3.68');
+    expect(r.period.end).toBe('2026-07-21');
+    expect(r.averaging?.months).toBe('2.68');
     expect(r.averaging?.expenses?.perMonth).toBe('1000.00');
   });
 

@@ -322,6 +322,7 @@ export function Advice() {
                 />
               </div>
               <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
+              <p className="mt-1 text-xs text-ink-faint">{t('score.disclaimer')}</p>
             </Card>
           )}
 

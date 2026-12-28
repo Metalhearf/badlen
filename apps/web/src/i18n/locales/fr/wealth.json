@@ -58,12 +58,12 @@
       "info": "Plus-value latente : valeur actuelle des enveloppes moins le montant investi (tant que vous n'avez pas vendu). Les liquidités qui dorment dans une enveloppe font partie de sa valeur, donc de cette plus-value, alors que Vos lignes ne compte que les lignes détenues."
     },
     "tri": {
-      "label": "TRI",
+      "label": "TRI par an",
       "info": "Taux de rendement interne (pondéré par l'argent) : rendement annualisé qui tient compte du montant de chaque apport et du mois où il a été versé, chaque apport étant placé en fin de mois. Il répond à la question : combien mon argent m'a-t-il vraiment rapporté ?"
     },
     "ttwr": {
-      "label": "TWR",
-      "info": "Rendement pondéré par le temps : la performance pure du portefeuille, sans l'effet des versements et des retraits, chacun compté au prorata des jours où il reste investi. C'est lui qu'on compare à un indice."
+      "label": "TWR par an",
+      "info": "Rendement annualisé pondéré par le temps : la performance pure du portefeuille, sans l'effet des versements et des retraits, chacun compté au prorata des jours où il reste investi. C'est lui qu'on compare à un indice."
     },
     "volatility": {
       "label": "Volatilité",
