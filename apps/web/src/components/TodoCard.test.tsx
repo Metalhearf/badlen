@@ -6,7 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 const { get } = await import('../test/doubles/api');
-const { TodoCard } = await import('./TodoCard');
+const { TodoList, useTodoItems } = await import('./TodoCard');
+const { InsightsGrid } = await import('./InsightsGrid');
 const i18n = (await import('../i18n')).default;
 
 beforeEach(() => i18n.changeLanguage('en'));
@@ -42,7 +43,7 @@ async function renderCard() {
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <TodoCard />
+        <Harness />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -52,7 +53,12 @@ async function renderCard() {
   return view;
 }
 
-describe('TodoCard', () => {
+function Harness() {
+  const items = useTodoItems();
+  return items && <TodoList items={items} />;
+}
+
+describe('To-do list', () => {
   it('links each open item to where it is fixed', async () => {
     answer({
       total: 3,
@@ -75,5 +81,35 @@ describe('TodoCard', () => {
     const { container } = await renderCard();
     expect(screen.queryByText(/To do/)).toBeNull();
     expect(container.querySelector('a')).toBeNull();
+  });
+
+  // Asked by the captain: the to-do is the first tile of the key figures, in their style.
+  it('is the first tile of the key figures grid', async () => {
+    answer({ total: 3 });
+    const base = get.getMockImplementation()!;
+    get.mockImplementation(async (path: string) =>
+      path.startsWith('/insights')
+        ? {
+            smicNetMonthly: 1400,
+            cards: [{ id: 'x', title: 'Other', value: '1', detail: '', tone: 'neutral' }],
+          }
+        : path.startsWith('/profile')
+          ? { risk: { score: 40, byClass: [] }, monthlyExpenses: 0, loanMonthly: 0, situation: {} }
+          : base(path),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <InsightsGrid />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    });
+    const first = container.querySelector('p.uppercase');
+    expect(first?.textContent).toBe('To do');
+    expect(screen.getByRole('link', { name: /3 transactions have no category/ })).toBeTruthy();
   });
 });

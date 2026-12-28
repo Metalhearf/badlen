@@ -23,6 +23,7 @@ import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
 import type { AccountRow } from '../lib/accounts';
 import { cushionCoverage, type CushionCoverage, type GoalsResponse } from '../lib/goals';
+import { TodoList, useTodoItems } from './TodoCard';
 import { deriveProfile, riskBand, STATUS_COLOR, targetWhy, type ProfileData } from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
@@ -375,6 +376,7 @@ const HIDDEN_BY_DEFAULT = ['net-worth'];
 export function InsightsGrid({ title }: { title?: string }) {
   const { t } = useTranslation('analytics');
   const { t: tp } = useTranslation('profile');
+  const { t: tw } = useTranslation('wealth');
   const [hidden, setHidden] = usePreference('hiddenTiles', HIDDEN_BY_DEFAULT);
   const [manage, setManage] = useState(false);
   // Insight titles/details are localized server side; pass the UI language and
@@ -383,6 +385,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   const { data, isError, isFetching, isLoading, refetch } = useQuery(insightsQuery(lang));
   const privacy = usePrivacyFormat();
   const profile = useProfileItems();
+  const todo = useTodoItems();
   // The profile's three tiles are part of the grid too: drawn without them, the grid
   // grows a row the moment they land.
   const asGhost = useGhostBlock(isLoading || profile.pending);
@@ -441,7 +444,10 @@ export function InsightsGrid({ title }: { title?: string }) {
       ),
   }));
 
-  const allItems = [...profile.items, ...figureItems];
+  const todoItem: Item[] = todo
+    ? [{ id: 'todo', title: tw('dashboard.todo.title'), body: <TodoList items={todo} /> }]
+    : [];
+  const allItems = [...todoItem, ...profile.items, ...figureItems];
   if (allItems.length === 0) {
     return (
       <Card className="animate-rise">

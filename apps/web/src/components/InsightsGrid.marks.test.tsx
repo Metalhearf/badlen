@@ -42,7 +42,9 @@ function serve(items: PodiumItem[]) {
           ? { risk: { score: 40, byClass: [] }, monthlyExpenses: 0, loanMonthly: 0, situation: {} }
           : p === '/goals'
             ? { cushion: null, goals: [] }
-            : []) as unknown,
+            : p.startsWith('/budget')
+              ? { recurring: [] }
+              : []) as unknown,
     ),
   );
 }

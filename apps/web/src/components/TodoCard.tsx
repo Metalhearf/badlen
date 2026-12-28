@@ -8,7 +8,6 @@ import type { GoalsResponse } from '../lib/goals';
 import { endingBankAccesses, todoItems, type TodoKind } from '../lib/todo';
 import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from '../lib/wealthAddress';
 import { SYNCS_PATH, WARN_MS, useBankSync } from './BankSync';
-import { Card } from './ui';
 
 const PATHS: Record<TodoKind, string> = {
   balances: ACCOUNTS_PATH,
@@ -20,12 +19,11 @@ const PATHS: Record<TodoKind, string> = {
 
 /**
  * What needs the reader's hand, drawn from answers other screens already ask for, under
- * the keys they use so nothing is fetched twice. It draws nothing while any answer is
- * missing or when nothing is open: a card that says "all clear" every day teaches the
- * reader to stop looking at the overview.
+ * the keys they use so nothing is fetched twice. It is null while any answer is missing
+ * or when nothing is open: a tile that says "all clear" every day teaches the reader to
+ * stop looking at the overview.
  */
-export function TodoCard({ className }: { className?: string }) {
-  const { t } = useTranslation('wealth');
+export function useTodoItems() {
   const accounts = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
@@ -59,26 +57,26 @@ export function TodoCard({ className }: { className?: string }) {
     },
     PATHS,
   );
-  if (items.length === 0) return null;
+  return items.length === 0 ? null : items;
+}
 
+export function TodoList({ items }: { items: NonNullable<ReturnType<typeof useTodoItems>> }) {
+  const { t } = useTranslation('wealth');
   return (
-    <Card className={className}>
-      <h2 className="font-display text-lg tracking-tight">{t('dashboard.todo.title')}</h2>
-      <ul className="mt-3 flex flex-col divide-y divide-line">
-        {items.map((item) => (
-          <li key={item.kind}>
-            <Link
-              to={item.to}
-              className="flex items-center justify-between gap-4 py-2.5 text-sm text-ink hover:text-accent pointer-coarse:min-h-11"
-            >
-              <span>{t(`dashboard.todo.${item.kind}`, { count: item.count })}</span>
-              <span aria-hidden="true" className="text-ink-faint">
-                →
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <ul className="flex flex-col divide-y divide-line">
+      {items.map((item) => (
+        <li key={item.kind}>
+          <Link
+            to={item.to}
+            className="flex items-center justify-between gap-4 py-2 text-sm text-ink hover:text-accent pointer-coarse:min-h-11"
+          >
+            <span>{t(`dashboard.todo.${item.kind}`, { count: item.count })}</span>
+            <span aria-hidden="true" className="text-ink-faint">
+              →
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

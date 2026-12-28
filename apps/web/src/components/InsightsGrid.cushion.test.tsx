@@ -84,7 +84,9 @@ function serve(goals: GoalsResponse, accounts: AccountRow[] = ACCOUNTS) {
           ? PROFILE
           : p === '/accounts'
             ? accounts
-            : INSIGHTS) as unknown,
+            : p.startsWith('/budget')
+              ? { recurring: [] }
+              : INSIGHTS) as unknown,
     ),
   );
 }
