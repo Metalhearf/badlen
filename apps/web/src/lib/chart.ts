@@ -35,6 +35,19 @@ export const TIME_AXIS = {
   domain: ['dataMin', 'dataMax'],
 } as const;
 
+/**
+ * Where a time axis is labelled: `count` evenly spaced instants from the first row to the
+ * last. Without explicit ticks recharts builds one per row and measures each label, which
+ * is 230 to 446 forced layouts in one task on a chart of daily points.
+ */
+export function timeTicks(rows: readonly { date: string }[], count = 5): number[] {
+  if (rows.length === 0) return [];
+  const first = Date.parse(rows[0]!.date);
+  const span = Date.parse(rows[rows.length - 1]!.date) - first;
+  if (rows.length === 1 || span <= 0) return [first];
+  return Array.from({ length: count }, (_, i) => first + (span * i) / (count - 1));
+}
+
 /** Horizontal rules only, in the theme's hairline colour. */
 export const GRID = { vertical: false, stroke: 'var(--line)' };
 

@@ -21,7 +21,9 @@ interface Part {
 export type ChartData =
   | {
       x?: string;
-      labels: string[];
+      /** How one row's x is said; asked only of the rows a sentence or the table keeps. */
+      label: (i: number) => string;
+      count: number;
       /** ISO days, which let a long table keep one row per month or per year. */
       days?: string[];
       series: (Omit<Series<never>, 'value'> & { values: Value[] })[];
@@ -41,7 +43,8 @@ export function seriesData<R>(
 ): ChartData {
   return {
     x: x.name,
-    labels: rows.map(x.label),
+    label: (i) => x.label(rows[i]!),
+    count: rows.length,
     days: x.day && rows.map(x.day),
     series: series.map(({ value, ...s }) => ({ ...s, values: rows.map(value) })),
   };
@@ -132,8 +135,8 @@ export function chartTable(t: TFunction, data: ChartData): { head: string[]; row
   }
   return {
     head: [data.x ?? t('chart.date'), ...data.series.map((s) => s.name)],
-    rows: tableIndices(data.labels.length, data.days).map((i) => [
-      data.labels[i] ?? '',
+    rows: tableIndices(data.count, data.days).map((i) => [
+      data.label(i),
       ...data.series.map((s) => {
         const v = s.values[i];
         return finite(v) ? s.format(v) : DASH;
@@ -160,7 +163,7 @@ export function chartSummary(t: TFunction, data: ChartData): string {
       : t('chart.top', { top });
   }
   const sentences = data.series.flatMap((s, k) => {
-    const pts = s.values.flatMap((v, i) => (finite(v) ? [{ v, at: data.labels[i] ?? '' }] : []));
+    const pts = s.values.flatMap((v, i) => (finite(v) ? [{ v, at: i }] : []));
     const [a, b] = [pts[0], pts[pts.length - 1]];
     if (!a || !b) return [];
     const named = data.series.length > 1;
@@ -169,7 +172,7 @@ export function chartSummary(t: TFunction, data: ChartData): string {
         t(named ? 'chart.pointNamed' : 'chart.point', {
           name: s.name,
           value: s.format(a.v),
-          at: a.at,
+          at: data.label(a.at),
         }),
       ];
     const change =
@@ -180,9 +183,9 @@ export function chartSummary(t: TFunction, data: ChartData): string {
       t(named ? 'chart.trendNamed' : 'chart.trend', {
         name: s.name,
         from: s.format(a.v),
-        start: a.at,
+        start: data.label(a.at),
         to: s.format(b.v),
-        end: b.at,
+        end: data.label(b.at),
       }) + change,
     ];
     if (k > 0) return out;
@@ -192,7 +195,9 @@ export function chartSummary(t: TFunction, data: ChartData): string {
     const top = hi.v > Math.max(a.v, b.v);
     if (top || lo.v < Math.min(a.v, b.v)) {
       const p = top ? hi : lo;
-      out.push(t(top ? 'chart.highest' : 'chart.lowest', { value: s.format(p.v), at: p.at }));
+      out.push(
+        t(top ? 'chart.highest' : 'chart.lowest', { value: s.format(p.v), at: data.label(p.at) }),
+      );
     }
     return out;
   });

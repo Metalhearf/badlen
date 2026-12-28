@@ -37,6 +37,7 @@ export class DashboardService {
     period: AskedPeriod,
     categories: string[] | null,
     composition = false,
+    firstPointOnly = false,
   ) {
     const valuation = await this.valuation.computeForUser(userId);
 
@@ -214,7 +215,7 @@ export class DashboardService {
       pricing: categories ? freshnessOf(accounts) : valuation.pricing,
       allocation: valuation.allocation,
       accounts,
-      series: drawnSeries,
+      series: firstPointOnly ? drawnSeries.slice(0, 1) : drawnSeries,
       // In stack order. Null when the curve is one category already.
       stackCategories,
       // In no particular order; null when not asked for or nothing to take apart. Past ten

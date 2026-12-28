@@ -14,6 +14,9 @@ const NO_FILTER = 'all';
 /** The one decomposition `composition` can ask for. */
 const COMPOSITION_ACCOUNTS = 'accounts';
 
+/** The one cut of the curve `series` can ask for: its first point alone. */
+const SERIES_FIRST = 'first';
+
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
@@ -32,6 +35,7 @@ export class DashboardController {
     @Query('to') toParam?: string,
     @Query('category') categoryParam?: string,
     @Query('composition') compositionParam?: string,
+    @Query('series') seriesParam?: string,
   ) {
     const period = periodAsked({ window: windowParam, from: fromParam, to: toParam }, '1y');
 
@@ -54,18 +58,25 @@ export class DashboardController {
       refuse('dashboard.unknownComposition', compositionParam, [COMPOSITION_ACCOUNTS]);
     }
 
+    // Asked for by a screen that reads the figures and the date the history starts, and
+    // draws no curve from them: on a daily history the curve is most of the answer.
+    if (seriesParam && seriesParam !== SERIES_FIRST) {
+      refuse('dashboard.unknownSeries', seriesParam, [SERIES_FIRST]);
+    }
+
     return this.dashboard.build(
       user.id,
       period,
       categories,
       compositionParam === COMPOSITION_ACCOUNTS,
+      seriesParam === SERIES_FIRST,
     );
   }
 }
 
 /** A 400 naming what was sent and what is accepted; `never` lets it stand in an expression. */
 function refuse(
-  key: 'dashboard.unknownCategory' | 'dashboard.unknownComposition',
+  key: 'dashboard.unknownCategory' | 'dashboard.unknownComposition' | 'dashboard.unknownSeries',
   sent: string,
   accepted: readonly string[],
 ): never {

@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { periodKey, periodQuery, type Period } from '../lib/period';
 import { WindowSelect } from './WindowSelect';
+import { thinSeries } from '../lib/thinSeries';
 import { NetWorthChartCard, readingsOf, type Reading } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote } from './PriceFreshness';
 import { SeriesAssumptionNote } from './SeriesAssumptionNote';
@@ -130,13 +131,17 @@ export function useDashboardData(
   enabled = true,
   /** Ask for the per-account decomposition of the drawn points as well. See `stackAccounts`. */
   composition = false,
+  /** Only the first point of the curve: for a screen that reads the figures and when the history starts. */
+  firstPointOnly = false,
 ) {
   return useQuery({
-    // The flag is part of the key: same period, different answers.
-    queryKey: qk.dashboard(periodKey(period), category, composition),
+    // The flags are part of the key: same period, different answers.
+    queryKey: firstPointOnly
+      ? qk.dashboard(periodKey(period), category, composition, true)
+      : qk.dashboard(periodKey(period), category, composition),
     queryFn: () =>
       api.get<DashboardData>(
-        `/dashboard?${periodQuery(period)}&category=${category}${composition ? '&composition=accounts' : ''}`,
+        `/dashboard?${periodQuery(period)}&category=${category}${composition ? '&composition=accounts' : ''}${firstPointOnly ? '&series=first' : ''}`,
       ),
     placeholderData: keepPreviousData,
     enabled,
@@ -185,7 +190,7 @@ export function NetWorthOverviewCard({
   });
 
   const change = reading === 'gross' ? data.changeGross : data.change;
-  const chartData = data.series.map((s) => ({
+  const chartData = thinSeries(data.series).map((s) => ({
     date: s.date,
     value: Number(s[reading]),
     incomplete: s.incomplete,

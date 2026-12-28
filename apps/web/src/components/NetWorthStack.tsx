@@ -7,7 +7,7 @@ import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
 import { ChartMarkers, MarkerTrack, type Markers } from './timeline/ChartMarkers';
-import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS } from '../lib/chart';
+import { AXIS, eurAxis, LINE_CURSOR, TIME_AXIS, timeTicks } from '../lib/chart';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
 import { BY_DATE, seriesData, wholeEur } from '../lib/chartData';
@@ -273,7 +273,13 @@ export function NetWorthStack({
               </linearGradient>
             ))}
           </defs>
-          <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <XAxis
+            {...TIME_AXIS}
+            {...AXIS}
+            ticks={timeTicks(rows)}
+            minTickGap={40}
+            tickFormatter={formatTick}
+          />
           <YAxis
             {...eurAxis(pf, 48, [floor, span[1]])}
             // The stack rests on zero: a band's height is its share of the whole, and a

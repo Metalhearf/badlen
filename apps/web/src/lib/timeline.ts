@@ -9,7 +9,7 @@ import {
 } from '@badlen/shared';
 import { api } from './api';
 import { qk } from './queryKeys';
-import { dateLocale } from './preferences';
+import { dateFormatter, dateLocale } from './preferences';
 import { usePersistentState } from './usePersistentState';
 
 export function useTimeline(enabled = true) {
@@ -47,7 +47,7 @@ export const dayTime = (iso: string): number => Date.parse(`${iso}T00:00:00.000Z
 /** A date said as precisely as it was stated: `15 juin 1988`, `oct. 2015`, `2010`. */
 export function formatPrecise(iso: string, precision: DatePrecision): string {
   if (precision === 'year') return iso.slice(0, 4);
-  return new Intl.DateTimeFormat(dateLocale(), {
+  return dateFormatter(dateLocale(), {
     ...(precision === 'day' ? { day: 'numeric' } : {}),
     month: 'short',
     year: 'numeric',

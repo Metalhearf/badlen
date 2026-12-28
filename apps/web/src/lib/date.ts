@@ -1,5 +1,11 @@
 import { BCP47, EARLIEST_STATED_DAY } from '@badlen/shared';
-import { dateLocale, formatDate, readDateFormat, type DateFormat } from './preferences';
+import {
+  dateFormatter,
+  dateLocale,
+  formatDate,
+  readDateFormat,
+  type DateFormat,
+} from './preferences';
 
 /**
  * Reading and writing the dates a reader types. No `<input type="date">`: it follows the
@@ -74,7 +80,7 @@ function monthByName(word: string): number | undefined {
 export function dayFirst(fmt: DateFormat = readDateFormat()): boolean {
   if (fmt === 'dmy') return true;
   if (fmt === 'iso') return false;
-  const parts = new Intl.DateTimeFormat(dateLocale(), {
+  const parts = dateFormatter(dateLocale(), {
     day: '2-digit',
     month: '2-digit',
   }).formatToParts(new Date(2026, 0, 12));
@@ -103,7 +109,7 @@ export function renderDateInput(iso?: string | null, fmt: DateFormat = readDateF
 export function spellDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return '';
-  return new Intl.DateTimeFormat(dateLocale(), {
+  return dateFormatter(dateLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

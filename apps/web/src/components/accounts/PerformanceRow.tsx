@@ -26,11 +26,17 @@ import { NetWorthStack, type StackBand, type StackPoint } from '../NetWorthStack
 import { changeRate, type StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TIME_AXIS, timeTicks } from '../../lib/chart';
 import { formatEur } from '../../lib/format';
 import { SignedEur, SignedPct } from '../SignedFigure';
 import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
-import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/preferences';
+import {
+  dateFormatter,
+  dateLocale,
+  formatDate,
+  readDateFormat,
+  readDefaultWindow,
+} from '../../lib/preferences';
 import { useScopePerformance, type PerformanceScope } from './performance';
 import { overWindow, type Period } from '../../lib/period';
 import {
@@ -243,7 +249,7 @@ function PerformanceBody({
   const marked = hasOutagePoint(data.series);
   const formatTick = (v: number) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat(dateLocale(), {
+      ? dateFormatter(dateLocale(), {
           day: '2-digit',
           month: 'short',
           timeZone: 'UTC',
@@ -409,7 +415,13 @@ function PerformanceBody({
                   <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis {...TIME_AXIS} {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+              <XAxis
+                {...TIME_AXIS}
+                {...AXIS}
+                ticks={timeTicks(rows)}
+                minTickGap={40}
+                tickFormatter={formatTick}
+              />
               <YAxis
                 {...eurAxis(pf, 48, span)}
                 // A category of debts is drawn where it belongs, below zero, so the domain

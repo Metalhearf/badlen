@@ -1,4 +1,4 @@
-import { dateLocale, readDateFormat, formatDate } from '../../lib/preferences';
+import { dateFormatter, dateLocale, readDateFormat, formatDate } from '../../lib/preferences';
 import { TOOLTIP_CARD } from '../../lib/chart';
 import { formatNumber } from '../../lib/format';
 import { MoneyText, PlainAmounts } from '../../lib/privacy';
@@ -8,7 +8,7 @@ export function useMonthTick() {
   const dateFmt = readDateFormat();
   return (v: string | number) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat(dateLocale(), {
+      ? dateFormatter(dateLocale(), {
           month: 'short',
           year: 'numeric',
           timeZone: 'UTC',

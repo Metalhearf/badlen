@@ -324,3 +324,17 @@ describe('the preferences store: a browser another account left', () => {
     expect(store.getPreferences().skin).toBe('dracula');
   });
 });
+
+describe('dateFormatter', () => {
+  // The overview built one Intl.DateTimeFormat per row of a 5 841-row history: 785 ms
+  // on a phone slowed four times (audit of every screen).
+  it('builds one formatter per locale and options, and a new one for another language', async () => {
+    const { dateFormatter } = await freshStore();
+    const opts = { day: '2-digit', month: 'short', year: 'numeric' } as const;
+    expect(dateFormatter('fr-FR', opts)).toBe(dateFormatter('fr-FR', { ...opts }));
+    expect(dateFormatter('fr-FR', opts)).not.toBe(dateFormatter('en-GB', opts));
+    expect(dateFormatter('fr-FR', opts)).not.toBe(dateFormatter('fr-FR', { month: 'short' }));
+    expect(dateFormatter('fr-FR', opts).format(new Date(2026, 0, 12))).toBe('12 janv. 2026');
+    expect(dateFormatter('en-GB', opts).format(new Date(2026, 0, 12))).toBe('12 Jan 2026');
+  });
+});

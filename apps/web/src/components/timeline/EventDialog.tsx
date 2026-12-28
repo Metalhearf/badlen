@@ -13,7 +13,7 @@ import {
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { formatPrecise, typeLabel } from '../../lib/timeline';
-import { dateLocale } from '../../lib/preferences';
+import { dateFormatter, dateLocale } from '../../lib/preferences';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { Button, Chip, DateField, DialogShell, Refusal, Select, Switch, TextField } from '../ui';
 
@@ -289,7 +289,7 @@ function DatePart({
               onChange={(month) => onChange({ ...value, month })}
               options={MONTHS.map((m) => ({
                 value: m,
-                label: new Intl.DateTimeFormat(dateLocale(), {
+                label: dateFormatter(dateLocale(), {
                   month: 'long',
                   timeZone: 'UTC',
                 }).format(Date.UTC(2000, Number(m) - 1, 1)),

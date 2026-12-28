@@ -58,7 +58,10 @@ export const qk = {
   bankSync: (...rest: [] | ['banks', country: string]) => ['bank-sync', ...rest] as const,
   credentials: () => ['credentials'] as const,
   dashboard: (
-    ...rest: [] | [period: string, category: string, composition: boolean] | [window: '7d', 'all']
+    ...rest:
+      | []
+      | [period: string, category: string, composition: boolean, firstPointOnly?: boolean]
+      | [window: '7d', 'all']
   ) => ['dashboard', ...rest] as const,
   fees: () => ['fees'] as const,
   goals: () => ['goals'] as const,

@@ -3,7 +3,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceDot, Tooltip, XAxis, YAxis } f
 import { Card, SectionTitle } from '../../components/ui';
 import { ChartFrame } from '../../components/ChartFrame';
 import { Row, TooltipShell, oneDecimal } from '../../components/analytics/chartKit';
-import { AXIS, GRID, IN_FRONT } from '../../lib/chart';
+import { AXIS, GRID, IN_FRONT, timeTicks } from '../../lib/chart';
 import { formatDate } from '../../lib/preferences';
 import { MONTH_AXIS } from './monthAxis';
 import { BY_DATE, seriesData } from '../../lib/chartData';
@@ -77,7 +77,7 @@ export function DrawdownCard({
             </linearGradient>
           </defs>
           <CartesianGrid {...GRID} />
-          <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
+          <XAxis {...MONTH_AXIS} ticks={timeTicks(drawdown.series)} tickFormatter={formatTick} />
           <YAxis
             width={44}
             domain={[ticks[0]!, 0]}
