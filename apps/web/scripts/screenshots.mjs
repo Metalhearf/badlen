@@ -66,9 +66,6 @@ const FACES = [
   '400 16px "IBM Plex Sans"',
   '500 16px "IBM Plex Sans"',
   '600 16px "IBM Plex Sans"',
-  '400 16px "Plex Figures"',
-  '500 16px "Plex Figures"',
-  '600 16px "Plex Figures"',
   '400 16px "JetBrains Mono"',
   '500 16px "JetBrains Mono"',
   '600 16px "JetBrains Mono"',
@@ -78,10 +75,7 @@ const FACES = [
  * The families the page is set in, checked against what the engine actually
  * rendered. `css` is the name index.css asks for when it differs from the face's own.
  */
-const RENDER_CHECKS = [
-  { family: 'IBM Plex Sans', probe: 'sans' },
-  { family: 'IBM Plex Sans', css: 'Plex Figures', probe: 'figures' },
-];
+const RENDER_CHECKS = [{ family: 'IBM Plex Sans', probe: 'sans' }];
 
 const LOCAL_STORAGE = {
   'badlen:pref:lang': '"en"',

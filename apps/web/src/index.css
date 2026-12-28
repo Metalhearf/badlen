@@ -1019,7 +1019,7 @@
      by weight and tracking, not by family. The mono is for codes and small labels. */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-figures: 'Plex Figures', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-figures: var(--font-sans);
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-card: var(--radius);
@@ -1184,10 +1184,13 @@ html {
   }
 }
 
-/* IBM's own release, unmodified (fonts/OFL.txt): the @fontsource copies of Plex have lost
-   the slashed zero. Pi carries U+202F, the French thousands separator. */
+/* IBM's own release, unmodified (fonts/OFL.txt), and the one copy of Plex's Latin letters
+   and figures the page loads: the @fontsource copies have lost the slashed zero, and a
+   second family for figures made a first visit fetch every weight twice. main.tsx imports
+   only the fontsource subsets these files do not cover. Pi carries U+202F, the French
+   thousands separator. */
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 400;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-Regular-Latin1.woff2') format('woff2');
@@ -1197,14 +1200,14 @@ html {
     U+2122, U+2212, U+FB01-FB02;
 }
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 400;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-Regular-Pi.woff2') format('woff2');
   unicode-range: U+2000-200D, U+202F;
 }
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 500;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-Medium-Latin1.woff2') format('woff2');
@@ -1214,14 +1217,14 @@ html {
     U+2122, U+2212, U+FB01-FB02;
 }
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 500;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-Medium-Pi.woff2') format('woff2');
   unicode-range: U+2000-200D, U+202F;
 }
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 600;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-SemiBold-Latin1.woff2') format('woff2');
@@ -1231,7 +1234,7 @@ html {
     U+2122, U+2212, U+FB01-FB02;
 }
 @font-face {
-  font-family: 'Plex Figures';
+  font-family: 'IBM Plex Sans';
   font-weight: 600;
   font-display: swap;
   src: url('./fonts/IBMPlexSans-SemiBold-Pi.woff2') format('woff2');
@@ -1903,6 +1906,9 @@ html::after {
  *
  * The second light is the first turned on the wheel: a function of the token rather than
  * one more token. Where relative colour syntax is missing neither light draws.
+ *
+ * One pass and it rests. Looping forever kept the compositor producing frames
+ * on a page nobody touched, which is battery on a phone for a light at 1% of the accent.
  */
 body::before {
   content: '';
@@ -1921,7 +1927,7 @@ body::before {
       color-mix(in srgb, oklch(from var(--brand) l c calc(h + 34)) 1%, transparent),
       transparent 70%
     );
-  animation: room-drift 34s ease-in-out infinite alternate;
+  animation: room-drift 34s ease-in-out forwards;
 }
 
 @keyframes room-drift {
