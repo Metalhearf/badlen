@@ -154,7 +154,6 @@ describe('the step between two stated balances is a dated movement', () => {
         changeKind: null,
         // No operation on this account: the whole step is all that is known of it.
         explained: null,
-        qualifiable: true,
       },
     ]);
     // One step and not two: the oldest balance opens nothing.
@@ -706,26 +705,21 @@ describe('a step is only what the account operations do not explain', () => {
     expect(asKind(steps[0]!, 'balance')).toMatchObject({
       amount: '25.00',
       explained: '105.00',
-      qualifiable: false,
     });
   });
 
-  it('still asks about the remainder on an account whose return is read from its steps', async () => {
+  it('keeps the whole step of an account whose return is read from its steps', async () => {
     const { seed, service } = await reader();
     await seed('ManualBalance', [
       balance('b1', 'pea', JAN, '1000.00'),
-      balance('b2', 'pea', FEB_20, '1130.00'),
+      balance('b2', 'pea', FEB_20, '1500.00'),
     ]);
-    await seed('Transaction', [cash('t1', 'pea', FEB_5, '100.00', 'Versement')]);
+    await seed('Transaction', [cash('t1', 'pea', FEB_5, '500.00', 'Versement')]);
 
     const answer = await service.list('u1', { accountIds: ['pea'], limit: 60 });
     const [step] = answer.months.flatMap((m) => m.movements.filter((r) => r.kind === 'balance'));
 
-    expect(asKind(step!, 'balance')).toMatchObject({
-      amount: '30.00',
-      explained: '100.00',
-      qualifiable: true,
-    });
+    expect(asKind(step!, 'balance')).toMatchObject({ amount: '500.00', explained: null });
   });
 
   it('drops a step the operations explain entirely, and counts what is left', async () => {
@@ -756,7 +750,6 @@ describe('a step is only what the account operations do not explain', () => {
     expect(asKind(step!, 'balance')).toMatchObject({
       amount: '500.00',
       explained: null,
-      qualifiable: true,
     });
   });
 });

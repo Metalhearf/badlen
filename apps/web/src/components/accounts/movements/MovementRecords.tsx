@@ -97,7 +97,7 @@ function MovementRecord({
     >
       <div className="mt-2 flex justify-end">
         {row.kind === 'balance' ? (
-          row.qualifiable && <QualifyButtons row={row} actions={actions} question />
+          row.explained === null && <QualifyButtons row={row} actions={actions} question />
         ) : (
           <RowButtons row={row} actions={actions} />
         )}

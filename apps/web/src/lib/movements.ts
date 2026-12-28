@@ -76,8 +76,6 @@ export interface BalanceMovement {
    * `amount` is then only what they do not explain. Null on an account with no operation.
    */
   explained: string | null;
-  /** Whether the step still asks what it was, so that the return reading it can be known. */
-  qualifiable: boolean;
 }
 
 export type Movement = CashMovement | LotMovement | BalanceMovement;

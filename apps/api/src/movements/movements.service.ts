@@ -174,9 +174,10 @@ export class MovementsService {
 
     const latest = await this.latestPrices(lotsShown);
     // What explains a step: the cash flows of accounts holding two balances or more, from the
-    // earliest balance on.
+    // earliest balance on; none for an account whose steps stay whole.
     const seen = new Map<string, number>();
-    for (const b of balances) seen.set(b.accountId, (seen.get(b.accountId) ?? 0) + 1);
+    for (const b of balances.filter((b) => !recordsDatedFlows(b.account!.type)))
+      seen.set(b.accountId, (seen.get(b.accountId) ?? 0) + 1);
     const stepAccounts = [...seen].flatMap(([id, n]) => (n > 1 ? [id] : []));
     const earliest = balances
       .filter((b) => stepAccounts.includes(b.accountId))
@@ -383,11 +384,6 @@ interface BalanceMovementRow extends MovementCommon {
    * operation, where the whole step is the one thing known about it.
    */
   explained: string | null;
-  /**
-   * Whether the step still asks what it was. Not on an account whose steps operations
-   * explain, unless its return is read from them: there an unqualified step blanks it.
-   */
-  qualifiable: boolean;
 }
 
 /** The months, and how many movements the perimeter holds in all. */
@@ -445,7 +441,8 @@ interface PersistedBalance {
  * On an account that holds operations, those are listed under the step already: a balance
  * typed after a month of groceries moved by the groceries. Only the remainder is a step of
  * its own (interest, a fee nobody entered), and a step they explain entirely is dropped
- * like a zero one. The two days are a half-open window: the opening day's operations are in
+ * like a zero one. Not on an account whose return is read from its steps (`recordsDatedFlows`):
+ * there each step stays whole, as the performance maths reads it. The two days are a half-open window: the opening day's operations are in
  * the balance before.
  */
 function balanceSteps(
@@ -464,7 +461,8 @@ function balanceSteps(
     if (!previous || previous.account.id !== row.account.id) continue;
     const from = previous.balance.toString();
     const to = row.balance.toString();
-    const held = cashOf.get(row.account.id);
+    // Whole where the return is read from the steps: each one has to be qualified as it is.
+    const held = recordsDatedFlows(row.account.type) ? undefined : cashOf.get(row.account.id);
     const fromDay = ymd(previous.date);
     const day = ymd(row.date);
     const explained = held
@@ -486,7 +484,6 @@ function balanceSteps(
       // A value this build does not know is nobody's statement.
       changeKind: isChangeKind(row.changeKind) ? row.changeKind : null,
       explained,
-      qualifiable: explained === null || recordsDatedFlows(row.account.type),
     });
   }
   return steps.sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1));

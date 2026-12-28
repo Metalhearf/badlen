@@ -67,7 +67,7 @@ function MovementRow({
       {columns.balance && (
         // The gutter of the last column, taken by whichever of the two is actually drawn.
         <td className={`py-3 pl-3 text-right ${columns.actions ? '' : 'pr-5'}`}>
-          {row.kind === 'balance' && row.qualifiable && (
+          {row.kind === 'balance' && row.explained === null && (
             <QualifyButtons row={row} actions={actions} />
           )}
         </td>

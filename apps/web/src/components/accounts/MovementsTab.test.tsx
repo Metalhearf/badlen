@@ -141,7 +141,6 @@ function step(over: Record<string, unknown> = {}) {
     changeKind: null,
     // A livret holds no operation: nothing explains the step, and it is asked about.
     explained: null,
-    qualifiable: true,
     ...over,
   };
 }
@@ -1209,7 +1208,6 @@ describe('a step the account operations explain', () => {
               from: '1000.00',
               to: '1130.00',
               explained: '105.00',
-              qualifiable: false,
               accountId: 'acc-1',
             }),
             cash(),
@@ -1225,36 +1223,5 @@ describe('a step the account operations explain', () => {
     // Said once above the list, not on each step.
     expect(document.body.textContent).not.toContain('seul le reste');
     expect(headers()).not.toContain("De quoi s'agit-il ?");
-  });
-
-  it('keeps the two words on an account whose return is read from its balance steps', async () => {
-    movementsAre({
-      total: 2,
-      months: [
-        {
-          month: '2026-08',
-          cashNet: '-28.00',
-          invested: null,
-          onDeletedLines: null,
-          earned: null,
-          movements: [
-            step({
-              amount: '25.00',
-              from: '1000.00',
-              to: '1130.00',
-              explained: '105.00',
-              qualifiable: true,
-              accountId: 'acc-1',
-            }),
-            cash(),
-          ],
-        },
-      ],
-    });
-    renderTab([account('acc-1')]);
-    await settle();
-
-    expect(pressable().length).toBeGreaterThan(0);
-    expect(document.body.textContent).toContain('Hors 105,00');
   });
 });

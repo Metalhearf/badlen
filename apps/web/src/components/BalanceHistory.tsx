@@ -136,19 +136,21 @@ export function BalanceHistory({
                 type="button"
                 aria-expanded={unfolded}
                 onClick={() => setUnfolded((v) => !v)}
-                className="rounded-[var(--radius-sm)] py-1 text-left pointer-coarse:min-h-9"
+                className="flex items-center gap-2 rounded-[var(--radius-sm)] py-1 text-left pointer-coarse:min-h-9"
               >
-                {title} <span className="tnum text-ink-faint">({data.length})</span>
+                <span>
+                  {title} <span className="tnum text-ink-faint">({data.length})</span>
+                </span>
+                <IconCaretUp
+                  aria-hidden
+                  width={14}
+                  height={14}
+                  className={unfolded ? 'shrink-0' : 'shrink-0 rotate-180'}
+                />
               </button>
             </h3>
             <InfoDot text={heading?.hint ?? t('balances.hint')} title={title} />
           </span>
-          <IconCaretUp
-            aria-hidden
-            width={14}
-            height={14}
-            className={unfolded ? 'shrink-0' : 'shrink-0 rotate-180'}
-          />
         </div>
       ) : (
         <SectionTitle

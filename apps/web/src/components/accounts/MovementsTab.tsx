@@ -129,7 +129,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
         ),
         balance: months.some((m) =>
-          m.movements.some((it) => it.kind === 'balance' && it.qualifiable),
+          m.movements.some((it) => it.kind === 'balance' && it.explained === null),
         ),
         actions: months.some((m) => m.movements.some((it) => it.kind !== 'balance')),
       }),

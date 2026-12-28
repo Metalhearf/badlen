@@ -1100,6 +1100,7 @@ describe('an account of the wealth screen', () => {
     expect(fold.getAttribute('aria-expanded')).toBe('false');
     // Still a heading to navigate by, with its explanation beside it.
     expect(fold.closest('h3')).not.toBeNull();
+    expect(fold.querySelector('svg')).not.toBeNull();
     expect(fold.closest('h3')!.parentElement!.querySelector('[role="img"]')).not.toBeNull();
     expect(panel.textContent).not.toContain('5 000,00');
     await click(fold);
