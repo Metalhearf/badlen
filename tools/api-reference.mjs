@@ -37,6 +37,7 @@ import prettier from 'prettier';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cell } from './lib/markdown-cell.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(REPO, 'apps', 'api');
@@ -626,7 +627,6 @@ function docblock(method) {
 
 // --- the reference ------------------------------------------------------------------
 
-const cell = (text) => text.replace(/\|/g, '\\|');
 const fence = (body) => ['```', body, '```'].join('\n');
 
 function table(headers, rows) {
