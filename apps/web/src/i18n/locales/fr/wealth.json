@@ -658,7 +658,7 @@
       "loadMore_one": "Afficher l'ordre précédent ({{count}} restant)",
       "loadMore_other": "Afficher les ordres précédents ({{count}} restants)",
       "orders": "Ordres",
-      "noOrders": "Aucun ordre enregistré : la ligne repose sur les chiffres saisis.",
+      "noOrders": "Aucun ordre enregistré : la ligne repose sur les chiffres saisis.",
       "buy": "Achat de {{quantity}}",
       "opening": "Lot d'ouverture de {{quantity}}",
       "sell": "Vente de {{quantity}}",
