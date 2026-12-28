@@ -9,7 +9,8 @@
   "prop": {
     "equity": "Net equity",
     "ltv": "{{ltv}}% still financed by the loan",
-    "noLoan": "No linked loan"
+    "noLoan": "No linked loan",
+    "toggleOf": "Details of {{name}}"
   },
   "loan": {
     "monthlyNote": "{{monthly}} a month: {{capital}} principal, {{interest}} interest.",

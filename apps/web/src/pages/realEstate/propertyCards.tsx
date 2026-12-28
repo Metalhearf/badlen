@@ -41,16 +41,7 @@ export function PropertyCard({
   return (
     <Card>
       <div
-        role="button"
-        tabIndex={0}
         onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setOpen((o) => !o);
-          }
-        }}
-        aria-expanded={open}
         className="flex w-full cursor-pointer flex-col gap-3 text-left"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -62,7 +53,6 @@ export function PropertyCard({
                 <Link
                   to={accountPath('immobilier', p.accountId)}
                   onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
                   className="underline-offset-4 hover:underline pointer-coarse:inline-block pointer-coarse:min-h-9 pointer-coarse:leading-9"
                 >
                   {p.name}
@@ -102,7 +92,7 @@ export function PropertyCard({
               <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
             </div>
             {canEdit && <EditButton onClick={onEdit} name={p.name} />}
-            <Chevron open={open} />
+            <Chevron open={open} name={p.name} />
           </div>
         </div>
 
@@ -207,7 +197,21 @@ function EditButton({ onClick, name }: { onClick: () => void; name: string }) {
   );
 }
 
-function Chevron({ open }: { open: boolean }) {
+function Chevron({ open, name }: { open: boolean; name: string }) {
+  const { t } = useTranslation('realEstate');
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={t('prop.toggleOf', { name })}
+      className="shrink-0 rounded-md p-1 text-ink-faint pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+    >
+      <ChevronGlyph open={open} />
+    </button>
+  );
+}
+
+function ChevronGlyph({ open }: { open: boolean }) {
   return (
     <svg
       width={18}
@@ -219,7 +223,7 @@ function Chevron({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      className={clsx('mt-1 shrink-0 text-ink-faint transition-transform', open && 'rotate-180')}
+      className={clsx('transition-transform', open && 'rotate-180')}
     >
       <path d="m6 9 6 6 6-6" />
     </svg>

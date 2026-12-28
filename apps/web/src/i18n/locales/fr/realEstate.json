@@ -9,7 +9,8 @@
   "prop": {
     "equity": "Valeur nette",
     "ltv": "{{ltv}} % encore financé par le crédit",
-    "noLoan": "Aucun crédit lié"
+    "noLoan": "Aucun crédit lié",
+    "toggleOf": "Détails de {{name}}"
   },
   "loan": {
     "monthlyNote": "Mensualité de {{monthly}} : {{capital}} de capital, {{interest}} d'intérêts.",
