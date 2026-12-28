@@ -131,7 +131,10 @@ export function NetWorthChartCard({
   note,
   className,
   markers,
+  busy = false,
 }: {
+  /** The answer on screen is the previous window's, kept while the new one loads. */
+  busy?: boolean;
   /**
    * The reader's markers, drawn on the line view. Handed in rather than fetched here, so
    * the card stays a drawing of what it is given.
@@ -320,26 +323,40 @@ export function NetWorthChartCard({
     const last = stackPoints[stackPoints.length - 1]?.parts ?? {};
     return Object.values(last).reduce((acc, v) => acc + v, 0);
   }, [stackPoints]);
-  // Compact ticks: day + month for the local format, otherwise the preferred format. The
-  // formatter is built once and not per tick: constructing an `Intl.DateTimeFormat` costs
-  // about a millisecond, and a dozen of them per redraw was an eighth of the time a resize
-  // of this card spent, measured while dragging the rule on the overview.
+  // Compact ticks: day + month on a short span, where the year is the same everywhere,
+  // and month + year once the axis crosses more than a year, where two ticks a year apart
+  // would otherwise read the same. Otherwise the preferred format, which carries its year.
+  // The formatter is built once and not per tick: constructing an `Intl.DateTimeFormat`
+  // costs about a millisecond, and a dozen of them per redraw was an eighth of the time a
+  // resize of this card spent, measured while dragging the rule on the overview.
+  const spansYears =
+    chartData.length > 1 &&
+    Date.parse(chartData[chartData.length - 1]!.date) - Date.parse(chartData[0]!.date) >
+      400 * 86_400_000;
   const tickFormat = useMemo(
     () =>
       dateFmt === 'locale'
-        ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' })
+        ? new Intl.DateTimeFormat(
+            dateLocale(),
+            spansYears
+              ? { month: 'short', year: '2-digit', timeZone: 'UTC' }
+              : { day: '2-digit', month: 'short', timeZone: 'UTC' },
+          )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `dateLocale()` reads the language preference, so `locale` stands for the call
-    [dateFmt, locale],
+    [dateFmt, locale, spansYears],
   );
   const formatTick = (v: number) =>
     tickFormat ? tickFormat.format(new Date(v)) : formatDate(v, dateFmt);
+
+  // The new window's label is already up while these figures still belong to the old one.
+  const staleClass = busy ? 'opacity-50' : '';
 
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
       {/* On a phone the header comes apart: the figure goes straight under the title, and
           the controls follow it on one row, rather than two rows of them before the figure. */}
-      <div className="flex flex-col">
+      <div className="flex flex-col" aria-busy={busy || undefined}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3 max-sm:contents">
           {/* The reading, as a menu that says what each of its entries means.
             Two labels alone could not: the wealth, the net and the gross are three words
@@ -390,7 +407,9 @@ export function NetWorthChartCard({
           card's edge before anything was put beside it; at 2.25rem it fits with the
           button and room to spare. A larger amount steps down further (`fitFigure`), since
           an amount cut by an ellipsis is a wrong amount. */}
-        <p className="@container flex items-center gap-2 tnum font-display text-4xl tracking-tight max-sm:mt-2 sm:text-5xl">
+        <p
+          className={`@container flex items-center gap-2 tnum font-display text-4xl tracking-tight transition-opacity max-sm:mt-2 sm:text-5xl ${staleClass}`}
+        >
           <span
             className="grid whitespace-nowrap"
             style={fitFigure(formatEur(netWorthValue), '3rem')}
@@ -404,7 +423,7 @@ export function NetWorthChartCard({
           </span>
           <PrivacyToggleButton />
         </p>
-        <div className="mt-2 flex items-center gap-2.5 text-sm">
+        <div className={`mt-2 flex items-center gap-2.5 text-sm transition-opacity ${staleClass}`}>
           <SignedEur value={changeAbs} className="font-medium" />
           <SignedPct value={changePct} />
           {changeFrom ? (
@@ -447,7 +466,7 @@ export function NetWorthChartCard({
         /* A column, so a caller whose card is one too can hand `chartHeightClass` a chart
            that grows: the overview's row holds one height and the chart is what fills it.
            Inert where the card is not a flex column, which is every other caller. */
-        <div className="mt-4 flex flex-auto flex-col">
+        <div className={`mt-4 flex flex-auto flex-col transition-opacity ${staleClass}`}>
           <NetWorthStack
             points={stackPoints}
             bands={stackBands}
@@ -473,7 +492,7 @@ export function NetWorthChartCard({
           )}
         </div>
       ) : (
-        <>
+        <div className={`flex flex-auto flex-col transition-opacity ${staleClass}`}>
           <ChartFrame
             className={`mt-4 ${chartHeightClass}`}
             name={t('netWorth.view.line')}
@@ -571,7 +590,7 @@ export function NetWorthChartCard({
               <OutageLegendItem color="var(--ink)" />
             </ul>
           )}
-        </>
+        </div>
       )}
     </Card>
   );

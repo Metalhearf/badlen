@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import { Link } from 'react-router';
 import { Card } from '../../components/ui';
 import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
@@ -8,6 +9,7 @@ import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '..
 import { IconEdit } from '../../components/icons';
 import { RowIconButton } from '../../components/RowIconButton';
 import { LoanBlock } from './LoanBlock';
+import { accountPath } from '../../lib/wealthScreen';
 import { ValueAgeMark } from '../../components/ValueAge';
 
 /** The mark an archived row carries, in the words the account table already uses. */
@@ -39,22 +41,23 @@ export function PropertyCard({
   return (
     <Card>
       <div
-        role="button"
-        tabIndex={0}
         onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setOpen((o) => !o);
-          }
-        }}
-        aria-expanded={open}
         className="flex w-full cursor-pointer flex-col gap-3 text-left"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
+              <h2 className="font-display text-xl tracking-tight">
+                {/* The account page is where a property is archived or deleted; the row
+                    around this toggles, so the link keeps its clicks to itself. */}
+                <Link
+                  to={accountPath('immobilier', p.accountId)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="underline-offset-4 hover:underline pointer-coarse:inline-block pointer-coarse:min-h-9 pointer-coarse:leading-9"
+                >
+                  {p.name}
+                </Link>
+              </h2>
               {p.kind && (
                 <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
                   {t(`kind.${p.kind}`)}
@@ -89,7 +92,7 @@ export function PropertyCard({
               <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
             </div>
             {canEdit && <EditButton onClick={onEdit} name={p.name} />}
-            <Chevron open={open} />
+            <Chevron open={open} name={p.name} />
           </div>
         </div>
 
@@ -194,7 +197,21 @@ function EditButton({ onClick, name }: { onClick: () => void; name: string }) {
   );
 }
 
-function Chevron({ open }: { open: boolean }) {
+function Chevron({ open, name }: { open: boolean; name: string }) {
+  const { t } = useTranslation('realEstate');
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={t('prop.toggleOf', { name })}
+      className="shrink-0 rounded-md p-1 text-ink-faint pointer-coarse:min-h-9 pointer-coarse:min-w-9"
+    >
+      <ChevronGlyph open={open} />
+    </button>
+  );
+}
+
+function ChevronGlyph({ open }: { open: boolean }) {
   return (
     <svg
       width={18}
@@ -206,7 +223,7 @@ function Chevron({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      className={clsx('mt-1 shrink-0 text-ink-faint transition-transform', open && 'rotate-180')}
+      className={clsx('transition-transform', open && 'rotate-180')}
     >
       <path d="m6 9 6 6 6-6" />
     </svg>

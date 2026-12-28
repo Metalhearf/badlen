@@ -22,6 +22,7 @@ import { MovementsTab } from '../components/accounts/MovementsTab';
 import { TabbedDetail } from '../components/accounts/TabbedDetail';
 import { STATIC_DEMO } from '../demo/staticDemo';
 import {
+  accountPath,
   categoryTabPath,
   categoryTabs,
   splitAccountsByCategory,
@@ -198,7 +199,14 @@ export function RealEstate() {
           {unlinkedLoans.map((l) => (
             <Card key={l.accountId}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-xl tracking-tight">{l.name}</h2>
+                <h2 className="font-display text-xl tracking-tight">
+                  <Link
+                    to={accountPath('passif', l.accountId)}
+                    className="underline-offset-4 hover:underline pointer-coarse:inline-block pointer-coarse:min-h-9 pointer-coarse:leading-9"
+                  >
+                    {l.name}
+                  </Link>
+                </h2>
                 {l.archived && <ArchivedMark />}
               </div>
               <LoanBlock loan={l} />

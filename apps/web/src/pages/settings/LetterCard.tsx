@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HAND_OVER_FIELD_MAX } from '@badlen/shared';
@@ -48,7 +48,8 @@ export function LetterCard() {
 function LetterForm({ saved, accounts }: { saved: Letter; accounts: AccountRow[] }) {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
-  const [draft, setDraft] = useState(saved);
+  // Unsaved typing survives a tab change in the query cache, which logout empties.
+  const [draft, setDraft] = useState(() => qc.getQueryData<Letter>(qk.handOverDraft()) ?? saved);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [form, refused] = useRefusalFocus();
@@ -68,6 +69,12 @@ function LetterForm({ saved, accounts }: { saved: Letter; accounts: AccountRow[]
   });
 
   const dirty = !same(draft, saved);
+  // On every keystroke: an unmount cleanup is not reliable for this.
+  useEffect(() => {
+    qc.setQueryDefaults(qk.handOverDraft(), { gcTime: Infinity });
+    if (dirty) qc.setQueryData(qk.handOverDraft(), draft);
+    else qc.removeQueries({ queryKey: qk.handOverDraft() });
+  }, [qc, dirty, draft]);
   const listed = accounts.filter((a) => !a.archived);
   const set = (patch: Partial<Letter>) => {
     setMsg(null);
@@ -138,6 +145,17 @@ function LetterForm({ saved, accounts }: { saved: Letter; accounts: AccountRow[]
             </label>
           ))}
 
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {dirty && !msg && (
+              <span className="text-xs text-ink-faint">{t('profile:situation.unsaved')}</span>
+            )}
+            {msg && <Saved>{msg}</Saved>}
+            {err && <Refusal>{err}</Refusal>}
+            <Button type="submit" disabled={!dirty} busy={save.isPending}>
+              {t('letter.save')}
+            </Button>
+          </div>
+
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 id="letter-accounts" className="font-display text-sm font-medium tracking-tight">
@@ -183,14 +201,6 @@ function LetterForm({ saved, accounts }: { saved: Letter; accounts: AccountRow[]
               ))}
             </ul>
           )}
-
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {msg && <Saved>{msg}</Saved>}
-            {err && <Refusal>{err}</Refusal>}
-            <Button type="submit" disabled={!dirty} busy={save.isPending}>
-              {t('letter.save')}
-            </Button>
-          </div>
         </form>
       </DemoLock>
 

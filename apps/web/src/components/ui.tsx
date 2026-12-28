@@ -14,7 +14,7 @@ import {
   type Ref,
 } from 'react';
 import { Link, NavLink, useMatch } from 'react-router';
-import { Money, MoneyText } from '../lib/privacy';
+import { Money, MoneyText, useMasking } from '../lib/privacy';
 import {
   dateInputPattern,
   dateRefusal,
@@ -610,19 +610,24 @@ export function DecimalInput({
   value,
   onValue,
   maxDecimals = 4,
+  maskable = false,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+  /** The box holds the reader's own figure: bullets while amounts are hidden, until focus. */
+  maskable?: boolean;
   value: number | null;
   onValue: (v: number | null) => void;
   maxDecimals?: number;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
+  const masking = useMasking();
+  const shown = typed ?? (value === null ? '' : formatNumber(value, { maxDecimals }));
   return (
     <input
       {...props}
       type="text"
       inputMode="decimal"
-      value={typed ?? (value === null ? '' : formatNumber(value, { maxDecimals }))}
+      value={maskable && masking && typed === null && shown !== '' ? '••••' : shown}
       onFocus={(e) => {
         setTyped(e.target.value);
         props.onFocus?.(e);
@@ -669,7 +674,8 @@ export function CodeField({
   invalid?: boolean;
   describedBy?: string;
 }) {
-  const complete = value.length === CODE_LENGTH;
+  // A refused code keeps its six digits; the tick would contradict the refusal beside it.
+  const complete = value.length === CODE_LENGTH && !invalid;
   return (
     <TextField
       id={id}
@@ -1479,6 +1485,7 @@ export function Chip({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; icon?: boolean }) {
   return (
     <button
+      type="button"
       className={clsx(
         'inline-flex items-center justify-center rounded text-xs font-medium tabular-nums transition-[color,box-shadow]',
         icon ? 'p-1.5' : 'px-3 py-1',

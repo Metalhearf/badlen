@@ -6,6 +6,7 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -59,10 +60,25 @@ export function PlainAmounts({ children }: { children: ReactNode }) {
 }
 
 /** Whether the switch applies here: on, and not lifted by an enclosing `PlainAmounts`. */
-function useMasking(): boolean {
+export function useMasking(): boolean {
   const { hidden } = usePrivacy();
   const plain = useContext(Plain);
   return hidden && !plain;
+}
+
+/**
+ * What a box holding the reader's own figure shows while amounts are hidden: bullets until
+ * the box has focus, as a password field would. A figure the reader must edit cannot be
+ * a `Money`, so this is what keeps the switch's promise for the fields.
+ */
+export function useMaskedValue(value: string) {
+  const masking = useMasking();
+  const [focused, setFocused] = useState(false);
+  return {
+    value: masking && !focused && value !== '' ? '••••' : value,
+    onFocus: () => setFocused(true),
+    onBlur: () => setFocused(false),
+  };
 }
 
 /** Chart-formatter helpers for privacy mode. Recharts formatters are plain functions and

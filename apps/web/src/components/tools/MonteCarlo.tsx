@@ -805,6 +805,7 @@ function CapitalField({
       <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</span>
       <span className="mt-1 flex items-center gap-1 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1">
         <DecimalInput
+          maskable
           value={value}
           onValue={(v) => onChange(Math.max(0, Math.round(v ?? 0)))}
           className="w-full bg-transparent text-right font-display text-base tracking-tight tnum text-ink"

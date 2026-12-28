@@ -89,8 +89,9 @@ export function LessonView() {
   return (
     <div className="flex flex-col gap-6">
       {/* One compact bar instead of the page title and the tab strip while reading. 63px:
-          the mobile app header's height (AppLayout), which this bar must sit under. */}
-      <div className="sticky top-0 z-20 -mx-6 border-b border-line bg-paper/95 px-6 py-3 backdrop-blur max-md:top-[63px] max-md:-mx-4 max-md:px-4">
+          the mobile app header's height (AppLayout), which this bar must sit under; from `md`
+          that header is a fixed 56px (top-14). */}
+      <div className="sticky top-14 z-20 -mx-6 border-b border-line bg-paper/95 px-6 py-3 backdrop-blur max-md:top-[63px] max-md:-mx-4 max-md:px-4">
         <div className="mx-auto flex max-w-3xl items-center gap-4">
           <Link to={contents} className={backLink}>
             <IconChevronLeft className="h-4 w-4" />
@@ -125,6 +126,7 @@ export function LessonView() {
             {next && (
               <Link
                 to={lessonHref(slug, next.id)}
+                onClick={() => finishLesson(lesson.id, progress, chapters)}
                 aria-label={t('next')}
                 title={next.title}
                 className={arrow}

@@ -156,7 +156,10 @@ export function NetWorthOverviewCard({
   className,
   controls,
   markers,
+  busy,
 }: {
+  /** The answer is the previous window's while the new one loads. */
+  busy?: boolean;
   /** The reader's markers, from the page: the card itself asks no server anything. */
   markers?: Markers;
   data: DashboardData;
@@ -194,6 +197,7 @@ export function NetWorthOverviewCard({
 
   return (
     <NetWorthChartCard
+      busy={busy}
       markers={markers}
       mode={reading}
       onModeChange={setChosen}

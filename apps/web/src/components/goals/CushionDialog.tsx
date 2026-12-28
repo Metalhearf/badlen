@@ -13,6 +13,7 @@ import { Button, DialogShell, Refusal, TextField } from '../ui';
 import { CUSHION_INFLATION } from '../learn/crossRefs';
 import { LearnLink } from './LearnLink';
 import { AccountPicker } from './AccountPicker';
+import { MoneyText, useMaskedValue } from '../../lib/privacy';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 
 /**
@@ -60,6 +61,7 @@ export function CushionDialog({
   const [expenses, setExpenses] = useState(
     cushion?.monthlyExpenses ?? (derived.monthlyNeed > 0 ? String(derived.monthlyNeed) : ''),
   );
+  const expensesMask = useMaskedValue(expenses);
   const [months, setMonths] = useState(cushion?.monthsCovered ?? derived.derivedMonths);
   // The cushion is funded by one account, so the form opens on one. `slice` keeps the
   // first, the same rule the migration applied to the rows that predate it.
@@ -112,7 +114,7 @@ export function CushionDialog({
               inputMode="decimal"
               label={t('cushion.form.expenses')}
               placeholder={t('cushion.form.expensesPlaceholder')}
-              value={expenses}
+              {...expensesMask}
               onChange={(e) => setExpenses(e.target.value)}
               required
             />
@@ -162,7 +164,9 @@ export function CushionDialog({
               </span>
               {target !== null && (
                 <span className="text-sm text-ink-soft tnum">
-                  {t('cushion.form.targetPreview', { amount: formatEur(target) })}
+                  <MoneyText>
+                    {t('cushion.form.targetPreview', { amount: formatEur(target) })}
+                  </MoneyText>
                 </span>
               )}
             </div>

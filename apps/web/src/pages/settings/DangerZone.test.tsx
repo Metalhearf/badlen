@@ -245,6 +245,22 @@ describe('the merge relaxed nothing', () => {
     expect(finisher('account').disabled).toBe(false);
   });
 
+  // The label is drawn in capitals by CSS, so the name to type is shown apart, as written.
+  it('shows the name as stored, takes it trimmed, and says when it does not match', async () => {
+    await mount();
+    await open('account');
+    expect(screen.getByText('ada').className).not.toContain('uppercase');
+    type(t('danger.passwordLabel'), 'saumon-quai-1867');
+
+    type(t('danger.confirmLabel'), 'adam');
+    expect(screen.getByText(t('danger.confirmMismatch'))).toBeTruthy();
+    expect(finisher('account').disabled).toBe(true);
+
+    type(t('danger.confirmLabel'), ' ada ');
+    expect(screen.queryByText(t('danger.confirmMismatch'))).toBeNull();
+    expect(finisher('account').disabled).toBe(false);
+  });
+
   it('keeps a phone keyboard from capitalising the name it compares exactly', async () => {
     await mount();
     await open('account');

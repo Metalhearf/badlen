@@ -40,8 +40,9 @@ const button = (label: string) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
 const label = (key: string) => i18n.t(`settings:${key}`);
 
+let qc: QueryClient;
 async function mount() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   root = render(
     <QueryClientProvider client={qc}>
       <LetterCard />
@@ -87,6 +88,35 @@ describe('the letter to the relatives', () => {
     const { updatedAt: _, ...sent } = LETTER;
     expect(put).toHaveBeenCalledWith('/hand-over', { ...sent, excluded: ['a2'] });
     expect(root.textContent).toContain(label('letter.saved'));
+  });
+
+  it('keeps unsaved typing across a remount, and sets Save under the text fields', async () => {
+    await mount();
+    const field = root.querySelector<HTMLTextAreaElement>('#letter-contacts')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(field, 'Camille, 06 00 00 00 00');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const save = button(label('letter.save'));
+    const lastField = root.querySelector('#letter-untracked')!;
+    expect(lastField.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      root.querySelector('#letter-accounts')!.compareDocumentPosition(save) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+
+    // A tab change unmounts the card; the same cache brings it back.
+    cleanup();
+    root = render(
+      <QueryClientProvider client={qc}>
+        <LetterCard />
+      </QueryClientProvider>,
+    ).container;
+    await settle();
+    expect(root.querySelector<HTMLTextAreaElement>('#letter-contacts')!.value).toBe(
+      'Camille, 06 00 00 00 00',
+    );
   });
 
   it('saves what is typed before opening the letter in a tab of its own', async () => {
