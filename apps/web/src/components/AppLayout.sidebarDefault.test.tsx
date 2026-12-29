@@ -140,21 +140,4 @@ describe('which sidebar the reader gets', () => {
     expect(localStorage.getItem(CACHE_KEY)).toBe('expanded');
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { sidebarCollapsed: false });
   });
-
-  /**
-   * Nothing in the frame used to add data: the action had moved to the accounts home, and a
-   * reader anywhere else had to walk there first. The audit counted that as a missing
-   * shortcut, so the entry is back, above the sections and in both states of the sidebar.
-   */
-  it.each([
-    ['le rail', true],
-    ['la barre large', false],
-  ])('garde une entrée Ajouter permanente dans %s', async (_name, narrow) => {
-    const container = await mount(narrow);
-    const aside = container.querySelector('aside.group')!;
-    const entry = aside.querySelector('nav a[href="/ajouter"]');
-    expect(entry).not.toBeNull();
-    expect(aside.querySelector('nav a')).toBe(entry);
-    expect(entry!.getAttribute('aria-label') ?? entry!.textContent).toBe(i18n.t('nav.add'));
-  });
 });

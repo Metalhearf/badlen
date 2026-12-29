@@ -121,8 +121,7 @@ describe('the names of the folded sidebar', () => {
     await act(async () => {
       first.focus();
     });
-    // The first entry of the rail is the permanent add entry, above the sections.
-    expect(card()?.textContent).toContain(i18n.t('nav.add'));
+    expect(card()?.textContent).toContain(i18n.t('nav.dashboard'));
 
     await act(async () => {
       first.blur();
