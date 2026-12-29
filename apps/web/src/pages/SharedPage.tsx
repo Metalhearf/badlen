@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api';
 import { spellDate } from '../lib/date';
 import { formatEur, formatPct, formatPercent } from '../lib/format';
 import { assetClassLabel } from '../lib/assetClasses';
+import { AuthCard } from './PasswordReset';
 import { Button, Spinner, TextField } from '../components/ui';
 
 /** The page a share link opens: no sign-in, outside the app shell, and never indexed. */
@@ -21,17 +22,7 @@ function useNoIndex() {
 /** The token rides after the # of the address: it never reaches a server log or a link preview. */
 const tokenOfAddress = () => window.location.hash.slice(1);
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="mx-auto min-h-screen w-full max-w-2xl px-6 py-12">
-      <div className="mb-8 flex items-center gap-2">
-        <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
-        <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-      </div>
-      {children}
-    </main>
-  );
-}
+const Frame = ({ children }: { children: React.ReactNode }) => <AuthCard wide>{children}</AuthCard>;
 
 function Bars({ rows }: { rows: { label: string; pct: number; amount?: string }[] }) {
   return (

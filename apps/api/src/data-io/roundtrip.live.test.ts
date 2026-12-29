@@ -655,6 +655,14 @@ async function garnish(db: Db, secrets: SecretCryptoService): Promise<string> {
     prefix: 'sk_abc',
     scopes: ['accounts:read'],
   });
+  await db.orm.public.ShareLink.create({
+    userId,
+    note: 'Mon notaire',
+    tokenHash: 'share-hash',
+    charts: ['net_worth'],
+    mode: 'proportions',
+    expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+  });
   await db.orm.public.Relay.create({
     userId,
     relativeName: 'Camille',

@@ -64,21 +64,25 @@ export class ShareLinksService {
   async create(userId: string, dto: CreateShareLinkDto) {
     const token = randomBytes(32).toString('base64url');
     const now = new Date();
-    const row = await this.db.orm.public.ShareLink.create({
-      userId,
-      note: dto.note.trim(),
-      tokenHash: hashToken(token),
-      charts: SHARE_CHARTS.filter((c) => dto.charts.includes(c)),
-      mode: dto.mode,
-      code: null,
-      expiresAt: new Date(now.getTime() + dto.days * DAY),
-    });
     const code = dto.useCode ? sixDigits() : null;
-    if (code !== null) {
-      await this.db.orm.public.ShareLink.where({ id: row.id }).updateAll({
-        code: JSON.stringify(this.secrets.encrypt(code, secretContext.shareCode(row.id))),
+    // One transaction: a link must never exist without the code it was promised.
+    const row = await this.db.transaction(async (tx: Tx) => {
+      const created = await tx.orm.public.ShareLink.create({
+        userId,
+        note: dto.note.trim(),
+        tokenHash: hashToken(token),
+        charts: SHARE_CHARTS.filter((c) => dto.charts.includes(c)),
+        mode: dto.mode,
+        code: null,
+        expiresAt: new Date(now.getTime() + dto.days * DAY),
       });
-    }
+      if (code !== null) {
+        await tx.orm.public.ShareLink.where({ id: created.id }).updateAll({
+          code: JSON.stringify(this.secrets.encrypt(code, secretContext.shareCode(created.id))),
+        });
+      }
+      return created;
+    });
     return { ...this.listed({ ...row, code: null }, code), token };
   }
 

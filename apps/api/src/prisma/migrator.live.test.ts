@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { applyMigrations } from './migrator';
@@ -27,6 +28,10 @@ import { applyMigrations } from './migrator';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const API_DIR = join(__dirname, '..', '..');
+// Every migration on disk is applied to an empty database, however many the history holds.
+const MIGRATIONS = readdirSync(join(API_DIR, 'migrations', 'app'), { withFileTypes: true }).filter(
+  (e) => e.isDirectory() && e.name !== 'refs',
+).length;
 
 const stamp = `migrator_${process.pid}_${Date.now()}`;
 const BY_CLI = `${stamp}_cli`;
@@ -102,7 +107,7 @@ describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
   it('builds the schema `prisma db migrate` builds, and the CLI verifies it', async () => {
     expect(prisma(urlFor(BY_CLI), 'db', 'migrate').status).toBe(0);
 
-    expect(await applyMigrations(urlFor(BY_US))).toBe(1);
+    expect(await applyMigrations(urlFor(BY_US))).toBe(MIGRATIONS);
 
     expect(await shape(urlFor(BY_US))).toEqual(await shape(urlFor(BY_CLI)));
     const verify = prisma(urlFor(BY_US), 'db', 'verify');
@@ -119,7 +124,7 @@ describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
     await withClient(urlFor(ADOPTED), (client) => client.query('DROP SCHEMA prisma CASCADE'));
     const before = await shape(urlFor(ADOPTED));
 
-    expect(await applyMigrations(urlFor(ADOPTED))).toBe(1);
+    expect(await applyMigrations(urlFor(ADOPTED))).toBe(MIGRATIONS);
 
     expect(await shape(urlFor(ADOPTED))).toEqual(before);
     expect(prisma(urlFor(ADOPTED), 'db', 'verify').status).toBe(0);
