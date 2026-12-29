@@ -1,7 +1,7 @@
 export const CHANNELS = ['ntfy', 'webhook', 'email'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
-export const EVENTS = ['bank', 'sync', 'low', 'price', 'big', 'month'] as const;
+const EVENTS = ['bank', 'sync', 'low', 'price', 'big', 'month'] as const;
 export type EventId = (typeof EVENTS)[number];
 
 export const THRESHOLD_MAX = 1_000_000_000;
