@@ -210,7 +210,7 @@
   "budget.trends.savingsRate": "Taux d'épargne",
   "budget.forecast.title_one": "Les {{count}} prochains jours",
   "budget.forecast.title_other": "Les {{count}} prochains jours",
-  "budget.forecast.span": "Projeté depuis le solde de vos comptes courants : les opérations récurrentes détectées, entrées comprises, et {{daily}} par jour de dépenses courantes (moyenne des 90 derniers jours).",
+  "budget.forecast.span": "Projeté depuis le solde de vos comptes courants : les opérations récurrentes détectées, entrées comprises, et {{daily}} par jour de dépenses courantes (moyenne des 90 derniers jours).",
   "budget.forecast.horizon": "Horizon de la projection",
   "budget.forecast.days_one": "{{count}} j",
   "budget.forecast.days_other": "{{count}} j",
