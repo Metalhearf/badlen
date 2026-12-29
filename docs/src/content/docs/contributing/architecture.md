@@ -188,9 +188,9 @@ the screen built to notice.
 
 ### Encrypted at rest
 
-Four things are encrypted at rest with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP
+Five things are encrypted at rest with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP
 secret of an account with 2FA on, the provider keys a reader gives in the settings screen, the
-opening code of a hand-over relay, and the mail server's password when the administration screen
+opening code of a hand-over relay, the code of a share link, and the mail server's password when the administration screen
 saved one. A crypto wallet address is not one of them; it is public by construction and is stored in
 the clear. Each value is sealed with its place as additional data (`secretContext` in
 `secret-crypto.service.ts`) and carries the id of the key that sealed it; the start reseals any value

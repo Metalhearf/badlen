@@ -50,8 +50,9 @@ your figures.
 ## Under another key
 
 Restoring a `pg_dump` into an instance whose `.env` holds another `SECRET_ENCRYPTION_KEY` half
-works. Every figure comes back, and so does your password. Four secrets do not: your provider keys,
-your second factor, your relay's opening code and the mail server password. The dump holds them
+works. Every figure comes back, and so does your password. Five secrets do not: your provider keys,
+your second factor, your relay's opening code, the code of your read-only links and the mail server
+password. A link with a code stops opening under another key: revoke it and create it again. The dump holds them
 encrypted and holds none of the key, which is in your `.env` and only there.
 
 The figures come back untouched because none of them was ever encrypted: accounts, balances,

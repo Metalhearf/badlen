@@ -227,10 +227,17 @@ describe('the opening code', () => {
     const { service, token, code } = await coded();
 
     for (let i = 0; i < 4; i++) {
-      await expect(service.view(token, wrong(code))).rejects.toMatchObject({ status: 401 });
+      // The reader is told how many tries remain: 4, 3, 2, 1.
+      await expect(service.view(token, wrong(code))).rejects.toMatchObject({
+        status: 401,
+        response: { triesLeft: 4 - i },
+      });
     }
     // The fifth wrong code closes the link.
-    await expect(service.view(token, wrong(code))).rejects.toMatchObject({ status: 401 });
+    await expect(service.view(token, wrong(code))).rejects.toMatchObject({
+      status: 401,
+      response: { triesLeft: 0 },
+    });
     await expect(service.view(token, code)).rejects.toMatchObject({ status: 429 });
 
     vi.setSystemTime(day(1.01));

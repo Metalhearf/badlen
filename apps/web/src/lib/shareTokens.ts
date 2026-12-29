@@ -1,3 +1,5 @@
+import { readStoredJson, writeStoredJson } from './storage';
+
 const KEY = 'badlen:share-tokens';
 
 /**
@@ -5,19 +7,12 @@ const KEY = 'badlen:share-tokens';
  * from the browser that created it. A link made elsewhere is listed without its address.
  */
 export function readShareTokens(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, string>;
-  } catch {
-    return {};
-  }
+  const stored = readStoredJson(KEY);
+  return stored && typeof stored === 'object' ? (stored as Record<string, string>) : {};
 }
 
 export function keepShareToken(id: string, token: string): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...readShareTokens(), [id]: token }));
-  } catch {
-    // Storage refused: the address stays copyable from the confirmation, once.
-  }
+  writeStoredJson(KEY, { ...readShareTokens(), [id]: token });
 }
 
 export function shareAddress(token: string): string {

@@ -54,8 +54,8 @@ vous ne vous êtes pas connecté pour vérifier vos chiffres.
 
 Restaurer un `pg_dump` dans une instance dont le `.env` contient une autre
 `SECRET_ENCRYPTION_KEY` ne fonctionne qu'à moitié. Tous les chiffres reviennent, votre mot de
-passe aussi. Quatre secrets, eux, ne reviennent pas : vos clés de fournisseur, votre second
-facteur, le code d'ouverture de votre relais et le mot de passe du serveur de messagerie. Le
+passe aussi. Cinq secrets, eux, ne reviennent pas : vos clés de fournisseur, votre second
+facteur, le code d'ouverture de votre relais, le code de vos liens en lecture seule et le mot de passe du serveur de messagerie. Un lien avec code ne s'ouvre plus sous une autre clé : retirez-le et recréez-le. Le
 dump les contient chiffrés, mais pas la clé, qui se trouve dans votre `.env` et nulle part
 ailleurs.
 

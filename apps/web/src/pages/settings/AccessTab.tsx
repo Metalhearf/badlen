@@ -19,8 +19,8 @@ import { ShareLinkCard } from './ShareLinkCard';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 /**
- * "Access": what may reach this instance's figures from outside, which is the API keys a
- * reader hands a script or an assistant. The keys Badlen itself reads a source with sit with
+ * "Access": what may reach this instance's figures from outside: the API keys a reader
+ * hands a script or an assistant, and the read-only links they give a person. The keys Badlen itself reads a source with sit with
  * that source, under "Syncs".
  *
  * A tab of its own and not the bottom of "Security": those cards answer "is my account

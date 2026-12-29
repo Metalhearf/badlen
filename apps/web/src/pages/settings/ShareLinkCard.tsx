@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +20,7 @@ import { keepShareToken, readShareTokens, shareAddress } from '../../lib/shareTo
 import { Button, Card, Refusal, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { LoadError } from '../../components/LoadError';
+import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 
 interface ShareLinkInfo {
@@ -69,7 +71,7 @@ export function ShareLinkCard() {
   const [tokens, setTokens] = useState(readShareTokens);
   const [copied, setCopied] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
-  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const [revoking, setRevoking] = useState<ShareLinkInfo | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.shareLinks() });
 
@@ -84,7 +86,7 @@ export function ShareLinkCard() {
       }),
     onSuccess: (made) => {
       keepShareToken(made.id, made.token);
-      setTokens(readShareTokens());
+      setTokens((cur) => ({ ...cur, [made.id]: made.token }));
       setFresh(made.id);
       setCreating(false);
       setNote('');
@@ -100,10 +102,9 @@ export function ShareLinkCard() {
   const revoke = useMutation({
     mutationFn: (id: string) => api.del(`/share-links/${id}`),
     onSuccess: () => {
-      setRevokeError(null);
+      setRevoking(null);
       void invalidate();
     },
-    onError: (e) => setRevokeError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const toggle = (chart: ShareChart) => {
@@ -274,7 +275,6 @@ export function ShareLinkCard() {
         )}
 
         <div className="mt-4 border-t border-line pt-4">
-          {revokeError && <Refusal>{revokeError}</Refusal>}
           {links && links.length > 0 ? (
             <ul className="flex flex-col divide-y divide-line">
               {links.map((link) => {
@@ -339,7 +339,10 @@ export function ShareLinkCard() {
                         </>
                       )}
                       <button
-                        onClick={() => revoke.mutate(link.id)}
+                        onClick={() => {
+                          revoke.reset();
+                          setRevoking(link);
+                        }}
                         aria-label={t('shareLink.revokeNamed', { note: link.note })}
                         className="text-ink-faint hover:text-negative pointer-coarse:min-h-9 pointer-coarse:px-2"
                       >
@@ -357,6 +360,27 @@ export function ShareLinkCard() {
           )}
         </div>
       </DemoLock>
+      {revoking &&
+        createPortal(
+          <ConfirmDeleteDialog
+            title={t('shareLink.revokeTitle')}
+            name={revoking.note}
+            bodySuffix={t('shareLink.revokeBody')}
+            confirmLabel={t('shareLink.revoke')}
+            pendingLabel={t('shareLink.revoking')}
+            error={
+              revoke.isError
+                ? revoke.error instanceof ApiError
+                  ? revoke.error.message
+                  : t('common:actionError')
+                : null
+            }
+            pending={revoke.isPending}
+            onCancel={() => setRevoking(null)}
+            onConfirm={() => revoke.mutate(revoking.id)}
+          />,
+          document.body,
+        )}
     </Card>
   );
 }

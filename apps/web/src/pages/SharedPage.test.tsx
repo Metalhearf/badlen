@@ -112,9 +112,53 @@ describe('the page a share link opens', () => {
 
     cleanup();
     post.mockReset();
-    post.mockRejectedValue(new ApiError(410, 'Ce lien ne marche plus.', {}));
+    post.mockRejectedValue(new ApiError(410, 'Gone', {}));
     await mount();
     expect(root.textContent).toContain(label('sharedPage.gone'));
     expect(root.textContent).not.toContain('Bill');
+  });
+
+  it('tells how many tries the wrong code left, from the answer', async () => {
+    post.mockRejectedValue(new ApiError(401, 'Wrong', { triesLeft: 3 }));
+    post.mockResolvedValueOnce({ needsCode: true, holder: 'Bill', until: PROPORTIONS.until });
+    await mount();
+    await act(async () => {
+      const box = root.querySelector<HTMLInputElement>('#share-code')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        '000000',
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => root.querySelector('form')!.requestSubmit());
+
+    expect(root.textContent).toContain('Il reste 3 essais.');
+  });
+
+  it('keeps the code form and says why when the failure is not a dead link', async () => {
+    post.mockRejectedValue(new ApiError(429, 'Trop d’essais, réessayez demain.', {}));
+    post.mockResolvedValueOnce({ needsCode: true, holder: 'Bill', until: PROPORTIONS.until });
+    await mount();
+    await act(async () => {
+      const box = root.querySelector<HTMLInputElement>('#share-code')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        '000000',
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => root.querySelector('form')!.requestSubmit());
+
+    expect(root.querySelector('#share-code')).not.toBeNull();
+    expect(root.textContent).toContain('Trop d’essais');
+    expect(root.textContent).not.toContain(label('sharedPage.gone'));
+  });
+
+  it('answers a dropped connection with the shared failure sentence, not a dead link', async () => {
+    post.mockRejectedValue(new TypeError('Failed to fetch'));
+    await mount();
+
+    expect(root.textContent).not.toContain(label('sharedPage.gone'));
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
   });
 });

@@ -13,20 +13,13 @@ function useNoIndex() {
     const robots = document.createElement('meta');
     robots.name = 'robots';
     robots.content = 'noindex';
-    // So the page's own address, token included, never leaves in a Referer header.
-    const referrer = document.createElement('meta');
-    referrer.name = 'referrer';
-    referrer.content = 'no-referrer';
-    document.head.append(robots, referrer);
-    return () => {
-      robots.remove();
-      referrer.remove();
-    };
+    document.head.append(robots);
+    return () => robots.remove();
   }, []);
 }
 
 /** The token rides after the # of the address: it never reaches a server log or a link preview. */
-const tokenOfAddress = () => decodeURIComponent(window.location.hash.slice(1));
+const tokenOfAddress = () => window.location.hash.slice(1);
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -171,9 +164,15 @@ export function SharedPage() {
       if ('needsCode' in answer) setGate(answer);
       else setView(answer);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setError(t('sharedPage.wrongCode'));
-      else if (e instanceof ApiError && e.status === 429) setError(e.message);
-      else setGone(true);
+      if (e instanceof ApiError && e.status === 410) setGone(true);
+      else if (e instanceof ApiError && e.status === 401) {
+        const left = e.body.triesLeft;
+        setError(
+          typeof left === 'number'
+            ? `${t('sharedPage.wrongCode')} ${t('sharedPage.triesLeft', { count: left })}`
+            : t('sharedPage.wrongCode'),
+        );
+      } else setError(e instanceof ApiError ? e.message : t('common:actionError'));
     } finally {
       setBusy(false);
     }
@@ -184,11 +183,11 @@ export function SharedPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one opening per address
   }, [token]);
 
-  if (gone || (!busy && !gate && !view && !error)) {
+  if (gone || (!busy && !gate && !view)) {
     return (
       <Frame>
         <p role="alert" className="text-sm text-ink-soft">
-          {t('sharedPage.gone')}
+          {gone || !error ? t('sharedPage.gone') : error}
         </p>
       </Frame>
     );

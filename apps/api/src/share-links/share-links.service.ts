@@ -111,7 +111,13 @@ export class ShareLinksService {
     }
 
     const opened = await this.open(found.id, typed ?? '');
-    if (opened === 'wrong') throw new UnauthorizedException(msg('shareLink.codeWrong'));
+    if (opened !== null && opened !== 'locked' && 'triesLeft' in opened) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: msg('shareLink.codeWrong'),
+        triesLeft: opened.triesLeft,
+      });
+    }
     if (opened === 'locked') {
       throw new HttpException(msg('shareLink.locked'), HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -190,7 +196,10 @@ export class ShareLinksService {
    * One opening, counted under a lock per link so that parallel guesses cannot slip past the
    * fifth. Null when the link stopped being usable since it was read.
    */
-  private async open(id: string, typed: string): Promise<LinkRow | 'wrong' | 'locked' | null> {
+  private async open(
+    id: string,
+    typed: string,
+  ): Promise<LinkRow | { triesLeft: number } | 'locked' | null> {
     return this.db.transaction(async (tx: Tx) => {
       await tx.execute(
         tx.raw.sql`SELECT pg_advisory_xact_lock(hashtext(${`badlen:share:${id}`}))`
@@ -208,7 +217,7 @@ export class ShareLinksService {
           codeFailures: failures,
           lockedAt: failures >= SHARE_CODE_TRIES ? now : null,
         });
-        return 'wrong';
+        return { triesLeft: Math.max(0, SHARE_CODE_TRIES - failures) };
       }
       const openCount = link.openCount + 1;
       await tx.orm.public.ShareLink.where({ id }).updateAll({
