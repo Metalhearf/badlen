@@ -253,6 +253,7 @@ export class ShareLinksService {
       charts: row.charts as string[],
       mode: row.mode,
       code,
+      codeUnreadable: row.code !== null && code === null,
       expiresAt: row.expiresAt.toISOString(),
       openCount: row.openCount,
       lastOpenedAt: row.lastOpenedAt?.toISOString() ?? null,

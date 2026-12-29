@@ -29,6 +29,7 @@ interface ShareLinkInfo {
   charts: ShareChart[];
   mode: ShareMode;
   code: string | null;
+  codeUnreadable: boolean;
   expiresAt: string;
   openCount: number;
   lastOpenedAt: string | null;
@@ -311,6 +312,11 @@ export function ShareLinkCard() {
                           <code className="font-mono text-sm tracking-wider">
                             {spaced(link.code)}
                           </code>
+                        </p>
+                      )}
+                      {link.codeUnreadable && (
+                        <p className="mt-1 text-xs text-ink-soft">
+                          {t('shareLink.codeUnreadable')}
                         </p>
                       )}
                       {!address && (

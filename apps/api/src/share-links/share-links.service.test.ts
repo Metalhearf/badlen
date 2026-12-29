@@ -89,18 +89,21 @@ async function world() {
       dedupHash: id,
     })),
   );
-  const values = { SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64') };
-  const config = {
-    get: (k: keyof typeof values) => values[k],
-    getOrThrow: (k: keyof typeof values) => values[k],
-  } as unknown as ConfigService<AppConfig, true>;
-  const service = new ShareLinksService(
-    db.db,
-    new SecretCryptoService(config),
-    new DashboardService(valuation as never, db.db, performance as never),
-    new BudgetService(db.db),
-  );
-  return { service, db };
+  const serviceUnder = (key: string) => {
+    const values = { SECRET_ENCRYPTION_KEY: key };
+    const config = {
+      get: (k: keyof typeof values) => values[k],
+      getOrThrow: (k: keyof typeof values) => values[k],
+    } as unknown as ConfigService<AppConfig, true>;
+    return new ShareLinksService(
+      db.db,
+      new SecretCryptoService(config),
+      new DashboardService(valuation as never, db.db, performance as never),
+      new BudgetService(db.db),
+    );
+  };
+  const service = serviceUnder(randomBytes(32).toString('base64'));
+  return { service, db, serviceUnder };
 }
 
 const base = {
@@ -274,6 +277,23 @@ describe('the opening code', () => {
   });
 });
 
+describe('a database restored under another key', () => {
+  it('lists the coded link as unreadable, so its owner revokes it instead of handing over a code that never opens', async () => {
+    const { service, serviceUnder } = await world();
+    const plain = await service.create('u1', { ...base, useCode: false });
+    await service.create('u1', { ...base, note: 'Notaire', useCode: true });
+
+    const restored = serviceUnder(randomBytes(32).toString('base64'));
+    const listed = await restored.list('u1');
+
+    expect(listed.find((l) => l.note === 'Notaire')).toMatchObject({
+      code: null,
+      codeUnreadable: true,
+    });
+    expect(listed.find((l) => l.id === plain.id)).toMatchObject({ codeUnreadable: false });
+  });
+});
+
 describe('creating a link', () => {
   const check = async (body: object) =>
     (await validate(plainToInstance(CreateShareLinkDto, { ...base, ...body }))).length;
@@ -285,5 +305,6 @@ describe('creating a link', () => {
     expect(await check({ mode: 'everything' })).toBeGreaterThan(0);
     expect(await check({ days: 365 })).toBeGreaterThan(0);
     expect(await check({ note: '' })).toBeGreaterThan(0);
+    expect(await check({ note: 'x'.repeat(121) })).toBeGreaterThan(0);
   });
 });

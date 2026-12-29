@@ -159,6 +159,7 @@ describe('the page a share link opens', () => {
     await mount();
 
     expect(root.textContent).not.toContain(label('sharedPage.gone'));
-    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    expect(root.textContent).toContain(i18n.t('common:actionError'));
+    expect(root.textContent).not.toContain('Failed to fetch');
   });
 });

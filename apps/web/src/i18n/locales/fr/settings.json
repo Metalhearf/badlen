@@ -690,6 +690,7 @@
   "shareLink.open": "Ouvrir",
   "shareLink.openNamed": "Ouvrir le lien pour {{note}} comme la personne",
   "shareLink.revoke": "Retirer",
+  "shareLink.codeUnreadable": "Code illisible sous cette clé : retirez ce lien et créez-en un autre.",
   "shareLink.revokeNamed": "Retirer le lien pour {{note}}",
   "shareLink.revokeTitle": "Retirer ce lien ?",
   "shareLink.revokeBody": "ne s'ouvrira plus, même pour qui l'a déjà reçu. Il faudra en créer un autre pour le partager de nouveau.",
