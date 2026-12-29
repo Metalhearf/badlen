@@ -9,7 +9,7 @@ sidebar:
 you instead of waiting for you to look. It writes to a service you run or to your own mailbox,
 never to a service of ours. Nothing is sent until you switch **Send notifications** on.
 
-## Where it writes
+## Channels
 
 Pick one channel per account:
 
@@ -59,7 +59,7 @@ on a given day is announced once for that day, and a message the service refused
 the next morning. Turning notifications on starts the watch for large expenses from that
 moment, so the operations a first bank reading brings in are not announced.
 
-## What the instance keeps
+## Stored settings
 
 The settings, and the list of what was already sent, live in your account's preferences. They
 are read only through this screen: they are not part of the preferences every page loads, they

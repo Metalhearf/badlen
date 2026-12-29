@@ -10,7 +10,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { says, saysLimit } from '../common/dto-message';
-import { CHANNELS, TARGET_MAX, THRESHOLD_MAX } from './settings';
+import { CHANNELS, type Channel, TARGET_MAX, THRESHOLD_MAX } from './settings';
 
 class EventsDto {
   @IsBoolean(says('notifications.flagNotBoolean')) bank!: boolean;
@@ -26,8 +26,8 @@ export class NotificationsDto {
   @IsBoolean(says('notifications.flagNotBoolean'))
   active!: boolean;
 
-  @IsIn(CHANNELS, says('notifications.channelUnknown'))
-  channel!: (typeof CHANNELS)[number];
+  @IsIn(CHANNELS, saysLimit('notifications.channelUnknown'))
+  channel!: Channel;
 
   @IsString(says('notifications.targetNotText'))
   @MaxLength(TARGET_MAX, saysLimit('notifications.targetTooLong'))
@@ -53,8 +53,8 @@ export class NotificationsDto {
 
 /** What a test sends: the form as it stands, saved or not. */
 export class NotificationsTestDto {
-  @IsIn(CHANNELS, says('notifications.channelUnknown'))
-  channel!: (typeof CHANNELS)[number];
+  @IsIn(CHANNELS, saysLimit('notifications.channelUnknown'))
+  channel!: Channel;
 
   @IsString(says('notifications.targetNotText'))
   @MaxLength(TARGET_MAX, saysLimit('notifications.targetTooLong'))

@@ -596,7 +596,6 @@ const FR = {
   'body.compressed': "Le serveur n'accepte pas de contenu compressé\u202f: envoyez-le tel quel.",
 
   // Notifications
-  'notifications.channelUnknown': "Ce canal n'existe pas\u202f: ntfy, webhook ou e-mail.",
   'notifications.targetNotText': "L'adresse du service doit être du texte.",
   'notifications.flagNotBoolean': 'Cet interrupteur doit valoir oui ou non.',
   'notifications.thresholdNotNumber': 'Un seuil est un nombre d’euros.',
@@ -1135,7 +1134,6 @@ const EN: Record<keyof typeof FR, string> = {
   'letter.avNote': 'this contract goes to the beneficiaries it names, outside this letter',
   'letter.cryptoNote': 'without its recovery phrase it is lost: see “Where the papers are”',
   'letter.filename': 'letter-to-my-family.pdf',
-  'notifications.channelUnknown': 'That channel does not exist: ntfy, webhook or email.',
   'notifications.targetNotText': 'The service address must be text.',
   'notifications.flagNotBoolean': 'This switch must be on or off.',
   'notifications.thresholdNotNumber': 'A threshold is a number of euros.',
@@ -2075,6 +2073,10 @@ const PARAMETERIZED = {
   'lifeEvent.noteTooLong': {
     fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The note is ${enChars(n)} at the longest.`,
+  },
+  'notifications.channelUnknown': {
+    fr: (list: string) => `Ce canal n'existe pas. Attendu\u202f: ${list}.`,
+    en: (list: string) => `That channel does not exist. Expected: ${list}.`,
   },
   'relay.silenceDaysInvalid': {
     fr: (list: string) =>

@@ -10,7 +10,7 @@ demande votre attention au lieu d'attendre que vous regardiez. Il écrit sur un 
 faites tourner ou dans votre propre boîte, jamais sur un service qui serait le nôtre. Rien
 n'est envoyé tant que vous n'avez pas activé **Envoyer des notifications**.
 
-## Où il écrit
+## Canaux
 
 Choisissez un canal par compte :
 
@@ -21,7 +21,7 @@ Choisissez un canal par compte :
   corps porte `source` (toujours `badlen`), `event`, `title`, `message` et `at`, la date et
   l'heure de l'envoi.
 - **E-mail.** Le message part à l'adresse e-mail du compte, par le serveur de courrier de
-  l'instance. Sans serveur, l'essai le dit ; un administrateur le configure dans
+  l'instance. Sans serveur, l'essai le dit ; un administrateur le configure dans
   [Administration](/fr/install/configuration/#le-serveur-de-messagerie).
 
 L'adresse doit être une adresse `http` ou `https` complète, sans identifiant ni mot de passe.
@@ -63,7 +63,7 @@ a refusé est retenté le lendemain matin. Activer les notifications lance la su
 grosses dépenses à partir de ce moment : les opérations qu'apporte une première lecture de la
 banque ne sont pas annoncées.
 
-## Ce que l'instance garde
+## Réglages conservés
 
 Les réglages, et la liste de ce qui a déjà été envoyé, vivent dans les préférences de votre
 compte. Ils ne se lisent que par cet écran : ils ne font pas partie des préférences que chaque
