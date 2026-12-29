@@ -15,9 +15,10 @@ Pick one channel per account:
 
 - **ntfy.** The address of your topic, server included, such as `http://ntfy.home.lan/badlen`.
   Badlen publishes to it with no login, so a topic protected by a password is not supported yet.
-- **Webhook.** Any address that accepts a JSON `POST`: Home Assistant, Gotify, Discord. The body
-  carries `source` (always `badlen`), `event`, `title`, `message` and `at`, the date and time of
-  sending.
+- **Webhook.** Any address that accepts a JSON `POST`, Home Assistant or Gotify for example. The
+  body is Badlen's own and carries `source` (always `badlen`), `event`, `title`, `message` and
+  `at`, the date and time of sending. A service that expects a fixed shape, such as Discord,
+  refuses it.
 - **Email.** The message goes to the email address of the account, through the instance's mail
   server. Without one, the test says so; an administrator sets it up in
   [Administration](/install/configuration/#the-mail-server).
@@ -54,8 +55,9 @@ Each has its own switch. The first four are on for a new account.
 
 The two thresholds are in euros, 500 and 300 to begin with, and appear when their event is on.
 
-Badlen looks once a day, at 7:00 server time, and sends each message once: a threshold crossed
-on a given day is announced once for that day, and a message the service refused is tried again
+Badlen looks once a day, at 7:00 server time, and sends each message once: the low balance is
+announced once for as long as the projection stays under the threshold, and again only after it
+has come back above, and a message the service refused is tried again
 the next morning. Turning notifications on starts the watch for large expenses from that
 moment, so the operations a first bank reading brings in are not announced.
 

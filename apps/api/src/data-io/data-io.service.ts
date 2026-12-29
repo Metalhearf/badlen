@@ -854,10 +854,11 @@ export class DataIoService {
     const kept = (await this.db.orm.public.User.where({ id: userId }).select('preferences').first())
       ?.preferences as { notifications?: unknown } | null;
     const bounded = withoutNotifications(boundedPreferences(file.preferences, note));
+    const base = bounded === null && kept?.notifications !== undefined ? {} : bounded;
     const preferences = jsonColumn(
-      bounded && typeof bounded === 'object' && kept?.notifications !== undefined
-        ? { ...bounded, notifications: kept.notifications }
-        : bounded,
+      base && typeof base === 'object' && kept?.notifications !== undefined
+        ? { ...base, notifications: kept.notifications }
+        : base,
     );
     const offered = (list: readonly string[], v: unknown) =>
       v === undefined || v === null || list.includes(v as string) ? v : null;

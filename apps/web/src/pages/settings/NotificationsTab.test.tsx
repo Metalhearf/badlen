@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
@@ -33,7 +33,7 @@ async function mount(saved: object = FRESH) {
       <NotificationsTab />
     </QueryClientProvider>,
   );
-  await screen.findByRole('radiogroup');
+  await screen.findByRole('group', { name: t('channel') });
 }
 
 const t = (key: string) => i18n.t(`settings:notifications.${key}`);
@@ -97,7 +97,22 @@ describe('the Notifications tab', () => {
     await mount();
     post.mockRejectedValueOnce(new ApiError(502, 'Le service a répondu 401'));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: t('test') })));
-    expect((await screen.findByRole('alert')).textContent).toBe('Le service a répondu 401');
+    const refusal = await screen.findByRole('alert');
+    expect(refusal.textContent).toBe('Le service a répondu 401');
+    const button = screen.getByRole('button', { name: t('test') });
+    expect(button.closest('.mt-4')!.nextElementSibling!.contains(refusal)).toBe(true);
+  });
+
+  it('switches channel from the chip group and hides the address for e-mail', async () => {
+    await mount();
+    const group = screen.getByRole('group', { name: t('channel') });
+    fireEvent.click(within(group).getByRole('button', { name: t('channels.email') }));
+    expect(screen.queryByLabelText(t('target'))).toBeNull();
+    expect(
+      within(group)
+        .getByRole('button', { name: t('channels.email') })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('asks for no address on the e-mail channel', async () => {

@@ -617,7 +617,7 @@
   "about.whatsNewOpen": "See what's new",
   "tabs.notifications": "Notifications",
   "notifications.whereTitle": "Where to reach you",
-  "notifications.whereBody": "Badlen runs with no screen open. It writes to a service on your own network: an ntfy server, a webhook (Home Assistant, Gotify, Discord) or this account's email address, through the instance's mail server.",
+  "notifications.whereBody": "Badlen runs with no screen open. It writes to a service on your own network: an ntfy server, a webhook (Home Assistant or Gotify, for example) or this account's email address, through the instance's mail server.",
   "notifications.active": "Send notifications",
   "notifications.channel": "Channel",
   "notifications.channels.ntfy": "ntfy",

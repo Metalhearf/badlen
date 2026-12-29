@@ -1741,6 +1741,10 @@ describe('DataIoService.import, what it restores', () => {
     };
     await restore(service, file);
     expect((await rows()).user[0]!.preferences).toEqual({ theme: 'dark', notifications: own });
+
+    file.preferences = null as never;
+    await restore(service, file);
+    expect((await rows()).user[0]!.preferences).toEqual({ notifications: own });
   });
 
   it('drops a preference past the bounds the settings route keeps', async () => {

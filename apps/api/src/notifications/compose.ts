@@ -58,13 +58,13 @@ const REASONS = {
 } as const;
 
 export function readFailed(
-  a: { id: string; bank: string; at: string; reason: 'busy' | 'key' | 'unavailable' },
+  a: { bank: string; at: string; reason: 'busy' | 'key' | 'unavailable' },
   locale: Locale,
 ): Note {
   const reason = REASONS[locale][a.reason] ?? REASONS[locale].unavailable;
   return {
     event: 'sync',
-    key: `sync:${a.id}:${a.at}`,
+    key: `sync:${a.bank}:${a.at.slice(0, 10)}`,
     title: locale === 'fr' ? `Lecture de ${a.bank} en échec` : `Reading ${a.bank} failed`,
     body:
       locale === 'fr'
@@ -93,7 +93,7 @@ export function lowBalance(
   const body = amounts
     ? `${fr ? `Solde projeté ce jour-là${COLON.fr}` : 'Projected balance that day:'} ${eur(p.balance, locale)}. ${basis}`
     : basis;
-  return { event: 'low', key: `low:${p.first}`, title, body };
+  return { event: 'low', key: 'low', title, body };
 }
 
 export function priceChange(

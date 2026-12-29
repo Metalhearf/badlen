@@ -12,6 +12,7 @@ import type { Channel } from './settings';
 const shut = new BlockList();
 shut.addSubnet('0.0.0.0', 8, 'ipv4');
 shut.addSubnet('169.254.0.0', 16, 'ipv4');
+shut.addSubnet('fd00:ec2::254', 128, 'ipv6');
 shut.addSubnet('224.0.0.0', 3, 'ipv4');
 shut.addSubnet('::', 128, 'ipv6');
 shut.addSubnet('fe80::', 10, 'ipv6');
@@ -97,8 +98,10 @@ function postJson(url: URL, body: unknown): Promise<number> {
         },
       },
       (res) => {
-        res.resume();
-        res.on('end', () => resolve(res.statusCode ?? 0));
+        // The body is never read: a receiver that trickles it must not hold the job.
+        res.on('error', () => {});
+        res.destroy();
+        resolve(res.statusCode ?? 0);
       },
     );
     req.on('timeout', () => req.destroy(new Unreachable('timeout')));

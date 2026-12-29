@@ -59,6 +59,7 @@ const op = (id: string, day: string, amount: string, label: string, createdAt?: 
 interface World {
   service: NotificationsService;
   mails: MailMessage[];
+  seed: Awaited<ReturnType<typeof emptyDatabase>>['seed'];
   settings: () => Promise<ReturnType<typeof readNotifications>>;
   prefs: () => Promise<Record<string, unknown>>;
 }
@@ -71,6 +72,7 @@ async function world(
   notifications: Partial<NotificationSettings> & { since?: string },
   extra: ReturnType<typeof op>[] = [],
   user: { isDemo?: boolean } = {},
+  bankAccounts?: object[],
 ): Promise<World> {
   const { db, seed } = await emptyDatabase();
   await seed('User', [
@@ -103,7 +105,7 @@ async function world(
   const bankSync = {
     status: async () => ({
       enabled: true,
-      accounts: [
+      accounts: bankAccounts ?? [
         {
           id: 'a1',
           linked: true,
@@ -123,6 +125,7 @@ async function world(
   );
   const row = async () => (await db.orm.public.User.where({ id: 'u1' }).first())!;
   return {
+    seed,
     service,
     mails,
     prefs: async () => (await row()).preferences as Record<string, unknown>,
@@ -194,7 +197,91 @@ describe('the morning job', () => {
     server.state.status = 200;
     await w.service.runFor(await owner(w), new Date('2026-07-21T07:00:00.000Z'));
     expect(server.posted).toHaveLength(2);
-    expect(Object.keys((await w.settings()).sent)).toEqual(['low:2026-08-05']);
+    expect(Object.keys((await w.settings()).sent)).toEqual(['low']);
+  });
+
+  it('announces a low balance once per episode, and again after the balance recovered', async () => {
+    const server = await ntfy();
+    const w = await world({
+      active: true,
+      target: server.url,
+      events: { ...DEFAULTS.events, bank: false },
+    });
+    await w.service.runFor(await owner(w), NOW);
+    // The crossing day moves with a new bank balance; still the same episode.
+    await w.service.runFor(await owner(w), new Date('2026-07-21T07:00:00.000Z'));
+    await w.service.runFor(await owner(w), new Date('2026-07-22T07:00:00.000Z'));
+    expect(server.posted).toHaveLength(1);
+
+    await w.seed('ManualBalance', [
+      { id: 'm2', accountId: 'a1', date: new Date('2026-07-22'), balance: '5000.00' },
+    ]);
+    await w.service.runFor(await owner(w), new Date('2026-07-23T07:00:00.000Z'));
+    expect(Object.keys((await w.settings()).sent)).not.toContain('low');
+    await w.seed('ManualBalance', [
+      { id: 'm3', accountId: 'a1', date: new Date('2026-07-23'), balance: '600.00' },
+    ]);
+    await w.service.runFor(await owner(w), new Date('2026-07-24T07:00:00.000Z'));
+    expect(server.posted).toHaveLength(2);
+  });
+
+  it('sends one message for two linked accounts of the same bank', async () => {
+    const server = await ntfy();
+    const toucan = {
+      linked: true,
+      bank: { name: 'Banque du Toucan', country: 'FR' },
+      validUntil: '2026-08-01T00:00:00Z',
+      failure: { at: '2026-07-20T05:00:00.000Z', reason: 'unavailable' },
+    };
+    const w = await world(
+      { active: true, target: server.url, events: { ...DEFAULTS.events, low: false } },
+      [],
+      {},
+      [
+        { id: 'a1', ...toucan },
+        { id: 'a2', ...toucan },
+      ],
+    );
+    await w.service.runFor(await owner(w), NOW);
+    expect(titles(server.posted)).toEqual([
+      'Accès à Banque du Toucan : fin dans 12 jours',
+      'Lecture de Banque du Toucan en échec',
+    ]);
+  });
+
+  it('offers a large expense again when the run could not deliver it', async () => {
+    const server = await ntfy(500);
+    const w = await world(
+      {
+        active: true,
+        target: server.url,
+        since: '2026-07-19T07:00:00.000Z',
+        events: { bank: false, sync: false, low: false, price: false, big: true, month: false },
+      },
+      [op('b1', '2026-07-19', '-450', 'CB GARAGE MARTIN', '2026-07-19T20:00:00.000Z')],
+    );
+    await w.service.runFor(await owner(w), NOW);
+    expect((await w.settings()).since).toBe('2026-07-19T07:00:00.000Z');
+    server.state.status = 200;
+    await w.service.runFor(await owner(w), new Date('2026-07-21T07:00:00.000Z'));
+    expect(server.posted.map((p) => p.body.message)).toEqual([
+      'CB GARAGE MARTIN',
+      'CB GARAGE MARTIN',
+    ]);
+    expect((await w.settings()).since).toBe('2026-07-21T07:00:00.000Z');
+  });
+
+  it('does not undo a save made while the job was running', async () => {
+    const server = await ntfy();
+    const w = await world({
+      active: true,
+      target: server.url,
+      events: { ...DEFAULTS.events, bank: false },
+    });
+    const started = await owner(w);
+    await w.service.save('u1', { ...DEFAULTS, active: false, target: server.url });
+    await w.service.runFor(started, NOW);
+    expect(await w.settings()).toMatchObject({ active: false });
   });
 
   it('reports a large expense that arrived since the last run, and not an old one', async () => {

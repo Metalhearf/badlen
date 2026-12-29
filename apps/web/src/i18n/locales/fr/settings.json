@@ -617,7 +617,7 @@
   "about.whatsNewOpen": "Voir les nouveautés",
   "tabs.notifications": "Notifications",
   "notifications.whereTitle": "Où vous prévenir",
-  "notifications.whereBody": "Badlen tourne sans écran ouvert. Il vous écrit sur un service de votre réseau : un serveur ntfy, un webhook (Home Assistant, Gotify, Discord) ou l'adresse e-mail de ce compte, par le serveur de courrier de l'instance.",
+  "notifications.whereBody": "Badlen tourne sans écran ouvert. Il vous écrit sur un service de votre réseau : un serveur ntfy, un webhook (Home Assistant ou Gotify, par exemple) ou l'adresse e-mail de ce compte, par le serveur de courrier de l'instance.",
   "notifications.active": "Envoyer des notifications",
   "notifications.channel": "Canal",
   "notifications.channels.ntfy": "ntfy",

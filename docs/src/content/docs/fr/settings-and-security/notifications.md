@@ -17,9 +17,10 @@ Choisissez un canal par compte :
 - **ntfy.** L'adresse de votre sujet, serveur compris, par exemple
   `http://ntfy.maison.lan/badlen`. Badlen y publie sans identifiant : un sujet protégé par un mot
   de passe n'est pas encore pris en charge.
-- **Webhook.** Toute adresse qui accepte un `POST` en JSON : Home Assistant, Gotify, Discord. Le
-  corps porte `source` (toujours `badlen`), `event`, `title`, `message` et `at`, la date et
-  l'heure de l'envoi.
+- **Webhook.** Toute adresse qui accepte un `POST` en JSON, Home Assistant ou Gotify par exemple.
+  Le corps est celui de Badlen et porte `source` (toujours `badlen`), `event`, `title`, `message`
+  et `at`, la date et l'heure de l'envoi. Un service qui attend une forme fixe, comme Discord, le
+  refuse.
 - **E-mail.** Le message part à l'adresse e-mail du compte, par le serveur de courrier de
   l'instance. Sans serveur, l'essai le dit ; un administrateur le configure dans
   [Administration](/fr/install/configuration/#le-serveur-de-messagerie).
@@ -58,7 +59,9 @@ Les deux seuils sont en euros, 500 et 300 au départ, et apparaissent quand leur
 allumé.
 
 Badlen regarde une fois par jour, à 7 h heure du serveur, et envoie chaque message une seule
-fois : un seuil franchi tel jour est annoncé une fois pour ce jour, et un message que le service
+fois : le solde bas est annoncé
+une fois tant que la projection reste sous le seuil, et de nouveau seulement après être remonté
+au-dessus, et un message que le service
 a refusé est retenté le lendemain matin. Activer les notifications lance la surveillance des
 grosses dépenses à partir de ce moment : les opérations qu'apporte une première lecture de la
 banque ne sont pas annoncées.

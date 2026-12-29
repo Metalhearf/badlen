@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
-import { Button, Card, CardSkeleton, Refusal, Saved, Switch, TextField } from '../../components/ui';
+import {
+  Button,
+  Card,
+  CardSkeleton,
+  Chip,
+  Refusal,
+  Saved,
+  Switch,
+  TextField,
+} from '../../components/ui';
 
 const CHANNELS = ['ntfy', 'webhook', 'email'] as const;
 const EVENTS = ['bank', 'sync', 'low', 'price', 'big', 'month'] as const;
@@ -45,12 +53,15 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
     big: String(saved.bigExpense),
   });
   const [error, setError] = useState<string | null>(null);
+  const [testError, setTestError] = useState<string | null>(null);
   const [notice, setNotice] = useState<'saved' | 'tested' | null>(null);
   const [formRef, refused] = useRefusalFocus();
 
-  const failed = (e: unknown) => {
+  const failed = (e: unknown, where: 'save' | 'test' = 'save') => {
     setNotice(null);
-    setError(e instanceof ApiError ? e.message : t('common:actionError'));
+    const text = e instanceof ApiError ? e.message : t('common:actionError');
+    if (where === 'test') setTestError(text);
+    else setError(text);
     refused();
   };
 
@@ -61,14 +72,14 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
       qc.setQueryData(qk.notifications(), next);
       setNotice('saved');
     },
-    onError: failed,
+    onError: (e) => failed(e),
   });
 
   const test = useMutation({
     mutationFn: () =>
       api.post('/notifications/test', { channel: form.channel, target: form.target.trim() }),
     onSuccess: () => setNotice('tested'),
-    onError: failed,
+    onError: (e) => failed(e, 'test'),
   });
 
   const busy = save.isPending || test.isPending;
@@ -80,6 +91,7 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
 
   const submit = () => {
     setError(null);
+    setTestError(null);
     const low = euros(thresholds.low);
     const big = euros(thresholds.big);
     if (low === null || big === null) {
@@ -110,24 +122,19 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
         </div>
 
         <div
-          className="flex flex-wrap gap-2"
-          role="radiogroup"
+          role="group"
           aria-label={t('notifications.channel')}
+          className="flex w-fit gap-1 rounded-[var(--radius-sm)] field-border control-fill border bg-surface p-0.5"
         >
           {CHANNELS.map((c) => (
-            <button
+            <Chip
               key={c}
-              type="button"
-              role="radio"
-              aria-checked={form.channel === c}
+              active={form.channel === c}
+              aria-pressed={form.channel === c}
               onClick={() => set('channel', c)}
-              className={clsx(
-                'rounded border px-3 py-1.5 text-sm',
-                form.channel === c ? 'text-ink ring-1 ring-ink' : 'text-ink-soft hover:text-ink',
-              )}
             >
               {t(`notifications.channels.${c}`)}
-            </button>
+            </Chip>
           ))}
         </div>
 
@@ -155,7 +162,7 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
             busy={test.isPending}
             disabled={save.isPending}
             onClick={() => {
-              setError(null);
+              setTestError(null);
               setNotice(null);
               test.mutate();
             }}
@@ -164,6 +171,11 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
           </Button>
           {notice === 'tested' && <Saved>{t('notifications.tested')}</Saved>}
         </div>
+        {testError && (
+          <div className="mt-3">
+            <Refusal>{testError}</Refusal>
+          </div>
+        )}
 
         <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
           <div>

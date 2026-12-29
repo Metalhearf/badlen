@@ -38,6 +38,7 @@ const MESSAGE = { event: 'low', title: 'Accès à Banque du Toucan', message: 'F
 describe('the addresses the server will not call', () => {
   it.each([
     ['169.254.169.254', true],
+    ['fd00:ec2::254', true],
     ['0.0.0.0', true],
     ['224.0.0.1', true],
     ['fe80::1', true],
@@ -130,6 +131,23 @@ describe('sending', () => {
       status: 404,
     });
     await expect(deliver('webhook', new URL(`${base}/x`), MESSAGE)).rejects.toBeInstanceOf(Refused);
+  });
+
+  it('is done at the status line, whatever the receiver does with the body', async () => {
+    const server = http.createServer((req, res) => {
+      req.resume();
+      req.on('end', () => {
+        res.writeHead(200);
+        const drip = setInterval(() => res.write('.'), 20);
+        res.on('close', () => clearInterval(drip));
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const port = (server.address() as AddressInfo).port;
+    await expect(
+      deliver('webhook', new URL(`http://127.0.0.1:${port}/x`), MESSAGE),
+    ).resolves.toBeUndefined();
   });
 
   it('does not follow a redirect to an address it was not asked to call', async () => {

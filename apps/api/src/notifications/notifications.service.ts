@@ -115,10 +115,16 @@ export class NotificationsService {
     if (!s.active) return;
     const locale = storedLocale(user);
     const today = ymd(now);
-    const wanted = (await this.collect(user.id, s, locale, now)).filter(
-      (n) => s.events[n.event] && !s.sent[n.key],
-    );
+    const { notes, resolved } = await this.collect(user.id, s, locale, now);
     const sent = { ...s.sent };
+    for (const key of resolved) delete sent[key];
+    const taken = new Set<string>();
+    const wanted = notes.filter((n) => {
+      if (!s.events[n.event] || sent[n.key] || taken.has(n.key)) return false;
+      taken.add(n.key);
+      return true;
+    });
+    let delivered = true;
     for (const note of wanted) {
       try {
         await this.send(user, s.channel, s.target, {
@@ -128,21 +134,24 @@ export class NotificationsService {
         });
       } catch (err) {
         this.logger.warn(`a notification was not delivered: ${(err as Error).name}`);
+        delivered = false;
         break;
       }
       sent[note.key] = today;
     }
-    await this.write(user, { ...s, since: now.toISOString(), sent: pruneSent(sent) });
+    // A failed run keeps the old mark, so a large expense it could not announce is offered again.
+    await this.remember(user.id, delivered ? now.toISOString() : s.since, pruneSent(sent));
   }
 
-  /** Every message the data justifies today; what was sent already is dropped by the caller. */
+  /** Every message the data justifies today, and the memory keys whose condition no longer holds. */
   private async collect(
     userId: string,
     s: StoredNotifications,
     locale: Locale,
     now: Date,
-  ): Promise<Note[]> {
+  ): Promise<{ notes: Note[]; resolved: string[] }> {
     const notes: Note[] = [];
+    const resolved: string[] = [];
     const todayMs = Date.parse(ymd(now));
 
     if (s.events.bank || s.events.sync) {
@@ -159,7 +168,7 @@ export class NotificationsService {
           }
         }
         if (a.failure) {
-          notes.push(compose.readFailed({ id: a.id, bank, ...a.failure }, locale));
+          notes.push(compose.readFailed({ bank, ...a.failure }, locale));
         }
       }
     }
@@ -177,7 +186,8 @@ export class NotificationsService {
             now,
           );
           const under = points.find((p) => p.balance < s.lowBalance);
-          if (under) {
+          if (!under) resolved.push('low');
+          else {
             notes.push(
               compose.lowBalance(
                 { first: under.day, balance: under.balance, threshold: s.lowBalance },
@@ -224,7 +234,7 @@ export class NotificationsService {
         );
       }
     }
-    return notes;
+    return { notes, resolved };
   }
 
   private async checkingBalance(userId: string): Promise<number | null> {
@@ -312,6 +322,20 @@ export class NotificationsService {
     if (!user) throw new ForbiddenException();
     if (writing && user.isDemo) throw new ForbiddenException(msg('notifications.demo'));
     return user;
+  }
+
+  /** Writes only the job's memory onto the settings as they stand now, so a save made during the run survives. */
+  private async remember(
+    userId: string,
+    since: string | undefined,
+    sent: Record<string, string>,
+  ): Promise<void> {
+    const fresh = await this.db.orm.public.User.where({ id: userId }).select('preferences').first();
+    const current = (fresh?.preferences as Record<string, unknown> | null) ?? {};
+    const settings = readNotifications(current);
+    await this.db.orm.public.User.where({ id: userId }).updateAll({
+      preferences: toJson({ ...current, notifications: { ...settings, since, sent } }),
+    });
   }
 
   private async write(user: Recipient, next: StoredNotifications): Promise<void> {
