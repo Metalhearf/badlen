@@ -207,5 +207,20 @@
   "budget.trends.flows": "Revenus et dépenses",
   "budget.trends.income": "Revenus",
   "budget.trends.expenses": "Dépenses",
-  "budget.trends.savingsRate": "Taux d'épargne"
+  "budget.trends.savingsRate": "Taux d'épargne",
+  "budget.forecast.title_one": "Les {{count}} prochains jours",
+  "budget.forecast.title_other": "Les {{count}} prochains jours",
+  "budget.forecast.span": "Projeté depuis le solde de vos comptes courants : les opérations récurrentes détectées, entrées comprises, et {{daily}} par jour de dépenses courantes (moyenne des 90 derniers jours).",
+  "budget.forecast.horizon": "Horizon de la projection",
+  "budget.forecast.days_one": "{{count}} j",
+  "budget.forecast.days_other": "{{count}} j",
+  "budget.forecast.today": "Solde aujourd'hui",
+  "budget.forecast.low": "Point bas",
+  "budget.forecast.on": "le {{day}}",
+  "budget.forecast.end_one": "Dans {{count}} jours",
+  "budget.forecast.end_other": "Dans {{count}} jours",
+  "budget.forecast.flows": "+{{ins}} attendus, −{{outs}} à payer",
+  "budget.forecast.chart": "Solde projeté",
+  "budget.forecast.balance": "Solde projeté",
+  "budget.forecast.empty": "Aucune opération récurrente attendue sur la période."
 }

@@ -207,5 +207,20 @@
   "budget.trends.flows": "Income and expenses",
   "budget.trends.income": "Income",
   "budget.trends.expenses": "Expenses",
-  "budget.trends.savingsRate": "Savings rate"
+  "budget.trends.savingsRate": "Savings rate",
+  "budget.forecast.title_one": "The next {{count}} days",
+  "budget.forecast.title_other": "The next {{count}} days",
+  "budget.forecast.span": "Projected from your checking balance: the recurring operations detected, income included, and {{daily}} a day of everyday spending (average of the last 90 days).",
+  "budget.forecast.horizon": "Projection horizon",
+  "budget.forecast.days_one": "{{count}} d",
+  "budget.forecast.days_other": "{{count}} d",
+  "budget.forecast.today": "Balance today",
+  "budget.forecast.low": "Low point",
+  "budget.forecast.on": "on {{day}}",
+  "budget.forecast.end_one": "In {{count}} days",
+  "budget.forecast.end_other": "In {{count}} days",
+  "budget.forecast.flows": "+{{ins}} expected, −{{outs}} to pay",
+  "budget.forecast.chart": "Projected balance",
+  "budget.forecast.balance": "Projected balance",
+  "budget.forecast.empty": "No recurring operation expected over the period."
 }

@@ -17,12 +17,32 @@ import type {
   BudgetResponse,
   BudgetWindow,
   RecurringRow,
+  UpcomingRow,
 } from './dto';
 import { budgetFlow, computePeriod, isPaidBackSpending, savingsRateOf } from './budget-math';
-import { LOOKBACK_MONTHS, detectRecurring, type RecurringCharge } from './recurring';
+import {
+  LOOKBACK_MONTHS,
+  cleanRecurringLabel,
+  detectRecurring,
+  normalizeRecurringKey,
+  type RecurringCharge,
+} from './recurring';
 import type { Locale } from '@badlen/shared';
 import type { UserPreferences } from '../auth/auth.service';
 import { msg } from '../common/errors';
+import { toDecimal } from '../prisma/columns';
+
+const DAY_MS = 86_400_000;
+const UPCOMING_DAYS = 90;
+const VARIABLE_DAYS = 90;
+
+/** `months` after `d`, on the same day of the month or the month's last day. */
+function addMonthsKeepDay(d: Date, months: number): Date {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), lastDay)));
+}
 
 /** The checking accounts of a reader, and the scope one selection resolves to. */
 interface CheckingScope {
@@ -63,6 +83,7 @@ export class BudgetService {
     const user = await this.db.orm.public.User.where({ id: userId }).select('preferences').first();
     const dismissed = (user?.preferences as UserPreferences | null)?.dismissedRecurring ?? [];
     const recurring = await this.findRecurring(userId, scopedIds, period, now, new Set(dismissed));
+    const { upcoming, dailyVariable } = await this.findUpcoming(scopedIds, now, new Set(dismissed));
 
     return {
       period: { start: ymd(period.start), end: ymd(period.end) },
@@ -71,7 +92,79 @@ export class BudgetService {
       ...flow,
       recurring,
       dismissedRecurring: dismissed,
+      upcoming,
+      dailyVariable,
     };
+  }
+
+  /**
+   * What the recurring series of the scoped accounts say comes next, over `UPCOMING_DAYS`.
+   *
+   * Every line moves the account's cash, so nothing is excluded here: a standing order to a
+   * savings account is not spending, but it does leave the checking account.
+   */
+  private async findUpcoming(
+    scopedIds: string[],
+    now: Date,
+    dismissed: ReadonlySet<string>,
+  ): Promise<{ upcoming: UpcomingRow[]; dailyVariable: string }> {
+    if (scopedIds.length === 0) return { upcoming: [], dailyVariable: '0.00' };
+    const today = startOfUtcDay(now);
+    const from = subMonths(today, LOOKBACK_MONTHS);
+    const rows = await this.db.orm.public.Transaction.where((t) => t.accountId.in(scopedIds))
+      .where((t) => t.date.gte(from))
+      .select('date', 'amount', 'label')
+      .all();
+    const lines = rows.map((r) => ({ date: r.date, amount: toDecimal(r.amount), label: r.label }));
+    const side = (sign: 1 | -1) =>
+      detectRecurring(
+        lines
+          .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))
+          .map((l) => ({ date: l.date, amount: l.amount.abs(), label: l.label })),
+        endOfUtcDay(now),
+        dismissed,
+      )
+        .filter((r) => !r.dismissed)
+        .map((r) => ({ ...r, sign }));
+    const horizon = today.getTime() + UPCOMING_DAYS * DAY_MS;
+    const out: UpcomingRow[] = [];
+    const series = [...side(1), ...side(-1)];
+    // What the series do not cover still leaves: the last 90 days of other outflows, per day.
+    const covered = new Set(series.map((r) => r.label));
+    const since = today.getTime() - VARIABLE_DAYS * DAY_MS;
+    const variable = lines
+      .filter((l) => l.amount.lt(0) && l.date.getTime() >= since)
+      .filter((l) => !covered.has(cleanRecurringLabel(normalizeRecurringKey(l.label))))
+      .reduce((sum, l) => sum.plus(l.amount.abs()), new Decimal(0))
+      .div(VARIABLE_DAYS);
+    const lastOf = new Map<string, number>();
+    for (const l of lines) {
+      const label = cleanRecurringLabel(normalizeRecurringKey(l.label));
+      lastOf.set(label, Math.max(lastOf.get(label) ?? 0, l.date.getTime()));
+    }
+    for (const r of series) {
+      const lastMs = lastOf.get(r.label);
+      if (lastMs === undefined) continue;
+      const last = startOfUtcDay(new Date(lastMs));
+      for (let k = 1; k < 400; k++) {
+        const next =
+          r.cycle === 0
+            ? new Date(last.getTime() + 7 * k * DAY_MS)
+            : addMonthsKeepDay(last, r.cycle * k);
+        if (next.getTime() > horizon) break;
+        // A charge already late by more than a week is not promised for tomorrow.
+        if (next.getTime() < today.getTime() - 7 * DAY_MS) continue;
+        const due = next.getTime() < today.getTime() ? today : next;
+        out.push({
+          date: ymd(due),
+          label: r.label,
+          amount: new Decimal(r.amount).mul(r.sign).toFixed(2),
+          cycle: r.cycle,
+        });
+      }
+    }
+    out.sort((a, b) => a.date.localeCompare(b.date) || Number(a.amount) - Number(b.amount));
+    return { upcoming: out, dailyVariable: variable.toFixed(2) };
   }
 
   /**

@@ -112,6 +112,15 @@ export interface RecurringRow {
   kind: 'expense';
 }
 
+/** One charge or credit the recurring series say is due on the scoped accounts. */
+export interface UpcomingRow {
+  date: string;
+  label: string;
+  /** Signed: negative leaves the account. */
+  amount: string;
+  cycle: number;
+}
+
 type SankeyNodeKind = 'income' | 'budget' | 'expense' | 'available';
 
 export interface SankeyNode {
@@ -170,5 +179,8 @@ export interface BudgetResponse {
   recurring: RecurringRow[];
   /** Every label the reader dismissed, on any account: what a change to the list starts from. */
   dismissedRecurring: string[];
+  upcoming: UpcomingRow[];
+  /** Average daily outflow over 90 days of the lines no recurring series covers. */
+  dailyVariable: string;
   sankey: { nodes: SankeyNode[]; links: SankeyLink[] };
 }
