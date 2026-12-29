@@ -75,33 +75,26 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe('the shortcuts of the frame', () => {
-  it('offers Ajouter in the top bar, the sidebar and the drawer', async () => {
+  it('offers Ajouter in the top bar only, not in the sidebar or the drawer', async () => {
     const { bar, sidebar, drawer } = await mount('/');
-    for (const place of [bar, sidebar, drawer]) {
-      expect(place.getByRole('link', { name: 'Ajouter', hidden: true }).getAttribute('href')).toBe(
-        '/ajouter',
-      );
+    expect(bar.getByRole('link', { name: 'Ajouter', hidden: true }).getAttribute('href')).toBe(
+      '/ajouter',
+    );
+    for (const place of [sidebar, drawer]) {
+      expect(place.queryByRole('link', { name: 'Ajouter', hidden: true })).toBeNull();
     }
   });
 
-  it('lists Progression and Réglages in the drawer, which the sidebar leaves to the bar', async () => {
-    const { drawer, sidebar } = await mount('/');
-    expect(
-      drawer.getByRole('link', { name: 'Progression', hidden: true }).getAttribute('href'),
-    ).toBe('/progression');
-    expect(drawer.getByRole('link', { name: 'Réglages', hidden: true }).getAttribute('href')).toBe(
-      '/reglages',
-    );
-    expect(sidebar.queryByRole('link', { name: 'Progression', hidden: true })).toBeNull();
+  it('leaves Progression and Réglages to the top bar, not the drawer', async () => {
+    const { drawer } = await mount('/');
+    expect(drawer.queryByRole('link', { name: 'Progression', hidden: true })).toBeNull();
+    expect(drawer.queryByRole('link', { name: 'Réglages', hidden: true })).toBeNull();
   });
 });
 
 describe('the current place', () => {
   it('marks Ajouter on the add pages', async () => {
-    const { bar, sidebar } = await mount('/ajouter/compte');
-    expect(sidebar.getByRole('link', { name: 'Ajouter' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
+    const { bar } = await mount('/ajouter/compte');
     expect(bar.getByRole('link', { name: 'Ajouter' }).getAttribute('aria-current')).toBe('page');
   });
 
@@ -122,8 +115,8 @@ describe('the current place', () => {
   });
 
   it('marks nothing elsewhere', async () => {
-    const { bar, sidebar } = await mount('/budget');
-    expect(sidebar.getByRole('link', { name: 'Ajouter' }).getAttribute('aria-current')).toBeNull();
+    const { bar } = await mount('/budget');
+    expect(bar.getByRole('link', { name: 'Ajouter' }).getAttribute('aria-current')).toBeNull();
     expect(bar.getByRole('button', { name: 'lecteur' }).getAttribute('aria-current')).toBeNull();
   });
 });

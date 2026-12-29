@@ -42,7 +42,7 @@ import { HoverCard, RailTip } from './HoverCard';
 import { Dropdown } from './Dropdown';
 import { ProgressMenu } from './progress/ProgressMenu';
 import { AchievementToasts } from './progress/AchievementToasts';
-import { ADD_ENTRY, DRAWER_ENTRIES, SECTIONS } from './navigation';
+import { SECTIONS } from './navigation';
 import type { NavEntry } from './navigation';
 
 /** Demo marker, as a chip right-aligned in the account button.
@@ -86,12 +86,9 @@ function DemoBadge() {
 function NavList({
   collapsed = false,
   onNavigate,
-  withAccountPages = false,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
-  /** The drawer also lists Progression and Settings, which the sidebar leaves to the bar. */
-  withAccountPages?: boolean;
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -133,12 +130,6 @@ function NavList({
         collapsed ? 'gap-2' : 'gap-4',
       )}
     >
-      <NavItem
-        item={ADD_ENTRY}
-        active={itemActive(ADD_ENTRY)}
-        collapsed={collapsed}
-        onNavigate={onNavigate}
-      />
       {SECTIONS.map((section) => {
         const hasActive = section.items.some(itemActive);
         // The fold belongs to the expanded sidebar alone, and a section holding the
@@ -187,19 +178,6 @@ function NavList({
           </div>
         );
       })}
-      {withAccountPages && (
-        <div className="flex flex-col gap-0.5">
-          {DRAWER_ENTRIES.map((item) => (
-            <NavItem
-              key={item.to}
-              item={item}
-              active={itemActive(item)}
-              collapsed={false}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </div>
-      )}
       {STATIC_DEMO && (
         <div className={clsx('flex flex-col gap-0.5', collapsed && 'items-stretch')}>
           {collapsed ? (
@@ -634,13 +612,12 @@ export function AppLayout() {
         <div className="@container flex min-w-0 flex-1 justify-center overflow-hidden">
           {STATIC_DEMO && <StaticDemoNotice />}
         </div>
-        {/* Phones only: from md the sidebar's own entry is on screen. */}
         <BarTip label={t('nav.add')}>
           <NavLink
             to="/ajouter"
             aria-label={t('nav.add')}
             className={({ isActive }) =>
-              clsx(barIcon, 'pointer-coarse:h-9 md:hidden', isActive && 'bg-brand-soft text-brand')
+              clsx(barIcon, 'pointer-coarse:h-9', isActive && 'bg-brand-soft text-brand')
             }
           >
             <IconPlus width={20} height={20} />
@@ -760,7 +737,7 @@ export function AppLayout() {
             <p className="text-xs text-ink-faint">{t('app.tagline')}</p>
             {/* Edge to edge, as the bar's own border sets the mark apart on a wider screen. */}
             <div className="-mx-4 my-4 border-t border-line" />
-            <NavList onNavigate={() => setDrawerOpen(false)} withAccountPages />
+            <NavList onNavigate={() => setDrawerOpen(false)} />
             <WhatsNewEntry onOpen={() => setDrawerOpen(false)} />
           </aside>
         </dialog>
