@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -40,6 +40,23 @@ describe('the static demo notice in the top bar', () => {
     });
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(panel()).toBeNull();
+  });
+
+  it('takes one word in the bar and says in three points what happens to the data', async () => {
+    render(<StaticDemoNotice />);
+    const button = screen.getByRole('button', { name: /^Démo/ });
+    expect(button.textContent).toBe('Démo');
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
+    const points = within(panel)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(points).toHaveLength(3);
+    expect(points.join(' ')).toMatch(/anonyme et sans cookie/);
+    expect(points.join(' ')).toMatch(/Umami/);
   });
 
   it('keeps open on a click the panel a mouse hover has already opened', async () => {
