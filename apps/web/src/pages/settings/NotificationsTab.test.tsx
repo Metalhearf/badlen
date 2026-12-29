@@ -60,6 +60,8 @@ describe('the Notifications tab', () => {
     expect(screen.getAllByLabelText(t('threshold'))).toHaveLength(1);
     expect((screen.getByLabelText(t('threshold')) as HTMLInputElement).value).toBe('500');
     fireEvent.click(toggle(t('events.big.title')));
+    fireEvent.click(toggle(t('events.month.title')));
+    expect(screen.getAllByLabelText(t('threshold'))).toHaveLength(2);
     const [low, big] = screen.getAllByLabelText(t('threshold')) as HTMLInputElement[];
     expect([low!.value, big!.value]).toEqual(['500', '300']);
   });
