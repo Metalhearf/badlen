@@ -315,7 +315,7 @@ export function ShareLinkCard() {
                         </p>
                       )}
                       {link.codeUnreadable && (
-                        <p className="mt-1 text-xs text-ink-soft">
+                        <p role="alert" className="mt-1 text-xs text-negative">
                           {t('shareLink.codeUnreadable')}
                         </p>
                       )}
