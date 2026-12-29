@@ -7,6 +7,8 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceDot,
+  ReferenceLine,
   Sankey,
   Tooltip,
   XAxis,
@@ -14,6 +16,8 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
+import type { AccountRow } from '../lib/accounts';
+import { projectBalance } from '../lib/forecast';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
@@ -136,6 +140,8 @@ interface BudgetData {
   }[];
   /** Every label the reader dismissed, on any account: what a change to the list starts from. */
   dismissedRecurring: string[];
+  upcoming: { date: string; label: string; amount: string; cycle: number }[];
+  dailyVariable: string;
   sankey: {
     nodes: { name: string; kind: NodeKind; categoryId?: string | null; seedKey?: string | null }[];
     links: { source: number; target: number; value: number }[];
@@ -392,10 +398,164 @@ export function Budget() {
             />
           </div>
 
+          <ForecastCard
+            upcoming={data.upcoming}
+            dailyVariable={Number(data.dailyVariable)}
+            accountId={accountId}
+          />
+
           {series && series.length > 0 && <TrendsCard series={series} span={span} />}
         </>
       )}
     </div>
+  );
+}
+
+const FORECAST_SPANS = [30, 60, 90] as const;
+
+function ForecastCard({
+  upcoming,
+  dailyVariable,
+  accountId,
+}: {
+  upcoming: BudgetData['upcoming'];
+  dailyVariable: number;
+  accountId: string;
+}) {
+  const { t } = useTranslation('pages');
+  const pf = usePrivacyFormat();
+  const lang = useUiLocale();
+  const [days, setDays] = useState<(typeof FORECAST_SPANS)[number]>(30);
+  const accounts = useQuery({
+    queryKey: qk.accounts(),
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  if (!accounts.data) return null;
+  const scoped = accounts.data.filter(
+    (a) => a.type === 'checking' && !a.archived && (accountId === 'all' || a.id === accountId),
+  );
+  const start = scoped.reduce((sum, a) => sum + Number(a.valueEur), 0);
+  const { points, items, low, last } = projectBalance(upcoming, dailyVariable, start, days);
+  const fmtDay = (iso: string) =>
+    new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', {
+      day: 'numeric',
+      month: 'short',
+    });
+  const ins = items.filter((u) => Number(u.amount) > 0).reduce((s, u) => s + Number(u.amount), 0);
+  const outs =
+    items.filter((u) => Number(u.amount) < 0).reduce((s, u) => s + Number(u.amount), 0) -
+    dailyVariable * days;
+  return (
+    <Card className="animate-rise @container" id="forecast">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg tracking-tight">
+            {t('budget.forecast.title', { count: days })}
+          </h2>
+          <p className="mt-1 text-xs text-ink-faint">
+            <MoneyText>{t('budget.forecast.span', { daily: formatEur(dailyVariable) })}</MoneyText>
+          </p>
+        </div>
+        <div className="flex gap-1" role="group" aria-label={t('budget.forecast.horizon')}>
+          {FORECAST_SPANS.map((d) => (
+            <Chip key={d} active={d === days} aria-pressed={d === days} onClick={() => setDays(d)}>
+              {t('budget.forecast.days', { count: d })}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-4 max-md:grid-cols-1">
+        <Figure
+          label={t('budget.forecast.today')}
+          money
+          value={formatEur(start)}
+          className="text-ink"
+        />
+        <Figure
+          label={t('budget.forecast.low')}
+          money
+          value={formatEur(low.balance)}
+          className={low.balance < 0 ? 'text-negative' : 'text-ink'}
+          sub={
+            <span className="text-xs text-ink-faint">
+              {t('budget.forecast.on', { day: fmtDay(low.day) })}
+            </span>
+          }
+        />
+        <Figure
+          label={t('budget.forecast.end', { count: days })}
+          money
+          value={formatEur(last.balance)}
+          className={signClass(last.balance - start)}
+          sub={
+            <span className="text-xs text-ink-faint">
+              <MoneyText>
+                {t('budget.forecast.flows', { ins: formatEur(ins), outs: formatEur(-outs) })}
+              </MoneyText>
+            </span>
+          }
+        />
+      </div>
+      <ChartFrame
+        className="mt-4 h-48"
+        name={t('budget.forecast.chart')}
+        data={seriesData(points, { name: t('common:chart.month'), label: (p) => fmtDay(p.day) }, [
+          { name: t('budget.forecast.balance'), value: (p) => p.balance, format: wholeEur },
+        ])}
+      >
+        <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <defs>
+            <linearGradient id="bd-fc" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.24} />
+              <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid {...GRID} />
+          <XAxis dataKey="day" {...AXIS} minTickGap={36} tickFormatter={fmtDay} />
+          <YAxis {...eurAxis(pf, 52)} />
+          <ReferenceLine y={0} stroke="var(--negative)" strokeDasharray="4 4" />
+          <Tooltip
+            isAnimationActive={false}
+            content={<ChartTooltip />}
+            labelFormatter={(l) => fmtDay(String(l))}
+            formatter={(v) => [formatEur(chartNumber(v)), t('budget.forecast.balance')]}
+          />
+          <Area
+            type="linear"
+            dataKey="balance"
+            stroke="var(--brand)"
+            strokeWidth={2}
+            fill="url(#bd-fc)"
+            isAnimationActive={false}
+          />
+          <ReferenceDot
+            x={low.day}
+            y={low.balance}
+            r={4}
+            fill="var(--brand)"
+            stroke="var(--surface)"
+          />
+        </AreaChart>
+      </ChartFrame>
+      {items.length === 0 ? (
+        <p className="py-4 text-sm text-ink-faint">{t('budget.forecast.empty')}</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line text-sm @lg:columns-2 @lg:gap-8 @lg:divide-y-0">
+          {items.map((u, k) => (
+            <li
+              key={`${u.date}-${u.label}-${k}`}
+              className="flex items-baseline gap-3 break-inside-avoid py-1.5 @lg:border-b @lg:border-line"
+            >
+              <span className="w-14 shrink-0 text-xs tnum text-ink-faint">{fmtDay(u.date)}</span>
+              <span className="min-w-0 flex-1 truncate text-ink">{u.label}</span>
+              <span className={clsx('whitespace-nowrap tnum', signClass(Number(u.amount)))}>
+                <Money>{formatEur(Number(u.amount))}</Money>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

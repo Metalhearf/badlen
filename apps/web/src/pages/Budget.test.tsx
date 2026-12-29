@@ -25,6 +25,8 @@ const BUDGET = {
   incomeBySource: [],
   recurring: [],
   dismissedRecurring: [] as string[],
+  upcoming: [] as { date: string; label: string; amount: string; cycle: number }[],
+  dailyVariable: '0.00',
   sankey: { nodes: [], links: [] },
 };
 
@@ -38,6 +40,12 @@ const AVERAGED = {
     expenses: { perMonth: '659.56', delta: '159.56' },
   },
 };
+
+/** One checking account, the balance the projection starts from. */
+const CHECKING = [
+  { id: 'a1', type: 'checking', archived: false, valueEur: '2500.00' },
+  { id: 'a2', type: 'savings', archived: false, valueEur: '9000.00' },
+];
 
 /** One monthly point per requested month, so the span is visible in the payload too. */
 function seriesOf(months: number) {
@@ -53,6 +61,7 @@ function seriesOf(months: number) {
 function route(path: string) {
   const m = /\/budget\/series\?months=(\d+)/.exec(path);
   if (m) return Promise.resolve(seriesOf(Number(m[1])));
+  if (path === '/accounts') return Promise.resolve(CHECKING);
   return Promise.resolve(BUDGET);
 }
 
@@ -60,6 +69,7 @@ function route(path: string) {
 function routeAveraged(path: string) {
   const m = /\/budget\/series\?months=(\d+)/.exec(path);
   if (m) return Promise.resolve(seriesOf(Number(m[1])));
+  if (path === '/accounts') return Promise.resolve(CHECKING);
   return Promise.resolve(AVERAGED);
 }
 
@@ -236,6 +246,7 @@ describe('Budget: the recurring expenses', () => {
   const serving = (answer: unknown) =>
     get.mockImplementation((path: string) => {
       const m = /\/budget\/series\?months=(\d+)/.exec(path);
+      if (path === '/accounts') return Promise.resolve(CHECKING);
       return Promise.resolve(m ? seriesOf(Number(m[1])) : answer);
     });
 
@@ -334,6 +345,7 @@ describe('Budget: the recurring expenses', () => {
     get.mockImplementation((path: string) => {
       const m = /\/budget\/series\?months=(\d+)/.exec(path);
       if (m) return Promise.resolve(seriesOf(Number(m[1])));
+      if (path === '/accounts') return Promise.resolve(CHECKING);
       return Promise.resolve({
         ...WITH_RECURRING,
         recurring: WITH_RECURRING.recurring.map((r) => ({
@@ -505,7 +517,9 @@ describe('Budget: the breakdown leads to the operations', () => {
 
   async function mountFood() {
     get.mockImplementation((path: string) =>
-      /\/budget\/series/.test(path) ? Promise.resolve(seriesOf(6)) : Promise.resolve(WITH_FOOD),
+      /\/budget\/series/.test(path)
+        ? Promise.resolve(seriesOf(6))
+        : Promise.resolve(path === '/accounts' ? CHECKING : WITH_FOOD),
     );
     renderPage();
     await screen.findByText('Alimentation');
@@ -541,5 +555,39 @@ describe('Budget: the breakdown leads to the operations', () => {
   it('offers no fold on a row without sub-categories', async () => {
     await mountFood();
     expect(screen.queryByRole('button', { name: /Sous-catégories de Non catégorisé/ })).toBeNull();
+  });
+});
+
+describe('Budget: the projection of the checking balance', () => {
+  /* Approved plan: a 30, 60 or 90 day card, from the checking balance only, three figures and
+     the dated lines. */
+  it('starts from the checking balance and follows the horizon chips', async () => {
+    const today = new Date();
+    const inDays = (n: number) =>
+      new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + n))
+        .toISOString()
+        .slice(0, 10);
+    get.mockImplementation((path: string) =>
+      path.startsWith('/budget?')
+        ? Promise.resolve({
+            ...BUDGET,
+            upcoming: [
+              { date: inDays(3), label: 'Loyer', amount: '-800.00', cycle: 1 },
+              { date: inDays(45), label: 'Assurance', amount: '-100.00', cycle: 1 },
+            ],
+          })
+        : route(path),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Les 30 prochains jours')).toBeTruthy();
+    expect(screen.getByText('Loyer')).toBeTruthy();
+    expect(screen.queryByText('Assurance')).toBeNull();
+    // Only the checking account counts: 2 500, not 11 500.
+    expect(screen.getAllByText(/2\s500,00/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '60 j' }));
+    expect(await screen.findByText('Les 60 prochains jours')).toBeTruthy();
+    expect(screen.getByText('Assurance')).toBeTruthy();
   });
 });

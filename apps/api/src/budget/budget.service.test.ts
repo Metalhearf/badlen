@@ -796,3 +796,52 @@ describe('a recurring expense the reader dismissed', () => {
     expect(out.dismissedRecurring).toEqual(['Salle de sport', 'Ailleurs']);
   });
 });
+
+describe('the upcoming operations behind the balance projection', () => {
+  const op = (id: string, day: string, amount: string, label: string) => ({
+    id,
+    accountId: 'a1',
+    date: new Date(`${day}T00:00:00.000Z`),
+    amount,
+    label,
+  });
+  const monthly = (prefix: string, amount: string, label: string) =>
+    ['2026-05-05', '2026-06-05', '2026-07-05'].map((day, i) =>
+      op(`${prefix}${i}`, day, amount, label),
+    );
+
+  it('dates the next charge a cycle after the last one, signed, and keeps what is due soon', async () => {
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [...monthly('g', '-35', 'PRLV SALLE DE SPORT'), ...monthly('s', '2000', 'VIR SALAIRE ACME')],
+    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
+    expect(out.upcoming.slice(0, 2)).toEqual([
+      { date: '2026-08-05', label: 'Salle de sport', amount: '-35.00', cycle: 1 },
+      { date: '2026-08-05', label: expect.any(String), amount: '2000.00', cycle: 1 },
+    ]);
+    expect(out.upcoming.every((u) => u.date <= '2026-10-18')).toBe(true);
+  });
+
+  it('spreads the spending no series covers over 90 days, and leaves series out of it', async () => {
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [
+        ...monthly('g', '-35', 'PRLV SALLE DE SPORT'),
+        op('c1', '2026-07-10', '-90', 'CB BOULANGERIE'),
+      ],
+    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
+    expect(out.dailyVariable).toBe('1.00');
+  });
+
+  it('drops a series the reader dismissed', async () => {
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      monthly('g', '-35', 'PRLV SALLE DE SPORT'),
+      { dismissedRecurring: ['Salle de sport'] },
+    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
+    expect(out.upcoming).toEqual([]);
+  });
+});
