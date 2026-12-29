@@ -22,6 +22,7 @@ export const qk = {
     ['accountVariations', ...rest] as const,
   accounts: () => ['accounts'] as const,
   achievements: () => ['achievements'] as const,
+  notifications: () => ['notifications'] as const,
   adminSettings: () => ['admin-settings'] as const,
   adminUsers: () => ['admin-users'] as const,
   adminQuotes: () => ['admin-quotes'] as const,

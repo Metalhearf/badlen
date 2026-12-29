@@ -1,0 +1,141 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it } from 'vitest';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Refused, TargetBlocked, deliver, guardedLookup, isShut, parseTarget } from './deliver';
+
+/* A real HTTP server on the loopback stands in for a home ntfy or webhook receiver. */
+interface Call {
+  url: string;
+  type: string | undefined;
+  body: unknown;
+}
+
+const servers: http.Server[] = [];
+afterEach(() => {
+  for (const s of servers.splice(0)) s.close();
+});
+
+async function receiver(status = 200, location?: string) {
+  const calls: Call[] = [];
+  const server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      calls.push({ url: req.url ?? '', type: req.headers['content-type'], body: JSON.parse(raw) });
+      res.writeHead(status, location ? { Location: location } : {});
+      res.end('no body for the caller');
+    });
+  });
+  servers.push(server);
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+  const port = (server.address() as AddressInfo).port;
+  return { calls, base: `http://127.0.0.1:${port}` };
+}
+
+const MESSAGE = { event: 'low', title: 'Accès à Banque du Toucan', message: 'Fin dans 14 jours' };
+
+describe('the addresses the server will not call', () => {
+  it.each([
+    ['169.254.169.254', true],
+    ['0.0.0.0', true],
+    ['224.0.0.1', true],
+    ['fe80::1', true],
+    ['::ffff:169.254.169.254', true],
+    ['192.168.1.10', false],
+    ['127.0.0.1', false],
+    ['10.0.0.5', false],
+    ['8.8.8.8', false],
+  ])('%s is shut: %s', (address, expected) => {
+    expect(isShut(address)).toBe(expected);
+  });
+
+  it('refuses a cloud metadata address typed as the target', () => {
+    expect(() => parseTarget('webhook', 'http://169.254.169.254/latest/meta-data')).toThrow(
+      TargetBlocked,
+    );
+    expect(() => parseTarget('webhook', 'http://[fe80::1]/hook')).toThrow(TargetBlocked);
+  });
+
+  it('refuses a name that resolves to one, at the moment of connecting', () => {
+    const answers =
+      (...addresses: string[]) =>
+      (_host: string, cb: (e: null, a: { address: string; family: number }[]) => void) =>
+        cb(
+          null,
+          addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })),
+        );
+    const run = (...addresses: string[]) => {
+      let out: unknown;
+      guardedLookup(
+        'hook.example',
+        {},
+        (err, address) => (out = err ?? address),
+        answers(...addresses),
+      );
+      return out;
+    };
+    expect(run('169.254.169.254')).toBeInstanceOf(TargetBlocked);
+    expect(run('192.168.1.10', '169.254.169.254')).toBeInstanceOf(TargetBlocked);
+    expect(run('192.168.1.10')).toBe('192.168.1.10');
+  });
+});
+
+describe('what a person may type as an address', () => {
+  it('takes an http or https address, with a topic for ntfy', () => {
+    expect(parseTarget('ntfy', 'http://192.168.1.10:8090/badlen-bill')?.pathname).toBe(
+      '/badlen-bill',
+    );
+    expect(
+      parseTarget('webhook', 'https://homeassistant.lan:8123/api/webhook/badlen'),
+    ).not.toBeNull();
+  });
+
+  it.each([
+    ['ntfy', 'http://192.168.1.10:8090'],
+    ['ntfy', 'ntfy.sh/mytopic'],
+    ['webhook', 'file:///etc/passwd'],
+    ['webhook', 'ftp://host/x'],
+    ['webhook', 'http://user:secret@host/x'],
+    ['webhook', ''],
+  ] as const)('refuses %s %s', (channel, raw) => {
+    expect(parseTarget(channel, raw)).toBeNull();
+  });
+});
+
+describe('sending', () => {
+  it('posts an ntfy message as JSON to the server root with the topic from the path', async () => {
+    const { calls, base } = await receiver();
+    await deliver('ntfy', new URL(`${base}/ntfy/badlen-bill`), MESSAGE);
+    expect(calls).toEqual([
+      {
+        url: '/ntfy',
+        type: 'application/json',
+        body: { topic: 'badlen-bill', title: MESSAGE.title, message: MESSAGE.message },
+      },
+    ]);
+  });
+
+  it('posts a webhook message with the event, the texts and a date', async () => {
+    const { calls, base } = await receiver();
+    await deliver('webhook', new URL(`${base}/api/webhook/badlen`), MESSAGE);
+    expect(calls[0]!.url).toBe('/api/webhook/badlen');
+    expect(calls[0]!.body).toMatchObject({ source: 'badlen', ...MESSAGE });
+    expect((calls[0]!.body as { at: string }).at).toMatch(/^2\d{3}-\d\d-\d\dT/);
+  });
+
+  it('reports a refusing service by its status', async () => {
+    const { base } = await receiver(404);
+    await expect(deliver('webhook', new URL(`${base}/x`), MESSAGE)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(deliver('webhook', new URL(`${base}/x`), MESSAGE)).rejects.toBeInstanceOf(Refused);
+  });
+
+  it('does not follow a redirect to an address it was not asked to call', async () => {
+    const target = await receiver();
+    const { base } = await receiver(302, `${target.base}/elsewhere`);
+    await expect(deliver('webhook', new URL(`${base}/x`), MESSAGE)).rejects.toBeInstanceOf(Refused);
+    expect(target.calls).toEqual([]);
+  });
+});

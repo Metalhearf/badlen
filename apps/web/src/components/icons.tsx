@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   LayoutDashboard,
+  Bell,
   List,
   PieChart,
   Settings,
@@ -173,6 +174,7 @@ export const IconDatabase = make(Database);
 export const IconWrench = make(Wrench);
 export const IconHeartHandshake = make(HeartHandshake);
 export const IconCalendarSync = make(CalendarSync);
+export const IconBell = make(Bell);
 export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);
 export const IconBook = make(BookOpen);

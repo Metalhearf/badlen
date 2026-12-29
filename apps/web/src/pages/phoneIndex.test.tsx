@@ -75,7 +75,7 @@ describe('a page of sections on a phone: the list, then one section per screen',
     expect(root.textContent).toContain('ada@example.test');
     expect(root.textContent).toContain(s('summary.banks', { count: 1 }));
     expect(root.textContent).toContain(s('summary.keys', { count: 2 }));
-    expect(root.querySelectorAll('nav a')).toHaveLength(10);
+    expect(root.querySelectorAll('nav a')).toHaveLength(11);
 
     await click(link(s('tabs.about')));
     expect(path).toBe('/reglages/apropos');

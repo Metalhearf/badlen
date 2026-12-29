@@ -13,6 +13,7 @@ import {
   IconDatabase,
   IconHeartHandshake,
   IconInfo,
+  IconBell,
   IconKeyRound,
   IconPalette,
   IconRefresh,
@@ -26,6 +27,7 @@ import { PasswordCard } from './settings/PasswordCard';
 import { DataCard } from './settings/DataCard';
 import { DangerZoneCard } from './settings/DangerZone';
 import { AccessTab } from './settings/AccessTab';
+import { NotificationsTab } from './settings/NotificationsTab';
 import { SyncsTab } from './settings/SyncsTab';
 import { PreferencesCard } from './settings/PreferencesTab';
 import { SecurityTab } from './settings/SecurityTab';
@@ -37,7 +39,7 @@ import { LetterCard } from './settings/LetterCard';
 import { RelayCard } from './settings/RelayCard';
 
 /**
- * Ten tabs in five groups, by what the reader comes to do, the groups in the order they come
+ * Eleven tabs in five groups, by what the reader comes to do, the groups in the order they come
  * to do it after the landing tab: who they are and whether the account is still theirs, what
  * feeds their figures, how the app files and looks, what becomes of their data, and this
  * instance.
@@ -47,7 +49,7 @@ import { RelayCard } from './settings/RelayCard';
  *
  * "Syncs" holds every source that fills an account by itself together with the keys Badlen
  * reads them with; "Access" holds the keys a reader hands a script, which reach in from
- * outside. "Administration" sits above "About" so "About" stays last.
+ * outside; "Notifications" is where Badlen reaches out to the reader. "Administration" sits above "About" so "About" stays last.
  *
  * Each one is a real route, `/reglages/<segment>`, and the segments stay French, being
  * user-visible URL. "You" is the landing tab, so its segment is empty. App.tsx mounts one
@@ -58,6 +60,7 @@ const TABS = [
   { id: 'security', segment: 'securite', group: 'account', icon: IconShieldCheck },
   { id: 'syncs', segment: 'synchronisations', group: 'connections', icon: IconRefresh },
   { id: 'access', segment: 'acces', group: 'connections', icon: IconKeyRound },
+  { id: 'notifications', segment: 'notifications', group: 'connections', icon: IconBell },
   { id: 'categories', segment: 'categories', group: 'preferences', icon: IconTags },
   { id: 'appearance', segment: 'apparence', group: 'preferences', icon: IconPalette },
   { id: 'data', segment: 'donnees', group: 'data', icon: IconDatabase },
@@ -184,6 +187,7 @@ export function Settings() {
           )}
           {tab === 'syncs' && <SyncsTab />}
           {tab === 'access' && <AccessTab />}
+          {tab === 'notifications' && <NotificationsTab />}
           {tab === 'data' && (
             <>
               <DataCard />

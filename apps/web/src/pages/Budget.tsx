@@ -17,7 +17,6 @@ import {
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
-import { projectBalance } from '../lib/forecast';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Select } from '../components/ui';
@@ -43,6 +42,7 @@ import {
   monthsBefore,
   compareAmounts,
   subtractAmounts,
+  projectBalance,
   sumAmounts,
 } from '@badlen/shared';
 import { operationsListHref } from '../lib/operationsHref';

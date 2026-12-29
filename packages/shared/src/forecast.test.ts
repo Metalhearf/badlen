@@ -1,7 +1,5 @@
-// @vitest-environment node
-// Nothing here renders: this is arithmetic.
 import { describe, expect, it } from 'vitest';
-import { dayKey, projectBalance } from './forecast';
+import { dayKey, projectBalance } from './forecast.js';
 
 /* The captain's approved forecast: the balance day by day, dated lines as they fall and the
    everyday spending every day. */

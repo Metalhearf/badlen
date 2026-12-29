@@ -39,6 +39,7 @@ import { SettingsModule } from './settings/settings.module';
 import { AdminModule } from './admin/admin.module';
 import { CourseModule } from './course/course.module';
 import { AchievementsModule } from './achievements/achievements.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     AdminModule,
     CourseModule,
     AchievementsModule,
+    NotificationsModule,
   ],
   controllers: [HealthController, VersionController],
   providers: [
