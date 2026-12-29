@@ -701,6 +701,8 @@ function DistributionCard({
                 key={it.category}
                 className="col-span-full grid grid-cols-subgrid items-baseline gap-y-1.5 text-sm"
               >
+                {/* The button is as tall as the name's line plus its touch padding, so top
+                    alignment centres the chevron on the name's first line. */}
                 <span className="flex min-w-0 items-baseline gap-1">
                   {it.children.length > 0 && (
                     <button
@@ -708,7 +710,7 @@ function DistributionCard({
                       onClick={() => toggle(key)}
                       aria-expanded={expanded}
                       aria-label={t('budget.distribution.subCategories', { name: it.category })}
-                      className="-ml-1 grid h-5 w-5 shrink-0 translate-y-1 place-items-center rounded text-ink-faint hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:-translate-y-1"
+                      className="-ml-1 grid h-5 w-5 shrink-0 self-start place-items-center rounded text-ink-faint hover:text-ink pointer-coarse:h-9 pointer-coarse:w-9"
                     >
                       <IconCaretUp
                         width={14}
@@ -741,7 +743,10 @@ function DistributionCard({
                 {expanded && (
                   <ul className="col-span-full grid grid-cols-subgrid gap-y-1.5 border-l border-line pl-3 text-xs">
                     {it.children.map((c) => (
-                      <li key={c.categoryId} className="col-span-full grid grid-cols-subgrid">
+                      <li
+                        key={c.categoryId}
+                        className="col-span-full grid grid-cols-subgrid items-baseline"
+                      >
                         {link ? (
                           <Link
                             to={link.sub(c.categoryId)}
