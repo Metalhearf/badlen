@@ -16,6 +16,8 @@ import { CategoriesController } from '../categories/categories.controller';
 import { CategoriesService } from '../categories/categories.service';
 import { ApiKeysController } from '../api-keys/api-keys.controller';
 import { ApiKeysService } from '../api-keys/api-keys.service';
+import { ShareLinksController } from '../share-links/share-links.controller';
+import { ShareLinksService } from '../share-links/share-links.service';
 import { CredentialsController } from '../credentials/credentials.controller';
 import { CredentialsService } from '../credentials/credentials.service';
 import { BankSyncController } from '../bank-sync/bank-sync.controller';
@@ -1183,6 +1185,37 @@ describe('Tenant isolation: /api-keys', () => {
     const rows = await controller(await world()).list(bob);
     expect(rows.map((r) => r.id)).toEqual(['key-bob']);
   });
+});
+
+describe('Tenant isolation: /share-links', () => {
+  function controller(db: TestDatabase) {
+    const service = new ShareLinksService(db.db, secrets, {} as never, {} as never);
+    return new ShareLinksController(service);
+  }
+
+  proves(
+    'DELETE /share-links/:id',
+    "refuses another reader's link and does not revoke it",
+    async () => {
+      const db = await world();
+      await db.seed('ShareLink', [
+        {
+          id: 'link-alice',
+          userId: ALICE,
+          note: 'Jade',
+          tokenHash: 'ha',
+          charts: ['net_worth'],
+          mode: 'proportions',
+          expiresAt: new Date('2099-01-01'),
+        },
+      ]);
+      await expect(controller(db).revoke(bob, 'link-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      const alices = await db.db.orm.public.ShareLink.where({ id: 'link-alice' }).first();
+      expect(alices!.revokedAt).toBeNull();
+    },
+  );
 });
 
 describe('Tenant isolation: /credentials', () => {

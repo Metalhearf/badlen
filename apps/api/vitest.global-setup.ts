@@ -15,12 +15,14 @@ const MIGRATIONS = join(__dirname, 'migrations', 'app');
  */
 export default async function setup(project: TestProject) {
   const pglite = await PGlite.create();
-  const [baseline] = (await readdir(MIGRATIONS)).filter((name) => name !== 'refs');
-  const operations: Operation[] = JSON.parse(
-    await readFile(join(MIGRATIONS, baseline!, 'ops.json'), 'utf8'),
-  );
-  for (const operation of operations) {
-    for (const step of operation.execute) await pglite.query(step.sql, step.params ?? []);
+  const packages = (await readdir(MIGRATIONS)).filter((name) => name !== 'refs').sort();
+  for (const name of packages) {
+    const operations: Operation[] = JSON.parse(
+      await readFile(join(MIGRATIONS, name, 'ops.json'), 'utf8'),
+    );
+    for (const operation of operations) {
+      for (const step of operation.execute) await pglite.query(step.sql, step.params ?? []);
+    }
   }
   const dump = await pglite.dumpDataDir('none');
   await pglite.close();

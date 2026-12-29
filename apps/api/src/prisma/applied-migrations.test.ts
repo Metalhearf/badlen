@@ -24,8 +24,8 @@ function manifest(name: string): { migrationHash: string; to: string } {
 // The engine records this hash in every database it migrates: a changed byte in the baseline
 // would make a database already at it disagree with its own history, so the file is pinned.
 describe('the baseline migration', () => {
-  it('is the only migration on disk', () => {
-    expect(packages()).toEqual([BASELINE]);
+  it('is the oldest migration on disk', () => {
+    expect(packages()[0]).toBe(BASELINE);
   });
 
   it('keeps its shipped hash', () => {

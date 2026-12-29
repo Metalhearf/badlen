@@ -187,6 +187,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       'demo/demo-seed.service.ts',
       'hand-over/relay.service.ts',
       'mail/mail.service.ts',
+      'share-links/share-links.service.ts',
     ]);
   });
 

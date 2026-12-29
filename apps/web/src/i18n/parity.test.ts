@@ -134,6 +134,8 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'advice:category.diversification',
     // "Port", the TCP one, on the mail server form. The same word in both languages.
     'settings:admin.smtp.port',
+    // "Proportions", the same word in both languages.
+    'settings:shareLink.mode.proportions',
     'advice:category.crypto',
     // The top of the three levels the advice filter offers. One word in both languages,
     // and the one the reader of either is asked to act on: the level has to say "look at

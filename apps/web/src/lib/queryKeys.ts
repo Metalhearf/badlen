@@ -34,6 +34,7 @@ export const qk = {
       | ['projections', rate: number, ownMilestone: string]
   ) => ['analytics', ...rest] as const,
   apiKeys: () => ['api-keys'] as const,
+  shareLinks: () => ['share-links'] as const,
   authConfig: () => ['auth-config'] as const,
   balances: (...rest: [] | [accountId: string]) => ['balances', ...rest] as const,
   budget: (

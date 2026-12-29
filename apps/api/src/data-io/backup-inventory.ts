@@ -34,6 +34,9 @@ const RELAY =
   'The relay is armed again by hand after a restore: it takes the password, the second ' +
   'factor and an address the relative confirms, and a file must not send a letter on.';
 
+const SHARE_LINK =
+  'A link opens an estate to whoever holds it and lasts days: a restored one would revive a link the reader may have revoked, so the reader makes new ones.';
+
 export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
   User: {
     carried: { investorProfile: '', preferences: '', avatarIcon: '', avatarColor: '' },
@@ -100,6 +103,25 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       dossierTokenHash: RELAY,
       checkedAt: RELAY,
       heldAt: RELAY,
+      createdAt: CLOCK,
+    },
+  },
+  ShareLink: {
+    carried: {},
+    leftOut: {
+      id: SURROGATE,
+      userId: IDENTITY,
+      note: SHARE_LINK,
+      tokenHash: SHARE_LINK,
+      charts: SHARE_LINK,
+      mode: SHARE_LINK,
+      code: SHARE_LINK,
+      codeFailures: SHARE_LINK,
+      lockedAt: SHARE_LINK,
+      expiresAt: SHARE_LINK,
+      revokedAt: SHARE_LINK,
+      openCount: SHARE_LINK,
+      lastOpenedAt: SHARE_LINK,
       createdAt: CLOCK,
     },
   },

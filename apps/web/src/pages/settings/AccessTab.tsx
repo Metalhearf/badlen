@@ -15,6 +15,7 @@ import { LoadError } from '../../components/LoadError';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
+import { ShareLinkCard } from './ShareLinkCard';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 /**
@@ -26,7 +27,12 @@ import { SecondFactorFields, useSecondFactor } from './SecondFactor';
  * mine", this one "what can reach my figures, and how far in".
  */
 export function AccessTab() {
-  return <ApiKeysCard />;
+  return (
+    <div className="flex flex-col gap-6">
+      <ApiKeysCard />
+      <ShareLinkCard />
+    </div>
+  );
 }
 
 interface ApiKeyInfo {

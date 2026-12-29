@@ -18,6 +18,8 @@ import { CategoriesController } from '../categories/categories.controller';
 import { CategoriesService } from '../categories/categories.service';
 import { ApiKeysController } from '../api-keys/api-keys.controller';
 import { ApiKeysService } from '../api-keys/api-keys.service';
+import { ShareLinksController } from '../share-links/share-links.controller';
+import { ShareLinksService } from '../share-links/share-links.service';
 import { CredentialsController } from '../credentials/credentials.controller';
 import { CredentialsService } from '../credentials/credentials.service';
 import { BankSyncController } from '../bank-sync/bank-sync.controller';
@@ -224,6 +226,14 @@ async function world() {
       scopes: ['accounts:read'],
     }),
   ]);
+  const linkAlice = await db.orm.public.ShareLink.create({
+    userId: alice.id,
+    note: 'Jade',
+    tokenHash: `la${k}`,
+    charts: ['net_worth'],
+    mode: 'proportions',
+    expiresAt: new Date('2099-01-01'),
+  });
   const [sessAlice] = await Promise.all([
     db.orm.public.RefreshToken.create({
       userId: alice.id,
@@ -306,6 +316,7 @@ async function world() {
       txAlice: txAlice.id,
       txBob: txBob.id,
       keyAlice: keyAlice.id,
+      linkAlice: linkAlice.id,
       sessAlice: sessAlice.id,
       credAlice: credAlice.id,
       goalAlice: goalAlice.id,
@@ -347,6 +358,9 @@ async function world() {
     goals: new GoalsController(new GoalsService(db)),
     timeline: new TimelineController(new TimelineService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db), {} as never),
+    shareLinks: new ShareLinksController(
+      new ShareLinksService(db, secrets, {} as never, {} as never),
+    ),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     bankSync: new BankSyncController(
       new BankSyncService(db, secrets, unreachable, unreachable, unreachable, unreachable),
@@ -585,6 +599,14 @@ const CASES: {
     act: (w) => w.apiKeys.revoke(w.bob, w.ids.keyAlice),
     intact: async (w) => {
       const row = await db.orm.public.ApiKey.where({ id: w.ids.keyAlice }).first();
+      expect(row!.revokedAt).toBe(null);
+    },
+  },
+  {
+    route: 'DELETE /share-links/:id',
+    act: (w) => w.shareLinks.revoke(w.bob, w.ids.linkAlice),
+    intact: async (w) => {
+      const row = await db.orm.public.ShareLink.where({ id: w.ids.linkAlice }).first();
       expect(row!.revokedAt).toBe(null);
     },
   },

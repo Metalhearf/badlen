@@ -551,6 +551,16 @@ const FR = {
   'relay.localOnly':
     "L'adresse de cette instance ne s'ouvre que sur cette machine\u202f: un lien envoyé à votre proche ne mènerait nulle part.",
   'relay.notFound': 'Aucun relais en place.',
+  'shareLink.gone': 'Ce lien ne marche plus.',
+  'shareLink.codeWrong': "Ce code n'ouvre pas la page.",
+  'shareLink.locked': "Trop d'essais\u202f: ce lien reste fermé pendant vingt-quatre heures.",
+  'shareLink.notFound': "Ce lien n'existe pas ou est déjà retiré.",
+  'shareLink.tokenNotText': 'Le lien doit être un texte.',
+  'shareLink.codeNotText': 'Le code doit être un texte.',
+  'shareLink.noteNotText': 'La note doit être un texte.',
+  'shareLink.noteEmpty': 'Dites pour qui est ce lien.',
+  'shareLink.chartsInvalid': 'Choisissez au moins un des graphiques proposés, sans doublon.',
+  'shareLink.useCodeNotBoolean': 'Le code doit être activé ou non.',
   'relay.linkInvalid': "Ce lien n'est plus valable.",
   'relay.inviteSpent': "Vous avez déjà accepté ce rôle : ce lien ne sert plus qu'à y renoncer.",
   'relay.codeWrong': "Ce code n'ouvre pas le dossier.",
@@ -1100,6 +1110,16 @@ const EN: Record<keyof typeof FR, string> = {
   'relay.localOnly':
     'This instance answers at an address only this machine can open: a link sent to your relative would lead nowhere.',
   'relay.notFound': 'No relay is set up.',
+  'shareLink.gone': 'This link no longer works.',
+  'shareLink.codeWrong': 'This code does not open the page.',
+  'shareLink.locked': 'Too many tries: this link stays closed for twenty-four hours.',
+  'shareLink.notFound': 'This link does not exist or is already revoked.',
+  'shareLink.tokenNotText': 'The link must be text.',
+  'shareLink.codeNotText': 'The code must be text.',
+  'shareLink.noteNotText': 'The note must be text.',
+  'shareLink.noteEmpty': 'Say who this link is for.',
+  'shareLink.chartsInvalid': 'Choose at least one of the charts offered, with no repeat.',
+  'shareLink.useCodeNotBoolean': 'The code must be on or off.',
   'relay.linkInvalid': 'This link is no longer valid.',
   'relay.inviteSpent': 'You have already accepted this role: this link can now only decline it.',
   'relay.codeWrong': 'This code does not open the file.',
@@ -2077,6 +2097,30 @@ const PARAMETERIZED = {
   'notifications.channelUnknown': {
     fr: (list: string) => `Ce canal n'existe pas. Attendu\u202f: ${list}.`,
     en: (list: string) => `That channel does not exist. Expected: ${list}.`,
+  },
+  'shareLink.noteTooLong': {
+    fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The note is ${enChars(n)} at the longest.`,
+  },
+  'shareLink.tokenTooLong': {
+    fr: (n: string) => `Le lien fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The link is ${enChars(n)} at the longest.`,
+  },
+  'shareLink.codeTooLong': {
+    fr: (n: string) => `Le code fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The code is ${enChars(n)} at the longest.`,
+  },
+  'shareLink.chartUnknown': {
+    fr: (list: string) => `Graphique inconnu. Attendu\u202f: ${list}.`,
+    en: (list: string) => `Unknown chart. Expected: ${list}.`,
+  },
+  'shareLink.modeInvalid': {
+    fr: (list: string) => `Mode inconnu. Attendu\u202f: ${list}.`,
+    en: (list: string) => `Unknown mode. Expected: ${list}.`,
+  },
+  'shareLink.daysInvalid': {
+    fr: (list: string) => `Durée inconnue. Attendu\u202f: ${list} jours.`,
+    en: (list: string) => `Unknown duration. Expected: ${list} days.`,
   },
   'relay.silenceDaysInvalid': {
     fr: (list: string) =>

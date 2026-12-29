@@ -75,6 +75,10 @@ export const KEPT: Record<string, string> = {
     'Who receives the letter is not a figure, and an erasure is no sign of death: the relay ' +
     'keeps running, now with no accounts to list, until its owner stops it.',
   RelayEvent: 'The journal of the relay above, kept with it.',
+  ShareLink:
+    'Links the reader made by hand, each with a promise to someone about what it shows. An ' +
+    'erasure leaves them answering from an estate with nothing in it, and revoking them is ' +
+    'a button of its own on the Access tab.',
   LifeEvent:
     'What the reader said about their own life, a marriage or a child: not a figure, and ' +
     'erasing accounts does not undo it. Each one has its own delete on Parcours, and a ' +
