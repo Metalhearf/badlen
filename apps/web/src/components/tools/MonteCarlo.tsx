@@ -159,7 +159,9 @@ export function MonteCarlo() {
   const slowRate = useDeferredValue(ratePct);
   const slowYears = useDeferredValue(years);
   const slowVolatility = useDeferredValue(volatilityPct);
-  const slowCapital = useDeferredValue(capital ?? 0);
+  // The seed from the query is not deferred: a deferred null drew the whole page first
+  // for a capital of 0, with a 100 % success, before the reader's own.
+  const slowCapital = useDeferredValue(capital) ?? capital ?? 0;
 
   // Drawn once for the whole page and then only replayed: no control below can deal a
   // new set of markets, which is what makes every one of them cheap to drag.
