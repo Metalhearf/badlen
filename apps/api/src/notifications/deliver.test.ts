@@ -1,8 +1,16 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { Refused, TargetBlocked, deliver, guardedLookup, isShut, parseTarget } from './deliver';
+import net, { type AddressInfo } from 'node:net';
+import {
+  Refused,
+  TargetBlocked,
+  Unreachable,
+  deliver,
+  guardedLookup,
+  isShut,
+  parseTarget,
+} from './deliver';
 
 /* A real HTTP server on the loopback stands in for a home ntfy or webhook receiver. */
 interface Call {
@@ -148,6 +156,21 @@ describe('sending', () => {
     await expect(
       deliver('webhook', new URL(`http://127.0.0.1:${port}/x`), MESSAGE),
     ).resolves.toBeUndefined();
+  });
+
+  it('gives up on a receiver that drips its headers, whatever the idle time between bytes', async () => {
+    const server = net.createServer((socket) => {
+      socket.on('error', () => {});
+      socket.write('HTTP/1.1 200 OK\r\n');
+      const drip = setInterval(() => socket.write('X-Slow: 1\r\n'.slice(0, 1)), 20);
+      socket.on('close', () => clearInterval(drip));
+    });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    servers.push(server as unknown as http.Server);
+    const port = (server.address() as AddressInfo).port;
+    await expect(
+      deliver('webhook', new URL(`http://127.0.0.1:${port}/x`), MESSAGE, 300),
+    ).rejects.toBeInstanceOf(Unreachable);
   });
 
   it('does not follow a redirect to an address it was not asked to call', async () => {

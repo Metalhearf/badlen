@@ -81,7 +81,7 @@ export function guardedLookup(
 }
 
 /** One JSON POST; resolves with the status, never with the body, which a caller could not be shown. */
-function postJson(url: URL, body: unknown): Promise<number> {
+function postJson(url: URL, body: unknown, deadlineMs: number): Promise<number> {
   const payload = JSON.stringify(body);
   const send = url.protocol === 'https:' ? https.request : http.request;
   return new Promise((resolve, reject) => {
@@ -90,7 +90,6 @@ function postJson(url: URL, body: unknown): Promise<number> {
       {
         method: 'POST',
         lookup: guardedLookup as never,
-        timeout: TIMEOUT_MS,
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
@@ -98,16 +97,20 @@ function postJson(url: URL, body: unknown): Promise<number> {
         },
       },
       (res) => {
+        clearTimeout(deadline);
         // The body is never read: a receiver that trickles it must not hold the job.
         res.on('error', () => {});
         res.destroy();
         resolve(res.statusCode ?? 0);
       },
     );
-    req.on('timeout', () => req.destroy(new Unreachable('timeout')));
-    req.on('error', (err) =>
-      reject(err instanceof TargetBlocked ? err : new Unreachable(err.message)),
-    );
+    // A deadline for the whole call, not an idle timer: a receiver that drips its status line or
+    // headers keeps an idle timer alive, and the morning job waits for every call.
+    const deadline = setTimeout(() => req.destroy(new Unreachable('timeout')), deadlineMs);
+    req.on('error', (err) => {
+      clearTimeout(deadline);
+      reject(err instanceof TargetBlocked ? err : new Unreachable(err.message));
+    });
     req.end(payload);
   });
 }
@@ -122,7 +125,12 @@ export interface Outgoing {
  * Sends one message to an ntfy topic or a webhook. A 3xx is a refusal: redirects are never
  * followed, so an address cannot lead the server somewhere the check did not see.
  */
-export async function deliver(channel: Exclude<Channel, 'email'>, url: URL, out: Outgoing) {
+export async function deliver(
+  channel: Exclude<Channel, 'email'>,
+  url: URL,
+  out: Outgoing,
+  deadlineMs = TIMEOUT_MS,
+) {
   let status: number;
   if (channel === 'ntfy') {
     // ntfy's JSON publishing takes the title in the body, where the headers would need an
@@ -132,15 +140,19 @@ export async function deliver(channel: Exclude<Channel, 'email'>, url: URL, out:
     const base = new URL(url);
     base.pathname = `/${parts.join('/')}`;
     base.search = '';
-    status = await postJson(base, { topic, title: out.title, message: out.message });
+    status = await postJson(base, { topic, title: out.title, message: out.message }, deadlineMs);
   } else {
-    status = await postJson(url, {
-      source: 'badlen',
-      event: out.event,
-      title: out.title,
-      message: out.message,
-      at: new Date().toISOString(),
-    });
+    status = await postJson(
+      url,
+      {
+        source: 'badlen',
+        event: out.event,
+        title: out.title,
+        message: out.message,
+        at: new Date().toISOString(),
+      },
+      deadlineMs,
+    );
   }
   if (status < 200 || status >= 300) throw new Refused(status);
 }

@@ -99,8 +99,10 @@ describe('the Notifications tab', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: t('test') })));
     const refusal = await screen.findByRole('alert');
     expect(refusal.textContent).toBe('Le service a répondu 401');
-    const button = screen.getByRole('button', { name: t('test') });
-    expect(button.closest('.mt-4')!.nextElementSibling!.contains(refusal)).toBe(true);
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByRole('button', { name: t('test') }), refusal)).toBe(true);
+    expect(follows(refusal, screen.getByRole('button', { name: t('save') }))).toBe(true);
   });
 
   it('switches channel from the chip group and hides the address for e-mail', async () => {

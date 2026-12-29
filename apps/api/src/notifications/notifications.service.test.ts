@@ -208,7 +208,11 @@ describe('the morning job', () => {
       events: { ...DEFAULTS.events, bank: false },
     });
     await w.service.runFor(await owner(w), NOW);
-    // The crossing day moves with a new bank balance; still the same episode.
+    // A new bank balance already under the threshold: the crossing day is now that morning,
+    // and still the same episode.
+    await w.seed('ManualBalance', [
+      { id: 'm1b', accountId: 'a1', date: new Date('2026-07-21'), balance: '100.00' },
+    ]);
     await w.service.runFor(await owner(w), new Date('2026-07-21T07:00:00.000Z'));
     await w.service.runFor(await owner(w), new Date('2026-07-22T07:00:00.000Z'));
     expect(server.posted).toHaveLength(1);
