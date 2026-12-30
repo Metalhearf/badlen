@@ -207,20 +207,21 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
                     {t(`notifications.events.${id}.help`)}
                   </p>
                   {threshold && form.events[id] && (
-                    <TextField
-                      id={`nt-threshold-${threshold}`}
-                      label={t('notifications.threshold')}
-                      className="mt-2 max-w-40"
-                      inputMode="decimal"
-                      dense
-                      value={thresholds[threshold]}
-                      onChange={(e) => {
-                        setNotice(null);
-                        setThresholds({ ...thresholds, [threshold]: e.target.value });
-                      }}
-                      trailing="€"
-                      autoComplete="off"
-                    />
+                    <div className="mt-2 max-w-40">
+                      <TextField
+                        id={`nt-threshold-${threshold}`}
+                        label={t('notifications.threshold')}
+                        inputMode="decimal"
+                        dense
+                        value={thresholds[threshold]}
+                        onChange={(e) => {
+                          setNotice(null);
+                          setThresholds({ ...thresholds, [threshold]: e.target.value });
+                        }}
+                        trailing="€"
+                        autoComplete="off"
+                      />
+                    </div>
                   )}
                 </div>
                 <Switch
