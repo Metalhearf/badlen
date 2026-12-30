@@ -49,7 +49,6 @@ function Bars({ rows }: { rows: { label: string; pct: number; amount?: string }[
 }
 
 function Curve({ curve, label }: { curve: { date: string; index: number }[]; label: string }) {
-  if (curve.length < 2) return null;
   const values = curve.map((p) => p.index);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -90,14 +89,18 @@ function Charts({ view }: { view: SharedView }) {
               })}
             </p>
           )}
-          <Curve
-            curve={netWorth.curve}
-            label={t('sharedPage.curveLabel', {
-              from: netWorth.curve[0]?.index,
-              to: netWorth.curve.at(-1)?.index,
-            })}
-          />
-          <p className="text-xs text-ink-faint">{t('sharedPage.curveNote')}</p>
+          {netWorth.curve.length >= 2 && (
+            <>
+              <Curve
+                curve={netWorth.curve}
+                label={t('sharedPage.curveLabel', {
+                  from: netWorth.curve[0]?.index,
+                  to: netWorth.curve.at(-1)?.index,
+                })}
+              />
+              <p className="text-xs text-ink-faint">{t('sharedPage.curveNote')}</p>
+            </>
+          )}
         </section>
       )}
       {allocation && (
@@ -112,7 +115,7 @@ function Charts({ view }: { view: SharedView }) {
           />
         </section>
       )}
-      {spending && (
+      {spending && spending.categories.length > 0 && (
         <section className="rounded-[var(--radius)] border border-line p-5">
           <h2 className="mb-3 font-display text-lg tracking-tight">{t('sharedPage.spending')}</h2>
           <Bars

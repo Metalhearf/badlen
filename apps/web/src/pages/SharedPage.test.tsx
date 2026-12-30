@@ -63,6 +63,18 @@ describe('the page a share link opens', () => {
     expect(root.textContent).not.toMatch(/€/);
   });
 
+  it('shows the curve note only with a curve, and no spending section without a category', async () => {
+    post.mockResolvedValue({
+      ...PROPORTIONS,
+      netWorth: { changePct: 0, curve: [{ date: '2026-12-30', index: 100 }] },
+      spending: { categories: [] },
+    });
+    await mount();
+    expect(root.textContent).toContain(label('sharedPage.netWorth'));
+    expect(root.textContent).not.toContain(label('sharedPage.curveNote'));
+    expect(root.textContent).not.toContain(label('sharedPage.spending'));
+  });
+
   it('removes its meta tags when it closes', async () => {
     post.mockResolvedValue(PROPORTIONS);
     await mount();
