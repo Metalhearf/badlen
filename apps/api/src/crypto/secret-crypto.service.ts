@@ -30,8 +30,8 @@ export const secretContext = {
  * restored export happens to carry; and the mail server password inside the one
  * `AppSetting` row `MailService` writes, opened only to hand it to a transport; and the
  * opening code of a relay (`Relay.code`), opened on the night it seals the letter, and the
- * code of a share link (`ShareLink.code`), opened to show its owner. That is
- * the whole list, and it is worth keeping exact, because it is also the answer to what a
+ * code and the address of a share link (`ShareLink.code`, `ShareLink.token`), opened to
+ * give them back to its owner. That is the whole list, and it is worth keeping exact, because it is also the answer to what a
  * leaked `SECRET_ENCRYPTION_KEY` exposes, and the 2FA secret is the expensive half of it.
  *
  * A crypto wallet's chain and address are not on the list. They are written in the

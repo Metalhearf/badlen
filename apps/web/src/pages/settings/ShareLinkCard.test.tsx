@@ -85,6 +85,23 @@ describe('the share link card', () => {
     expect(open?.href).toBe(`${window.location.origin}/lien#${TOKEN}`);
   });
 
+  it('forgets a typed password when the form is cancelled', async () => {
+    mount();
+    await settle();
+    await click(buttonSaying(label('shareLink.new')));
+    await act(async () => {
+      const box = root.querySelector('#share-password')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        'correct horse',
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(buttonSaying(label('shareLink.cancel')));
+    await click(buttonSaying(label('shareLink.new')));
+    expect(root.querySelector<HTMLInputElement>('#share-password')!.value).toBe('');
+  });
+
   it('says a link is unreadable after a restore under another key, and offers no address for it', async () => {
     links = [{ ...LINK, token: null, code: null, unreadable: true }];
     mount();

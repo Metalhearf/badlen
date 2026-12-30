@@ -274,6 +274,7 @@ export function ShareLinkCard() {
                 onClick={() => {
                   setCreating(false);
                   setError(null);
+                  setPassword('');
                 }}
               >
                 {t('shareLink.cancel')}
