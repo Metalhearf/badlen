@@ -135,6 +135,24 @@ export const NOT_COMPARED = {
     'createdAt',
   ],
   RelayEvent: ['id', 'userId', 'at', 'kind', 'detail'],
+  // A link is never restored: one the reader revoked must not come back to life.
+  ShareLink: [
+    'id',
+    'userId',
+    'note',
+    'tokenHash',
+    'token',
+    'charts',
+    'mode',
+    'code',
+    'codeFailures',
+    'lockedAt',
+    'expiresAt',
+    'revokedAt',
+    'openCount',
+    'lastOpenedAt',
+    'createdAt',
+  ],
   // The three pieces of one secret. What a sealed file carries is the secret itself,
   // decrypted on the way out and re-encrypted under the key of whatever instance the
   // restore lands on, so the ciphertext is expected to differ and comparing it would
@@ -180,6 +198,7 @@ export const EXPECTATION = {
   LifeEvent: 'carried',
   Relay: 'never',
   RelayEvent: 'never',
+  ShareLink: 'never',
 };
 
 /**
@@ -463,6 +482,10 @@ export async function census(client, userId) {
     RelayEvent: project(
       'RelayEvent',
       await q('SELECT * FROM "RelayEvent" WHERE "userId" = $1', userId),
+    ),
+    ShareLink: project(
+      'ShareLink',
+      await q('SELECT * FROM "ShareLink" WHERE "userId" = $1', userId),
     ),
     AppSetting: [],
   };

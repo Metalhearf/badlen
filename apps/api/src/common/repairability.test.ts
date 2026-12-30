@@ -97,6 +97,15 @@ const INVENTORY: Record<string, Surface> = {
     },
     remove: 'DELETE /api-keys/:id',
   },
+  ShareLink: {
+    create: 'POST /share-links',
+    edit: {
+      none:
+        'A link that was sent is never edited: its charts are what the person was promised. ' +
+        'To change them the reader revokes it and creates another.',
+    },
+    remove: 'DELETE /share-links/:id',
+  },
   RefreshToken: {
     create: 'POST /auth/login',
     edit: {

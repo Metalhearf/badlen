@@ -22,6 +22,9 @@ const NEVER_CACHE = new Set(['/index.html', '/sw.js', '/registerSW.js']);
 const IMMUTABLE_PREFIX = '/assets/';
 const ONE_YEAR_SECONDS = 31_536_000;
 
+/** The address of the page a share link opens; web's route of the same name. */
+const SHARED_PAGE_PATH = '/lien';
+
 /** True for the API's own paths, which must reach the Nest router untouched. Case-blind, as that router is. */
 export function isApiPath(path: string): boolean {
   return /^\/api(\/|$)/i.test(path);
@@ -86,6 +89,8 @@ export function spaHandler(root: string): RequestHandler {
         return;
       }
       res.setHeader('Cache-Control', 'no-cache');
+      // A shared estate's page: no search engine keeps it, whatever the script later says.
+      if (req.path === SHARED_PAGE_PATH) res.setHeader('X-Robots-Tag', 'noindex');
       // `root` plus a relative name: `send` refuses any dot-prefixed segment of an absolute
       // path, so a checkout under ~/.something would 404 every client route.
       res.sendFile('index.html', { root }, (sendErr) => {

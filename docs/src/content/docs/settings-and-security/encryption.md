@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Badlen uses two keys, for unrelated jobs. One seals four secrets in the database; the
+Badlen uses two keys, for unrelated jobs. One seals six secrets in the database; the
 other seals a file you downloaded. Neither can stand in for the other.
 
 ## The instance key
@@ -14,7 +14,7 @@ other seals a file you downloaded. Neither can stand in for the other.
 instance refuses to start without it. Everything it encrypts is encrypted with AES-256-GCM, at
 rest, in the database.
 
-It seals exactly four things:
+It seals exactly six things:
 
 - **Your two-factor secret**, written when you enrol an authenticator app and opened again on
   every code check.
@@ -24,10 +24,12 @@ It seals exactly four things:
   one. The relay seals the letter without you, so the instance has to be able to read it. That
   weakens nothing: whoever holds the database and the `.env` already reads your accounts in the
   clear.
+- **The address and the opening code of a [read-only link](/settings-and-security/share-links/)**,
+  so the list can show them to you again, from any browser, for you to hand over.
 - **The SMTP password** an administrator saves on the administration screen, so the
   instance can send mail.
 
-It seals nothing else, so those four are all a leaked key would expose.
+It seals nothing else, so those six are all a leaked key would expose.
 
 Each value is sealed to its place, the account and the kind of secret it belongs to: copied onto
 another row of the database, it no longer opens. Each also carries an identifier of the key that
@@ -62,7 +64,7 @@ your password manager the moment you type it.
 
 ## Restoring under a different key
 
-A `pg_dump` carries the ciphertext of those four secrets and none of the key, so a restore into an
+A `pg_dump` carries the ciphertext of those six secrets and none of the key, so a restore into an
 instance holding a different key gives every figure back but none of the sealed values. [Restoring
 under another key](/administration/reload-dump/#under-another-key) covers that case and the way out
 of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different place, and why a

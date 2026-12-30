@@ -35,8 +35,8 @@ stack's own network. The `grep` line is the check worth keeping: a dump that was
 leaves a large, normal-looking file behind, and only the completion marker tells you it is whole.
 
 Keep a copy of `.env` with the dump, or at least its `SECRET_ENCRYPTION_KEY` line. The dump holds
-four secrets encrypted under that key (second factors, provider keys, relay opening codes and the
-mail server password), and [Restoring under another
+six secrets encrypted under that key (second factors, provider keys, relay opening codes, read-only
+link addresses and codes and the mail server password), and [Restoring under another
 key](/administration/reload-dump/#under-another-key) says what a restore without it loses.
 
 ## How often

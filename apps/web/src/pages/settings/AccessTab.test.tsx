@@ -234,7 +234,8 @@ describe('the keys on the demonstration account', () => {
 
     expect(says(i18n.t('settings:apiKeys.title'))).toBe(true);
     expect(says(i18n.t('settings:apiKeys.new'))).toBe(true);
-    expect(root.querySelectorAll('[inert]')).toHaveLength(1);
+    // The keys and the share links: each card is veiled on its own.
+    expect(root.querySelectorAll('[inert]')).toHaveLength(2);
     expect(reachable(root)).toEqual([]);
   });
 

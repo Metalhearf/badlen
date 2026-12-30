@@ -67,6 +67,9 @@ const AliveLink = retryingLazy(() =>
 const RelativeConfirm = retryingLazy(() =>
   import('./pages/RelayPages').then((m) => ({ default: m.RelativeConfirm })),
 );
+const SharedPage = retryingLazy(() =>
+  import('./pages/SharedPage').then((m) => ({ default: m.SharedPage })),
+);
 const RelativeDossier = retryingLazy(() =>
   import('./pages/RelayPages').then((m) => ({ default: m.RelativeDossier })),
 );
@@ -149,6 +152,15 @@ export function App() {
                   element={
                     <Suspense fallback={null}>
                       <RelativeDossier />
+                    </Suspense>
+                  }
+                />
+                {/* A shared estate: opened by a link, with no account. */}
+                <Route
+                  path="/lien"
+                  element={
+                    <Suspense fallback={null}>
+                      <SharedPage />
                     </Suspense>
                   }
                 />

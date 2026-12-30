@@ -15,20 +15,23 @@ export interface EncryptedSecret {
 export const secretContext = {
   totp: (userId: string) => `totp:${userId}`,
   relayCode: (userId: string) => `relay-code:${userId}`,
+  shareCode: (linkId: string) => `share-code:${linkId}`,
+  shareToken: (linkId: string) => `share-token:${linkId}`,
   smtpPassword: 'smtp-password',
   credential: (userId: string, provider: string) => `credential:${userId}:${provider}`,
 };
 
 /**
- * AES-256-GCM encryption for the four things this build keeps encrypted at rest.
+ * AES-256-GCM encryption for the six things this build keeps encrypted at rest.
  *
  * The TOTP secret on `User.totpSecret`, written by `AuthService.setupTotp` and opened
  * again on every code check; the value of a `Credential` row, which today is one
  * of `CREDENTIAL_PROVIDERS` (moralis alone) or whatever provider name an older build or a
  * restored export happens to carry; and the mail server password inside the one
  * `AppSetting` row `MailService` writes, opened only to hand it to a transport; and the
- * opening code of a relay (`Relay.code`), opened on the night it seals the letter. That is
- * the whole list, and it is worth keeping exact, because it is also the answer to what a
+ * opening code of a relay (`Relay.code`), opened on the night it seals the letter, and the
+ * code and the address of a share link (`ShareLink.code`, `ShareLink.token`), opened to
+ * give them back to its owner. That is the whole list, and it is worth keeping exact, because it is also the answer to what a
  * leaked `SECRET_ENCRYPTION_KEY` exposes, and the 2FA secret is the expensive half of it.
  *
  * A crypto wallet's chain and address are not on the list. They are written in the

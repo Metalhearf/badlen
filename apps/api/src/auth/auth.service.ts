@@ -580,6 +580,13 @@ export class AuthService implements OnApplicationBootstrap {
     return affectedRows === 1;
   }
 
+  /** The password alone, for what outlives a session without handing out an account-wide key. */
+  async requirePassword(userId: string, password: string): Promise<void> {
+    const user = await this.requireUser(userId);
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+  }
+
   /** The password, then the second factor: a wrong password never spends a recovery code. */
   async requireOwner(
     userId: string,

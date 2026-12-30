@@ -50,8 +50,9 @@ your figures.
 ## Under another key
 
 Restoring a `pg_dump` into an instance whose `.env` holds another `SECRET_ENCRYPTION_KEY` half
-works. Every figure comes back, and so does your password. Four secrets do not: your provider keys,
-your second factor, your relay's opening code and the mail server password. The dump holds them
+works. Every figure comes back, and so does your password. Six secrets do not: your provider keys,
+your second factor, your relay's opening code, the address and code of your read-only links and the mail server
+password. The dump holds them
 encrypted and holds none of the key, which is in your `.env` and only there.
 
 The figures come back untouched because none of them was ever encrypted: accounts, balances,
@@ -93,6 +94,13 @@ card. **Code on paper**, with your password, draws a new code; print it and hand
 paper no longer opens anything. Until you do, the night the letter is due its sending
 fails and is tried again the next night, which the card's journal shows.
 
+### Your read-only links' addresses and codes
+
+A [link](/settings-and-security/share-links/) you already sent keeps opening the page, but its
+address and its code can no longer be read back to you, and a code nobody can type still counts
+every try toward the lock. Settings → Access says **Address or code unreadable** on the link's line.
+Revoke it and create another.
+
 ### The mail server password
 
 Only when the mail server was saved under Settings → Administration rather than in `.env`. The
@@ -102,7 +110,7 @@ not encrypted and is not affected.
 
 ### The cost of a lost key
 
-Losing the key costs you your provider keys, a new opening code for a relay that had one, the mail
+Losing the key costs you your provider keys, a new opening code for a relay that had one, a new read-only link for each one you had made, the mail
 server password if it was saved on the screen, and one detour through 2FA for the accounts that had
 it turned on. No figure is lost.
 

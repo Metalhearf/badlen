@@ -19,3 +19,4 @@ export * from './payroll.js';
 export * from './timeline.js';
 export * from './avatar.js';
 export * from './forecast.js';
+export * from './share-links.js';

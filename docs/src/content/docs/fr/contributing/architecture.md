@@ -201,10 +201,10 @@ pourrait se connecter en se faisant passer pour le propriétaire, sur l'écran m
 
 ### Chiffré au repos
 
-Quatre informations sont chiffrées au repos en AES-256-GCM, avec la clé
+Six informations sont chiffrées au repos en AES-256-GCM, avec la clé
 `SECRET_ENCRYPTION_KEY` : le secret TOTP d'un compte où la 2FA est activée, les clés de
 fournisseur qu'un lecteur donne dans l'écran des réglages, le code d'ouverture d'un relais de
-transmission, et le mot de passe du serveur de messagerie quand l'écran d'administration en a
+transmission, l'adresse et le code d'un lien de partage, et le mot de passe du serveur de messagerie quand l'écran d'administration en a
 enregistré un. L'adresse d'un portefeuille
 crypto n'en fait pas partie : publique par nature, elle est stockée en clair. Chaque valeur
 est scellée avec sa place en données associées (`secretContext` dans

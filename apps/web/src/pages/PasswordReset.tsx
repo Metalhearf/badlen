@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +11,10 @@ import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 // The shell the password routes and the address confirmation share, so its `main`
 // landmark covers them. Like the sign-in screen, these pages sit outside AppLayout and
 // therefore had no main landmark and no region containing their nodes.
-export function AuthCard({ children }: { children: ReactNode }) {
+export function AuthCard({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
-      <div className="w-full max-w-sm animate-rise">
+      <div className={clsx('w-full animate-rise', wide ? 'max-w-2xl' : 'max-w-sm')}>
         <div className="mb-8 flex items-center gap-2">
           <img src="/brand-mark.svg" alt="" className="h-7 w-7 shrink-0" />
           <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>

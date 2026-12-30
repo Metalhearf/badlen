@@ -15,18 +15,24 @@ import { LoadError } from '../../components/LoadError';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
+import { ShareLinkCard } from './ShareLinkCard';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 /**
- * "Access": what may reach this instance's figures from outside, which is the API keys a
- * reader hands a script or an assistant. The keys Badlen itself reads a source with sit with
+ * "Access": what may reach this instance's figures from outside: the API keys a reader
+ * hands a script or an assistant, and the read-only links they give a person. The keys Badlen itself reads a source with sit with
  * that source, under "Syncs".
  *
  * A tab of its own and not the bottom of "Security": those cards answer "is my account
  * mine", this one "what can reach my figures, and how far in".
  */
 export function AccessTab() {
-  return <ApiKeysCard />;
+  return (
+    <div className="flex flex-col gap-6">
+      <ApiKeysCard />
+      <ShareLinkCard />
+    </div>
+  );
 }
 
 interface ApiKeyInfo {

@@ -19,6 +19,6 @@ import { SnapshotsController } from './snapshots.controller';
     SnapshotsService,
     DashboardService,
   ],
-  exports: [ValuationService, AccountsService, SnapshotsService],
+  exports: [ValuationService, AccountsService, SnapshotsService, DashboardService],
 })
 export class AccountsModule {}
