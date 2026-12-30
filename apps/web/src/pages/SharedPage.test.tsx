@@ -75,6 +75,16 @@ describe('the page a share link opens', () => {
     expect(root.textContent).not.toContain(label('sharedPage.spending'));
   });
 
+  it('shows the curve note and the spending section when there is a curve and a category', async () => {
+    post.mockResolvedValue({
+      ...PROPORTIONS,
+      spending: { categories: [{ category: 'Auto et moto', pct: 100 }] },
+    });
+    await mount();
+    expect(root.textContent).toContain(label('sharedPage.curveNote'));
+    expect(root.textContent).toContain(label('sharedPage.spending'));
+  });
+
   it('removes its meta tags when it closes', async () => {
     post.mockResolvedValue(PROPORTIONS);
     await mount();
