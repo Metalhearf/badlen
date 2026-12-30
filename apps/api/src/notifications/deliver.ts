@@ -109,31 +109,39 @@ function postJson(url: URL, body: unknown, deadlineMs: number): Promise<number> 
     guardedLookup(hostname, { all: true }, (err, addresses) => {
       if (err) return done(err instanceof TargetBlocked ? err : new Unreachable(err.message));
       if (settled) return;
-      const target = (addresses as LookupAddress[])[0]!;
-      req = send(
-        {
-          method: 'POST',
-          host: target.address,
-          family: target.family,
-          port: url.port,
-          path: `${url.pathname}${url.search}`,
-          servername: isIP(hostname) ? undefined : hostname,
-          headers: {
-            Host: url.host,
-            'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(payload),
-            'User-Agent': 'badlen',
+      // A name may resolve to several addresses of which only one answers, as `localhost` does
+      // when a server listens on IPv4 alone: each checked address is tried in turn.
+      const attempt = (rest: LookupAddress[]) => {
+        const target = rest[0]!;
+        req = send(
+          {
+            method: 'POST',
+            host: target.address,
+            family: target.family,
+            port: url.port,
+            path: `${url.pathname}${url.search}`,
+            servername: isIP(hostname) ? undefined : hostname,
+            headers: {
+              Host: url.host,
+              'Content-Type': 'application/json',
+              'Content-Length': Buffer.byteLength(payload),
+              'User-Agent': 'badlen',
+            },
           },
-        },
-        (res) => {
-          // The body is never read: a receiver that trickles it must not hold the job.
-          res.on('error', () => {});
-          res.destroy();
-          done(res.statusCode ?? 0);
-        },
-      );
-      req.on('error', (e) => done(new Unreachable(e.message)));
-      req.end(payload);
+          (res) => {
+            // The body is never read: a receiver that trickles it must not hold the job.
+            res.on('error', () => {});
+            res.destroy();
+            done(res.statusCode ?? 0);
+          },
+        );
+        req.on('error', (e) => {
+          if (rest.length > 1 && !settled) attempt(rest.slice(1));
+          else done(new Unreachable(e.message));
+        });
+        req.end(payload);
+      };
+      attempt(addresses as LookupAddress[]);
     });
   });
 }

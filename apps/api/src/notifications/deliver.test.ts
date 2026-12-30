@@ -125,6 +125,13 @@ describe('sending', () => {
     ]);
   });
 
+  it('reaches a server listening on IPv4 alone through a name that also resolves to IPv6', async () => {
+    const { calls, base } = await receiver();
+    const port = new URL(base).port;
+    await deliver('ntfy', new URL(`http://localhost:${port}/badlen-bill`), MESSAGE);
+    expect(calls).toHaveLength(1);
+  });
+
   it('posts a webhook message with the event, the texts and a date', async () => {
     const { calls, base } = await receiver();
     await deliver('webhook', new URL(`${base}/api/webhook/badlen`), MESSAGE);
