@@ -66,7 +66,7 @@ describe('the addresses the server will not call', () => {
     expect(() => parseTarget('webhook', 'http://[fe80::1]/hook')).toThrow(TargetBlocked);
   });
 
-  it('refuses a name that resolves to one, at the moment of connecting', () => {
+  it('refuses a name that resolves to one, before connecting', () => {
     const answers =
       (...addresses: string[]) =>
       (_host: string, cb: (e: null, a: { address: string; family: number }[]) => void) =>
@@ -76,17 +76,12 @@ describe('the addresses the server will not call', () => {
         );
     const run = (...addresses: string[]) => {
       let out: unknown;
-      guardedLookup(
-        'hook.example',
-        {},
-        (err, address) => (out = err ?? address),
-        answers(...addresses),
-      );
+      guardedLookup('hook.example', (err, found) => (out = err ?? found), answers(...addresses));
       return out;
     };
     expect(run('169.254.169.254')).toBeInstanceOf(TargetBlocked);
     expect(run('192.168.1.10', '169.254.169.254')).toBeInstanceOf(TargetBlocked);
-    expect(run('192.168.1.10')).toBe('192.168.1.10');
+    expect(run('192.168.1.10')).toEqual([{ address: '192.168.1.10', family: 4 }]);
   });
 });
 
@@ -130,6 +125,38 @@ describe('sending', () => {
     const port = new URL(base).port;
     await deliver('ntfy', new URL(`http://localhost:${port}/badlen-bill`), MESSAGE);
     expect(calls).toHaveLength(1);
+  });
+
+  it('moves on from an address that never answers to the next one', async () => {
+    const { calls, base } = await receiver();
+    const port = new URL(base).port;
+    const names = (_h: string, cb: (e: null, a: { address: string; family: number }[]) => void) =>
+      cb(null, [
+        { address: '192.0.2.1', family: 4 },
+        { address: '127.0.0.1', family: 4 },
+      ]);
+    await deliver('ntfy', new URL(`http://hook.example:${port}/badlen-bill`), MESSAGE, 5000, names);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('does not send a message again to the next address once one was connected', async () => {
+    let reads = 0;
+    const server = net.createServer((socket) => {
+      reads++;
+      socket.once('data', () => socket.destroy());
+    });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const port = (server.address() as AddressInfo).port;
+    const twice = (_h: string, cb: (e: null, a: { address: string; family: number }[]) => void) =>
+      cb(null, [
+        { address: '127.0.0.1', family: 4 },
+        { address: '127.0.0.1', family: 4 },
+      ]);
+    await expect(
+      deliver('ntfy', new URL(`http://hook.example:${port}/badlen-bill`), MESSAGE, 2000, twice),
+    ).rejects.toBeInstanceOf(Unreachable);
+    server.close();
+    expect(reads).toBe(1);
   });
 
   it('posts a webhook message with the event, the texts and a date', async () => {

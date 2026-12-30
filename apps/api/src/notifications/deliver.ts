@@ -55,94 +55,121 @@ export function isShut(address: string): boolean {
   return mapped ? shut.check(mapped, 'ipv4') : shut.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
+type Resolver = (host: string, cb: (err: Error | null, addresses: LookupAddress[]) => void) => void;
+
+const CONNECT_MS = 250;
+
 /**
- * What a host resolves to. The caller connects to the address returned here, never to the name
- * again, because a second resolution could answer differently.
+ * What a host resolves to, all of it checked. The caller connects to these addresses, never to
+ * the name again, because a second resolution could answer differently.
  */
 export function guardedLookup(
   hostname: string,
-  options: { all?: boolean },
-  callback: (err: Error | null, address: string | LookupAddress[], family?: number) => void,
-  resolve: (host: string, cb: (err: Error | null, addresses: LookupAddress[]) => void) => void = (
-    host,
-    cb,
-  ) => dnsLookup(host, { all: true }, cb),
+  callback: (err: Error | null, addresses: LookupAddress[]) => void,
+  resolve: Resolver = (host, cb) => dnsLookup(host, { all: true }, cb),
 ): void {
   resolve(hostname, (err, addresses) => {
-    if (err) return callback(err, '', 0);
+    if (err) return callback(err, []);
     const open = addresses.filter((a) => !isShut(a.address));
     // One refused answer among several refuses the name: a client may pick any of them.
     if (open.length < addresses.length || open.length === 0) {
-      return callback(new TargetBlocked(hostname), '', 0);
+      return callback(new TargetBlocked(hostname), []);
     }
-    if (options.all) return callback(null, open);
-    callback(null, open[0]!.address, open[0]!.family);
+    callback(null, open);
   });
 }
 
 /**
  * One JSON POST; resolves with the status, never with the body, which a caller could not be shown.
- * The name is resolved and checked first and the request goes to that very address, so a DNS
- * answer cannot change between the check and the connection; the name stays in the Host header
- * and the TLS server name.
+ * The name stays in the Host header and the TLS server name.
  */
-function postJson(url: URL, body: unknown, deadlineMs: number): Promise<number> {
+function postJson(
+  url: URL,
+  body: unknown,
+  deadlineMs: number,
+  resolve?: Resolver,
+): Promise<number> {
   const payload = JSON.stringify(body);
   const send = url.protocol === 'https:' ? https.request : http.request;
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
-  return new Promise((resolve, reject) => {
+  return new Promise((ok, fail) => {
     let req: http.ClientRequest | undefined;
+    let settled = false;
+    // A deadline for the whole call, not an idle timer: a receiver that drips its status line or
+    // headers keeps an idle timer alive, and the morning job waits for every call.
     const deadline = setTimeout(() => {
       done(new Unreachable('timeout'));
       req?.destroy();
     }, deadlineMs);
-    let settled = false;
     const done = (outcome: number | Error) => {
       if (settled) return;
       settled = true;
       clearTimeout(deadline);
-      if (typeof outcome === 'number') resolve(outcome);
-      else reject(outcome);
+      if (typeof outcome === 'number') ok(outcome);
+      else fail(outcome);
     };
-    // A deadline for the whole call, not an idle timer: a receiver that drips its status line or
-    // headers keeps an idle timer alive, and the morning job waits for every call.
-    guardedLookup(hostname, { all: true }, (err, addresses) => {
-      if (err) return done(err instanceof TargetBlocked ? err : new Unreachable(err.message));
-      if (settled) return;
-      // A name may resolve to several addresses of which only one answers, as `localhost` does
-      // when a server listens on IPv4 alone: each checked address is tried in turn.
-      const attempt = (rest: LookupAddress[]) => {
-        const target = rest[0]!;
-        req = send(
-          {
-            method: 'POST',
-            host: target.address,
-            family: target.family,
-            port: url.port,
-            path: `${url.pathname}${url.search}`,
-            servername: isIP(hostname) ? undefined : hostname,
-            headers: {
-              Host: url.host,
-              'Content-Type': 'application/json',
-              'Content-Length': Buffer.byteLength(payload),
-              'User-Agent': 'badlen',
+    guardedLookup(
+      hostname,
+      (err, addresses) => {
+        if (err) return done(err instanceof TargetBlocked ? err : new Unreachable(err.message));
+        if (settled) return;
+        // A name may list an address that never answers, such as an IPv6 one on a network
+        // without IPv6: the next is tried only while no connection was made, so a message that
+        // reached a server is never sent twice.
+        const attempt = (rest: LookupAddress[]) => {
+          const target = rest[0]!;
+          const more = rest.length > 1;
+          let moved = false;
+          const next = () => {
+            if (moved || settled) return;
+            moved = true;
+            attempt(rest.slice(1));
+          };
+          req = send(
+            {
+              method: 'POST',
+              host: target.address,
+              family: target.family,
+              port: url.port,
+              path: `${url.pathname}${url.search}`,
+              servername: isIP(hostname) ? undefined : hostname,
+              headers: {
+                Host: url.host,
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(payload),
+                'User-Agent': 'badlen',
+              },
             },
-          },
-          (res) => {
-            // The body is never read: a receiver that trickles it must not hold the job.
-            res.on('error', () => {});
-            res.destroy();
-            done(res.statusCode ?? 0);
-          },
-        );
-        req.on('error', (e) => {
-          if (rest.length > 1 && !settled) attempt(rest.slice(1));
-          else done(new Unreachable(e.message));
-        });
-        req.end(payload);
-      };
-      attempt(addresses as LookupAddress[]);
-    });
+            (res) => {
+              // The body is never read: a receiver that trickles it must not hold the job.
+              res.on('error', () => {});
+              res.destroy();
+              done(res.statusCode ?? 0);
+            },
+          );
+          let connected = false;
+          const current = req;
+          current.on('socket', (socket) => {
+            if (!socket.connecting) {
+              connected = true;
+              return;
+            }
+            const timer = more ? setTimeout(() => (current.destroy(), next()), CONNECT_MS) : null;
+            socket.once('connect', () => {
+              connected = true;
+              if (timer) clearTimeout(timer);
+            });
+          });
+          current.on('error', (e) => {
+            if (more && !connected) next();
+            else done(new Unreachable(e.message));
+          });
+          current.end(payload);
+        };
+        attempt(addresses);
+      },
+      resolve,
+    );
   });
 }
 
@@ -161,6 +188,7 @@ export async function deliver(
   url: URL,
   out: Outgoing,
   deadlineMs = TIMEOUT_MS,
+  resolve?: Resolver,
 ) {
   let status: number;
   if (channel === 'ntfy') {
@@ -171,7 +199,12 @@ export async function deliver(
     const base = new URL(url);
     base.pathname = `/${parts.join('/')}`;
     base.search = '';
-    status = await postJson(base, { topic, title: out.title, message: out.message }, deadlineMs);
+    status = await postJson(
+      base,
+      { topic, title: out.title, message: out.message },
+      deadlineMs,
+      resolve,
+    );
   } else {
     status = await postJson(
       url,
@@ -183,6 +216,7 @@ export async function deliver(
         at: new Date().toISOString(),
       },
       deadlineMs,
+      resolve,
     );
   }
   if (status < 200 || status >= 300) throw new Refused(status);
