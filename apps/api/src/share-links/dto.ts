@@ -11,8 +11,13 @@ import {
 } from 'class-validator';
 import { SHARE_CHARTS, SHARE_DAYS, SHARE_MODES } from '@badlen/shared';
 import { says, saysLimit } from '../common/dto-message';
+import { IsPasswordProof } from '../auth/dto';
 
+/** A link outlives the session that made it, so making one takes the password. */
 export class CreateShareLinkDto {
+  @IsPasswordProof()
+  password!: string;
+
   @IsString(says('shareLink.noteNotText'))
   @IsNotEmpty(says('shareLink.noteEmpty'))
   @MaxLength(120, saysLimit('shareLink.noteTooLong'))

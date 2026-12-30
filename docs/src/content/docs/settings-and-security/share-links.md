@@ -26,15 +26,15 @@ Each link has its own settings:
 - **A 6-digit code.** On by default. Give it separately from the link, in another message. Five
   wrong codes close the link for the day.
 
-The address is shown when the link is created. Only a fingerprint of it stays on the server, so
-**Copy** and **Open** work from the browser that created the link; a link made in another
-browser is listed without them.
+Creating a link asks for your password, because a link outlives the session that made it. No
+two-factor code is asked. The instance looks a link up by a fingerprint of its secret, and also
+keeps the secret itself encrypted, so the list can give the address again from any browser, after
+a sign-out too.
 
 ## The list
 
 The card lists your live links, each with its note, its charts, its mode, its end date, how
-many times it was opened and when last, its code, **Copy**, **Open** (the page as the person sees
-it) and **Revoke**.
+many times it was opened and when last, its code, **Copy** (its address), **Open** (the page as the person sees it) and **Revoke**.
 
 **Revoke** takes effect on the next request: the page stops opening at once. A link that was sent
 is never edited, so the person never sees more than they were given. To change the charts,

@@ -16,12 +16,13 @@ export const secretContext = {
   totp: (userId: string) => `totp:${userId}`,
   relayCode: (userId: string) => `relay-code:${userId}`,
   shareCode: (linkId: string) => `share-code:${linkId}`,
+  shareToken: (linkId: string) => `share-token:${linkId}`,
   smtpPassword: 'smtp-password',
   credential: (userId: string, provider: string) => `credential:${userId}:${provider}`,
 };
 
 /**
- * AES-256-GCM encryption for the five things this build keeps encrypted at rest.
+ * AES-256-GCM encryption for the six things this build keeps encrypted at rest.
  *
  * The TOTP secret on `User.totpSecret`, written by `AuthService.setupTotp` and opened
  * again on every code check; the value of a `Credential` row, which today is one

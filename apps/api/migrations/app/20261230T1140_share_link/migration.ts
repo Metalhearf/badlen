@@ -1,8 +1,8 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/3ec8af7b1a1db7ae8d959897651c4ab51eab721705bc81e3ba622faff3e40b6b/contract';
-import endContract from '../../snapshots/3ec8af7b1a1db7ae8d959897651c4ab51eab721705bc81e3ba622faff3e40b6b/contract.json' with { type: 'json' };
 import type { Contract as Start } from '../../snapshots/654890970a03f7a86a5be1dcc0cb8d6e7a027aaf0d057ca6f7d7daabb423d1b6/contract';
 import startContract from '../../snapshots/654890970a03f7a86a5be1dcc0cb8d6e7a027aaf0d057ca6f7d7daabb423d1b6/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/fbe332647563c979989172772c1332017a2c87ca3bb10e24902f6fb2780a787c/contract';
+import endContract from '../../snapshots/fbe332647563c979989172772c1332017a2c87ca3bb10e24902f6fb2780a787c/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -56,6 +56,7 @@ export default class M extends Migration<Start, End> {
           col('revokedAt', 'timestamp(3)', {
             codecRef: { codecId: 'pg/timestamp-date@1', typeParams: { precision: 3 } },
           }),
+          col('token', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('tokenHash', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('userId', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
         ],

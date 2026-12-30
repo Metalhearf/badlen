@@ -219,6 +219,8 @@ model ShareLink {
   note         String
   // SHA-256 of the token that rides after the # of the address.
   tokenHash    String
+  // The token itself, encrypted like the code, so the owner's list can give the address again.
+  token        String
   // A non-empty subset of net_worth, allocation, spending.
   charts       Json(storage: jsonb)
   // proportions or amounts.

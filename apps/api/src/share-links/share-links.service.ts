@@ -65,25 +65,28 @@ export class ShareLinksService {
     const token = randomBytes(32).toString('base64url');
     const now = new Date();
     const code = dto.useCode ? sixDigits() : null;
-    // One transaction: a link must never exist without the code it was promised.
+    // One transaction: the sealed values are bound to the row's id, which the insert assigns,
+    // and a link must never exist without the code it was promised.
     const row = await this.db.transaction(async (tx: Tx) => {
       const created = await tx.orm.public.ShareLink.create({
         userId,
         note: dto.note.trim(),
         tokenHash: hashToken(token),
+        token: '',
         charts: SHARE_CHARTS.filter((c) => dto.charts.includes(c)),
         mode: dto.mode,
         code: null,
         expiresAt: new Date(now.getTime() + dto.days * DAY),
       });
-      if (code !== null) {
-        await tx.orm.public.ShareLink.where({ id: created.id }).updateAll({
-          code: JSON.stringify(this.secrets.encrypt(code, secretContext.shareCode(created.id))),
-        });
-      }
+      const sealed = (value: string, context: string) =>
+        JSON.stringify(this.secrets.encrypt(value, context));
+      await tx.orm.public.ShareLink.where({ id: created.id }).updateAll({
+        token: sealed(token, secretContext.shareToken(created.id)),
+        ...(code !== null && { code: sealed(code, secretContext.shareCode(created.id)) }),
+      });
       return created;
     });
-    return { ...this.listed({ ...row, code: null }, code), token };
+    return { ...this.listed({ ...row, code: null, token: '' }, code, token), token };
   }
 
   /** The owner's links still alive, newest first, each with the code to hand over separately. */
@@ -93,7 +96,7 @@ export class ShareLinksService {
       .where((l) => l.expiresAt.gt(now))
       .orderBy((l) => l.createdAt.desc())
       .all();
-    return rows.map((row) => this.listed(row, this.codeOf(row)));
+    return rows.map((row) => this.listed(row, this.codeOf(row), this.tokenOf(row)));
   }
 
   /** Takes effect on the next request: the public route reads the row every time. */
@@ -246,14 +249,27 @@ export class ShareLinksService {
     }
   }
 
-  private listed(row: LinkRow, code: string | null) {
+  private tokenOf(link: LinkRow): string | null {
+    try {
+      return this.secrets.decrypt(
+        JSON.parse(link.token) as EncryptedSecret,
+        secretContext.shareToken(link.id),
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  private listed(row: LinkRow, code: string | null, token: string | null) {
     return {
       id: row.id,
       note: row.note,
       charts: row.charts as string[],
       mode: row.mode,
       code,
-      codeUnreadable: row.code !== null && code === null,
+      token,
+      // Under another key the sealed address and code cannot be opened; the link itself still works.
+      unreadable: token === null || (row.code !== null && code === null),
       expiresAt: row.expiresAt.toISOString(),
       openCount: row.openCount,
       lastOpenedAt: row.lastOpenedAt?.toISOString() ?? null,

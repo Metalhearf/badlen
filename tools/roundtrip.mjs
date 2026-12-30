@@ -141,6 +141,7 @@ export const NOT_COMPARED = {
     'userId',
     'note',
     'tokenHash',
+    'token',
     'charts',
     'mode',
     'code',

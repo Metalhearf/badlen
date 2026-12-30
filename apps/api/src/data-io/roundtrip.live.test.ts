@@ -659,6 +659,7 @@ async function garnish(db: Db, secrets: SecretCryptoService): Promise<string> {
     userId,
     note: 'Mon notaire',
     tokenHash: 'share-hash',
+    token: 'sealed-token',
     charts: ['net_worth'],
     mode: 'proportions',
     expiresAt: new Date('2030-01-01T00:00:00.000Z'),

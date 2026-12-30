@@ -1190,7 +1190,7 @@ describe('Tenant isolation: /api-keys', () => {
 describe('Tenant isolation: /share-links', () => {
   function controller(db: TestDatabase) {
     const service = new ShareLinksService(db.db, secrets, {} as never, {} as never);
-    return new ShareLinksController(service);
+    return new ShareLinksController(service, {} as never);
   }
 
   proves(
@@ -1204,6 +1204,7 @@ describe('Tenant isolation: /share-links', () => {
           userId: ALICE,
           note: 'Jade',
           tokenHash: 'ha',
+          token: 'sealed',
           charts: ['net_worth'],
           mode: 'proportions',
           expiresAt: new Date('2099-01-01'),

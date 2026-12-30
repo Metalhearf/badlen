@@ -230,6 +230,7 @@ async function world() {
     userId: alice.id,
     note: 'Jade',
     tokenHash: `la${k}`,
+    token: 'sealed',
     charts: ['net_worth'],
     mode: 'proportions',
     expiresAt: new Date('2099-01-01'),
@@ -360,6 +361,7 @@ async function world() {
     apiKeys: new ApiKeysController(new ApiKeysService(db), {} as never),
     shareLinks: new ShareLinksController(
       new ShareLinksService(db, secrets, {} as never, {} as never),
+      {} as never,
     ),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     bankSync: new BankSyncController(

@@ -16,7 +16,6 @@ import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
-import { keepShareToken, readShareTokens, shareAddress } from '../../lib/shareTokens';
 import { Button, Card, Refusal, TextField } from '../../components/ui';
 import { useRefusalFocus } from '../../lib/useRefusalFocus';
 import { LoadError } from '../../components/LoadError';
@@ -29,14 +28,14 @@ interface ShareLinkInfo {
   charts: ShareChart[];
   mode: ShareMode;
   code: string | null;
-  codeUnreadable: boolean;
+  token: string | null;
+  unreadable: boolean;
   expiresAt: string;
   openCount: number;
   lastOpenedAt: string | null;
 }
-interface CreatedShareLink extends ShareLinkInfo {
-  token: string;
-}
+
+const shareAddress = (token: string) => `${window.location.origin}/lien#${token}`;
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
@@ -66,10 +65,10 @@ export function ShareLinkCard() {
   const [mode, setMode] = useState<ShareMode>('proportions');
   const [days, setDays] = useState<number>(SHARE_DEFAULT_DAYS);
   const [useCode, setUseCode] = useState(true);
+  const [password, setPassword] = useState('');
   const [chartsMissing, setChartsMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, refused] = useRefusalFocus();
-  const [tokens, setTokens] = useState(readShareTokens);
   const [copied, setCopied] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<ShareLinkInfo | null>(null);
@@ -78,7 +77,8 @@ export function ShareLinkCard() {
 
   const create = useMutation({
     mutationFn: () =>
-      api.post<CreatedShareLink>('/share-links', {
+      api.post<ShareLinkInfo>('/share-links', {
+        password,
         note: note.trim(),
         charts,
         mode,
@@ -86,11 +86,10 @@ export function ShareLinkCard() {
         useCode,
       }),
     onSuccess: (made) => {
-      keepShareToken(made.id, made.token);
-      setTokens((cur) => ({ ...cur, [made.id]: made.token }));
       setFresh(made.id);
       setCreating(false);
       setNote('');
+      setPassword('');
       setError(null);
       void invalidate();
     },
@@ -114,8 +113,7 @@ export function ShareLinkCard() {
   };
 
   async function copy(link: ShareLinkInfo) {
-    const token = tokens[link.id];
-    if (token && (await copyText(shareAddress(token)))) {
+    if (link.token && (await copyText(shareAddress(link.token)))) {
       setCopied(link.id);
       window.setTimeout(() => setCopied((cur) => (cur === link.id ? null : cur)), 2000);
     }
@@ -257,6 +255,18 @@ export function ShareLinkCard() {
                 <span className="block text-xs text-ink-faint">{t('shareLink.codeHelp')}</span>
               </span>
             </label>
+            <div className="sm:max-w-xs">
+              <TextField
+                id="share-password"
+                type="password"
+                label={t('shareLink.password')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+              <p className="mt-1 text-xs text-ink-faint">{t('shareLink.passwordWhy')}</p>
+            </div>
             <div className="flex flex-wrap items-center justify-end gap-3">
               {error && <Refusal>{error}</Refusal>}
               <Button
@@ -279,7 +289,7 @@ export function ShareLinkCard() {
           {links && links.length > 0 ? (
             <ul className="flex flex-col divide-y divide-line">
               {links.map((link) => {
-                const address = tokens[link.id] ? shareAddress(tokens[link.id]!) : null;
+                const address = link.token ? shareAddress(link.token) : null;
                 return (
                   <li
                     key={link.id}
@@ -314,13 +324,10 @@ export function ShareLinkCard() {
                           </code>
                         </p>
                       )}
-                      {link.codeUnreadable && (
+                      {link.unreadable && (
                         <p role="alert" className="mt-1 text-xs text-negative">
-                          {t('shareLink.codeUnreadable')}
+                          {t('shareLink.unreadable')}
                         </p>
-                      )}
-                      {!address && (
-                        <p className="mt-1 text-xs text-ink-faint">{t('shareLink.noAddress')}</p>
                       )}
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-xs">

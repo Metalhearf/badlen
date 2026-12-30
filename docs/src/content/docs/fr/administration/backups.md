@@ -37,8 +37,8 @@ interrompu laisse quand même un gros fichier d'apparence normale, et seule la m
 fin garantit qu'il est complet.
 
 Gardez une copie du `.env` avec le dump, ou au moins sa ligne `SECRET_ENCRYPTION_KEY`. Le dump
-contient cinq secrets chiffrés avec cette clé (seconds facteurs, clés de fournisseur, codes
-d'ouverture des relais, codes des liens en lecture seule et mot de passe du serveur de messagerie), et [Restaurer sous une autre
+contient six secrets chiffrés avec cette clé (seconds facteurs, clés de fournisseur, codes
+d'ouverture des relais, adresses et codes des liens en lecture seule et mot de passe du serveur de messagerie), et [Restaurer sous une autre
 clé](/fr/administration/reload-dump/#sous-une-autre-clé) dit ce qu'une restauration sans elle fait
 perdre.
 

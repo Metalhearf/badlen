@@ -113,6 +113,7 @@ export const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> =
       userId: IDENTITY,
       note: SHARE_LINK,
       tokenHash: SHARE_LINK,
+      token: SHARE_LINK,
       charts: SHARE_LINK,
       mode: SHARE_LINK,
       code: SHARE_LINK,

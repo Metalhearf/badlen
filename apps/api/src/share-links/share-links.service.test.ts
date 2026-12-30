@@ -10,7 +10,9 @@ import { emptyDatabase } from '../common/test-db';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { DashboardService } from '../accounts/dashboard.service';
 import { BudgetService } from '../budget/budget.service';
+import { UnauthorizedException } from '@nestjs/common';
 import { CreateShareLinkDto } from './dto';
+import { ShareLinksController } from './share-links.controller';
 import { ShareLinksService } from './share-links.service';
 
 const TODAY = new Date('2026-12-29T10:00:00Z');
@@ -107,6 +109,7 @@ async function world() {
 }
 
 const base = {
+  password: 'correct horse',
   note: 'Jade',
   charts: ['net_worth', 'allocation', 'spending'],
   mode: 'proportions',
@@ -264,11 +267,14 @@ describe('the opening code', () => {
     expect(row!.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(row!.tokenHash).not.toContain(token);
     expect(row!.code).not.toContain(code);
+    expect(row!.token).not.toContain(token);
     expect(Buffer.from(token, 'base64url')).toHaveLength(32);
     expect(await service.list('u1')).toEqual([
       expect.objectContaining({
         note: 'Jade',
         code,
+        token,
+        unreadable: false,
         openCount: 1,
         lastOpenedAt: TODAY.toISOString(),
       }),
@@ -278,7 +284,7 @@ describe('the opening code', () => {
 });
 
 describe('a database restored under another key', () => {
-  it('lists the coded link as unreadable, so its owner revokes it instead of handing over a code that never opens', async () => {
+  it('lists every link as unreadable, so its owner revokes and recreates them instead of handing over an address or a code that cannot be read', async () => {
     const { service, serviceUnder } = await world();
     const plain = await service.create('u1', { ...base, useCode: false });
     await service.create('u1', { ...base, note: 'Notaire', useCode: true });
@@ -288,13 +294,35 @@ describe('a database restored under another key', () => {
 
     expect(listed.find((l) => l.note === 'Notaire')).toMatchObject({
       code: null,
-      codeUnreadable: true,
+      token: null,
+      unreadable: true,
     });
-    expect(listed.find((l) => l.id === plain.id)).toMatchObject({ codeUnreadable: false });
+    expect(listed.find((l) => l.id === plain.id)).toMatchObject({ token: null, unreadable: true });
   });
 });
 
 describe('creating a link', () => {
+  it('makes nothing until the password is proven, and never asks for a second factor', async () => {
+    const { service } = await world();
+    const create = vi.spyOn(service, 'create');
+    const requirePassword = vi.fn().mockRejectedValue(new UnauthorizedException());
+    const controller = new ShareLinksController(service, { requirePassword } as never);
+
+    await expect(
+      controller.create({ id: 'u1' } as never, { ...base, password: 'stolen?' } as never),
+    ).rejects.toThrow();
+    expect(requirePassword).toHaveBeenCalledWith('u1', 'stolen?');
+    expect(create).not.toHaveBeenCalled();
+    expect(await service.list('u1')).toEqual([]);
+  });
+
+  it('takes the password in the body, so a session alone cannot make a link', async () => {
+    const errors = await validate(
+      plainToInstance(CreateShareLinkDto, { ...base, password: undefined }),
+    );
+    expect(errors.map((e) => e.property)).toEqual(['password']);
+  });
+
   const check = async (body: object) =>
     (await validate(plainToInstance(CreateShareLinkDto, { ...base, ...body }))).length;
 

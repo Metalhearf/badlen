@@ -1,21 +1,26 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
+import { AuthService } from '../auth/auth.service';
 import { ThrottleCredentials } from '../common/throttling';
 import { CreateShareLinkDto, ViewShareLinkDto } from './dto';
 import { ShareLinksService } from './share-links.service';
 
 @Controller('share-links')
 export class ShareLinksController {
-  constructor(private readonly links: ShareLinksService) {}
+  constructor(
+    private readonly links: ShareLinksService,
+    private readonly auth: AuthService,
+  ) {}
 
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.links.list(user.id);
   }
 
-  /** The token comes back once: only its hash is kept. */
+  @ThrottleCredentials()
   @Post()
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateShareLinkDto) {
+  async create(@CurrentUser() user: AuthUser, @Body() dto: CreateShareLinkDto) {
+    await this.auth.requirePassword(user.id, dto.password);
     return this.links.create(user.id, dto);
   }
 

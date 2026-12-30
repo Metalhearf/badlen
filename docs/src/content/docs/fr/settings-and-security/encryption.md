@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Badlen utilise deux clés, qui servent à des choses sans rapport entre elles. L'une
-chiffre cinq secrets dans la base de données ; l'autre chiffre un fichier que vous avez
+chiffre six secrets dans la base de données ; l'autre chiffre un fichier que vous avez
 téléchargé. Aucune ne peut remplacer l'autre.
 
 ## La clé de l'instance
@@ -15,7 +15,7 @@ téléchargé. Aucune ne peut remplacer l'autre.
 32 octets, encodés en base64, et l'instance refuse de démarrer sans elle. Tout ce qu'elle
 protège est chiffré en AES-256-GCM, au repos, dans la base de données.
 
-Elle chiffre exactement cinq choses :
+Elle chiffre exactement six choses :
 
 - **Votre secret de double authentification**, enregistré quand vous associez une
   application d'authentification, et déchiffré à chaque vérification de code.
@@ -26,13 +26,13 @@ Elle chiffre exactement cinq choses :
   vous en avez choisi un. Le relais scelle la lettre sans vous : l'instance doit donc pouvoir
   le lire. Cela n'affaiblit rien : qui détient la base et le `.env` lit déjà vos comptes en
   clair.
-- **Le code d'ouverture d'un [lien en lecture seule](/fr/settings-and-security/share-links/)**,
-  si vous en avez choisi un, pour que la liste puisse vous le remontrer et que vous le
-  transmettiez séparément.
+- **L'adresse et le code d'ouverture d'un [lien en lecture seule](/fr/settings-and-security/share-links/)**,
+  pour que la liste puisse vous les remontrer, depuis n'importe quel navigateur, et que vous les
+  transmettiez.
 - **Le mot de passe SMTP** qu'un administrateur enregistre sur l'écran d'administration
   pour que l'instance envoie des e-mails.
 
-Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces cinq informations
+Elle ne chiffre rien d'autre : si cette clé fuitait, seules ces six informations
 seraient exposées.
 
 Chaque valeur est scellée à sa place, c'est-à-dire au compte et au type de secret auxquels
@@ -74,9 +74,9 @@ Enregistrez la phrase dans votre gestionnaire de mots de passe dès que vous la 
 
 ## Restaurer sous une autre clé
 
-Un `pg_dump` contient la version chiffrée de ces cinq secrets, mais pas la clé : si vous
+Un `pg_dump` contient la version chiffrée de ces six secrets, mais pas la clé : si vous
 le restaurez dans une instance qui utilise une autre clé, vous récupérez tous vos chiffres,
-mais aucun des cinq secrets. [Restaurer sous une autre
+mais aucun des six secrets. [Restaurer sous une autre
 clé](/fr/administration/reload-dump/#sous-une-autre-clé) traite ce cas en détail et explique comment
 s'en sortir. C'est pour cela qu'il faut conserver `SECRET_ENCRYPTION_KEY` avec le dump,
 mais à un autre endroit, et c'est pour cela qu'un export JSON chiffré par une phrase de

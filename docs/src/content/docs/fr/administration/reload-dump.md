@@ -54,8 +54,8 @@ vous ne vous êtes pas connecté pour vérifier vos chiffres.
 
 Restaurer un `pg_dump` dans une instance dont le `.env` contient une autre
 `SECRET_ENCRYPTION_KEY` ne fonctionne qu'à moitié. Tous les chiffres reviennent, votre mot de
-passe aussi. Cinq secrets, eux, ne reviennent pas : vos clés de fournisseur, votre second
-facteur, le code d'ouverture de votre relais, le code de vos liens en lecture seule et le mot de passe du serveur de messagerie. Le
+passe aussi. Six secrets, eux, ne reviennent pas : vos clés de fournisseur, votre second
+facteur, le code d'ouverture de votre relais, l'adresse et le code de vos liens en lecture seule et le mot de passe du serveur de messagerie. Le
 dump les contient chiffrés, mais pas la clé, qui se trouve dans votre `.env` et nulle part
 ailleurs.
 
@@ -103,12 +103,12 @@ le dit sur la carte du relais. **Code sur papier**, avec votre mot de passe, en 
 imprimez-le et remettez-le : l'ancien papier n'ouvre plus rien. D'ici là, la nuit où la lettre
 doit partir, l'envoi échoue et recommence la nuit suivante, ce que montre le journal de la carte.
 
-### Le code de vos liens en lecture seule
+### L'adresse et le code de vos liens en lecture seule
 
-Un [lien](/fr/settings-and-security/share-links/) créé avec un code continue d'ouvrir la page, mais
-le code qu'elle demande est illisible : personne ne peut le saisir et chaque essai compte vers le
-verrou. Réglages → Accès écrit **Code illisible** sur la ligne du lien. Retirez-le et créez-en un
-autre : les liens sans code ne sont pas touchés.
+Un [lien](/fr/settings-and-security/share-links/) déjà envoyé continue d'ouvrir la page, mais son
+adresse et son code ne peuvent plus vous être redonnés, et un code que personne ne peut saisir compte
+quand même chaque essai vers le verrou. Réglages → Accès écrit **Adresse ou code illisible** sur la
+ligne du lien. Retirez-le et créez-en un autre.
 
 ### Le mot de passe du serveur de messagerie
 
@@ -121,7 +121,7 @@ pas chiffré et n'est pas concerné.
 ### Le coût d'une clé perdue
 
 Perdre la clé vous coûte vos clés de fournisseur, un nouveau code pour un relais qui en avait
-un, un nouveau lien pour chaque lien en lecture seule qui avait un code, le mot de passe du serveur de messagerie s'il était enregistré à l'écran, et un passage par
+un, un nouveau lien pour chaque lien en lecture seule que vous aviez créé, le mot de passe du serveur de messagerie s'il était enregistré à l'écran, et un passage par
 la 2FA pour les comptes qui l'avaient activée. Aucun chiffre n'est perdu.
 
 :::danger

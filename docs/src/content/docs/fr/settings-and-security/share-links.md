@@ -26,9 +26,10 @@ Chaque lien a ses propres réglages :
 - **Un code à 6 chiffres.** Activé par défaut. Donnez-le séparément du lien, dans un autre
   message. Cinq codes faux ferment le lien pour la journée.
 
-L'adresse est montrée à la création du lien. Seule son empreinte reste sur le serveur : **Copier**
-et **Ouvrir** marchent donc depuis le navigateur qui a créé le lien, et un lien créé dans un
-autre navigateur est listé sans eux.
+Créer un lien demande votre mot de passe, parce qu'un lien survit à la session qui l'a créé. Aucun
+code de double authentification n'est demandé. L'instance retrouve un lien par une empreinte de
+son secret, et garde aussi le secret lui-même chiffré : la liste redonne donc l'adresse depuis
+n'importe quel navigateur, y compris après une déconnexion.
 
 ## La liste
 

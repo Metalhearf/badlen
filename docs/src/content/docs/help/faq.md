@@ -118,8 +118,8 @@ printed as a PDF, and can send it by email if you stop answering for a long time
 account and replaces neither a will nor a notary. [Hand over to your
 family](/settings-and-security/hand-over/) explains both.
 
-**Is my data encrypted?** Five secrets are: your two-factor secret, your provider API keys, a
-relay's opening code, a read-only link's code and the mail server password. The rest is in the clear.
+**Is my data encrypted?** Six secrets are: your two-factor secret, your provider API keys, a
+relay's opening code, a read-only link's address and code and the mail server password. The rest is in the clear.
 [What is encrypted](/settings-and-security/encryption/) explains each one.
 
 **My simulator figures are gone on another device.** Every simulator but Monte Carlo keeps what

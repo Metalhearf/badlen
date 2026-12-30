@@ -2,10 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
-import { refuseStorage } from '../../test/localStorage';
-
-// A browser that refuses site data: the address of a fresh link must still be copyable.
-refuseStorage();
 
 const { get, post, del } = await import('../../test/doubles/api');
 const { stubSession } = await import('../../test/doubles/auth');
@@ -18,7 +14,9 @@ const LINK = {
   note: 'Mon notaire',
   charts: ['net_worth', 'allocation'],
   mode: 'proportions',
-  code: '482913',
+  code: '482913' as string | null,
+  token: TOKEN as string | null,
+  unreadable: false,
   expiresAt: '2027-01-28T10:00:00.000Z',
   openCount: 0,
   lastOpenedAt: null,
@@ -60,27 +58,40 @@ describe('the share link card', () => {
   });
   afterEach(cleanup);
 
-  it('offers the address of a link just created even when the browser keeps nothing', async () => {
+  it('asks for the password to create a link, and offers its address from the list, whichever browser made it', async () => {
     mount();
     await settle();
     await click(buttonSaying(label('shareLink.new')));
-    await act(async () => {
-      const box = root.querySelector('#share-note')!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
-        box,
-        'Mon notaire',
-      );
-      box.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    const fill = (selector: string, value: string) =>
+      act(async () => {
+        const box = root.querySelector(selector)!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, value);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    await fill('#share-note', 'Mon notaire');
+    await fill('#share-password', 'correct horse');
     post.mockImplementation(() => {
       links = [LINK];
-      return Promise.resolve({ ...LINK, token: TOKEN });
+      return Promise.resolve(LINK);
     });
     await click(buttonSaying(label('shareLink.create')));
     await settle();
 
+    expect(post).toHaveBeenCalledWith(
+      '/share-links',
+      expect.objectContaining({ note: 'Mon notaire', password: 'correct horse' }),
+    );
     const open = root.querySelector<HTMLAnchorElement>('a[target="_blank"]');
     expect(open?.href).toBe(`${window.location.origin}/lien#${TOKEN}`);
+  });
+
+  it('says a link is unreadable after a restore under another key, and offers no address for it', async () => {
+    links = [{ ...LINK, token: null, code: null, unreadable: true }];
+    mount();
+    await settle();
+
+    expect(root.textContent).toContain(label('shareLink.unreadable'));
+    expect(root.querySelector('a[target="_blank"]')).toBeNull();
   });
 
   it('asks before revoking, and revokes only on the confirmation', async () => {

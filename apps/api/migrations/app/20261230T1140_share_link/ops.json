@@ -28,7 +28,7 @@
     "execute": [
       {
         "description": "create table \"ShareLink\"",
-        "sql": "CREATE TABLE \"public\".\"ShareLink\" (\n  \"charts\" jsonb NOT NULL,\n  \"code\" text,\n  \"codeFailures\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamp(3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"lastOpenedAt\" timestamp(3),\n  \"lockedAt\" timestamp(3),\n  \"mode\" text NOT NULL,\n  \"note\" text NOT NULL,\n  \"openCount\" int4 DEFAULT 0 NOT NULL,\n  \"revokedAt\" timestamp(3),\n  \"tokenHash\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"ShareLink\" (\n  \"charts\" jsonb NOT NULL,\n  \"code\" text,\n  \"codeFailures\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamp(3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"lastOpenedAt\" timestamp(3),\n  \"lockedAt\" timestamp(3),\n  \"mode\" text NOT NULL,\n  \"note\" text NOT NULL,\n  \"openCount\" int4 DEFAULT 0 NOT NULL,\n  \"revokedAt\" timestamp(3),\n  \"token\" text NOT NULL,\n  \"tokenHash\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
