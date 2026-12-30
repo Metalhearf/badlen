@@ -56,8 +56,8 @@ export function isShut(address: string): boolean {
 }
 
 /**
- * What a host resolves to, checked at the moment of connecting: checking a name once and
- * connecting later would let a DNS answer change in between.
+ * What a host resolves to. The caller connects to the address returned here, never to the name
+ * again, because a second resolution could answer differently.
  */
 export function guardedLookup(
   hostname: string,
@@ -80,38 +80,61 @@ export function guardedLookup(
   });
 }
 
-/** One JSON POST; resolves with the status, never with the body, which a caller could not be shown. */
+/**
+ * One JSON POST; resolves with the status, never with the body, which a caller could not be shown.
+ * The name is resolved and checked first and the request goes to that very address, so a DNS
+ * answer cannot change between the check and the connection; the name stays in the Host header
+ * and the TLS server name.
+ */
 function postJson(url: URL, body: unknown, deadlineMs: number): Promise<number> {
   const payload = JSON.stringify(body);
   const send = url.protocol === 'https:' ? https.request : http.request;
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
   return new Promise((resolve, reject) => {
-    const req = send(
-      url,
-      {
-        method: 'POST',
-        lookup: guardedLookup as never,
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(payload),
-          'User-Agent': 'badlen',
-        },
-      },
-      (res) => {
-        clearTimeout(deadline);
-        // The body is never read: a receiver that trickles it must not hold the job.
-        res.on('error', () => {});
-        res.destroy();
-        resolve(res.statusCode ?? 0);
-      },
-    );
+    let req: http.ClientRequest | undefined;
+    const deadline = setTimeout(() => {
+      done(new Unreachable('timeout'));
+      req?.destroy();
+    }, deadlineMs);
+    let settled = false;
+    const done = (outcome: number | Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      if (typeof outcome === 'number') resolve(outcome);
+      else reject(outcome);
+    };
     // A deadline for the whole call, not an idle timer: a receiver that drips its status line or
     // headers keeps an idle timer alive, and the morning job waits for every call.
-    const deadline = setTimeout(() => req.destroy(new Unreachable('timeout')), deadlineMs);
-    req.on('error', (err) => {
-      clearTimeout(deadline);
-      reject(err instanceof TargetBlocked ? err : new Unreachable(err.message));
+    guardedLookup(hostname, { all: true }, (err, addresses) => {
+      if (err) return done(err instanceof TargetBlocked ? err : new Unreachable(err.message));
+      if (settled) return;
+      const target = (addresses as LookupAddress[])[0]!;
+      req = send(
+        {
+          method: 'POST',
+          host: target.address,
+          family: target.family,
+          port: url.port,
+          path: `${url.pathname}${url.search}`,
+          servername: isIP(hostname) ? undefined : hostname,
+          headers: {
+            Host: url.host,
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+            'User-Agent': 'badlen',
+          },
+        },
+        (res) => {
+          // The body is never read: a receiver that trickles it must not hold the job.
+          res.on('error', () => {});
+          res.destroy();
+          done(res.statusCode ?? 0);
+        },
+      );
+      req.on('error', (e) => done(new Unreachable(e.message)));
+      req.end(payload);
     });
-    req.end(payload);
   });
 }
 
