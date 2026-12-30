@@ -18,3 +18,4 @@ export * from './password.js';
 export * from './payroll.js';
 export * from './timeline.js';
 export * from './avatar.js';
+export * from './forecast.js';

@@ -8,5 +8,6 @@ import { BankSyncService } from './bank-sync.service';
   imports: [ImportModule, AccountsModule],
   controllers: [BankSyncController],
   providers: [BankSyncService],
+  exports: [BankSyncService],
 })
 export class BankSyncModule {}

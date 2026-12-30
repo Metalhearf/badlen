@@ -594,6 +594,23 @@ const FR = {
     "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent.",
   'body.notJson': "Ce fichier n'est pas lisible\u202f: le contenu envoyé n'est pas du JSON valide.",
   'body.compressed': "Le serveur n'accepte pas de contenu compressé\u202f: envoyez-le tel quel.",
+
+  // Notifications
+  'notifications.targetNotText': "L'adresse du service doit être du texte.",
+  'notifications.flagNotBoolean': 'Cet interrupteur doit valoir oui ou non.',
+  'notifications.thresholdNotNumber': 'Un seuil est un nombre d’euros.',
+  'notifications.targetInvalid':
+    "Cette adresse n'est pas utilisable\u202f: écrivez une adresse http ou https complète, sans identifiant ni mot de passe, et pour ntfy avec le nom du sujet.",
+  'notifications.targetBlocked':
+    "Cette adresse mène à un endroit que Badlen refuse d'appeler (adresse locale de liaison, de diffusion ou non spécifiée).",
+  'notifications.targetMissing': "Saisissez l'adresse du service avant d'envoyer un essai.",
+  'notifications.noMail':
+    "Cette instance n'a pas de serveur de courrier\u202f: un administrateur peut le configurer dans Administration.",
+  'notifications.unreachable':
+    "Le service n'a pas répondu\u202f: vérifiez l'adresse et que Badlen peut l'atteindre depuis son réseau.",
+  'notifications.demo': 'Le compte de démonstration ne peut pas envoyer de notifications.',
+  'notifications.testTitle': 'Essai de Badlen',
+  'notifications.testBody': 'Si vous lisez ce message, ce canal fonctionne.',
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
@@ -1117,6 +1134,21 @@ const EN: Record<keyof typeof FR, string> = {
   'letter.avNote': 'this contract goes to the beneficiaries it names, outside this letter',
   'letter.cryptoNote': 'without its recovery phrase it is lost: see “Where the papers are”',
   'letter.filename': 'letter-to-my-family.pdf',
+  'notifications.targetNotText': 'The service address must be text.',
+  'notifications.flagNotBoolean': 'This switch must be on or off.',
+  'notifications.thresholdNotNumber': 'A threshold is a number of euros.',
+  'notifications.targetInvalid':
+    'That address cannot be used: write a full http or https address, with no username or password, and for ntfy with the topic name.',
+  'notifications.targetBlocked':
+    'That address leads somewhere Badlen refuses to call (a link-local, broadcast or unspecified address).',
+  'notifications.targetMissing': 'Enter the service address before sending a test.',
+  'notifications.noMail':
+    'This instance has no mail server: an administrator can set one up in Administration.',
+  'notifications.unreachable':
+    'The service did not answer: check the address and that Badlen can reach it from its network.',
+  'notifications.demo': 'The demonstration account cannot send notifications.',
+  'notifications.testTitle': 'Badlen test',
+  'notifications.testBody': 'If you can read this, the channel works.',
 };
 
 /** How many of a thing, so a bound of 1 does not read as a plural; the count is the decorator's. */
@@ -2042,6 +2074,10 @@ const PARAMETERIZED = {
     fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The note is ${enChars(n)} at the longest.`,
   },
+  'notifications.channelUnknown': {
+    fr: (list: string) => `Ce canal n'existe pas. Attendu\u202f: ${list}.`,
+    en: (list: string) => `That channel does not exist. Expected: ${list}.`,
+  },
   'relay.silenceDaysInvalid': {
     fr: (list: string) =>
       `Silence avant la première relance inconnu. Attendu\u202f: ${list} jours.`,
@@ -2319,6 +2355,18 @@ const PARAMETERIZED = {
     fr: (n: string) =>
       `… et ${n} autre${Number(n) > 1 ? 's' : ''} ligne${Number(n) > 1 ? 's' : ''} en cause.`,
     en: (n: string) => `… and ${n} further line${Number(n) > 1 ? 's' : ''} at fault.`,
+  },
+  'notifications.thresholdRange': {
+    fr: (max: string) => `Un seuil va de 0 à ${max} €.`,
+    en: (max: string) => `A threshold runs from 0 to ${max} €.`,
+  },
+  'notifications.targetTooLong': {
+    fr: (n: string) => `L'adresse fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The address is ${enChars(n)} at the longest.`,
+  },
+  'notifications.refused': {
+    fr: (status: string) => `Le service a répondu ${status}\u202f: il a refusé le message.`,
+    en: (status: string) => `The service answered ${status}: it refused the message.`,
   },
 } as const;
 

@@ -126,6 +126,17 @@ function loanTermColumn(v: number | null | undefined): number | null | undefined
   return Number.isInteger(v) && v >= 1 && v <= LOAN_TERM_MAX_MONTHS ? v : null;
 }
 
+/**
+ * The notification settings hold an address the server calls, possibly with a token in it, and
+ * the memory of what was sent: they stay on the instance, out of a file that gets shared, and a
+ * restore leaves the account's own in place.
+ */
+function withoutNotifications(prefs: unknown): unknown {
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return prefs;
+  const { notifications: _, ...rest } = prefs as Record<string, unknown>;
+  return rest;
+}
+
 /** Preferences held to the bounds the settings route keeps; a key past them is dropped. */
 function boundedPreferences(
   prefs: unknown,
@@ -426,7 +437,7 @@ export class DataIoService {
       exportedAt: new Date().toISOString(),
       scope,
       investorProfile: user?.investorProfile ?? null,
-      preferences: user?.preferences ?? null,
+      preferences: withoutNotifications(user?.preferences) ?? null,
       avatarIcon: user?.avatarIcon ?? null,
       avatarColor: user?.avatarColor ?? null,
       courseProgress: courseProgress
@@ -840,7 +851,15 @@ export class DataIoService {
     note: (what: string, count: number, reason: string) => void,
   ): Promise<void> {
     const investorProfile = jsonColumn(file.investorProfile);
-    const preferences = jsonColumn(boundedPreferences(file.preferences, note));
+    const kept = (await this.db.orm.public.User.where({ id: userId }).select('preferences').first())
+      ?.preferences as { notifications?: unknown } | null;
+    const bounded = withoutNotifications(boundedPreferences(file.preferences, note));
+    const base = bounded === null && kept?.notifications !== undefined ? {} : bounded;
+    const preferences = jsonColumn(
+      base && typeof base === 'object' && kept?.notifications !== undefined
+        ? { ...base, notifications: kept.notifications }
+        : base,
+    );
     const offered = (list: readonly string[], v: unknown) =>
       v === undefined || v === null || list.includes(v as string) ? v : null;
     const avatarIcon = offered(AVATAR_ICONS, file.avatarIcon) as string | null | undefined;

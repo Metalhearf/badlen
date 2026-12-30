@@ -77,6 +77,7 @@ with the path prefix each one answers on:
 | `admin`           | `/admin`                                 |
 | `bank-sync`       | `/bank-sync`                             |
 | `hand-over`       | `/hand-over`                             |
+| `notifications`   | `/notifications`                         |
 | `timeline`        | `/timeline`                              |
 | `import`          | `/import/statement`, and `/v1` below     |
 | `integrations`    | nothing; the provider adapters below     |

@@ -1116,7 +1116,7 @@ export class AuthService implements OnApplicationBootstrap {
       role: user.role,
       isDemo: user.isDemo,
       pendingEmail: user.pendingEmail ?? null,
-      preferences: (user.preferences as UserPreferences | null) ?? {},
+      preferences: displayPreferences(user.preferences),
     };
   }
 
@@ -1131,6 +1131,15 @@ export class AuthService implements OnApplicationBootstrap {
     const merged = { ...current, ...sent };
     return this.toPublic(await writeUser(this.db, userId, { preferences: toJson(merged) }));
   }
+}
+
+/**
+ * What every page receives. The notification settings are read by their own route: they hold
+ * an address the server calls and are no display preference.
+ */
+function displayPreferences(stored: unknown): UserPreferences {
+  const { notifications: _, ...rest } = (stored as Record<string, unknown> | null) ?? {};
+  return rest as UserPreferences;
 }
 
 /** See `AuthService.requireUser`: a session whose account is gone is over, not broken. */

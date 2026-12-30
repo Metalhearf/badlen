@@ -97,6 +97,27 @@ describe('the preferences saved one at a time', () => {
   });
 });
 
+describe('the notification settings among the preferences', () => {
+  const settings = { active: true, target: 'http://192.168.1.10:8090/badlen-bill' };
+
+  it('survive a display preference being saved, and are not sent to every page', async () => {
+    const auth = await serviceOver({ lang: 'fr', notifications: settings } as UserPreferences);
+
+    const after = await auth.updatePreferences('u-1', await throughThePipe({ themeMode: 'dark' }));
+
+    expect(after.preferences).toEqual({ lang: 'fr', themeMode: 'dark' });
+    expect(await auth.me('u-1')).toMatchObject({ preferences: { lang: 'fr', themeMode: 'dark' } });
+    const raw = await (
+      auth as unknown as { requireUser(id: string): Promise<{ preferences: unknown }> }
+    ).requireUser('u-1');
+    expect(raw.preferences).toMatchObject({ notifications: settings });
+  });
+
+  it('cannot be written through the display preferences route', async () => {
+    await expect(throughThePipe({ notifications: settings })).rejects.toThrow();
+  });
+});
+
 describe("a new account's What's new", () => {
   it('starts on the version it was created on, so it has nothing to catch up on', async () => {
     const auth = await serviceOver({});

@@ -256,6 +256,7 @@ export function App() {
                     <Route path="reglages/securite" element={<Settings />} />
                     <Route path="reglages/synchronisations" element={<Settings />} />
                     <Route path="reglages/acces" element={<Settings />} />
+                    <Route path="reglages/notifications" element={<Settings />} />
                     <Route path="reglages/donnees" element={<Settings />} />
                     <Route path="reglages/transmission" element={<Settings />} />
                     <Route path="reglages/apropos" element={<Settings />} />

@@ -48,6 +48,10 @@ const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT
  * an exemption nobody re-examines.
  */
 const NOT_MONEY_ON_THIS_SURFACE: Record<string, string> = {
+  'notifications/dto.ts:NotificationsDto.lowBalance':
+    'An alert threshold kept in the account preferences: it is compared, never summed or stored as a balance.',
+  'notifications/dto.ts:NotificationsDto.bigExpense':
+    'An alert threshold kept in the account preferences: it is compared, never summed or stored as a balance.',
   'import/dto.ts:StatementTemplateDto.date':
     'Which column of a CSV statement holds the date: a position, not a figure.',
   'import/dto.ts:StatementTemplateDto.label':

@@ -77,6 +77,7 @@ avec le préfixe de chemin de chacun :
 | `admin`           | `/admin`                                   |
 | `bank-sync`       | `/bank-sync`                               |
 | `hand-over`       | `/hand-over`                               |
+| `notifications`   | `/notifications`                           |
 | `timeline`        | `/timeline`                                |
 | `import`          | `/import/statement`, et `/v1` plus bas     |
 | `integrations`    | aucun ; les adaptateurs de fournisseurs    |

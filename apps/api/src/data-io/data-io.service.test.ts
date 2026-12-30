@@ -451,7 +451,12 @@ async function seedFixture({ seed }: TestDatabase): Promise<void> {
       username: 'mine',
       passwordHash: 'x',
       investorProfile: { birthYear: 1986, homeowner: true },
-      preferences: { palette: 'foret', theme: 'dark', privacyMode: false },
+      preferences: {
+        palette: 'foret',
+        theme: 'dark',
+        privacyMode: false,
+        notifications: { active: true, target: 'http://192.168.1.10:8090/badlen-bill' },
+      },
     },
     { id: THEIRS, email: 'theirs@example.test', username: 'theirs', passwordHash: 'x' },
   ]);
@@ -1719,6 +1724,27 @@ describe('DataIoService.import, what it restores', () => {
       theme: 'dark',
       privacyMode: false,
     });
+  });
+
+  it('leaves the notification settings out of the file and out of a restore', async () => {
+    const { db, service, rows } = await landing();
+    const own = { active: true, target: 'http://192.168.1.10:8090/mine' };
+    await db.db.orm.public.User.where({ id: MINE }).updateAll({
+      preferences: { theme: 'light', notifications: own },
+    });
+    const file = await exportedFile('personal');
+    expect(file.preferences).not.toHaveProperty('notifications');
+
+    file.preferences = {
+      theme: 'dark',
+      notifications: { active: true, target: 'http://other.lan/x' },
+    };
+    await restore(service, file);
+    expect((await rows()).user[0]!.preferences).toEqual({ theme: 'dark', notifications: own });
+
+    file.preferences = null as never;
+    await restore(service, file);
+    expect((await rows()).user[0]!.preferences).toEqual({ notifications: own });
   });
 
   it('drops a preference past the bounds the settings route keeps', async () => {

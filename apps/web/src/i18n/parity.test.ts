@@ -233,6 +233,11 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'settings:about.applicationValue',
     'settings:about.version',
     'settings:tabs.administration',
+    // The channels are product names, and the example address is a path, not a sentence.
+    'settings:tabs.notifications',
+    'settings:notifications.channels.ntfy',
+    'settings:notifications.channels.webhook',
+    'settings:notifications.placeholder.webhook',
     'settings:admin.sessions_one',
     'settings:admin.sessions_other',
     // The heading over the list of texts a dated schedule comes from, which is the same
