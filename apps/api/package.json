@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@badlen/shared": "workspace:*",
-    "@fontsource/ibm-plex-sans": "^6.0.0",
+    "@fontsource/ibm-plex-sans": "^6.0.2",
     "@nestjs/common": "^12.7.6",
     "@nestjs/config": "^12.1.2",
     "@nestjs/core": "^12.7.6",
@@ -41,7 +41,7 @@
     "cookie-parser": "^1.4.7",
     "decimal.js": "^10.6.0",
     "express": "^5.3.0",
-    "nodemailer": "^11.2.0",
+    "nodemailer": "^11.4.1",
     "otplib": "^13.6.0",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
@@ -69,7 +69,7 @@
     "@types/wawoff2": "^1.0.2",
     "@typescript/native": "npm:typescript@^7.1.2",
     "prisma": "^8.0.1",
-    "smtp-server": "^3.23.2",
+    "smtp-server": "^3.23.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"
