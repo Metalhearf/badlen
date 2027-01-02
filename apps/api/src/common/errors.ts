@@ -613,7 +613,7 @@ const FR = {
     "Cette adresse n'est pas utilisable\u202f: écrivez une adresse http ou https complète, sans identifiant ni mot de passe, et pour ntfy avec le nom du sujet.",
   'notifications.targetBlocked':
     "Cette adresse mène à un endroit que Badlen refuse d'appeler (adresse locale de liaison, de diffusion ou non spécifiée).",
-  'notifications.targetMissing': "Saisissez l'adresse du service avant d'envoyer un essai.",
+  'notifications.targetMissing': "Saisissez l'adresse du service.",
   'notifications.noMail':
     "Cette instance n'a pas de serveur de courrier\u202f: un administrateur peut le configurer dans Administration.",
   'notifications.unreachable':
@@ -1161,7 +1161,7 @@ const EN: Record<keyof typeof FR, string> = {
     'That address cannot be used: write a full http or https address, with no username or password, and for ntfy with the topic name.',
   'notifications.targetBlocked':
     'That address leads somewhere Badlen refuses to call (a link-local, broadcast or unspecified address).',
-  'notifications.targetMissing': 'Enter the service address before sending a test.',
+  'notifications.targetMissing': 'Enter the service address.',
   'notifications.noMail':
     'This instance has no mail server: an administrator can set one up in Administration.',
   'notifications.unreachable':

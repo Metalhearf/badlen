@@ -404,7 +404,7 @@ describe('saving and testing', () => {
   it('refuses an address that is not one, an empty one while on, and a metadata address', async () => {
     const w = await world({});
     await expect(w.service.save('u1', form('ftp://nas/x'))).rejects.toThrow(BadRequestException);
-    await expect(w.service.save('u1', form(''))).rejects.toThrow(BadRequestException);
+    await expect(w.service.save('u1', form(''))).rejects.toThrow("Saisissez l'adresse du service.");
     await expect(w.service.save('u1', form('http://169.254.169.254/latest'))).rejects.toThrow(
       BadRequestException,
     );
