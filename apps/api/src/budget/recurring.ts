@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { RecurringRow } from './dto';
+import { ymd } from '../common/date-utc';
 
 /**
  * What makes a charge recurring, and what does not.
@@ -351,7 +352,7 @@ function detectOne(key: string, charges: RecurringCharge[], end: Date): Recurrin
     amount: last.amount.toFixed(2),
     cycle: found.cycle === WEEK ? 0 : found.cycle,
     perYear: Math.round(12 / found.cycle) - found.skipped,
-    ...(held && fresh && { previous: before.amount.toFixed(2) }),
+    ...(held && fresh && { previous: before.amount.toFixed(2), changedOn: ymd(run[since]!.date) }),
     kind: 'expense',
   };
 }

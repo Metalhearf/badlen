@@ -106,6 +106,7 @@ describe('what the detector must see', () => {
         cycle: 1,
         perYear: 12,
         previous: '9.99',
+        changedOn: '2026-06-12',
         kind: 'expense',
       },
     ]);
@@ -492,7 +493,7 @@ describe('the cases of the quality pass', () => {
       i < 18 ? '9.99' : '12.99',
     );
     expect(cardOn(charges, END_QA)).toEqual([
-      { ...row('Video plus', '12.99', 1, 12), previous: '9.99' },
+      { ...row('Video plus', '12.99', 1, 12), previous: '9.99', changedOn: '2026-07-12' },
     ]);
   });
 
@@ -501,7 +502,7 @@ describe('the cases of the quality pass', () => {
       i < 11 ? '9.99' : '10.99',
     );
     expect(cardOn(charges, END_QA)).toEqual([
-      { ...row('Podcast pro', '10.99', 1, 12), previous: '9.99' },
+      { ...row('Podcast pro', '10.99', 1, 12), previous: '9.99', changedOn: '2025-12-12' },
     ]);
   });
 
@@ -510,7 +511,7 @@ describe('the cases of the quality pass', () => {
       i < 21 ? '9.99' : '17.99',
     );
     expect(cardOn(charges, END_QA)).toEqual([
-      { ...row('Video plus', '17.99', 1, 12), previous: '9.99' },
+      { ...row('Video plus', '17.99', 1, 12), previous: '9.99', changedOn: '2026-10-12' },
     ]);
   });
 
@@ -588,7 +589,7 @@ describe('the cases of the quality pass', () => {
       i < 8 ? '10' : i < 16 ? '20' : '40',
     );
     expect(cardOn(charges, END_QA)).toEqual([
-      { ...row('Cloud pro', '40.00', 1, 12), previous: '20.00' },
+      { ...row('Cloud pro', '40.00', 1, 12), previous: '20.00', changedOn: '2026-05-12' },
     ]);
   });
 

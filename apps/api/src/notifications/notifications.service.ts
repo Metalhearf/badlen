@@ -40,7 +40,7 @@ import {
 const DAY = 86_400_000;
 const BANK_WARNING_DAYS = 14;
 // A first read of a bank brings its whole history at once; only this long ago counts as news.
-const BIG_EXPENSE_LOOKBACK_DAYS = 7;
+const NEWS_DAYS = 7;
 const MAX_BIG_PER_RUN = 5;
 const MONTH_SUMMARY_UNTIL_DAY = 7;
 
@@ -199,7 +199,8 @@ export class NotificationsService {
         }
       }
       for (const r of page.recurring) {
-        if (r.previous && !r.dismissed) {
+        const news = r.changedOn && todayMs - Date.parse(r.changedOn) <= NEWS_DAYS * DAY;
+        if (r.previous && news && !r.dismissed) {
           notes.push(compose.priceChange({ ...r, previous: r.previous }, s.amounts, locale));
         }
       }
@@ -252,7 +253,7 @@ export class NotificationsService {
   ): Promise<Note[]> {
     const since = new Date(s.since!);
     const counted = await countedTransactions(this.db, userId, {
-      from: new Date(now.getTime() - BIG_EXPENSE_LOOKBACK_DAYS * DAY),
+      from: new Date(now.getTime() - NEWS_DAYS * DAY),
       to: now,
       outflowsOnly: true,
     });
