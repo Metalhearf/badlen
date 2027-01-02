@@ -22,9 +22,8 @@ import type {
 import { budgetFlow, computePeriod, isPaidBackSpending, savingsRateOf } from './budget-math';
 import {
   LOOKBACK_MONTHS,
-  cleanRecurringLabel,
   detectRecurring,
-  normalizeRecurringKey,
+  recurringSeries,
   type RecurringCharge,
 } from './recurring';
 import type { Locale } from '@badlen/shared';
@@ -116,36 +115,27 @@ export class BudgetService {
       .select('date', 'amount', 'label')
       .all();
     const lines = rows.map((r) => ({ date: r.date, amount: toDecimal(r.amount), label: r.label }));
-    const side = (sign: 1 | -1) =>
-      detectRecurring(
-        lines
-          .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))
-          .map((l) => ({ date: l.date, amount: l.amount.abs(), label: l.label })),
-        endOfUtcDay(now),
-        dismissed,
-      )
-        .filter((r) => !r.dismissed)
-        .map((r) => ({ ...r, sign }));
+    const charges = (sign: 1 | -1) =>
+      lines
+        .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))
+        .map((l) => ({ date: l.date, amount: l.amount.abs(), label: l.label }));
+    const outflows = charges(-1);
+    const side = (sign: 1 | -1, list: RecurringCharge[]) =>
+      recurringSeries(list, endOfUtcDay(now), dismissed)
+        .filter((s) => !s.row.dismissed)
+        .map((s) => ({ ...s, sign }));
     const horizon = today.getTime() + UPCOMING_DAYS * DAY_MS;
     const out: UpcomingRow[] = [];
-    const series = [...side(1), ...side(-1)];
+    const series = [...side(1, charges(1)), ...side(-1, outflows)];
     // What the series do not cover still leaves: the last 90 days of other outflows, per day.
-    const covered = new Set(series.map((r) => r.label));
+    const covered = new Set(series.flatMap((s) => s.charges));
     const since = today.getTime() - VARIABLE_DAYS * DAY_MS;
-    const variable = lines
-      .filter((l) => l.amount.lt(0) && l.date.getTime() >= since)
-      .filter((l) => !covered.has(cleanRecurringLabel(normalizeRecurringKey(l.label))))
-      .reduce((sum, l) => sum.plus(l.amount.abs()), new Decimal(0))
+    const variable = outflows
+      .filter((c) => c.date.getTime() >= since && !covered.has(c))
+      .reduce((sum, c) => sum.plus(c.amount), new Decimal(0))
       .div(VARIABLE_DAYS);
-    const lastOf = new Map<string, number>();
-    for (const l of lines) {
-      const label = cleanRecurringLabel(normalizeRecurringKey(l.label));
-      lastOf.set(label, Math.max(lastOf.get(label) ?? 0, l.date.getTime()));
-    }
-    for (const r of series) {
-      const lastMs = lastOf.get(r.label);
-      if (lastMs === undefined) continue;
-      const last = startOfUtcDay(new Date(lastMs));
+    for (const { row: r, charges: own, sign } of series) {
+      const last = startOfUtcDay(new Date(Math.max(...own.map((c) => c.date.getTime()))));
       for (let k = 1; k < 400; k++) {
         const next =
           r.cycle === 0
@@ -158,7 +148,7 @@ export class BudgetService {
         out.push({
           date: ymd(due),
           label: r.label,
-          amount: new Decimal(r.amount).mul(r.sign).toFixed(2),
+          amount: new Decimal(r.amount).mul(sign).toFixed(2),
           cycle: r.cycle,
         });
       }

@@ -844,4 +844,22 @@ describe('the upcoming operations behind the balance projection', () => {
     const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
     expect(out.upcoming).toEqual([]);
   });
+
+  it('dates each contract of one creditor, as the recurring card lists them', async () => {
+    const line = (prefix: string, day: number, amount: string, number: string) =>
+      ['2026-05', '2026-06', '2026-07'].map((month, i) =>
+        op(`${prefix}${i}`, `${month}-0${day}`, amount, `PRLV SEPA ORANGE ${number}`),
+      );
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [...line('p', 5, '-19.99', '0612345678'), ...line('q', 8, '-34.99', '0698765432')],
+    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
+    expect(out.recurring.map((r) => r.label).sort()).toEqual(['Orange … 5432', 'Orange … 5678']);
+    expect(out.upcoming.slice(0, 2)).toEqual([
+      { date: '2026-08-05', label: 'Orange … 5678', amount: '-19.99', cycle: 1 },
+      { date: '2026-08-08', label: 'Orange … 5432', amount: '-34.99', cycle: 1 },
+    ]);
+    expect(out.dailyVariable).toBe('0.00');
+  });
 });

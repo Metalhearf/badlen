@@ -383,29 +383,44 @@ export function detectRecurring(
   end: Date,
   dismissed: ReadonlySet<string> = new Set(),
 ): RecurringRow[] {
-  const rows: RecurringRow[] = [];
+  return recurringSeries(charges, end, dismissed).map((s) => s.row);
+}
+
+/**
+ * `detectRecurring`, each row with the charges it was read from. A contract's row is named
+ * after digits its charges' own keys do not carry, so only the detector knows its charges.
+ */
+export function recurringSeries<C extends RecurringCharge>(
+  charges: C[],
+  end: Date,
+  dismissed: ReadonlySet<string> = new Set(),
+): { row: RecurringRow; charges: C[] }[] {
+  const found: { row: RecurringRow; charges: C[] }[] = [];
   for (const [key, list] of groupBy(charges, (c) => normalizeRecurringKey(c.label))) {
     if (!key) continue;
     const row = detectOne(key, list, end);
     if (row && row.perYear === perYearOf(row.cycle)) {
-      rows.push(row);
+      found.push({ row, charges: list });
       continue;
     }
     const contracts = groupBy(list, contractOf(list));
     const parts =
       contracts.size < 2
         ? []
-        : [...contracts].flatMap(
-            ([ref, part]) => detectOne(`${key} ${lastDigits(ref)}`.trim(), part, end) ?? [],
-          );
-    if (parts.length) rows.push(...parts);
-    else if (row) rows.push(row);
+        : [...contracts].flatMap(([ref, part]) => {
+            const partRow = detectOne(`${key} ${lastDigits(ref)}`.trim(), part, end);
+            return partRow ? [{ row: partRow, charges: part }] : [];
+          });
+    if (parts.length) found.push(...parts);
+    else if (row) found.push({ row, charges: list });
   }
 
-  const yearly = (r: RecurringRow) => new Decimal(r.amount).mul(r.perYear);
-  rows.sort((a, b) => yearly(b).comparedTo(yearly(a)));
+  const yearly = ({ row }: { row: RecurringRow }) => new Decimal(row.amount).mul(row.perYear);
+  found.sort((a, b) => yearly(b).comparedTo(yearly(a)));
   return [
-    ...rows.filter((r) => !dismissed.has(r.label)).slice(0, TOP),
-    ...rows.filter((r) => dismissed.has(r.label)).map((r) => ({ ...r, dismissed: true as const })),
+    ...found.filter((s) => !dismissed.has(s.row.label)).slice(0, TOP),
+    ...found
+      .filter((s) => dismissed.has(s.row.label))
+      .map((s) => ({ ...s, row: { ...s.row, dismissed: true as const } })),
   ];
 }
