@@ -1,7 +1,11 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { DB, type Db } from '../prisma/db';
-import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
+import {
+  countedTransactions,
+  findInternalTransferIds,
+  type CountedTransaction,
+} from '../transactions/counted-transactions';
 import {
   endOfUtcDay,
   firstOfMonthUtc,
@@ -99,8 +103,9 @@ export class BudgetService {
   /**
    * What the recurring series of the scoped accounts say comes next, over `UPCOMING_DAYS`.
    *
-   * Every line moves the account's cash, so nothing is excluded here: a standing order to a
-   * savings account is not spending, but it does leave the checking account.
+   * Categories exclude nothing here: a standing order to a savings account is not spending,
+   * but it does leave the checking account. A transfer between two scoped accounts leaves
+   * nothing, so both of its legs go.
    */
   private async findUpcoming(
     scopedIds: string[],
@@ -110,11 +115,15 @@ export class BudgetService {
     if (scopedIds.length === 0) return { upcoming: [], dailyVariable: '0.00' };
     const today = startOfUtcDay(now);
     const from = subMonths(today, LOOKBACK_MONTHS);
-    const rows = await this.db.orm.public.Transaction.where((t) => t.accountId.in(scopedIds))
-      .where((t) => t.date.gte(from))
-      .select('date', 'amount', 'label')
-      .all();
-    const lines = rows.map((r) => ({ date: r.date, amount: toDecimal(r.amount), label: r.label }));
+    const rows = (
+      await this.db.orm.public.Transaction.where((t) => t.accountId.in(scopedIds))
+        .where((t) => t.date.gte(from))
+        .select('id', 'accountId', 'date', 'amount', 'label')
+        .all()
+    ).map((r) => ({ ...r, amount: toDecimal(r.amount) }));
+    // Paired on the scope alone, on purpose: a leg whose other half is outside it did leave.
+    const internal = findInternalTransferIds(rows);
+    const lines = rows.filter((r) => !internal.has(r.id));
     const charges = (sign: 1 | -1) =>
       lines
         .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))

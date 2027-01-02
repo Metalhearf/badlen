@@ -862,4 +862,27 @@ describe('the upcoming operations behind the balance projection', () => {
     ]);
     expect(out.dailyVariable).toBe('0.00');
   });
+
+  it('leaves out a transfer between two accounts of the scope, not one leaving it', async () => {
+    const move = (id: string, day: string, amount: string) => [
+      op(`${id}-out`, day, `-${amount}`, 'VIR SEPA VERS COMPTE JOINT'),
+      { ...op(`${id}-in`, day, amount, 'VIR SEPA DE M DUPONT'), accountId: 'a2' },
+    ];
+    const service = await budgetOf(
+      [
+        { id: 'a1', name: 'Perso' },
+        { id: 'a2', name: 'Joint' },
+      ],
+      [
+        ...move('m1', '2026-05-14', '300'),
+        ...move('m2', '2026-06-03', '450'),
+        ...move('m3', '2026-06-27', '700'),
+        { ...op('c1', '2026-07-10', '-90', 'CB SUPERMARCHE'), accountId: 'a2' },
+      ],
+    );
+    const now = new Date('2026-07-20T12:00:00.000Z');
+    expect((await service.build('u1', {}, now)).dailyVariable).toBe('1.00');
+    // Seen from Perso alone, the same 1 450 € leave the scope.
+    expect((await service.build('u1', { accountId: 'a1' }, now)).dailyVariable).toBe('16.11');
+  });
 });
