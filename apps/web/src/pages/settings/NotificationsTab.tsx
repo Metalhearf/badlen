@@ -92,8 +92,9 @@ function NotificationsForm({ saved }: { saved: NotificationSettings }) {
   const submit = () => {
     setError(null);
     setTestError(null);
-    const low = euros(thresholds.low);
-    const big = euros(thresholds.big);
+    // A threshold whose event is off is not on screen to correct: it keeps the saved one.
+    const low = euros(thresholds.low) ?? (form.events.low ? null : saved.lowBalance);
+    const big = euros(thresholds.big) ?? (form.events.big ? null : saved.bigExpense);
     if (low === null || big === null) {
       failed(new ApiError(0, t('notifications.thresholdInvalid')));
       return;

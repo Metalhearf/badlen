@@ -132,4 +132,14 @@ describe('the Notifications tab', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(t('thresholdInvalid')));
     expect(put).not.toHaveBeenCalled();
   });
+
+  it('saves past a threshold cleared and then hidden, keeping the one saved', async () => {
+    await mount();
+    fireEvent.click(toggle(t('events.big.title')));
+    fireEvent.change(screen.getAllByLabelText(t('threshold'))[1]!, { target: { value: '' } });
+    fireEvent.click(toggle(t('events.big.title')));
+    put.mockResolvedValue({ ...FRESH });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: t('save') })));
+    expect(put).toHaveBeenCalledWith('/notifications', FRESH);
+  });
 });
