@@ -44,14 +44,14 @@ your threshold on 5 August". Switch it on and the same message gives the amounts
 
 Each has its own switch. The first four are on for a new account.
 
-| Event                                | When it is sent                                                                        |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| A bank access is about to end        | 14 days before the consent ends, then on the day itself.                               |
-| A bank reading failed                | Once a day per bank, with the reason: bank busy, key refused or bank unreachable.      |
-| The checking account will fall below | When [the projection of the next 30 days](/planning/budget/) goes under the threshold. |
-| A recurring expense changes price    | The first morning the new charged amount is seen, within 7 days of the charge.         |
-| An expense goes over an amount (off) | For operations imported or entered since the day before that go over the amount.       |
-| The month in review (off)            | In the first days of the month: income, spending and savings rate of the month before. |
+| Event                                | When it is sent                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A bank access is about to end        | 14 days before the consent ends, then on the day itself.                                                                             |
+| A bank reading failed                | Once a day per bank, with the reason: bank busy, key refused or bank unreachable.                                                    |
+| The checking account will fall below | When [the projection of the next 30 days](/planning/budget/) goes under the threshold.                                               |
+| A recurring expense changes price    | The first morning the new charged amount is seen, within 7 days of the charge.                                                       |
+| An expense goes over an amount (off) | For operations imported or entered since the day before that go over the amount. One dated more than 7 days back is never announced. |
+| The month in review (off)            | In the first days of the month: income, spending and savings rate of the month before.                                               |
 
 The two thresholds are in euros, 500 and 300 to begin with, and appear when their event is on.
 
