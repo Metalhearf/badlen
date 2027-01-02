@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { SharedGate, SharedView } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { spellDate } from '../lib/date';
+import { formatDate } from '../lib/preferences';
 import { formatEur, formatPct, formatPercent } from '../lib/format';
 import { assetClassLabel } from '../lib/assetClasses';
 import { AuthCard } from './PasswordReset';
@@ -198,7 +199,7 @@ export function SharedPage() {
             {t('sharedPage.title', { holder })}
           </h1>
           <p className="mt-1 text-sm text-ink-soft">
-            {t('sharedPage.until', { holder, date: spellDate(until ?? '') })}
+            {t('sharedPage.until', { holder, date: spellDate(formatDate(until ?? '', 'iso')) })}
           </p>
           {view?.mode === 'proportions' && (
             <p className="mt-1 text-xs text-ink-faint">{t('sharedPage.proportions')}</p>

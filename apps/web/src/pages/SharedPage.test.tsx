@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
+import { readerInZone } from '../test/timeZone';
 
 installLocalStorage();
 
@@ -183,5 +184,17 @@ describe('the page a share link opens', () => {
     expect(root.textContent).not.toContain(label('sharedPage.gone'));
     expect(root.textContent).toContain(i18n.t('common:actionError'));
     expect(root.textContent).not.toContain('Failed to fetch');
+  });
+
+  // Last: `dateFormatter` keeps each formatter in the zone it was built in, New York for any test after this.
+  describe('read in New York', () => {
+    readerInZone('America/New_York');
+
+    it("states the last day on the reader's clock, as the owner's list does", async () => {
+      // 20:00 on 9 January in New York, already the 10th in UTC.
+      post.mockResolvedValue({ ...PROPORTIONS, until: '2027-01-10T01:00:00.000Z' });
+      await mount();
+      expect(root.textContent).toContain("jusqu'au 9 janvier 2027");
+    });
   });
 });
