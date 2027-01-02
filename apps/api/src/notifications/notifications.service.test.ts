@@ -309,6 +309,37 @@ describe('the morning job', () => {
     ]);
   });
 
+  it('announces a price charged for the first time this week, not one changed months ago', async () => {
+    const server = await ntfy();
+    const monthly = (name: string, day: string, prices: string[]) =>
+      prices.map((amount, i) => {
+        const month = new Date(Date.UTC(2026, 6 - prices.length + 1 + i, 1)).toISOString();
+        return op(`${name}${i}`, `${month.slice(0, 7)}-${day}`, `-${amount}`, `PRLV ${name}`);
+      });
+    const w = await world(
+      {
+        active: true,
+        target: server.url,
+        since: '2026-07-19T07:00:00.000Z',
+        events: { bank: false, sync: false, low: false, price: true, big: false, month: false },
+      },
+      [
+        ...monthly('NETFLIX', '12', [
+          '10.99',
+          '10.99',
+          '10.99',
+          '13.49',
+          '13.49',
+          '13.49',
+          '13.49',
+        ]),
+        ...monthly('SPOTIFY', '15', ['9.99', '9.99', '9.99', '9.99', '11.99']),
+      ],
+    );
+    await w.service.runFor(await owner(w), NOW);
+    expect(titles(server.posted)).toEqual(['Spotify change de prix']);
+  });
+
   it('sends last month summary on the first days of a month, once', async () => {
     const server = await ntfy();
     const w = await world({
@@ -373,7 +404,7 @@ describe('saving and testing', () => {
   it('refuses an address that is not one, an empty one while on, and a metadata address', async () => {
     const w = await world({});
     await expect(w.service.save('u1', form('ftp://nas/x'))).rejects.toThrow(BadRequestException);
-    await expect(w.service.save('u1', form(''))).rejects.toThrow(BadRequestException);
+    await expect(w.service.save('u1', form(''))).rejects.toThrow("Saisissez l'adresse du service.");
     await expect(w.service.save('u1', form('http://169.254.169.254/latest'))).rejects.toThrow(
       BadRequestException,
     );

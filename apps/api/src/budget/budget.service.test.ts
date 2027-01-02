@@ -844,4 +844,45 @@ describe('the upcoming operations behind the balance projection', () => {
     const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
     expect(out.upcoming).toEqual([]);
   });
+
+  it('dates each contract of one creditor, as the recurring card lists them', async () => {
+    const line = (prefix: string, day: number, amount: string, number: string) =>
+      ['2026-05', '2026-06', '2026-07'].map((month, i) =>
+        op(`${prefix}${i}`, `${month}-0${day}`, amount, `PRLV SEPA ORANGE ${number}`),
+      );
+    const service = await budgetOf(
+      [{ id: 'a1', name: 'Courant' }],
+      [...line('p', 5, '-19.99', '0612345678'), ...line('q', 8, '-34.99', '0698765432')],
+    );
+    const out = await service.build('u1', {}, new Date('2026-07-20T12:00:00.000Z'));
+    expect(out.recurring.map((r) => r.label).sort()).toEqual(['Orange … 5432', 'Orange … 5678']);
+    expect(out.upcoming.slice(0, 2)).toEqual([
+      { date: '2026-08-05', label: 'Orange … 5678', amount: '-19.99', cycle: 1 },
+      { date: '2026-08-08', label: 'Orange … 5432', amount: '-34.99', cycle: 1 },
+    ]);
+    expect(out.dailyVariable).toBe('0.00');
+  });
+
+  it('leaves out a transfer between two accounts of the scope, not one leaving it', async () => {
+    const move = (id: string, day: string, amount: string) => [
+      op(`${id}-out`, day, `-${amount}`, 'VIR SEPA VERS COMPTE JOINT'),
+      { ...op(`${id}-in`, day, amount, 'VIR SEPA DE M DUPONT'), accountId: 'a2' },
+    ];
+    const service = await budgetOf(
+      [
+        { id: 'a1', name: 'Perso' },
+        { id: 'a2', name: 'Joint' },
+      ],
+      [
+        ...move('m1', '2026-05-14', '300'),
+        ...move('m2', '2026-06-03', '450'),
+        ...move('m3', '2026-06-27', '700'),
+        { ...op('c1', '2026-07-10', '-90', 'CB SUPERMARCHE'), accountId: 'a2' },
+      ],
+    );
+    const now = new Date('2026-07-20T12:00:00.000Z');
+    expect((await service.build('u1', {}, now)).dailyVariable).toBe('1.00');
+    // Seen from Perso alone, the same 1 450 € leave the scope.
+    expect((await service.build('u1', { accountId: 'a1' }, now)).dailyVariable).toBe('16.11');
+  });
 });

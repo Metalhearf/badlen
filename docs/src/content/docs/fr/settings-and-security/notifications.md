@@ -46,14 +46,14 @@ courant sous votre seuil le 5 août ». Allumé, le même message donne les mont
 
 Chacun a son interrupteur. Les quatre premiers sont allumés pour un compte neuf.
 
-| Événement                               | Quand il part                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Un accès bancaire arrive à échéance     | 14 jours avant la fin du consentement, puis le jour même.                                            |
-| Une lecture bancaire a échoué           | Une fois par jour et par banque, avec la raison : banque occupée, clé refusée ou banque injoignable. |
-| Le compte courant passera sous un seuil | Quand [la projection des 30 prochains jours](/fr/planning/budget/) passe sous le seuil.              |
-| Une dépense récurrente change de prix   | Au premier matin où le nouveau montant prélevé est vu.                                               |
-| Une dépense dépasse un montant (éteint) | Pour les opérations importées ou saisies depuis la veille au-delà du montant.                        |
-| Le bilan du mois (éteint)               | Dans les premiers jours du mois : entrées, sorties et taux d'épargne du mois précédent.              |
+| Événement                               | Quand il part                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un accès bancaire arrive à échéance     | 14 jours avant la fin du consentement, puis le jour même.                                                                                   |
+| Une lecture bancaire a échoué           | Une fois par jour et par banque, avec la raison : banque occupée, clé refusée ou banque injoignable.                                        |
+| Le compte courant passera sous un seuil | Quand [la projection des 30 prochains jours](/fr/planning/budget/) passe sous le seuil.                                                     |
+| Une dépense récurrente change de prix   | Au premier matin où le nouveau montant prélevé est vu, dans les 7 jours du prélèvement.                                                     |
+| Une dépense dépasse un montant (éteint) | Pour les opérations importées ou saisies depuis la veille au-delà du montant. Une opération datée de plus de 7 jours n'est jamais annoncée. |
+| Le bilan du mois (éteint)               | Dans les premiers jours du mois : entrées, sorties et taux d'épargne du mois précédent.                                                     |
 
 Les deux seuils sont en euros, 500 et 300 au départ, et apparaissent quand leur événement est
 allumé.

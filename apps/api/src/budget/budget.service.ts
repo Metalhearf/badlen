@@ -1,7 +1,11 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { DB, type Db } from '../prisma/db';
-import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
+import {
+  countedTransactions,
+  findInternalTransferIds,
+  type CountedTransaction,
+} from '../transactions/counted-transactions';
 import {
   endOfUtcDay,
   firstOfMonthUtc,
@@ -22,9 +26,8 @@ import type {
 import { budgetFlow, computePeriod, isPaidBackSpending, savingsRateOf } from './budget-math';
 import {
   LOOKBACK_MONTHS,
-  cleanRecurringLabel,
   detectRecurring,
-  normalizeRecurringKey,
+  recurringSeries,
   type RecurringCharge,
 } from './recurring';
 import type { Locale } from '@badlen/shared';
@@ -100,8 +103,9 @@ export class BudgetService {
   /**
    * What the recurring series of the scoped accounts say comes next, over `UPCOMING_DAYS`.
    *
-   * Every line moves the account's cash, so nothing is excluded here: a standing order to a
-   * savings account is not spending, but it does leave the checking account.
+   * Categories exclude nothing here: a standing order to a savings account is not spending,
+   * but it does leave the checking account. A transfer between two scoped accounts leaves
+   * nothing, so both of its legs go.
    */
   private async findUpcoming(
     scopedIds: string[],
@@ -111,41 +115,36 @@ export class BudgetService {
     if (scopedIds.length === 0) return { upcoming: [], dailyVariable: '0.00' };
     const today = startOfUtcDay(now);
     const from = subMonths(today, LOOKBACK_MONTHS);
-    const rows = await this.db.orm.public.Transaction.where((t) => t.accountId.in(scopedIds))
-      .where((t) => t.date.gte(from))
-      .select('date', 'amount', 'label')
-      .all();
-    const lines = rows.map((r) => ({ date: r.date, amount: toDecimal(r.amount), label: r.label }));
-    const side = (sign: 1 | -1) =>
-      detectRecurring(
-        lines
-          .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))
-          .map((l) => ({ date: l.date, amount: l.amount.abs(), label: l.label })),
-        endOfUtcDay(now),
-        dismissed,
-      )
-        .filter((r) => !r.dismissed)
-        .map((r) => ({ ...r, sign }));
+    const rows = (
+      await this.db.orm.public.Transaction.where((t) => t.accountId.in(scopedIds))
+        .where((t) => t.date.gte(from))
+        .select('id', 'accountId', 'date', 'amount', 'label')
+        .all()
+    ).map((r) => ({ ...r, amount: toDecimal(r.amount) }));
+    // Paired on the scope alone, on purpose: a leg whose other half is outside it did leave.
+    const internal = findInternalTransferIds(rows);
+    const lines = rows.filter((r) => !internal.has(r.id));
+    const charges = (sign: 1 | -1) =>
+      lines
+        .filter((l) => (sign > 0 ? l.amount.gt(0) : l.amount.lt(0)))
+        .map((l) => ({ date: l.date, amount: l.amount.abs(), label: l.label }));
+    const outflows = charges(-1);
+    const side = (sign: 1 | -1, list: RecurringCharge[]) =>
+      recurringSeries(list, endOfUtcDay(now), dismissed)
+        .filter((s) => !s.row.dismissed)
+        .map((s) => ({ ...s, sign }));
     const horizon = today.getTime() + UPCOMING_DAYS * DAY_MS;
     const out: UpcomingRow[] = [];
-    const series = [...side(1), ...side(-1)];
+    const series = [...side(1, charges(1)), ...side(-1, outflows)];
     // What the series do not cover still leaves: the last 90 days of other outflows, per day.
-    const covered = new Set(series.map((r) => r.label));
+    const covered = new Set(series.flatMap((s) => s.charges));
     const since = today.getTime() - VARIABLE_DAYS * DAY_MS;
-    const variable = lines
-      .filter((l) => l.amount.lt(0) && l.date.getTime() >= since)
-      .filter((l) => !covered.has(cleanRecurringLabel(normalizeRecurringKey(l.label))))
-      .reduce((sum, l) => sum.plus(l.amount.abs()), new Decimal(0))
+    const variable = outflows
+      .filter((c) => c.date.getTime() >= since && !covered.has(c))
+      .reduce((sum, c) => sum.plus(c.amount), new Decimal(0))
       .div(VARIABLE_DAYS);
-    const lastOf = new Map<string, number>();
-    for (const l of lines) {
-      const label = cleanRecurringLabel(normalizeRecurringKey(l.label));
-      lastOf.set(label, Math.max(lastOf.get(label) ?? 0, l.date.getTime()));
-    }
-    for (const r of series) {
-      const lastMs = lastOf.get(r.label);
-      if (lastMs === undefined) continue;
-      const last = startOfUtcDay(new Date(lastMs));
+    for (const { row: r, charges: own, sign } of series) {
+      const last = startOfUtcDay(new Date(Math.max(...own.map((c) => c.date.getTime()))));
       for (let k = 1; k < 400; k++) {
         const next =
           r.cycle === 0
@@ -158,7 +157,7 @@ export class BudgetService {
         out.push({
           date: ymd(due),
           label: r.label,
-          amount: new Decimal(r.amount).mul(r.sign).toFixed(2),
+          amount: new Decimal(r.amount).mul(sign).toFixed(2),
           cycle: r.cycle,
         });
       }
